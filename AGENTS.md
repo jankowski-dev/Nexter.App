@@ -19,7 +19,8 @@ Removed (ADR 0090): `ИИ-торговля` module/UI/contracts/API/tab and the 
 
 ## Current state (2026-11-28)
 
-- Production: `0ea405a`, deployment `72a1af4c-aa88-43a4-a98a-bde1225792b3`, migration `0056` applied (57 migrations), bundle `assets/index-DFoVo0Rb.js`; `/health`/`/ready` 200.
+- Production: `7ff1d09`, deployment `0a939643-a3a3-4ee1-b2e1-e4444682f23d`, migration `0056` applied (57 migrations), bundle `assets/index-DLXW12ji.js`; `/health`/`/ready` 200.
+- Crypto `Статистика` now opens on `Всё время` (the default-period setting is removed), drops the `Разбивка по активам` card, shows the last 6 months in the monthly detail table while the P&L chart keeps 12, and uses a flat period pill row. Deployed as `7ff1d09` / `0a939643-a3a3-4ee1-b2e1-e4444682f23d`.
 - Crypto `Обзор → Портфель по токенам` now shows `Количество` — the sum of remaining amounts across active trade groups — between the market price and the open-order count. Deployed as `0ea405a` / `72a1af4c-aa88-43a4-a98a-bde1225792b3`.
 - Crypto `Статистика → Итоги за период` now shows six cards in one row: realized P&L, gross profit, gross loss, profit factor, net deposits and transactions; the win-rate, fees, gas, income, adjustments and net-P&L cards are removed while the monthly detail table remains. Deployed as `65e7b3a` / `a9e499d0-34ee-41b9-bb52-938ddb4c9459`.
 - The portfolio equity chart now overlays the live positions/cash point, so `Текущий капитал` matches the live cards instead of the last hourly snapshot. Trade cards use compact token quantities and tight USD formatting; token prices keep their full 8–12 decimal precision, and the close-order amount prefills at 8 decimals. PR #368 / `2ce83ac0-38bb-4da4-9f1a-79d44fa1c1e3` and #369 / `7312b6c0-1899-4d5d-9ccf-d9ba0777de7f`; all six sandbox runs remain `running`.
