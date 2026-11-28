@@ -59,16 +59,6 @@ function formatRatio(value: string | null): string {
   }).format(number);
 }
 
-function formatRate(value: string | null): string {
-  if (!value) return '—';
-  const number = Number(value);
-  if (!Number.isFinite(number)) return '—';
-  return `${new Intl.NumberFormat('ru-RU', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(number)}%`;
-}
-
 const metricSurfaces = ['emerald', 'sky', 'amber', 'violet', 'rose'] as const;
 
 function metricSurface(label: string): (typeof metricSurfaces)[number] {
@@ -215,11 +205,8 @@ export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
         <>
           <Card>
             <CardTitle>Итоги за период</CardTitle>
-            <CardDescription>
-              Реализованный P&L по FIFO, сборы из транзакций и сетевой газ подтверждённых on-chain
-              обменов. Газ показан справочно и не вычитается повторно из P&L.
-            </CardDescription>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <CardDescription>Реализованный P&L по FIFO и ключевые метрики периода.</CardDescription>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
               <Metric
                 label="Реализованный P&L"
                 value={formatSignedUsd(report.summary.realizedPnlUsd)}
@@ -259,31 +246,6 @@ export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
                 hint="Валовая прибыль / валовый убыток"
               />
               <Metric
-                label="Доля прибыльных"
-                value={formatRate(report.summary.winRatePct)}
-                hint={`${formatCount(report.summary.winningTrades)} ${pluralizeRu(
-                  report.summary.winningTrades,
-                  'победа',
-                  'победы',
-                  'побед',
-                )} / ${formatCount(report.summary.losingTrades)} ${pluralizeRu(
-                  report.summary.losingTrades,
-                  'поражение',
-                  'поражения',
-                  'поражений',
-                )}`}
-              />
-              <Metric
-                label="Сборы"
-                value={formatUsd(report.summary.feesUsd)}
-                hint="Учтённые комиссии транзакций"
-              />
-              <Metric
-                label="Сетевой газ"
-                value={formatUsd(report.summary.gasUsd)}
-                hint="Только подтверждённые обмены"
-              />
-              <Metric
                 label="Чистые пополнения"
                 value={formatUsd(report.summary.netDepositsUsd)}
                 hint={`Пополнения ${formatUsd(
@@ -291,27 +253,9 @@ export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
                 )} − выводы ${formatUsd(report.summary.withdrawalsUsd)}`}
               />
               <Metric
-                label="Доход"
-                value={formatUsd(report.summary.incomeUsd)}
-                tone={pnlTone(report.summary.incomeUsd)}
-                hint="Доходные операции"
-              />
-              <Metric
-                label="Корректировки"
-                value={formatSignedUsd(report.summary.adjustmentsUsd)}
-                tone={pnlTone(report.summary.adjustmentsUsd)}
-                hint="Ручные корректировки"
-              />
-              <Metric
                 label="Транзакции"
                 value={formatCount(report.summary.transactionsCount)}
                 hint="Все записи за период"
-              />
-              <Metric
-                label="Чистая прибыль за период"
-                value={formatSignedUsd(report.summary.netPnlUsd)}
-                tone={pnlTone(report.summary.netPnlUsd)}
-                hint="Реализовано + доход + корректировки − сборы"
               />
             </div>
           </Card>
