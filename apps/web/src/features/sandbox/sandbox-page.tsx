@@ -19,7 +19,7 @@ import {
 import { sandboxTabFromHash, sandboxTabs, type SandboxTab } from './sandbox-tabs';
 import { useEffect, useMemo, useState } from 'react';
 
-export function SandboxPage() {
+export function SandboxPage({ embedded = false }: { embedded?: boolean }) {
   const status = useSandboxStatus();
   const enabled = status.data?.enabled === true;
   const overview = useSandboxOverview(enabled);
@@ -62,15 +62,16 @@ export function SandboxPage() {
     window.history.replaceState(null, '', sandboxUrlForSelection('overview', runId));
   }
 
-  const header = (
+  const modeBadge = (
+    <Badge tone="info">
+      {tab === 'replay' ? 'historical-paper' : 'live-paper'} · виртуальные деньги
+    </Badge>
+  );
+  const header = embedded ? null : (
     <PageHeader
       title="Песочница"
       subtitle="Автономный paper-режим на реальных рыночных данных 1h: виртуальные деньги, без кошелька, подписи и реальных ордеров."
-      actions={
-        <Badge tone="info">
-          {tab === 'replay' ? 'historical-paper' : 'live-paper'} · виртуальные деньги
-        </Badge>
-      }
+      actions={modeBadge}
     />
   );
 
@@ -123,12 +124,15 @@ export function SandboxPage() {
   return (
     <div className="space-y-6">
       {header}
-      <TabGroup
-        value={tab}
-        options={sandboxTabs.map((item) => ({ value: item.value, label: item.label }))}
-        onChange={changeTab}
-        ariaLabel="Разделы песочницы"
-      />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <TabGroup
+          value={tab}
+          options={sandboxTabs.map((item) => ({ value: item.value, label: item.label }))}
+          onChange={changeTab}
+          ariaLabel="Разделы песочницы"
+        />
+        {embedded ? modeBadge : null}
+      </div>
       {tab === 'overview' ? (
         <SandboxDashboard {...sharedProps} selectedRunId={effectiveRunId} />
       ) : null}

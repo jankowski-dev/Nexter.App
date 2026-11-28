@@ -6,7 +6,14 @@ import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { LiveValue } from '@/components/ui/live-value';
 import { fetchReports } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
-import { formatCount, formatSignedUsd, formatUsd, pluralizeRu, pnlTone } from '@/lib/format';
+import {
+  formatCount,
+  formatRatio,
+  formatSignedUsd,
+  formatUsd,
+  pluralizeRu,
+  pnlTone,
+} from '@/lib/format';
 import { useQuery } from '@tanstack/react-query';
 import { useRuntimeSettings, useSettings } from '../settings/use-settings';
 import { Decimal } from 'decimal.js';
@@ -42,16 +49,6 @@ function monthLabel(month: string): string {
   return new Intl.DateTimeFormat('ru-RU', { month: 'short', year: '2-digit' }).format(
     new Date(`${month}-01T00:00:00.000Z`),
   );
-}
-
-function formatRatio(value: string | null): string {
-  if (!value) return '—';
-  const number = Number(value);
-  if (!Number.isFinite(number)) return '—';
-  return new Intl.NumberFormat('ru-RU', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(number);
 }
 
 type MetricSurface = 'emerald' | 'sky' | 'amber' | 'violet' | 'rose';
