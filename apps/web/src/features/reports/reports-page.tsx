@@ -1,5 +1,4 @@
 import { BarChart } from '@/components/charts/bar-chart';
-import { TokenIcon } from '@/components/token-icon';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-picker';
 import { PageHeader } from '@/components/ui/page-header';
@@ -7,17 +6,11 @@ import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { LiveValue } from '@/components/ui/live-value';
 import { fetchReports } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
-import {
-  formatCount,
-  formatDate,
-  formatSignedUsd,
-  formatUsd,
-  pluralizeRu,
-  pnlTone,
-} from '@/lib/format';
+import { formatCount, formatSignedUsd, formatUsd, pluralizeRu, pnlTone } from '@/lib/format';
 import { useQuery } from '@tanstack/react-query';
-import { useRuntimeSettings, useSettings } from '../settings/use-settings';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRuntimeSettings } from '../settings/use-settings';
+import { Decimal } from 'decimal.js';
+import { useMemo, useState } from 'react';
 
 type PeriodPreset = '30d' | '90d' | '365d' | 'ytd' | 'all' | 'custom';
 
@@ -92,17 +85,9 @@ function Metric({
 
 export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
   const runtime = useRuntimeSettings();
-  const settings = useSettings();
-  const defaultApplied = useRef(false);
   const [preset, setPreset] = useState<PeriodPreset>('all');
   const [customFrom, setCustomFrom] = useState('');
   const [customTo, setCustomTo] = useState('');
-
-  useEffect(() => {
-    if (!settings.data || defaultApplied.current) return;
-    setPreset(settings.data.defaultReportPeriod);
-    defaultApplied.current = true;
-  }, [settings.data]);
 
   const period = useMemo(() => {
     if (preset === 'custom') {
@@ -136,8 +121,23 @@ export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
   });
 
   const report = reports.data;
-  const monthly = report?.monthly.slice(-12) ?? [];
-  const monthlyPoints = monthly.map((month) => ({
+  const chartMonths = report?.monthly.slice(-12) ?? [];
+  const monthly = chartMonths.slice(-6);
+  const monthlyTotals = monthly.reduce(
+    (totals, month) => ({
+      pnl: totals.pnl.plus(month.realizedPnlUsd),
+      fees: totals.fees.plus(month.feesUsd),
+      gas: totals.gas.plus(month.gasUsd),
+      net: totals.net.plus(month.netPnlUsd),
+    }),
+    {
+      pnl: new Decimal(0),
+      fees: new Decimal(0),
+      gas: new Decimal(0),
+      net: new Decimal(0),
+    },
+  );
+  const monthlyPoints = chartMonths.map((month) => ({
     label: monthLabel(month.month),
     value: Number(month.realizedPnlUsd),
   }));
@@ -151,17 +151,17 @@ export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
         />
       )}
 
-      <Card>
-        <div className="flex flex-wrap gap-1 rounded-lg border border-zinc-200 bg-zinc-50 p-1">
+      <div className="space-y-3">
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Период статистики">
           {(Object.keys(presetLabels) as PeriodPreset[]).map((item) => (
             <button
               key={item}
               type="button"
               onClick={() => setPreset(item)}
-              className={`rounded-md px-3 py-1.5 text-sm ${
+              className={`rounded-lg px-3 py-1.5 text-sm transition-colors ${
                 preset === item
-                  ? 'bg-white text-zinc-900 shadow-sm'
-                  : 'text-zinc-500 hover:text-zinc-900'
+                  ? 'bg-emerald-50 font-medium text-emerald-800 ring-1 ring-emerald-200'
+                  : 'text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900'
               }`}
               aria-pressed={preset === item}
             >
@@ -171,7 +171,7 @@ export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
         </div>
 
         {preset === 'custom' ? (
-          <div className="mt-3 flex flex-wrap items-end gap-3">
+          <div className="flex flex-wrap items-end gap-3">
             <div className="block min-w-[180px] text-sm text-zinc-600">
               С
               <div className="mt-1">
@@ -188,9 +188,9 @@ export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
         ) : null}
 
         {invalidPeriod ? (
-          <p className="mt-3 text-sm text-red-700">Дата начала не может быть позже даты конца.</p>
+          <p className="text-sm text-red-700">Дата начала не может быть позже даты конца.</p>
         ) : null}
-      </Card>
+      </div>
 
       {reports.isPending ? <LoadingRows rows={8} /> : null}
 
@@ -205,7 +205,6 @@ export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
         <>
           <Card>
             <CardTitle>Итоги за период</CardTitle>
-            <CardDescription>Реализованный P&L по FIFO и ключевые метрики периода.</CardDescription>
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
               <Metric
                 label="Реализованный P&L"
@@ -263,135 +262,102 @@ export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
           <div className="grid gap-6 xl:grid-cols-2">
             <Card>
               <CardTitle>Реализованный P&L по месяцам</CardTitle>
-              <CardDescription>Последние 12 месяцев выбранного периода.</CardDescription>
               <div className="mt-4">
                 <BarChart points={monthlyPoints} />
               </div>
             </Card>
             <Card>
               <CardTitle>Помесячная детализация</CardTitle>
-              <CardDescription>P&L, сборы, газ и количество операций.</CardDescription>
               {monthly.length === 0 ? (
                 <p className="mt-4 text-sm text-zinc-600">За выбранный период данных нет.</p>
               ) : (
-                <div className="mt-4 overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b border-zinc-200 text-left text-xs text-zinc-500">
-                        <th className="py-2 pr-3 font-medium">Месяц</th>
-                        <th className="py-2 pr-3 text-right font-medium">P&L</th>
-                        <th className="py-2 pr-3 text-right font-medium">Сборы</th>
-                        <th className="py-2 pr-3 text-right font-medium">Газ</th>
-                        <th className="py-2 pr-3 text-right font-medium">Сальдо</th>
-                        <th className="py-2 text-right font-medium">Операции</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {monthly.map((month) => (
-                        <tr
-                          key={month.month}
-                          className="border-b border-zinc-100 last:border-0 hover:bg-zinc-50"
-                        >
-                          <td className="py-2 pr-3 text-zinc-700">{monthLabel(month.month)}</td>
+                <div className="mt-4 overflow-hidden rounded-xl border border-zinc-200">
+                  <div className="max-h-[420px] overflow-auto">
+                    <table className="w-full min-w-[520px] border-separate border-spacing-0 text-sm">
+                      <thead className="sticky top-0 z-10 bg-zinc-50/95 text-[10px] uppercase tracking-wide text-zinc-500 backdrop-blur">
+                        <tr>
+                          <th className="border-b border-zinc-200 px-3 py-2.5 text-left font-medium">
+                            Месяц
+                          </th>
+                          <th className="border-b border-zinc-200 px-3 py-2.5 text-right font-medium">
+                            P&L
+                          </th>
+                          <th className="border-b border-zinc-200 px-3 py-2.5 text-right font-medium">
+                            Сборы
+                          </th>
+                          <th className="border-b border-zinc-200 px-3 py-2.5 text-right font-medium">
+                            Газ
+                          </th>
+                          <th className="border-b border-zinc-200 px-3 py-2.5 text-right font-medium">
+                            Сальдо
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {monthly.map((month, index) => (
+                          <tr
+                            key={month.month}
+                            className={`${
+                              index % 2 === 0 ? 'bg-white' : 'bg-zinc-50/40'
+                            } transition-colors hover:bg-emerald-50/30`}
+                          >
+                            <td className="border-b border-zinc-100 px-3 py-2.5 font-medium text-zinc-700">
+                              {monthLabel(month.month)}
+                            </td>
+                            <td
+                              className={`border-b border-zinc-100 px-3 py-2.5 text-right font-mono font-medium tabular-nums ${pnlTone(
+                                month.realizedPnlUsd,
+                              )}`}
+                            >
+                              {formatSignedUsd(month.realizedPnlUsd)}
+                            </td>
+                            <td className="border-b border-zinc-100 px-3 py-2.5 text-right font-mono tabular-nums text-zinc-600">
+                              {formatUsd(month.feesUsd)}
+                            </td>
+                            <td className="border-b border-zinc-100 px-3 py-2.5 text-right font-mono tabular-nums text-zinc-600">
+                              {formatUsd(month.gasUsd)}
+                            </td>
+                            <td
+                              className={`border-b border-zinc-100 px-3 py-2.5 text-right font-mono font-semibold tabular-nums ${pnlTone(
+                                month.netPnlUsd,
+                              )}`}
+                            >
+                              {formatSignedUsd(month.netPnlUsd)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot className="bg-zinc-50/80 text-sm">
+                        <tr>
+                          <td className="px-3 py-2.5 font-medium text-zinc-800">Итого</td>
                           <td
-                            className={`py-2 pr-3 text-right font-mono tabular-nums ${pnlTone(
-                              month.realizedPnlUsd,
+                            className={`px-3 py-2.5 text-right font-mono font-semibold tabular-nums ${pnlTone(
+                              monthlyTotals.pnl.toFixed(2),
                             )}`}
                           >
-                            {formatSignedUsd(month.realizedPnlUsd)}
+                            {formatSignedUsd(monthlyTotals.pnl.toFixed(2))}
                           </td>
-                          <td className="py-2 pr-3 text-right font-mono tabular-nums text-zinc-600">
-                            {formatUsd(month.feesUsd)}
+                          <td className="px-3 py-2.5 text-right font-mono tabular-nums text-zinc-600">
+                            {formatUsd(monthlyTotals.fees.toFixed(2))}
                           </td>
-                          <td className="py-2 pr-3 text-right font-mono tabular-nums text-zinc-600">
-                            {formatUsd(month.gasUsd)}
+                          <td className="px-3 py-2.5 text-right font-mono tabular-nums text-zinc-600">
+                            {formatUsd(monthlyTotals.gas.toFixed(2))}
                           </td>
                           <td
-                            className={`py-2 pr-3 text-right font-mono tabular-nums ${pnlTone(
-                              month.netPnlUsd,
+                            className={`px-3 py-2.5 text-right font-mono font-semibold tabular-nums ${pnlTone(
+                              monthlyTotals.net.toFixed(2),
                             )}`}
                           >
-                            {formatSignedUsd(month.netPnlUsd)}
-                          </td>
-                          <td className="py-2 text-right font-mono tabular-nums text-zinc-600">
-                            {formatCount(month.transactionsCount)}
+                            {formatSignedUsd(monthlyTotals.net.toFixed(2))}
                           </td>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </tfoot>
+                    </table>
+                  </div>
                 </div>
               )}
             </Card>
           </div>
-
-          <Card>
-            <CardTitle>Разбивка по активам</CardTitle>
-            <CardDescription>
-              Реализованный результат по FIFO-списаниям за выбранный период.
-            </CardDescription>
-            {report.byAsset.length === 0 ? (
-              <p className="mt-4 text-sm text-zinc-600">
-                Нет реализованных сделок за выбранный период.
-              </p>
-            ) : (
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-zinc-200 text-left text-xs text-zinc-500">
-                      <th className="py-2 pr-3 font-medium">Актив</th>
-                      <th className="py-2 pr-3 text-right font-medium">P&L</th>
-                      <th className="py-2 pr-3 text-right font-medium">Выручка</th>
-                      <th className="py-2 pr-3 text-right font-medium">Себестоимость</th>
-                      <th className="py-2 pr-3 text-right font-medium">Сделок</th>
-                      <th className="py-2 text-right font-medium">Последнее списание</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {report.byAsset.map((row) => (
-                      <tr
-                        key={row.asset.id}
-                        className="border-b border-zinc-100 last:border-0 hover:bg-zinc-50"
-                      >
-                        <td className="py-2 pr-3">
-                          <div className="flex items-center gap-2">
-                            <TokenIcon
-                              logoUrl={row.asset.logoUrl}
-                              symbol={row.asset.symbol}
-                              className="h-7 w-7 text-[10px]"
-                            />
-                            <div className="min-w-0">
-                              <span className="font-medium text-zinc-800">{row.asset.symbol}</span>
-                              <div className="text-xs text-zinc-500">{row.asset.chainCode}</div>
-                            </div>
-                          </div>
-                        </td>
-                        <td
-                          className={`py-2 pr-3 text-right font-mono tabular-nums ${pnlTone(
-                            row.realizedPnlUsd,
-                          )}`}
-                        >
-                          {formatSignedUsd(row.realizedPnlUsd)}
-                        </td>
-                        <td className="py-2 pr-3 text-right font-mono tabular-nums text-zinc-700">
-                          {formatUsd(row.proceedsUsd)}
-                        </td>
-                        <td className="py-2 pr-3 text-right font-mono tabular-nums text-zinc-600">
-                          {formatUsd(row.costBasisUsd)}
-                        </td>
-                        <td className="py-2 pr-3 text-right font-mono tabular-nums text-zinc-600">
-                          {formatCount(row.tradesCount)}
-                        </td>
-                        <td className="py-2 text-right text-zinc-600">
-                          {formatDate(row.lastDisposalAt)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </Card>
         </>
       ) : null}
     </div>

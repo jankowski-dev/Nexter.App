@@ -155,11 +155,22 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(page.getByRole('heading', { name: 'Статистика' })).toBeVisible();
   await expect(page.getByText('Итоги за период')).toBeVisible();
   await expect(page.getByRole('button', { name: '12 месяцев' })).toBeVisible();
-  await expect(page.getByText('Разбивка по активам')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Всё время' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByText('Разбивка по активам')).toHaveCount(0);
   await page.getByRole('button', { name: '30 дней' }).click();
   await expect(page.getByText('Профит-фактор')).toBeVisible();
   await expect(page.getByText('Чистые пополнения')).toBeVisible();
   await expect(page.getByText('Чистая прибыль за период')).toHaveCount(0);
+  await expect(page.getByText('Реализованный P&L по FIFO и ключевые метрики периода.')).toHaveCount(
+    0,
+  );
+  await expect(page.getByText('Последние 12 месяцев выбранного периода.')).toHaveCount(0);
+  await expect(page.getByText('P&L, сборы, газ и количество операций.')).toHaveCount(0);
+  await expect(page.getByRole('columnheader', { name: 'Операции' })).toHaveCount(0);
+  await expect(page.getByRole('columnheader', { name: 'Сальдо' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Реализованный P&L по месяцам' })).toBeVisible();
 
   await page.goto('/trades');
