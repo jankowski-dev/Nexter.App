@@ -17,9 +17,10 @@ Current product areas:
 
 Removed (ADR 0090): `ИИ-торговля` module/UI/contracts/API/tab and the bot backtest module/UI/API/contracts/`backtestDefault*` settings. Do not reintroduce them. `ai_*` and `bot_backtest_runs` tables and AI-origin bot columns remain dormant; do not drop them without a separate approved destructive migration and backup.
 
-## Current state (2026-11-28)
+## Current state (2026-11-29)
 
-- Production: `de50fc8`, deployment `236f478c-8123-4d91-8f9c-74e425693e7f`, migration `0056` applied (57 migrations), bundle `assets/index-BbCyV_px.js`; `/health`/`/ready` 200.
+- Production: `68e4e5e`, deployment `d946043f-96ef-46ad-942e-c1703e50e14f`, migration `0056` applied (57 migrations), bundle `assets/index-CVFjNWbx.js`; `/health`/`/ready` 200.
+- Statistics/Finance chart tooltips (#379) is deployed as `68e4e5e` / `d946043f-96ef-46ad-942e-c1703e50e14f`: the monthly P&L points show near-point value tooltips on hover/focus, Finance `Последние 12 месяцев` uses income/expense lines with points and a per-month tooltip, the Overview equity chart is 150px tall with dense KPI cards, and preset dates use the account timezone. Statistics still opens on `Всё время`.
 - Crypto token base cleanup and statistics chart (#377) is deployed as `de50fc8` / `236f478c-8123-4d91-8f9c-74e425693e7f`: the Overview favorites block is gone, `Купить` is on default-group token rows, each token shows all-time realized P&L, the list opens on `Избранное`, `Добавить актив` is a contract-search drawer, tags/links/investors/priority are removed from the UI (columns dormant), operation rows are uniform, and the statistics chart is a static no-hover line/area chart.
 - Crypto `Статистика` now opens on `Всё время` (the default-period setting is removed), drops the `Разбивка по активам` card, shows the last 6 months in the monthly detail table while the P&L chart keeps 12, and uses a flat period pill row. Deployed as `7ff1d09` / `0a939643-a3a3-4ee1-b2e1-e4444682f23d`.
 - Crypto `Обзор → Портфель по токенам` now shows `Количество` — the sum of remaining amounts across active trade groups — between the market price and the open-order count. Deployed as `0ea405a` / `72a1af4c-aa88-43a4-a98a-bde1225792b3`.
