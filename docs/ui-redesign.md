@@ -318,3 +318,7 @@ Detailed metrics live in `Статистика` (`/statistics`; `/reports` redir
 
 - The portfolio equity chart overlays the live cash/positions/equity point on the current hour/day/month bucket, so "Текущий капитал" matches the live cards; historical snapshots are unchanged.
 - Trade and order cards use compact token quantities (2/4/8 fraction digits by magnitude) and one-decimal USD values (two decimals for sub-dollar amounts). Token prices keep their 8–12 decimal precision, and the close-order amount input prefills at 8 decimals.
+
+## Crypto statistics summary
+
+- `Статистика → Итоги за период` shows six cards in one responsive row: реализованный P&L, валовая прибыль, валовый убыток, профит-фактор, чистые пополнения and транзакции. The monthly P&L chart and the monthly detail table keep their P&L/fees/gas columns.
