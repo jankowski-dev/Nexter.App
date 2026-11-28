@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { MonthPicker } from '@/components/ui/date-picker';
 import { PageHeader } from '@/components/ui/page-header';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import {
   fetchFinanceAccounts,
@@ -357,23 +358,6 @@ export function FinancePage() {
   const isLoading = summary.isPending || accounts.isPending || categories.isPending;
   const hasError = summary.isError || accounts.isError || categories.isError;
 
-  const tabButton = (value: FinanceTab, label: string) => (
-    <button
-      key={value}
-      type="button"
-      role="tab"
-      aria-selected={tab === value}
-      onClick={() => setTab(value)}
-      className={`rounded-xl px-3 py-1.5 text-sm transition-colors ${
-        tab === value
-          ? 'bg-white font-medium text-zinc-900 shadow-sm'
-          : 'text-zinc-500 hover:text-zinc-900'
-      }`}
-    >
-      {label}
-    </button>
-  );
-
   return (
     <div className="space-y-6">
       <PageHeader
@@ -385,27 +369,15 @@ export function FinancePage() {
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <div
-          className="flex flex-wrap gap-1 rounded-xl border border-zinc-200 bg-zinc-50 p-1"
-          role="group"
-          aria-label="Период финансов"
-        >
-          {(Object.keys(periodLabels) as PeriodPreset[]).map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={period === value}
-              onClick={() => setPeriod(value)}
-              className={`rounded-lg px-3 py-1.5 text-sm transition-colors ${
-                period === value
-                  ? 'bg-white font-medium text-zinc-900 shadow-sm'
-                  : 'text-zinc-500 hover:text-zinc-900'
-              }`}
-            >
-              {periodLabels[value]}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          value={period}
+          onChange={setPeriod}
+          ariaLabel="Период финансов"
+          options={(Object.keys(periodLabels) as PeriodPreset[]).map((value) => ({
+            value,
+            label: periodLabels[value],
+          }))}
+        />
         {period === 'custom' ? (
           <div className="w-44">
             <MonthPicker
@@ -419,11 +391,16 @@ export function FinancePage() {
         <span className="text-xs text-zinc-500">{periodRange.label}</span>
       </div>
 
-      <div className="flex flex-wrap gap-1 rounded-xl border border-zinc-200 bg-zinc-50 p-1">
-        {(Object.keys(tabLabels) as FinanceTab[]).map((value) =>
-          tabButton(value, tabLabels[value]),
-        )}
-      </div>
+      <SegmentedControl
+        value={tab}
+        onChange={setTab}
+        ariaLabel="Разделы финансов"
+        role="tablist"
+        options={(Object.keys(tabLabels) as FinanceTab[]).map((value) => ({
+          value,
+          label: tabLabels[value],
+        }))}
+      />
 
       {isLoading ? <LoadingRows rows={6} /> : null}
       {hasError ? (

@@ -1,5 +1,6 @@
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { LineChart } from '@/components/charts/line-chart';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { fetchEquitySeries } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
@@ -171,27 +172,16 @@ export function PortfolioEquityCard({ current }: { current?: EquityCurvePoint | 
           <CardTitle>Движение капитала</CardTitle>
           <CardDescription>Стоимость позиций и свободный капитал.</CardDescription>
         </div>
-        <div
-          className="flex flex-wrap gap-1 rounded-xl border border-zinc-200 bg-zinc-50 p-1"
-          role="group"
-          aria-label="Период графика капитала"
-        >
-          {(Object.keys(rangeLabels) as EquitySeriesRange[]).map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={range === value}
-              onClick={() => setRange(value)}
-              className={`rounded-lg px-3 py-1.5 text-xs transition-colors ${
-                range === value
-                  ? 'bg-white font-medium text-zinc-900 shadow-sm'
-                  : 'text-zinc-500 hover:text-zinc-900'
-              }`}
-            >
-              {rangeLabels[value]}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          value={range}
+          onChange={setRange}
+          ariaLabel="Период графика капитала"
+          size="sm"
+          options={(Object.keys(rangeLabels) as EquitySeriesRange[]).map((value) => ({
+            value,
+            label: rangeLabels[value],
+          }))}
+        />
       </div>
 
       <div className="mt-4">

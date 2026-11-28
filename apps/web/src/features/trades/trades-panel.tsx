@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Select } from '@/components/ui/select';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { LiveValue } from '@/components/ui/live-value';
@@ -202,24 +203,16 @@ export function TradesPanel({
     <div className="space-y-4">
       {!activeMode ? (
         <>
-          <div className="flex flex-wrap gap-1 rounded-xl border border-zinc-200 bg-zinc-50 p-1">
-            {(Object.keys(viewLabels) as TradeGroupView[]).map((value) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => setView(value)}
-                className={`rounded-lg px-3 py-1.5 text-sm ${
-                  view === value
-                    ? 'bg-white font-medium text-zinc-900 shadow-sm'
-                    : 'text-zinc-500 hover:text-zinc-900'
-                }`}
-                role="tab"
-                aria-selected={view === value}
-              >
-                {viewLabels[value]}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            value={view}
+            onChange={setView}
+            ariaLabel="Вид сделок"
+            role="tablist"
+            options={(Object.keys(viewLabels) as TradeGroupView[]).map((value) => ({
+              value,
+              label: viewLabels[value],
+            }))}
+          />
 
           <Card>
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">

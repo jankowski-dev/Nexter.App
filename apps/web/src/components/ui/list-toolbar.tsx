@@ -1,5 +1,6 @@
 import { cn } from '@/lib/utils';
 import { Input } from './input';
+import { SegmentedControl } from './segmented-control';
 import type { ReactNode } from 'react';
 
 export function TabGroup<T extends string>({
@@ -14,28 +15,13 @@ export function TabGroup<T extends string>({
   ariaLabel: string;
 }) {
   return (
-    <div
+    <SegmentedControl
+      value={value}
+      options={options}
+      onChange={onChange}
+      ariaLabel={ariaLabel}
       role="tablist"
-      aria-label={ariaLabel}
-      className="flex flex-wrap gap-1 rounded-lg border border-zinc-200 bg-zinc-50 p-1"
-    >
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          role="tab"
-          aria-selected={value === option.value}
-          onClick={() => onChange(option.value)}
-          className={`rounded-md px-3 py-1.5 text-sm ${
-            value === option.value
-              ? 'bg-white text-zinc-900 shadow-sm'
-              : 'text-zinc-500 hover:text-zinc-900'
-          }`}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
+    />
   );
 }
 
