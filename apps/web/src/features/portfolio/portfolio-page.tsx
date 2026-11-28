@@ -10,6 +10,7 @@ import {
   formatPct,
   formatPrice,
   formatSignedUsd,
+  formatTokenAmountCompact,
   formatUsd,
   pluralizeRu,
   pnlTone,
@@ -322,6 +323,18 @@ export function PortfolioPage() {
                               </span>
                               <span className={`text-xs font-medium ${pnlTone(item.change24hPct)}`}>
                                 {item.change24hPct ? formatPct(item.change24hPct) : '—'}
+                              </span>
+                            </div>
+                          </div>
+                          <div
+                            className="min-w-[120px]"
+                            title="Суммарное количество токена во всех активных ордерах"
+                          >
+                            <div className="text-[10px] text-zinc-500">Количество</div>
+                            <div className="mt-0.5 font-mono text-[15px] font-semibold tabular-nums text-zinc-800">
+                              {formatTokenAmountCompact(item.remainingAmount, 8)}{' '}
+                              <span className="text-xs font-normal text-zinc-500">
+                                {item.asset.symbol}
                               </span>
                             </div>
                           </div>

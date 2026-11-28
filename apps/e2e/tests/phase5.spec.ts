@@ -168,6 +168,7 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await page.goto('/portfolio');
   await expect(page.getByRole('heading', { name: 'Обзор' })).toBeVisible();
   await expect(page.getByText('Портфель по токенам')).toBeVisible();
+  await expect(page.getByText('Количество').first()).toBeVisible();
   await page.getByRole('button', { name: 'Открыть статистику BASED' }).click();
   const assetDrawer = page.getByRole('dialog');
   await expect(assetDrawer.getByRole('heading', { name: 'Ордера' })).toBeVisible();
