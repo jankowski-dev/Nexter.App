@@ -2,6 +2,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Drawer } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Select } from '@/components/ui/select';
 import { TokenIcon } from '@/components/token-icon';
 import { BnbIcon, EthIcon } from '@/components/chain-toggle';
@@ -1451,41 +1452,24 @@ function TradeChannelTabs({
   onchainReason: string | null;
 }) {
   return (
-    <div
-      className="flex gap-1 rounded-xl border border-zinc-200 bg-zinc-50 p-1"
+    <SegmentedControl
+      value={value}
+      onChange={onChange}
+      ariaLabel="Способ сделки"
       role="tablist"
-      aria-label="Способ сделки"
-    >
-      <button
-        type="button"
-        role="tab"
-        aria-selected={value === 'onchain'}
-        disabled={disabled}
-        title={onchainConfigured ? undefined : (onchainReason ?? 'On-chain исполнение недоступно')}
-        onClick={() => onChange('onchain')}
-        className={`flex-1 rounded-lg px-3 py-1.5 text-sm ${
-          value === 'onchain'
-            ? 'bg-white font-medium text-zinc-900 shadow-sm'
-            : 'text-zinc-500 hover:text-zinc-900'
-        }`}
-      >
-        Ончейн
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={value === 'manual'}
-        disabled={disabled}
-        onClick={() => onChange('manual')}
-        className={`flex-1 rounded-lg px-3 py-1.5 text-sm ${
-          value === 'manual'
-            ? 'bg-white font-medium text-zinc-900 shadow-sm'
-            : 'text-zinc-500 hover:text-zinc-900'
-        }`}
-      >
-        Вручную
-      </button>
-    </div>
+      stretch
+      options={[
+        {
+          value: 'onchain',
+          label: 'Ончейн',
+          disabled,
+          title: onchainConfigured
+            ? undefined
+            : (onchainReason ?? 'On-chain исполнение недоступно'),
+        },
+        { value: 'manual', label: 'Вручную', disabled },
+      ]}
+    />
   );
 }
 

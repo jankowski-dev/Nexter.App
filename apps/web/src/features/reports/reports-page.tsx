@@ -1,4 +1,5 @@
 import { MonthlyPnlChart } from '@/components/charts/monthly-pnl-chart';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-picker';
 import { PageHeader } from '@/components/ui/page-header';
@@ -155,23 +156,15 @@ export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
       )}
 
       <div className="space-y-3">
-        <div className="flex flex-wrap gap-1" role="group" aria-label="Период статистики">
-          {(Object.keys(presetLabels) as PeriodPreset[]).map((item) => (
-            <button
-              key={item}
-              type="button"
-              onClick={() => setPreset(item)}
-              className={`rounded-lg px-3 py-1.5 text-sm transition-colors ${
-                preset === item
-                  ? 'bg-emerald-50 font-medium text-emerald-800 ring-1 ring-emerald-200'
-                  : 'text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900'
-              }`}
-              aria-pressed={preset === item}
-            >
-              {presetLabels[item]}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          value={preset}
+          onChange={setPreset}
+          ariaLabel="Период статистики"
+          options={(Object.keys(presetLabels) as PeriodPreset[]).map((value) => ({
+            value,
+            label: presetLabels[value],
+          }))}
+        />
 
         {preset === 'custom' ? (
           <div className="flex flex-wrap items-end gap-3">

@@ -328,6 +328,11 @@ Detailed metrics live in `Статистика` (`/statistics`; `/reports` redir
 - The portfolio asset drawer no longer shows the description/tags block.
 - Operation journal rows use one uniform border and background; the per-type left accent is gone.
 
+## Segmented submenus
+
+- All horizontal submenus use the shared `SegmentedControl`: a `rounded-xl` light container with a thin border and pill buttons. The selected pill is `bg-emerald-50`, `text-emerald-800` and a green ring; idle pills are muted and get a white hover.
+- This covers Crypto section tabs, Statistics/Finance period presets, equity range, trades views, on-chain/manual trade mode, operations/notes/task filters and views, vault/diagnostics tabs, watchlist sort and sandbox tabs/journal.
+
 ## Crypto overview and sandbox placement
 
 - The Crypto `Обзор` KPI row shows positions value, capital, profit factor and net investments. `Профит-фактор` is the all-time reports ratio (gross profit / gross loss) and replaces the free-cash card.
