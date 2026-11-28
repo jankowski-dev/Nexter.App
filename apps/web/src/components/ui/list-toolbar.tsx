@@ -47,6 +47,7 @@ export function ListToolbar({
   leading,
   children,
   actions,
+  searchPlacement = 'start',
   className,
 }: {
   search: string;
@@ -56,21 +57,37 @@ export function ListToolbar({
   leading?: ReactNode;
   children?: ReactNode;
   actions?: ReactNode;
+  searchPlacement?: 'start' | 'end';
   className?: string;
 }) {
+  const searchInput = (
+    <Input
+      type="search"
+      value={search}
+      onChange={(event) => onSearch(event.target.value)}
+      placeholder={searchPlaceholder}
+      aria-label={searchAriaLabel ?? searchPlaceholder}
+      className="max-w-sm"
+    />
+  );
+
   return (
     <div className={cn('flex flex-wrap items-center gap-3', className)}>
       {leading ? <div className="shrink-0">{leading}</div> : null}
-      <Input
-        type="search"
-        value={search}
-        onChange={(event) => onSearch(event.target.value)}
-        placeholder={searchPlaceholder}
-        aria-label={searchAriaLabel ?? searchPlaceholder}
-        className="max-w-sm"
-      />
+      {searchPlacement === 'start' ? searchInput : null}
       <div className="flex flex-wrap items-center gap-2">{children}</div>
-      {actions ? <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {searchPlacement === 'end' ? (
+        <div className="ml-auto min-w-[200px]">{searchInput}</div>
+      ) : null}
+      {actions ? (
+        <div
+          className={`flex flex-wrap items-center gap-2 ${
+            searchPlacement === 'start' ? 'ml-auto' : ''
+          }`}
+        >
+          {actions}
+        </div>
+      ) : null}
     </div>
   );
 }

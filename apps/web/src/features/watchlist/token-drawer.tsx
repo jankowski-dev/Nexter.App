@@ -10,17 +10,6 @@ import type { WatchlistEntry, WatchlistGroup } from '@nexter/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { TokenPriceChart } from './token-price-chart';
 
-function safeExternalUrl(value: string | null): string | null {
-  if (!value) return null;
-
-  try {
-    const parsed = new URL(value);
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? value : null;
-  } catch {
-    return null;
-  }
-}
-
 function changeTone(value: string | null): 'emerald' | 'rose' {
   return value && Number(value) < 0 ? 'rose' : 'emerald';
 }
@@ -108,10 +97,6 @@ export function TokenDrawer({
           : chain === 'solana'
             ? 'Solana'
             : chain;
-  const twitterUrl = safeExternalUrl(entry.twitterUrl);
-  const websiteUrl = safeExternalUrl(entry.websiteUrl);
-  const telegramUrl = safeExternalUrl(entry.telegramUrl);
-  const discordUrl = safeExternalUrl(entry.discordUrl);
   const bscAddress =
     entry.bscContractAddress ??
     (entry.asset.chainCode === 'bsc' ? entry.asset.contractAddress : null);
@@ -120,7 +105,6 @@ export function TokenDrawer({
     (entry.asset.chainCode === 'ethereum' ? entry.asset.contractAddress : null);
   const volume = market.data?.volume24hUsd ?? null;
   const liquidity = market.data?.liquidityUsd ?? null;
-  const canManage = Boolean(onEdit || onDelete || onGroupChange);
 
   return (
     <Drawer
@@ -230,70 +214,6 @@ export function TokenDrawer({
           </p>
         </div>
 
-        <div>
-          <div className="text-xs font-medium uppercase tracking-wide text-zinc-500">Ссылки</div>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {twitterUrl ? (
-              <a
-                href={twitterUrl}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="rounded-md border border-zinc-200 px-3 py-1.5 text-sm text-emerald-800 hover:bg-emerald-50"
-              >
-                Twitter / X
-              </a>
-            ) : null}
-            {telegramUrl ? (
-              <a
-                href={telegramUrl}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="rounded-md border border-zinc-200 px-3 py-1.5 text-sm text-emerald-800 hover:bg-emerald-50"
-              >
-                Telegram
-              </a>
-            ) : null}
-            {discordUrl ? (
-              <a
-                href={discordUrl}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="rounded-md border border-zinc-200 px-3 py-1.5 text-sm text-emerald-800 hover:bg-emerald-50"
-              >
-                Discord
-              </a>
-            ) : null}
-            {websiteUrl ? (
-              <a
-                href={websiteUrl}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="rounded-md border border-zinc-200 px-3 py-1.5 text-sm text-emerald-800 hover:bg-emerald-50"
-              >
-                Сайт
-              </a>
-            ) : null}
-            {!twitterUrl && !telegramUrl && !discordUrl && !websiteUrl ? (
-              <span className="text-sm text-zinc-500">Ссылки не заполнены.</span>
-            ) : null}
-          </div>
-        </div>
-
-        <div>
-          <div className="text-xs font-medium uppercase tracking-wide text-zinc-500">Инвесторы</div>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {entry.investors.length > 0 ? (
-              entry.investors.map((investor, index) => (
-                <Badge key={`${investor}-${index}`} tone="neutral">
-                  {investor}
-                </Badge>
-              ))
-            ) : (
-              <span className="text-sm text-zinc-500">Не указаны.</span>
-            )}
-          </div>
-        </div>
-
         {onSwapChange ? (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/60 px-3 py-2">
             <div className="min-w-0">
@@ -372,24 +292,6 @@ export function TokenDrawer({
               )}
             </div>
           </div>
-        </div>
-
-        {entry.tags.length > 0 ? (
-          <div>
-            <div className="text-xs font-medium uppercase tracking-wide text-zinc-500">Теги</div>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {entry.tags.map((tag) => (
-                <Badge key={tag} tone="info">
-                  {tag}
-                </Badge>
-              ))}
-            </div>
-          </div>
-        ) : null}
-
-        <div className="rounded-lg border border-zinc-200 px-3 py-2 text-sm text-zinc-600">
-          Приоритет: {entry.priority}
-          {canManage ? '' : ' · режим просмотра'}
         </div>
       </div>
     </Drawer>

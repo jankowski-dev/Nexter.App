@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 import { LiveValue } from '@/components/ui/live-value';
 import { PriceFreshness } from '@/components/ui/price-freshness';
 import { TokenIcon } from '@/components/token-icon';
-import { formatPct, formatPrice, formatUsdCompact, pnlTone } from '@/lib/format';
+import { formatPct, formatPrice, formatSignedUsd, formatUsdCompact, pnlTone } from '@/lib/format';
 import type { Asset, WatchlistEntry } from '@nexter/contracts';
 import type { ReactNode } from 'react';
 import { WeeklyPriceChart } from './weekly-price-chart';
@@ -24,12 +24,14 @@ export function TokenBlock({
   entry,
   onOpen,
   onBuy,
+  realizedPnlUsd = null,
   meta,
   testId,
 }: {
   entry: WatchlistEntry;
   onOpen: () => void;
   onBuy?: (asset: Asset, marketPriceUsd: string | null) => void;
+  realizedPnlUsd?: string | null;
   meta?: ReactNode;
   testId?: string;
 }) {
@@ -96,6 +98,19 @@ export function TokenBlock({
 
         <div className="w-[140px] shrink-0">
           <WeeklyPriceChart entryId={entry.id} compact />
+        </div>
+
+        <div
+          className="w-[112px] shrink-0 text-right"
+          title="Реализованный P&L по FIFO за всё время"
+        >
+          <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-400">P&L</div>
+          <div
+            className={`mt-0.5 font-mono text-[14px] font-semibold tabular-nums ${pnlTone(realizedPnlUsd)}`}
+          >
+            {realizedPnlUsd ? formatSignedUsd(realizedPnlUsd) : '—'}
+          </div>
+          <div className="text-[9px] text-zinc-400">за всё время</div>
         </div>
 
         {onBuy ? (

@@ -1,4 +1,4 @@
-import { BarChart } from '@/components/charts/bar-chart';
+import { MonthlyPnlChart } from '@/components/charts/monthly-pnl-chart';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-picker';
 import { PageHeader } from '@/components/ui/page-header';
@@ -52,11 +52,12 @@ function formatRatio(value: string | null): string {
   }).format(number);
 }
 
-const metricSurfaces = ['emerald', 'sky', 'amber', 'violet', 'rose'] as const;
+type MetricSurface = 'emerald' | 'sky' | 'amber' | 'violet' | 'rose';
 
-function metricSurface(label: string): (typeof metricSurfaces)[number] {
-  const hash = Array.from(label).reduce((sum, char) => sum + (char.codePointAt(0) ?? 0), 0);
-  return metricSurfaces[hash % metricSurfaces.length] as (typeof metricSurfaces)[number];
+function pnlSurface(value: string): MetricSurface {
+  const number = Number(value);
+  if (!Number.isFinite(number) || number === 0) return 'sky';
+  return number > 0 ? 'emerald' : 'rose';
 }
 
 function Metric({
@@ -64,14 +65,16 @@ function Metric({
   value,
   hint,
   tone,
+  surface,
 }: {
   label: string;
   value: string;
   hint?: string;
   tone?: string;
+  surface: MetricSurface;
 }) {
   return (
-    <Card className={`tone-surface tone-surface-${metricSurface(label)}`}>
+    <Card className={`tone-surface tone-surface-${surface}`}>
       <CardTitle>{label}</CardTitle>
       <div
         className={`mt-1 font-mono text-2xl font-semibold tabular-nums ${tone ?? 'text-zinc-900'}`}
@@ -210,6 +213,7 @@ export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
                 label="Реализованный P&L"
                 value={formatSignedUsd(report.summary.realizedPnlUsd)}
                 tone={pnlTone(report.summary.realizedPnlUsd)}
+                surface={pnlSurface(report.summary.realizedPnlUsd)}
                 hint={`${formatCount(report.summary.tradesCount)} ${pluralizeRu(
                   report.summary.tradesCount,
                   'сделка',
@@ -221,6 +225,7 @@ export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
                 label="Валовая прибыль"
                 value={formatUsd(report.summary.grossProfitUsd)}
                 tone={pnlTone(report.summary.grossProfitUsd)}
+                surface="emerald"
                 hint={`${formatCount(report.summary.winningTrades)} ${pluralizeRu(
                   report.summary.winningTrades,
                   'прибыльная',
@@ -232,6 +237,7 @@ export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
                 label="Валовый убыток"
                 value={formatUsd(report.summary.grossLossUsd)}
                 tone={Number(report.summary.grossLossUsd) > 0 ? 'text-red-700' : 'text-zinc-900'}
+                surface={Number(report.summary.grossLossUsd) > 0 ? 'rose' : 'sky'}
                 hint={`${formatCount(report.summary.losingTrades)} ${pluralizeRu(
                   report.summary.losingTrades,
                   'убыточная',
@@ -242,11 +248,13 @@ export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
               <Metric
                 label="Профит-фактор"
                 value={formatRatio(report.summary.profitFactor)}
+                surface="sky"
                 hint="Валовая прибыль / валовый убыток"
               />
               <Metric
                 label="Чистые пополнения"
                 value={formatUsd(report.summary.netDepositsUsd)}
+                surface="violet"
                 hint={`Пополнения ${formatUsd(
                   report.summary.depositsUsd,
                 )} − выводы ${formatUsd(report.summary.withdrawalsUsd)}`}
@@ -254,6 +262,7 @@ export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
               <Metric
                 label="Транзакции"
                 value={formatCount(report.summary.transactionsCount)}
+                surface="amber"
                 hint="Все записи за период"
               />
             </div>
@@ -263,7 +272,7 @@ export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
             <Card>
               <CardTitle>Реализованный P&L по месяцам</CardTitle>
               <div className="mt-4">
-                <BarChart points={monthlyPoints} />
+                <MonthlyPnlChart points={monthlyPoints} />
               </div>
             </Card>
             <Card>

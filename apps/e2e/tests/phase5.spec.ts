@@ -172,6 +172,10 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(page.getByRole('columnheader', { name: 'Операции' })).toHaveCount(0);
   await expect(page.getByRole('columnheader', { name: 'Сальдо' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Реализованный P&L по месяцам' })).toBeVisible();
+  const pnlChart = page.getByRole('img', { name: 'Реализованный P&L по месяцам' });
+  await expect(pnlChart).toBeVisible();
+  await expect(pnlChart.getByRole('button')).toHaveCount(0);
+  await expect(page.getByText('Наведите на месяц')).toHaveCount(0);
 
   await page.goto('/trades');
   await expect(page).toHaveURL(/\/portfolio$/);
@@ -200,6 +204,10 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await post('/api/v1/watchlist', { assetId: xny?.id });
 
   await page.goto('/portfolio');
+  await expect(page.getByText('Избранное')).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Токены' }).click();
+  await expect(page.getByLabel('Группа токенов').locator('option:checked')).toHaveText(/Избранное/);
+  await expect(page.getByText('за всё время').first()).toBeVisible();
   await page.getByTestId('token-block-XNY').getByRole('button', { name: 'Купить' }).click();
   const tradeDialog = page.getByRole('dialog');
   await expect(tradeDialog.getByRole('heading', { name: 'Создание ордера · XNY' })).toBeVisible();
@@ -220,16 +228,22 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
 
   await page.goto('/watchlist');
   await expect(page.getByRole('heading', { name: 'Токены' })).toBeVisible();
+  await page.getByRole('button', { name: 'Добавить актив' }).click();
+  const addTokenDrawer = page.getByRole('dialog');
+  await expect(addTokenDrawer.getByRole('heading', { name: 'Добавить токен' })).toBeVisible();
+  await expect(addTokenDrawer.getByLabel('Адрес контракта')).toBeVisible();
+  await addTokenDrawer.getByRole('button', { name: 'Отмена' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
   await page.getByTestId('token-block-BASED').click();
   const existingTokenDrawer = page.getByRole('dialog');
   await existingTokenDrawer.getByRole('button', { name: 'Изменить' }).click();
   const watchDialog = page.getByRole('dialog');
   await watchDialog.getByLabel('Описание').fill('Playwright thesis');
-  await watchDialog.getByLabel('Теги (через запятую)').fill('Топ, тест');
-  await watchDialog.getByLabel('Twitter / X').fill('https://x.com/based');
-  await watchDialog.getByLabel('Сайт').fill('https://based.example');
-  await watchDialog.getByLabel('Инвесторы (через запятую)').fill('Alpha Capital, Beta Ventures');
-  await watchDialog.getByLabel('Приоритет').fill('10');
+  await expect(watchDialog.getByLabel('Теги (через запятую)')).toHaveCount(0);
+  await expect(watchDialog.getByLabel('Twitter / X')).toHaveCount(0);
+  await expect(watchDialog.getByLabel('Инвесторы (через запятую)')).toHaveCount(0);
+  await expect(watchDialog.getByLabel('Приоритет')).toHaveCount(0);
   await watchDialog.getByRole('button', { name: 'Сохранить' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
@@ -237,13 +251,10 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   const tokenDrawer = page.getByRole('dialog');
   await expect(tokenDrawer.getByRole('heading', { name: 'BASED' })).toBeVisible();
   await expect(tokenDrawer.getByText('Playwright thesis')).toBeVisible();
-  await expect(tokenDrawer.getByText('Alpha Capital')).toBeVisible();
-  await expect(tokenDrawer.getByText('Beta Ventures')).toBeVisible();
   await expect(tokenDrawer.getByText(based?.contractAddress ?? '')).toBeVisible();
-  await expect(tokenDrawer.getByRole('link', { name: 'Twitter / X' })).toHaveAttribute(
-    'href',
-    'https://x.com/based',
-  );
+  await expect(tokenDrawer.getByText('Ссылки')).toHaveCount(0);
+  await expect(tokenDrawer.getByText('Инвесторы')).toHaveCount(0);
+  await expect(tokenDrawer.getByText('Приоритет')).toHaveCount(0);
 
   await tokenDrawer.getByRole('button', { name: 'Изменить' }).click();
   const editDialog = page.getByRole('dialog');

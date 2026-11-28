@@ -14,11 +14,10 @@ import { TokenBlock } from './token-block';
 import { Textarea } from '@/components/ui/textarea';
 import {
   archiveWatchlist,
-  createWatchlist,
   createWatchlistFromContract,
   createWatchlistGroup,
   deleteWatchlistGroup,
-  fetchAssets,
+  fetchReports,
   fetchWatchlist,
   fetchWatchlistGroups,
   searchWatchlistToken,
@@ -31,46 +30,10 @@ import { compressTokenIcon } from '@/lib/image';
 import { useConfirm } from '@/lib/confirm';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import type { WatchlistEntry, WatchlistTokenSearchResult } from '@nexter/contracts';
+import type { Asset, WatchlistEntry, WatchlistTokenSearchResult } from '@nexter/contracts';
 import { TokenDrawer } from './token-drawer';
+import { TokenTradeDrawer } from '../trade/token-trade-drawer';
 import { useRuntimeSettings } from '../settings/use-settings';
-
-function tagsFromInput(value: string): string[] {
-  return value
-    .split(',')
-    .map((tag) => tag.trim())
-    .filter(Boolean)
-    .slice(0, 20);
-}
-
-function investorsFromInput(value: string): string[] {
-  return Array.from(
-    new Set(
-      value
-        .split(',')
-        .map((investor) => investor.trim())
-        .filter(Boolean),
-    ),
-  );
-}
-
-function urlOrNull(value: string): string | null {
-  const trimmed = value.trim();
-  return trimmed ? trimmed : null;
-}
-
-function isValidExternalUrl(value: string): boolean {
-  const trimmed = value.trim();
-  if (!trimmed) return true;
-  if (!/^https?:\/\//i.test(trimmed)) return false;
-
-  try {
-    new URL(trimmed);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 function isValidIconValue(value: string): boolean {
   const trimmed = value.trim();
@@ -110,29 +73,27 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
   const [sortKey, setSortKey] = useState<TokenSortKey>('default');
   const [sortDirection, setSortDirection] = useState<'desc' | 'asc'>('desc');
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
+  const defaultGroupApplied = useRef(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<WatchlistEntry | null>(null);
-  const [assetId, setAssetId] = useState('');
   const [thesis, setThesis] = useState('');
-  const [tags, setTags] = useState('');
-  const [twitterUrl, setTwitterUrl] = useState('');
-  const [websiteUrl, setWebsiteUrl] = useState('');
-  const [telegramUrl, setTelegramUrl] = useState('');
-  const [discordUrl, setDiscordUrl] = useState('');
   const [bscContractAddress, setBscContractAddress] = useState('');
   const [ethereumContractAddress, setEthereumContractAddress] = useState('');
-  const [investors, setInvestors] = useState('');
-  const [priority, setPriority] = useState('0');
   const [logoUrl, setLogoUrl] = useState('');
   const [logoUrlText, setLogoUrlText] = useState('');
   const [iconUploading, setIconUploading] = useState(false);
   const iconFileRef = useRef<HTMLInputElement>(null);
   const [drawerEntryId, setDrawerEntryId] = useState<string | null>(null);
   const [drawerSnapshot, setDrawerSnapshot] = useState<WatchlistEntry | null>(null);
+  const [buyTarget, setBuyTarget] = useState<{
+    asset: Asset;
+    marketPriceUsd: string | null;
+  } | null>(null);
   const [editGroupId, setEditGroupId] = useState('');
   const [groupDialogOpen, setGroupDialogOpen] = useState(false);
   const [groupName, setGroupName] = useState('');
   const [groupError, setGroupError] = useState<string | null>(null);
+  const [addTokenOpen, setAddTokenOpen] = useState(false);
   const [searchChain, setSearchChain] = useState<'bsc' | 'ethereum'>('bsc');
   const [searchAddress, setSearchAddress] = useState('');
   const [searchResult, setSearchResult] = useState<WatchlistTokenSearchResult | null>(null);
@@ -153,7 +114,14 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
     getNextPageParam: (last) => (last.page.hasMore ? last.page.nextCursor : undefined),
     refetchInterval: runtime.watchlistPollSeconds * 1000,
   });
-  const assets = useQuery({ queryKey: ['assets'], queryFn: fetchAssets });
+  const reports = useQuery({
+    queryKey: ['reports', 'all-time'],
+    queryFn: () => fetchReports(),
+    staleTime: 60_000,
+  });
+  const realizedPnlByAsset = new Map(
+    reports.data?.byAsset.map((row) => [row.asset.id, row.realizedPnlUsd]) ?? [],
+  );
   const entries = watchlist.data?.pages.flatMap((page) => page.data) ?? [];
   const searchEntries = filterBySearch(entries, search, (entry) => [
     entry.asset.symbol,
@@ -163,7 +131,6 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
     entry.bscContractAddress,
     entry.ethereumContractAddress,
     entry.thesis,
-    entry.tags.join(' '),
   ]);
   const sortedEntries =
     sortKey === 'default'
@@ -181,6 +148,12 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
     if (!searchGroupId && defaultGroup) setSearchGroupId(defaultGroup.id);
   }, [defaultGroup, searchGroupId]);
 
+  useEffect(() => {
+    if (!defaultGroup || defaultGroupApplied.current) return;
+    defaultGroupApplied.current = true;
+    setSelectedGroupId(defaultGroup.id);
+  }, [defaultGroup]);
+
   const invalidate = () => {
     for (const key of [
       'watchlist',
@@ -189,7 +162,7 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
       'positions',
       'portfolio-asset',
       'swap-config',
-      'buy-list',
+      'reports',
     ]) {
       void queryClient.invalidateQueries({ queryKey: [key] });
     }
@@ -198,46 +171,21 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      const payload = {
+      if (!editing) throw new Error('No token selected');
+      return updateWatchlist(editing.id, {
         thesis: thesis || null,
-        tags: tagsFromInput(tags),
-        twitterUrl: urlOrNull(twitterUrl),
-        websiteUrl: urlOrNull(websiteUrl),
-        telegramUrl: urlOrNull(telegramUrl),
-        discordUrl: urlOrNull(discordUrl),
         bscContractAddress: bscContractAddress.trim() || null,
         ethereumContractAddress: ethereumContractAddress.trim() || null,
-        investors: investorsFromInput(investors),
-        priority: Number.parseInt(priority, 10) || 0,
         ...(editGroupId ? { groupId: editGroupId } : {}),
-      };
-
-      if (editing) {
-        return updateWatchlist(editing.id, {
-          ...payload,
-          logoUrl: logoUrl.trim() || null,
-        });
-      }
-      return createWatchlist({
-        assetId,
-        groupId: editGroupId || defaultGroup?.id,
-        ...payload,
+        logoUrl: logoUrl.trim() || null,
       });
     },
     onSuccess: () => {
       setDialogOpen(false);
       setEditing(null);
-      setAssetId('');
       setThesis('');
-      setTags('');
-      setTwitterUrl('');
-      setWebsiteUrl('');
-      setTelegramUrl('');
-      setDiscordUrl('');
       setBscContractAddress('');
       setEthereumContractAddress('');
-      setInvestors('');
-      setPriority('0');
       setLogoUrl('');
       setLogoUrlText('');
       setEditGroupId('');
@@ -273,6 +221,7 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
       setSearchResult(null);
       setSearchAddress('');
       setSearchError(null);
+      setAddTokenOpen(false);
       invalidate();
     },
     onError: (err) => setSearchError(toRussianError(err, 'Не удалось добавить токен')),
@@ -332,22 +281,13 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
     onError: (err) => setError(toRussianError(err, 'Не удалось удалить токен')),
   });
 
-  function openCreate() {
-    setEditing(null);
-    setAssetId('');
-    setThesis('');
-    setTags('');
-    setTwitterUrl('');
-    setWebsiteUrl('');
-    setTelegramUrl('');
-    setDiscordUrl('');
-    setInvestors('');
-    setPriority('0');
-    setLogoUrl('');
-    setLogoUrlText('');
-    setEditGroupId(defaultGroup?.id ?? '');
-    setError(null);
-    setDialogOpen(true);
+  function openAddToken() {
+    setSearchChain('bsc');
+    setSearchAddress('');
+    setSearchResult(null);
+    setSearchGroupId(defaultGroup?.id ?? '');
+    setSearchError(null);
+    setAddTokenOpen(true);
   }
 
   function openDrawer(entry: WatchlistEntry) {
@@ -363,17 +303,9 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
   function openEdit(entry: WatchlistEntry) {
     closeDrawer();
     setEditing(entry);
-    setAssetId(entry.asset.id);
     setThesis(entry.thesis ?? '');
-    setTags(entry.tags.join(', '));
-    setTwitterUrl(entry.twitterUrl ?? '');
-    setWebsiteUrl(entry.websiteUrl ?? '');
-    setTelegramUrl(entry.telegramUrl ?? '');
-    setDiscordUrl(entry.discordUrl ?? '');
     setBscContractAddress(entry.bscContractAddress ?? '');
     setEthereumContractAddress(entry.ethereumContractAddress ?? '');
-    setInvestors(entry.investors.join(', '));
-    setPriority(String(entry.priority));
     setLogoUrl(entry.logoUrl ?? '');
     setLogoUrlText(entry.logoUrl?.startsWith('data:') ? '' : (entry.logoUrl ?? ''));
     setEditGroupId(entry.groupId ?? defaultGroup?.id ?? '');
@@ -404,39 +336,26 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
       (drawerSnapshot?.id === drawerEntryId ? drawerSnapshot : null))
     : null;
   const drawerGroup = drawerEntry?.groupId ? groupById.get(drawerEntry.groupId) : null;
-  const investorValues = investorsFromInput(investors);
-  const twitterInvalid = !isValidExternalUrl(twitterUrl);
-  const websiteInvalid = !isValidExternalUrl(websiteUrl);
-  const telegramInvalid = !isValidExternalUrl(telegramUrl);
-  const discordInvalid = !isValidExternalUrl(discordUrl);
   const bscContractInvalid =
     bscContractAddress.trim() !== '' && !/^0x[0-9a-fA-F]{40}$/.test(bscContractAddress.trim());
   const ethereumContractInvalid =
     ethereumContractAddress.trim() !== '' &&
     !/^0x[0-9a-fA-F]{40}$/.test(ethereumContractAddress.trim());
   const iconInvalid = !isValidIconValue(logoUrl);
-  const metadataInvalid =
-    investorValues.length > 30 ||
-    twitterInvalid ||
-    websiteInvalid ||
-    telegramInvalid ||
-    discordInvalid ||
-    bscContractInvalid ||
-    ethereumContractInvalid ||
-    iconInvalid;
+  const metadataInvalid = bscContractInvalid || ethereumContractInvalid || iconInvalid;
 
   return (
     <div className="space-y-6">
       {embedded ? null : (
         <PageHeader
           title="Токены"
-          subtitle="Карточки токенов: контракт, описание, ссылки и инвесторы."
+          subtitle="База токенов: контракты, описание, группы и покупка из «Избранного»."
           actions={
             <>
               <Button variant="secondary" onClick={() => setGroupDialogOpen(true)}>
                 Новая группа
               </Button>
-              <Button onClick={openCreate}>Добавить актив</Button>
+              <Button onClick={openAddToken}>Добавить актив</Button>
             </>
           }
         />
@@ -453,13 +372,14 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
         onSearch={setSearch}
         searchPlaceholder="Поиск по символу, названию, контракту или сети"
         searchAriaLabel="Поиск по базе токенов"
+        searchPlacement="end"
         actions={
           embedded ? (
             <>
               <Button variant="secondary" onClick={() => setGroupDialogOpen(true)}>
                 Новая группа
               </Button>
-              <Button onClick={openCreate}>Добавить актив</Button>
+              <Button onClick={openAddToken}>Добавить актив</Button>
             </>
           ) : undefined
         }
@@ -523,114 +443,6 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
         </Button>
       </ListToolbar>
 
-      <Card>
-        <CardTitle>Найти токен по контракту</CardTitle>
-        <div className="mt-4 grid gap-3 md:grid-cols-[auto_1fr_auto]">
-          <div>
-            <span className="block text-sm text-zinc-600">Сеть</span>
-            <ChainToggle
-              className="mt-1"
-              value={searchChain}
-              onChange={setSearchChain}
-              ariaLabel="Сеть токена"
-              labelClassName="inline"
-            />
-          </div>
-          <label className="block text-sm text-zinc-600">
-            Адрес контракта
-            <Input
-              className="mt-1 font-mono"
-              aria-label="Адрес контракта"
-              placeholder="0x…"
-              value={searchAddress}
-              onChange={(event) => {
-                setSearchAddress(event.target.value);
-                setSearchResult(null);
-                setSearchError(null);
-              }}
-            />
-          </label>
-          <div className="flex items-end">
-            <Button
-              onClick={() => searchMutation.mutate()}
-              disabled={!canSearch}
-              className="w-full md:w-auto"
-            >
-              {searchMutation.isPending ? 'Ищу…' : 'Найти'}
-            </Button>
-          </div>
-        </div>
-        {searchError ? <p className="mt-3 text-sm text-red-700">{searchError}</p> : null}
-
-        {searchResult ? (
-          <div className="mt-4 rounded-lg border border-zinc-200 bg-zinc-50 p-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <TokenIcon
-                  logoUrl={searchResult.logoUrl}
-                  symbol={searchResult.symbol}
-                  className="h-10 w-10 text-xs"
-                />
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-lg font-semibold text-zinc-900">
-                      {searchResult.symbol}
-                    </span>
-                    <Badge tone="neutral">{searchResult.chain}</Badge>
-                    {searchResult.alreadyInWatchlist ? (
-                      <Badge tone="info">Уже в списке</Badge>
-                    ) : null}
-                  </div>
-                  <div className="text-xs text-zinc-500">
-                    {searchResult.name} · {searchResult.decimals} decimals ·{' '}
-                    {searchResult.address.slice(0, 8)}…{searchResult.address.slice(-6)}
-                  </div>
-                </div>
-              </div>
-              <div className="text-right">
-                <div className="font-mono text-lg font-semibold text-zinc-900">
-                  {formatPrice(searchResult.priceUsd)}
-                </div>
-                <div className={`text-xs ${pnlTone(searchResult.change24hPct)}`}>
-                  {searchResult.change24hPct ? formatPct(searchResult.change24hPct) : '24ч: —'}
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-3 grid gap-2 text-xs text-zinc-500 sm:grid-cols-2">
-              <div>Капитализация: {formatUsd(searchResult.marketCapUsd)}</div>
-              <div>Объём за 24 ч: {formatUsd(searchResult.volume24hUsd)}</div>
-            </div>
-
-            {!searchResult.alreadyInWatchlist ? (
-              <div className="mt-4 flex flex-wrap items-end gap-2">
-                <label className="block text-sm text-zinc-600">
-                  Группа
-                  <Select
-                    className="mt-1"
-                    aria-label="Группа для токена"
-                    value={effectiveSearchGroupId}
-                    onChange={(event) => setSearchGroupId(event.target.value)}
-                  >
-                    {groupsToRender.map((group) => (
-                      <option key={group.id} value={group.id}>
-                        {group.name}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
-                <Button
-                  onClick={() => addFromContractMutation.mutate()}
-                  disabled={addFromContractMutation.isPending || !effectiveSearchGroupId}
-                >
-                  {addFromContractMutation.isPending ? 'Добавляю…' : 'Добавить в группу'}
-                </Button>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-      </Card>
-
       {watchlist.isPending ? <LoadingRows rows={5} /> : null}
       {watchlist.isError ? (
         <ErrorState
@@ -643,10 +455,8 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
         entries.length === 0 ? (
           <Card>
             <CardTitle>Список пуст</CardTitle>
-            <CardDescription>
-              Найди токен по контракту или добавь актив из уже загруженного списка.
-            </CardDescription>
-            <Button className="mt-4" onClick={openCreate}>
+            <CardDescription>Найди токен по контракту и добавь его в группу.</CardDescription>
+            <Button className="mt-4" onClick={openAddToken}>
               Добавить актив
             </Button>
           </Card>
@@ -659,18 +469,13 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
                   key={entry.id}
                   entry={entry}
                   onOpen={() => openDrawer(entry)}
-                  meta={
-                    group || entry.tags.length > 0 ? (
-                      <span className="flex flex-wrap gap-1">
-                        {group ? <Badge tone="info">{group.name}</Badge> : null}
-                        {entry.tags.slice(0, 4).map((tag) => (
-                          <Badge key={tag} tone="info">
-                            {tag}
-                          </Badge>
-                        ))}
-                      </span>
-                    ) : undefined
+                  onBuy={
+                    !entry.groupId || entry.groupId === defaultGroup?.id
+                      ? (asset, marketPriceUsd) => setBuyTarget({ asset, marketPriceUsd })
+                      : undefined
                   }
+                  realizedPnlUsd={realizedPnlByAsset.get(entry.asset.id) ?? null}
+                  meta={group ? <Badge tone="info">{group.name}</Badge> : undefined}
                 />
               );
             })}
@@ -749,10 +554,121 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
       </Drawer>
 
       <Drawer
+        open={addTokenOpen}
+        onClose={() => setAddTokenOpen(false)}
+        title="Добавить токен"
+        description="Найдите токен по контракту в BNB Smart Chain или Ethereum."
+        footer={
+          <Button variant="ghost" onClick={() => setAddTokenOpen(false)}>
+            Отмена
+          </Button>
+        }
+      >
+        <div className="space-y-4">
+          <div>
+            <span className="block text-sm text-zinc-600">Сеть</span>
+            <ChainToggle
+              className="mt-1"
+              value={searchChain}
+              onChange={setSearchChain}
+              ariaLabel="Сеть токена"
+              labelClassName="inline"
+            />
+          </div>
+          <label className="block text-sm text-zinc-600">
+            Адрес контракта
+            <Input
+              className="mt-1 font-mono"
+              aria-label="Адрес контракта"
+              placeholder="0x…"
+              value={searchAddress}
+              onChange={(event) => {
+                setSearchAddress(event.target.value);
+                setSearchResult(null);
+                setSearchError(null);
+              }}
+            />
+          </label>
+          <Button onClick={() => searchMutation.mutate()} disabled={!canSearch} className="w-full">
+            {searchMutation.isPending ? 'Ищу…' : 'Найти'}
+          </Button>
+          {searchError ? <p className="text-sm text-red-700">{searchError}</p> : null}
+
+          {searchResult ? (
+            <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <TokenIcon
+                    logoUrl={searchResult.logoUrl}
+                    symbol={searchResult.symbol}
+                    className="h-10 w-10 text-xs"
+                  />
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg font-semibold text-zinc-900">
+                        {searchResult.symbol}
+                      </span>
+                      <Badge tone="neutral">{searchResult.chain}</Badge>
+                      {searchResult.alreadyInWatchlist ? (
+                        <Badge tone="info">Уже в списке</Badge>
+                      ) : null}
+                    </div>
+                    <div className="text-xs text-zinc-500">
+                      {searchResult.name} · {searchResult.decimals} decimals ·{' '}
+                      {searchResult.address.slice(0, 8)}…{searchResult.address.slice(-6)}
+                    </div>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="font-mono text-lg font-semibold text-zinc-900">
+                    {formatPrice(searchResult.priceUsd)}
+                  </div>
+                  <div className={`text-xs ${pnlTone(searchResult.change24hPct)}`}>
+                    {searchResult.change24hPct ? formatPct(searchResult.change24hPct) : '24ч: —'}
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-3 grid gap-2 text-xs text-zinc-500 sm:grid-cols-2">
+                <div>Капитализация: {formatUsd(searchResult.marketCapUsd)}</div>
+                <div>Объём за 24 ч: {formatUsd(searchResult.volume24hUsd)}</div>
+              </div>
+
+              {!searchResult.alreadyInWatchlist ? (
+                <div className="mt-4 flex flex-wrap items-end gap-2">
+                  <label className="block text-sm text-zinc-600">
+                    Группа
+                    <Select
+                      className="mt-1"
+                      aria-label="Группа для токена"
+                      value={effectiveSearchGroupId}
+                      onChange={(event) => setSearchGroupId(event.target.value)}
+                    >
+                      {groupsToRender.map((group) => (
+                        <option key={group.id} value={group.id}>
+                          {group.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </label>
+                  <Button
+                    onClick={() => addFromContractMutation.mutate()}
+                    disabled={addFromContractMutation.isPending || !effectiveSearchGroupId}
+                  >
+                    {addFromContractMutation.isPending ? 'Добавляю…' : 'Добавить в группу'}
+                  </Button>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      </Drawer>
+
+      <Drawer
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}
-        title={editing ? 'Изменить токен' : 'Добавить токен'}
-        description="Описание, иконка, ссылки и инвесторы — карточка токена, не влияет на учёт."
+        title="Изменить токен"
+        description="Описание, иконка и контракты — карточка токена, не влияет на учёт."
         footer={
           <>
             <Button variant="ghost" onClick={() => setDialogOpen(false)}>
@@ -760,9 +676,7 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
             </Button>
             <Button
               onClick={() => saveMutation.mutate()}
-              disabled={
-                saveMutation.isPending || (!editing && !assetId) || metadataInvalid || iconUploading
-              }
+              disabled={saveMutation.isPending || !editing || metadataInvalid || iconUploading}
             >
               {saveMutation.isPending ? 'Сохраняю…' : 'Сохранить'}
             </Button>
@@ -770,94 +684,74 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
         }
       >
         <div className="space-y-3">
-          {!editing ? (
-            <label className="block text-sm text-zinc-600">
-              Актив
-              <Select
-                className="mt-1"
-                value={assetId}
-                onChange={(event) => setAssetId(event.target.value)}
-              >
-                <option value="">Выберите актив</option>
-                {assets.data?.assets.map((asset) => (
-                  <option key={asset.id} value={asset.id}>
-                    {asset.symbol} · {asset.chainCode}
-                  </option>
-                ))}
-              </Select>
-            </label>
-          ) : (
-            <div className="text-sm text-zinc-600">
-              Актив: <span className="text-zinc-800">{editing.asset.symbol}</span>
-            </div>
-          )}
-          {editing ? (
-            <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
-              <div className="flex items-center gap-3">
-                <TokenIcon
-                  logoUrl={logoUrl || null}
-                  symbol={editing.asset.symbol}
-                  className="h-12 w-12 text-sm"
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-medium text-zinc-800">Иконка токена</div>
-                  <div className="text-xs text-zinc-500">
-                    Если автоматическая иконка не загрузилась, добавьте свою.
-                  </div>
+          <div className="text-sm text-zinc-600">
+            Актив: <span className="text-zinc-800">{editing?.asset.symbol}</span>
+          </div>
+          <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
+            <div className="flex items-center gap-3">
+              <TokenIcon
+                logoUrl={logoUrl || null}
+                symbol={editing?.asset.symbol ?? ''}
+                className="h-12 w-12 text-sm"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-medium text-zinc-800">Иконка токена</div>
+                <div className="text-xs text-zinc-500">
+                  Если автоматическая иконка не загрузилась, добавьте свою.
                 </div>
               </div>
-              <div className="mt-3 flex flex-wrap gap-2">
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                className="h-8 px-3 text-xs"
+                onClick={() => iconFileRef.current?.click()}
+                disabled={iconUploading}
+              >
+                {iconUploading ? 'Загружаю…' : 'Загрузить файл'}
+              </Button>
+              {logoUrl ? (
                 <Button
                   type="button"
-                  variant="secondary"
+                  variant="ghost"
                   className="h-8 px-3 text-xs"
-                  onClick={() => iconFileRef.current?.click()}
-                  disabled={iconUploading}
-                >
-                  {iconUploading ? 'Загружаю…' : 'Загрузить файл'}
-                </Button>
-                {logoUrl ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="h-8 px-3 text-xs"
-                    onClick={() => {
-                      setLogoUrl('');
-                      setLogoUrlText('');
-                    }}
-                  >
-                    Сбросить
-                  </Button>
-                ) : null}
-              </div>
-              <input
-                ref={iconFileRef}
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                className="hidden"
-                aria-label="Файл иконки токена"
-                onChange={(event) => void handleIconFile(event.target.files?.[0])}
-              />
-              <label className="mt-3 block text-xs text-zinc-500">
-                Или ссылка CoinGecko
-                <Input
-                  className="mt-1"
-                  value={logoUrlText}
-                  onChange={(event) => {
-                    setLogoUrlText(event.target.value);
-                    setLogoUrl(event.target.value.trim());
+                  onClick={() => {
+                    setLogoUrl('');
+                    setLogoUrlText('');
                   }}
-                  placeholder="https://assets.coingecko.com/…"
-                  aria-label="Ссылка на иконку CoinGecko"
-                />
-              </label>
-              {iconInvalid ? (
-                <p className="mt-1 text-xs text-red-700">
-                  Загрузите PNG/JPEG/WebP или укажите ссылку CoinGecko.
-                </p>
+                >
+                  Сбросить
+                </Button>
               ) : null}
             </div>
-          ) : null}
+            <input
+              ref={iconFileRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              className="hidden"
+              aria-label="Файл иконки токена"
+              onChange={(event) => void handleIconFile(event.target.files?.[0])}
+            />
+            <label className="mt-3 block text-xs text-zinc-500">
+              Или ссылка CoinGecko
+              <Input
+                className="mt-1"
+                value={logoUrlText}
+                onChange={(event) => {
+                  setLogoUrlText(event.target.value);
+                  setLogoUrl(event.target.value.trim());
+                }}
+                placeholder="https://assets.coingecko.com/…"
+                aria-label="Ссылка на иконку CoinGecko"
+              />
+            </label>
+            {iconInvalid ? (
+              <p className="mt-1 text-xs text-red-700">
+                Загрузите PNG/JPEG/WebP или укажите ссылку CoinGecko.
+              </p>
+            ) : null}
+          </div>
           <label className="block text-sm text-zinc-600">
             Группа
             <Select
@@ -879,15 +773,6 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
               value={thesis}
               onChange={(event) => setThesis(event.target.value)}
               placeholder="Что это за токен и почему он интересен"
-            />
-          </label>
-          <label className="block text-sm text-zinc-600">
-            Теги (через запятую)
-            <Input
-              className="mt-1"
-              value={tags}
-              onChange={(event) => setTags(event.target.value)}
-              placeholder="Топ, Дашборд"
             />
           </label>
           <label className="block text-sm text-zinc-600">
@@ -918,92 +803,19 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
               </span>
             ) : null}
           </label>
-          <label className="block text-sm text-zinc-600">
-            Twitter / X
-            <Input
-              className="mt-1"
-              type="url"
-              value={twitterUrl}
-              onChange={(event) => setTwitterUrl(event.target.value)}
-              placeholder="https://x.com/…"
-            />
-            {twitterInvalid ? (
-              <span className="mt-1 block text-xs text-red-700">
-                Ссылка должна начинаться с http:// или https://
-              </span>
-            ) : null}
-          </label>
-          <label className="block text-sm text-zinc-600">
-            Telegram
-            <Input
-              className="mt-1"
-              type="url"
-              value={telegramUrl}
-              onChange={(event) => setTelegramUrl(event.target.value)}
-              placeholder="https://t.me/…"
-            />
-            {telegramInvalid ? (
-              <span className="mt-1 block text-xs text-red-700">
-                Ссылка должна начинаться с http:// или https://
-              </span>
-            ) : null}
-          </label>
-          <label className="block text-sm text-zinc-600">
-            Discord
-            <Input
-              className="mt-1"
-              type="url"
-              value={discordUrl}
-              onChange={(event) => setDiscordUrl(event.target.value)}
-              placeholder="https://discord.gg/…"
-            />
-            {discordInvalid ? (
-              <span className="mt-1 block text-xs text-red-700">
-                Ссылка должна начинаться с http:// или https://
-              </span>
-            ) : null}
-          </label>
-          <label className="block text-sm text-zinc-600">
-            Сайт
-            <Input
-              className="mt-1"
-              type="url"
-              value={websiteUrl}
-              onChange={(event) => setWebsiteUrl(event.target.value)}
-              placeholder="https://…"
-            />
-            {websiteInvalid ? (
-              <span className="mt-1 block text-xs text-red-700">
-                Ссылка должна начинаться с http:// или https://
-              </span>
-            ) : null}
-          </label>
-          <label className="block text-sm text-zinc-600">
-            Инвесторы (через запятую)
-            <Input
-              className="mt-1"
-              value={investors}
-              onChange={(event) => setInvestors(event.target.value)}
-              placeholder="Alpha Capital, Beta Ventures"
-            />
-            {investorValues.length > 30 ? (
-              <span className="mt-1 block text-xs text-red-700">Не больше 30 инвесторов.</span>
-            ) : null}
-          </label>
-          <label className="block text-sm text-zinc-600">
-            Приоритет
-            <Input
-              className="mt-1"
-              type="number"
-              min={0}
-              max={100}
-              value={priority}
-              onChange={(event) => setPriority(event.target.value)}
-            />
-          </label>
           {error ? <p className="text-sm text-red-700">{error}</p> : null}
         </div>
       </Drawer>
+
+      {buyTarget ? (
+        <TokenTradeDrawer
+          token={buyTarget.asset}
+          initialMode="buy"
+          marketPriceUsd={buyTarget.marketPriceUsd}
+          onClose={() => setBuyTarget(null)}
+          onCompleted={invalidate}
+        />
+      ) : null}
     </div>
   );
 }
