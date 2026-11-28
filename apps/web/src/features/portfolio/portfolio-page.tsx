@@ -203,7 +203,7 @@ export function PortfolioPage() {
                 description="По последним ценам"
                 icon="portfolio"
                 tone="emerald"
-                size="compact"
+                size="dense"
               />
               <StatCard
                 title="Капитал"
@@ -211,7 +211,7 @@ export function PortfolioPage() {
                 description="Позиции + свободный капитал"
                 icon="statistics"
                 tone="sky"
-                size="compact"
+                size="dense"
               />
               <StatCard
                 title="Свободный капитал"
@@ -219,7 +219,7 @@ export function PortfolioPage() {
                 description="USDT / USDC вне позиций"
                 icon="finance"
                 tone="amber"
-                size="compact"
+                size="dense"
               />
               <StatCard
                 title="Мои инвестиции"
@@ -229,7 +229,7 @@ export function PortfolioPage() {
                 description="Пополнения минус выводы"
                 icon="operations"
                 tone="violet"
-                size="compact"
+                size="dense"
               />
             </div>
           </div>

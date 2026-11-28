@@ -8,7 +8,7 @@ import { fetchReports } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
 import { formatCount, formatSignedUsd, formatUsd, pluralizeRu, pnlTone } from '@/lib/format';
 import { useQuery } from '@tanstack/react-query';
-import { useRuntimeSettings } from '../settings/use-settings';
+import { useRuntimeSettings, useSettings } from '../settings/use-settings';
 import { Decimal } from 'decimal.js';
 import { useMemo, useState } from 'react';
 
@@ -23,17 +23,19 @@ const presetLabels: Record<PeriodPreset, string> = {
   custom: 'Свой период',
 };
 
-function localDateString(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+function dateInTimeZone(timeZone: string): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
 }
 
-function shiftDays(days: number): string {
-  const date = new Date();
-  date.setDate(date.getDate() - days);
-  return localDateString(date);
+function shiftIsoDate(value: string, days: number): string {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() - days);
+  return date.toISOString().slice(0, 10);
 }
 
 function monthLabel(month: string): string {
@@ -88,6 +90,8 @@ function Metric({
 
 export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
   const runtime = useRuntimeSettings();
+  const settings = useSettings();
+  const timezone = settings.data?.timezone ?? 'Europe/Minsk';
   const [preset, setPreset] = useState<PeriodPreset>('all');
   const [customFrom, setCustomFrom] = useState('');
   const [customTo, setCustomTo] = useState('');
@@ -101,16 +105,15 @@ export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
     }
 
     if (preset === 'all') return { from: undefined, to: undefined };
+
+    const today = dateInTimeZone(timezone);
     if (preset === 'ytd') {
-      return {
-        from: `${new Date().getFullYear()}-01-01`,
-        to: localDateString(new Date()),
-      };
+      return { from: `${today.slice(0, 4)}-01-01`, to: today };
     }
 
     const days = preset === '30d' ? 29 : preset === '90d' ? 89 : 364;
-    return { from: shiftDays(days), to: localDateString(new Date()) };
-  }, [customFrom, customTo, preset]);
+    return { from: shiftIsoDate(today, days), to: today };
+  }, [customFrom, customTo, preset, timezone]);
 
   const invalidPeriod = Boolean(
     preset === 'custom' && customFrom && customTo && customFrom > customTo,

@@ -307,7 +307,7 @@ Detailed metrics live in `Статистика` (`/statistics`; `/reports` redir
 
 - `Финансы → Обзор` starts with six equal KPI cards in one row on wide screens: average expense/day, average income/day, expenses, income, net flow and net capital. Accounts use kind-tinted `tone-surface` cards with a type glyph, native/BYN balances, an archived badge and assets/liabilities/net-capital totals. The accounts and categories cards stretch to the same height.
 - `Категории периода` shows only the top 10 expense categories as a colored donut and legend of amounts, shares and bars; the badge shows `10 из N` when more exist and the block has a friendly empty state. Income categories are no longer duplicated in this block.
-- `Последние 12 месяцев` uses one column of income/expense/net totals beside the grouped emerald/rose bar chart and a compact scrollable month table; all three parts share one row height with wider gaps. The chart shows the last six months, the table keeps 12 months and only the income/expense columns, and the header no longer carries the old description/badge. Totals show a smaller USD equivalent from the stored NBRB/manual USD rate, falling back to an active USD account rate when no rate row exists.
+- `Последние 12 месяцев` uses one column of income/expense/net totals beside a two-line/area income/expense chart with per-month points and a near-point hover tooltip, plus a compact scrollable month table; all three parts share one row height with wider gaps. The chart shows the last six months, the table keeps 12 months and only the income/expense columns, and the header no longer carries the old description/badge. Totals show a smaller USD equivalent from the stored NBRB/manual USD rate, falling back to an active USD account rate when no rate row exists.
 - The operation account selector shows each account with a small balance badge: green for positive, gray for zero and red for negative. The transfer Откуда/Куда selectors use the same badge; long labels wrap in the Select popup.
 - New operation, account and credit date fields use the shared Tasks-style calendar, and the Finance period uses the new `MonthPicker`; the whole field opens the popup. The operation category field is a searchable picker with `Без категории` as the default, and the description is borderless.
 - The Finance `Импорт` tab is removed; the legacy crypto `/import` page is unchanged. Account creation through the Finance UI/API now requires a positive rate for non-BYN currencies instead of silently storing `1`; the legacy JSON import path is unchanged.
@@ -316,7 +316,7 @@ Detailed metrics live in `Статистика` (`/statistics`; `/reports` redir
 
 ## Portfolio equity and trade number formatting
 
-- The portfolio equity chart overlays the live cash/positions/equity point on the current hour/day/month bucket, so "Текущий капитал" matches the live cards; historical snapshots are unchanged.
+- The portfolio equity chart overlays the live cash/positions/equity point on the current hour/day/month bucket, so "Текущий капитал" matches the live cards; historical snapshots are unchanged. Its height is 150 and the four Overview KPI cards use the dense size to keep the top row compact.
 - Trade and order cards use compact token quantities (2/4/8 fraction digits by magnitude) and one-decimal USD values (two decimals for sub-dollar amounts). Token prices keep their 8–12 decimal precision, and the close-order amount input prefills at 8 decimals.
 
 ## Token base cleanup
@@ -330,7 +330,7 @@ Detailed metrics live in `Статистика` (`/statistics`; `/reports` redir
 
 ## Crypto statistics summary
 
-- `Статистика → Итоги за период` shows six cards in one responsive row: реализованный P&L, валовая прибыль, валовый убыток, профит-фактор, чистые пополнения and транзакции. Card surfaces are semantic (P&L follows the sign, profit is green, loss is red), so surface and value colors no longer contradict. The monthly P&L chart is a static line/area chart without hover highlighting and keeps 12 months, while the monthly detail table shows the last 6 months with P&L, fees, gas and net totals; both keep their P&L/fees/gas columns.
+- `Статистика → Итоги за период` shows six cards in one responsive row: реализованный P&L, валовая прибыль, валовый убыток, профит-фактор, чистые пополнения and транзакции. Card surfaces are semantic (P&L follows the sign, profit is green, loss is red), so surface and value colors no longer contradict. The monthly P&L chart is a line/area chart with point tooltips on hover/focus and no full-column highlight; it keeps 12 months, while the monthly detail table shows the last 6 months with P&L, fees, gas and net totals; both keep their P&L/fees/gas columns.
 - The `Разбивка по активам` card is removed from statistics.
 - Statistics opens on `Всё время`; the period can still be changed on the page.
 

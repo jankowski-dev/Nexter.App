@@ -149,7 +149,7 @@ function ChartBody({
         ) : null}
       </div>
       <div className="mt-3">
-        <LineChart points={chartPoints} height={260} />
+        <LineChart points={chartPoints} height={150} />
       </div>
       <p className="mt-2 text-[11px] leading-4 text-zinc-500">{note}</p>
     </div>

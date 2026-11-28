@@ -170,11 +170,16 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(page.getByText('Последние 12 месяцев выбранного периода.')).toHaveCount(0);
   await expect(page.getByText('P&L, сборы, газ и количество операций.')).toHaveCount(0);
   await expect(page.getByRole('columnheader', { name: 'Операции' })).toHaveCount(0);
-  await expect(page.getByRole('columnheader', { name: 'Сальдо' })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Сальдо' })).toBeVisible({
+    timeout: 15_000,
+  });
   await expect(page.getByRole('heading', { name: 'Реализованный P&L по месяцам' })).toBeVisible();
   const pnlChart = page.getByRole('img', { name: 'Реализованный P&L по месяцам' });
   await expect(pnlChart).toBeVisible();
-  await expect(pnlChart.getByRole('button')).toHaveCount(0);
+  const pnlPoint = pnlChart.getByRole('button').first();
+  await expect(pnlPoint).toBeVisible({ timeout: 15_000 });
+  await pnlPoint.hover();
+  await expect(page.getByTestId('pnl-tooltip')).toBeVisible();
   await expect(page.getByText('Наведите на месяц')).toHaveCount(0);
 
   await page.goto('/trades');
