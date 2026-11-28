@@ -516,50 +516,40 @@ function MonthlyFlowChart({ months }: { months: readonly FinanceMonthTotal[] }) 
   const gradientId = useId().replace(/:/g, '');
   const width = 860;
   const height = 300;
-  const padding = { top: 20, right: 16, bottom: 40, left: 64 };
+  const padding = { top: 24, right: 20, bottom: 40, left: 70 };
   const plotWidth = width - padding.left - padding.right;
   const plotHeight = height - padding.top - padding.bottom;
+  const baseY = padding.top + plotHeight;
   const values = months.flatMap((month) => [Number(month.incomeBase), Number(month.expenseBase)]);
   const max = niceCeil(Math.max(1, ...values.filter(Number.isFinite)));
   const slot = plotWidth / Math.max(months.length, 1);
-  const barWidth = Math.min(22, Math.max(8, slot * 0.26));
-  const zeroY = padding.top + plotHeight;
+  const x = (index: number) => padding.left + slot * (index + 0.5);
   const y = (value: number) => padding.top + ((max - value) / max) * plotHeight;
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((share) => share * max);
-  const hoveredMonth = hovered === null ? null : months[hovered];
+  const incomeY = months.map((month) => y(Number(month.incomeBase)));
+  const expenseY = months.map((month) => y(Number(month.expenseBase)));
+  const linePath = (ys: number[]) =>
+    ys.map((valueY, index) => `${index === 0 ? 'M' : 'L'} ${x(index)} ${valueY}`).join(' ');
+  const areaPath = (ys: number[]) => {
+    if (ys.length === 0) return '';
+    return `${linePath(ys)} L ${x(ys.length - 1)} ${baseY} L ${x(0)} ${baseY} Z`;
+  };
+
+  if (months.length === 0) {
+    return <div className="py-12 text-center text-sm text-zinc-500">Нет данных</div>;
+  }
 
   return (
-    <div className="relative flex h-full min-h-[280px] flex-col">
-      <div className="mb-2 flex min-h-[34px] shrink-0 flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3 text-[11px] text-zinc-500">
-          <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            доходы
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-rose-500" />
-            расходы
-          </span>
-        </div>
-        {hoveredMonth ? (
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs shadow-sm">
-            <span className="font-medium capitalize text-zinc-700">
-              {monthLabel(hoveredMonth.month)}
-            </span>
-            <span className="text-zinc-400">·</span>
-            <span className="text-zinc-500">доход</span>
-            <span className="font-mono text-emerald-700">
-              {financeMoney(hoveredMonth.incomeBase, 'BYN')}
-            </span>
-            <span className="text-zinc-400">·</span>
-            <span className="text-zinc-500">расход</span>
-            <span className="font-mono text-rose-700">
-              {financeMoney(hoveredMonth.expenseBase, 'BYN')}
-            </span>
-          </div>
-        ) : (
-          <span className="text-[11px] text-zinc-400">Наведите на месяц, чтобы увидеть детали</span>
-        )}
+    <div className="relative flex h-full min-h-[260px] flex-col">
+      <div className="mb-2 flex min-h-[24px] shrink-0 items-center gap-3 text-[11px] text-zinc-500">
+        <span className="flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-emerald-500" />
+          доходы
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-rose-500" />
+          расходы
+        </span>
       </div>
 
       <div className="min-h-0 flex-1 overflow-x-auto">
@@ -574,12 +564,12 @@ function MonthlyFlowChart({ months }: { months: readonly FinanceMonthTotal[] }) 
           >
             <defs>
               <linearGradient id={`${gradientId}-income`} x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="#10b981" stopOpacity="0.95" />
-                <stop offset="100%" stopColor="#6ee7b7" stopOpacity="0.45" />
+                <stop offset="0%" stopColor="#10b981" stopOpacity="0.24" />
+                <stop offset="100%" stopColor="#10b981" stopOpacity="0.02" />
               </linearGradient>
               <linearGradient id={`${gradientId}-expense`} x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="#fb7185" stopOpacity="0.55" />
-                <stop offset="100%" stopColor="#e11d48" stopOpacity="0.9" />
+                <stop offset="0%" stopColor="#fb7185" stopOpacity="0.24" />
+                <stop offset="100%" stopColor="#fb7185" stopOpacity="0.02" />
               </linearGradient>
             </defs>
 
@@ -591,7 +581,8 @@ function MonthlyFlowChart({ months }: { months: readonly FinanceMonthTotal[] }) 
                   y1={y(tick)}
                   y2={y(tick)}
                   stroke="var(--border)"
-                  strokeDasharray="3 5"
+                  strokeDasharray={tick === 0 ? undefined : '3 6'}
+                  strokeOpacity={tick === 0 ? 0.7 : 0.5}
                   strokeWidth="1"
                 />
                 <text
@@ -606,80 +597,121 @@ function MonthlyFlowChart({ months }: { months: readonly FinanceMonthTotal[] }) 
               </g>
             ))}
 
-            <line
-              x1={padding.left}
-              x2={width - padding.right}
-              y1={zeroY}
-              y2={zeroY}
-              stroke="var(--text-soft)"
-              strokeOpacity="0.55"
-              strokeWidth="1"
+            <path d={areaPath(incomeY)} fill={`url(#${gradientId}-income)`} />
+            <path d={areaPath(expenseY)} fill={`url(#${gradientId}-expense)`} />
+            <path
+              d={linePath(incomeY)}
+              fill="none"
+              stroke="#059669"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d={linePath(expenseY)}
+              fill="none"
+              stroke="#e11d48"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
             />
 
             {months.map((month, index) => {
-              const center = padding.left + slot * (index + 0.5);
-              const income = Number(month.incomeBase);
-              const expense = Number(month.expenseBase);
-              const incomeY = y(Number.isFinite(income) ? income : 0);
-              const expenseY = y(Number.isFinite(expense) ? expense : 0);
-              const incomeHeight = Math.max(income > 0 ? 2 : 0, zeroY - incomeY);
-              const expenseHeight = Math.max(expense > 0 ? 2 : 0, zeroY - expenseY);
+              const center = x(index);
               const active = hovered === index;
-
               return (
-                <g
-                  key={month.month}
-                  onMouseEnter={() => setHovered(index)}
-                  onFocus={() => setHovered(index)}
-                  tabIndex={0}
-                  role="button"
-                  aria-label={`${monthLabel(month.month)}: доходы ${financeMoney(
-                    month.incomeBase,
-                    'BYN',
-                  )}, расходы ${financeMoney(month.expenseBase, 'BYN')}`}
-                  className="outline-none"
-                >
-                  {active ? (
-                    <rect
-                      x={center - slot / 2 + 3}
-                      y={padding.top}
-                      width={Math.max(slot - 6, 1)}
-                      height={plotHeight}
-                      rx="8"
-                      fill="var(--surface-hover)"
-                      opacity="0.45"
-                    />
-                  ) : null}
-                  <rect
-                    x={center - barWidth - 1.5}
-                    y={incomeY}
-                    width={barWidth}
-                    height={incomeHeight}
-                    rx="4"
-                    fill={`url(#${gradientId}-income)`}
-                    opacity={hovered === null || active ? 1 : 0.55}
+                <g key={month.month}>
+                  <circle
+                    cx={center}
+                    cy={incomeY[index]}
+                    r={active ? 4.5 : 3.5}
+                    fill="#059669"
+                    stroke="var(--surface)"
+                    strokeWidth="1.5"
                   />
-                  <rect
-                    x={center + 1.5}
-                    y={expenseY}
-                    width={barWidth}
-                    height={expenseHeight}
-                    rx="4"
-                    fill={`url(#${gradientId}-expense)`}
-                    opacity={hovered === null || active ? 1 : 0.55}
+                  <circle
+                    cx={center}
+                    cy={expenseY[index]}
+                    r={active ? 4.5 : 3.5}
+                    fill="#e11d48"
+                    stroke="var(--surface)"
+                    strokeWidth="1.5"
                   />
                   <text
                     x={center}
-                    y={height - 16}
+                    y={height - 14}
                     textAnchor="middle"
                     fontSize="10"
                     fill="var(--text-soft)"
                   >
                     {monthShortLabel(month.month)}
                   </text>
+                  <rect
+                    x={center - slot / 2}
+                    y={padding.top}
+                    width={Math.max(slot, 1)}
+                    height={plotHeight}
+                    fill="transparent"
+                    tabIndex={0}
+                    role="button"
+                    aria-label={`${monthLabel(month.month)}: доходы ${financeMoney(
+                      month.incomeBase,
+                      'BYN',
+                    )}, расходы ${financeMoney(month.expenseBase, 'BYN')}`}
+                    className="outline-none"
+                    onMouseEnter={() => setHovered(index)}
+                    onFocus={() => setHovered(index)}
+                    onBlur={() => setHovered((current) => (current === index ? null : current))}
+                  />
                 </g>
               );
             })}
+
+            {hovered !== null
+              ? (() => {
+                  const month = months[hovered]!;
+                  const center = x(hovered);
+                  const tooltipWidth = 196;
+                  const tooltipHeight = 60;
+                  const anchorY = Math.min(incomeY[hovered]!, expenseY[hovered]!);
+                  const tooltipX = Math.min(
+                    Math.max(center - tooltipWidth / 2, padding.left),
+                    width - padding.right - tooltipWidth,
+                  );
+                  const tooltipY =
+                    anchorY - tooltipHeight - 12 < padding.top
+                      ? anchorY + 14
+                      : anchorY - tooltipHeight - 12;
+
+                  return (
+                    <g data-testid="finance-month-tooltip" pointerEvents="none">
+                      <rect
+                        x={tooltipX}
+                        y={tooltipY}
+                        width={tooltipWidth}
+                        height={tooltipHeight}
+                        rx="8"
+                        fill="var(--surface)"
+                        stroke="var(--border)"
+                      />
+                      <text
+                        x={tooltipX + 10}
+                        y={tooltipY + 16}
+                        fontSize="9"
+                        fill="var(--text-soft)"
+                      >
+                        {monthLabel(month.month)}
+                      </text>
+                      <text x={tooltipX + 10} y={tooltipY + 32} fontSize="10" fill="#047857">
+                        доходы {financeMoney(month.incomeBase, 'BYN')}
+                      </text>
+                      <text x={tooltipX + 10} y={tooltipY + 47} fontSize="10" fill="#be123c">
+                        расходы {financeMoney(month.expenseBase, 'BYN')}
+                      </text>
+                    </g>
+                  );
+                })()
+              : null}
           </svg>
         </div>
       </div>

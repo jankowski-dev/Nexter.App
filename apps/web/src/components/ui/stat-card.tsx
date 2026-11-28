@@ -61,36 +61,44 @@ export function StatCard({
   icon: NavIconName;
   tone?: StatTone;
   live?: boolean;
-  size?: 'default' | 'compact';
+  size?: 'default' | 'compact' | 'dense';
   className?: string;
 }) {
   const styles = statTones[tone];
-  const compact = size === 'compact';
+  const dense = size === 'dense';
+  const compact = size === 'compact' || dense;
 
   return (
     <Card
-      className={`relative overflow-hidden ${compact ? 'p-4' : ''} ${styles.card} ${className ?? ''}`}
+      className={`relative overflow-hidden ${dense ? 'p-3' : compact ? 'p-4' : ''} ${styles.card} ${
+        className ?? ''
+      }`}
     >
       <div className="flex items-start justify-between gap-3">
         <CardTitle className={`${styles.title} ${compact ? 'text-xs' : ''}`}>{title}</CardTitle>
         <span
           className={`inline-flex shrink-0 items-center justify-center rounded-xl ${
-            compact ? 'h-7 w-7' : 'h-8 w-8'
+            dense ? 'h-6 w-6' : compact ? 'h-7 w-7' : 'h-8 w-8'
           } ${styles.icon}`}
         >
-          <NavIcon name={icon} className={compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
+          <NavIcon
+            name={icon}
+            className={dense ? 'h-3 w-3' : compact ? 'h-3.5 w-3.5' : 'h-4 w-4'}
+          />
         </span>
       </div>
       <div
         className={`mt-1 font-mono font-semibold tracking-tight tabular-nums ${
-          compact ? 'text-2xl' : 'text-3xl'
+          dense ? 'text-xl' : compact ? 'text-2xl' : 'text-3xl'
         } ${styles.value}`}
       >
         {live ? <LiveValue value={value}>{value}</LiveValue> : value}
       </div>
       {description ? (
         <CardDescription
-          className={`${styles.description} ${compact ? 'mt-1 text-[11px] leading-4' : ''}`}
+          className={`${styles.description} ${
+            dense ? 'mt-1 text-[10px] leading-3' : compact ? 'mt-1 text-[11px] leading-4' : ''
+          }`}
         >
           {description}
         </CardDescription>

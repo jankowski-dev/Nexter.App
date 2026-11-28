@@ -1,5 +1,5 @@
-import { formatUsdCompact } from '@/lib/format';
-import { useId } from 'react';
+import { formatSignedUsd, formatUsdCompact } from '@/lib/format';
+import { useId, useState } from 'react';
 
 export interface PnlPoint {
   label: string;
@@ -30,6 +30,7 @@ export function MonthlyPnlChart({
   height?: number;
 }) {
   const gradientId = useId().replace(/:/g, '');
+  const [hovered, setHovered] = useState<number | null>(null);
 
   if (points.length === 0) {
     return <div className="py-12 text-center text-sm text-zinc-500">Нет данных</div>;
@@ -70,6 +71,7 @@ export function MonthlyPnlChart({
           className="h-auto w-full"
           role="img"
           aria-label="Реализованный P&L по месяцам"
+          onMouseLeave={() => setHovered(null)}
         >
           <defs>
             <linearGradient id={`${gradientId}-positive`} x1="0" x2="0" y1="0" y2="1">
@@ -189,7 +191,7 @@ export function MonthlyPnlChart({
               <circle
                 cx={x(index)}
                 cy={y(point.value)}
-                r="3.5"
+                r={hovered === index ? 4.5 : 3.5}
                 fill={point.value >= 0 ? '#059669' : '#e11d48'}
                 stroke="var(--surface)"
                 strokeWidth="1.5"
@@ -203,8 +205,63 @@ export function MonthlyPnlChart({
               >
                 {shortLabel(point.label)}
               </text>
+              <circle
+                cx={x(index)}
+                cy={y(point.value)}
+                r="12"
+                fill="transparent"
+                tabIndex={0}
+                role="button"
+                aria-label={`${point.label}: ${formatSignedUsd(String(point.value))}`}
+                className="outline-none"
+                onMouseEnter={() => setHovered(index)}
+                onFocus={() => setHovered(index)}
+                onBlur={() => setHovered((current) => (current === index ? null : current))}
+              />
             </g>
           ))}
+
+          {hovered !== null
+            ? (() => {
+                const point = points[hovered]!;
+                const cx = x(hovered);
+                const cy = y(point.value);
+                const width = 132;
+                const tooltipHeight = 44;
+                const tooltipX = Math.min(
+                  Math.max(cx - width / 2, PADDING.left),
+                  WIDTH - PADDING.right - width,
+                );
+                const tooltipY =
+                  cy - tooltipHeight - 12 < PADDING.top ? cy + 14 : cy - tooltipHeight - 12;
+
+                return (
+                  <g data-testid="pnl-tooltip" pointerEvents="none">
+                    <rect
+                      x={tooltipX}
+                      y={tooltipY}
+                      width={width}
+                      height={tooltipHeight}
+                      rx="8"
+                      fill="var(--surface)"
+                      stroke="var(--border)"
+                    />
+                    <text x={tooltipX + 10} y={tooltipY + 16} fontSize="9" fill="var(--text-soft)">
+                      {point.label}
+                    </text>
+                    <text
+                      x={tooltipX + 10}
+                      y={tooltipY + 33}
+                      fontSize="11"
+                      fontWeight="600"
+                      fill={point.value >= 0 ? '#047857' : '#be123c'}
+                    >
+                      {formatSignedUsd(String(point.value))}
+                    </text>
+                  </g>
+                );
+              })()
+            : null}
         </svg>
       </div>
     </div>
