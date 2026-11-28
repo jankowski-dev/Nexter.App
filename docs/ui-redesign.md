@@ -322,3 +322,7 @@ Detailed metrics live in `Статистика` (`/statistics`; `/reports` redir
 ## Crypto statistics summary
 
 - `Статистика → Итоги за период` shows six cards in one responsive row: реализованный P&L, валовая прибыль, валовый убыток, профит-фактор, чистые пополнения and транзакции. The monthly P&L chart and the monthly detail table keep their P&L/fees/gas columns.
+
+## Portfolio token rows
+
+- `Обзор → Портфель по токенам` shows a `Количество` metric with the sum of remaining amounts across all active trades for that token, placed between the market price and the open-order count.

@@ -19,7 +19,8 @@ Removed (ADR 0090): `ИИ-торговля` module/UI/contracts/API/tab and the 
 
 ## Current state (2026-11-28)
 
-- Production: `65e7b3a`, deployment `a9e499d0-34ee-41b9-bb52-938ddb4c9459`, migration `0056` applied (57 migrations), bundle `assets/index-CthQgSTU.js`; `/health`/`/ready` 200.
+- Production: `0ea405a`, deployment `72a1af4c-aa88-43a4-a98a-bde1225792b3`, migration `0056` applied (57 migrations), bundle `assets/index-DFoVo0Rb.js`; `/health`/`/ready` 200.
+- Crypto `Обзор → Портфель по токенам` now shows `Количество` — the sum of remaining amounts across active trade groups — between the market price and the open-order count. Deployed as `0ea405a` / `72a1af4c-aa88-43a4-a98a-bde1225792b3`.
 - Crypto `Статистика → Итоги за период` now shows six cards in one row: realized P&L, gross profit, gross loss, profit factor, net deposits and transactions; the win-rate, fees, gas, income, adjustments and net-P&L cards are removed while the monthly detail table remains. Deployed as `65e7b3a` / `a9e499d0-34ee-41b9-bb52-938ddb4c9459`.
 - The portfolio equity chart now overlays the live positions/cash point, so `Текущий капитал` matches the live cards instead of the last hourly snapshot. Trade cards use compact token quantities and tight USD formatting; token prices keep their full 8–12 decimal precision, and the close-order amount prefills at 8 decimals. PR #368 / `2ce83ac0-38bb-4da4-9f1a-79d44fa1c1e3` and #369 / `7312b6c0-1899-4d5d-9ccf-d9ba0777de7f`; all six sandbox runs remain `running`.
 - Finance account selectors now show each account with a colour-coded balance badge (green positive, gray zero, red negative) in the operation/transfer drawer; the manual form and the on-chain buy drawer treat `0`/empty TP/SL as disabled, and validation errors are field-specific. The swap fix is deployed as `9ca7341` / `c22f2229-0f26-440c-83c3-8ad4e531365e`; the badges are deployed as `64ca010` / `31997265-0d62-45bb-9976-6ce522d90cf5`.
