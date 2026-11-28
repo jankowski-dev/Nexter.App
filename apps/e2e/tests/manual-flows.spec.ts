@@ -83,7 +83,7 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
   });
 
   async function openBuyDrawer() {
-    await page.goto('/portfolio');
+    await page.goto('/watchlist');
     await page.getByTestId('token-block-BASED').getByRole('button', { name: 'Купить' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('heading', { name: 'Создание ордера · BASED' })).toBeVisible();

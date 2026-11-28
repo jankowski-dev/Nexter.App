@@ -177,7 +177,7 @@ test('buy drawer preview and manual operations UI', async ({ page }) => {
   });
 
   await page.reload();
-  await page.goto('/portfolio');
+  await page.goto('/watchlist');
   const basedBlock = page.getByTestId('token-block-BASED');
   await expect(basedBlock).toBeVisible();
   await basedBlock.getByRole('button', { name: 'Купить' }).click();
@@ -225,7 +225,7 @@ test('buy drawer preview and manual operations UI', async ({ page }) => {
     data: { assetId: linkAssetId, groupId: secondGroupId },
   });
 
-  await page.goto('/portfolio');
+  await page.goto('/watchlist');
   await expect(page.getByTestId('token-block-BASED')).toBeVisible();
   await expect(page.getByTestId('token-block-LINK')).toHaveCount(0);
 });
