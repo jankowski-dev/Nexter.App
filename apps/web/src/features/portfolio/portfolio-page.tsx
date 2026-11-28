@@ -327,7 +327,7 @@ export function PortfolioPage() {
                             </div>
                           </div>
                           <div
-                            className="min-w-[120px]"
+                            className="min-w-[130px] shrink-0"
                             title="Суммарное количество токена во всех активных ордерах"
                           >
                             <div className="text-[10px] text-zinc-500">Количество</div>
@@ -338,7 +338,7 @@ export function PortfolioPage() {
                               </span>
                             </div>
                           </div>
-                          <div className="whitespace-nowrap text-[11px] text-zinc-500">
+                          <div className="ml-3 shrink-0 whitespace-nowrap border-l border-zinc-200 pl-4 text-[11px] text-zinc-500">
                             {item.openOrdersCount}{' '}
                             {pluralizeRu(item.openOrdersCount, 'ордер', 'ордера', 'ордеров')}
                           </div>
