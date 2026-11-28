@@ -95,7 +95,7 @@ Detailed metrics live in `Статистика` (`/statistics`; `/reports` redir
 - Gas paid from confirmed swap network fees; manual/imported gas remains unknown.
 - Daily portfolio snapshots after the clean cutover; historical points before the cutover stay approximate.
 - Interactive chart hover with date/value.
-- Period filters, trade statistics, operations, fees/gas, asset breakdowns, and CSV export. No tax calculations.
+- Period filters, trade statistics, operations, fees/gas, and CSV export. No tax calculations.
 
 ## Watchlist
 
