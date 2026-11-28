@@ -321,7 +321,9 @@ Detailed metrics live in `Статистика` (`/statistics`; `/reports` redir
 
 ## Crypto statistics summary
 
-- `Статистика → Итоги за период` shows six cards in one responsive row: реализованный P&L, валовая прибыль, валовый убыток, профит-фактор, чистые пополнения and транзакции. The monthly P&L chart and the monthly detail table keep their P&L/fees/gas columns.
+- `Статистика → Итоги за период` shows six cards in one responsive row: реализованный P&L, валовая прибыль, валовый убыток, профит-фактор, чистые пополнения and транзакции. The monthly P&L chart keeps 12 months, while the monthly detail table shows the last 6 months with P&L, fees, gas and net totals; both keep their P&L/fees/gas columns.
+- The `Разбивка по активам` card is removed from statistics.
+- Statistics opens on `Всё время`; the period can still be changed on the page.
 
 ## Portfolio token rows
 

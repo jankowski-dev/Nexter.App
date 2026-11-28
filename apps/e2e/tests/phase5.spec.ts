@@ -155,7 +155,11 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(page.getByRole('heading', { name: 'Статистика' })).toBeVisible();
   await expect(page.getByText('Итоги за период')).toBeVisible();
   await expect(page.getByRole('button', { name: '12 месяцев' })).toBeVisible();
-  await expect(page.getByText('Разбивка по активам')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Всё время' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByText('Разбивка по активам')).toHaveCount(0);
   await page.getByRole('button', { name: '30 дней' }).click();
   await expect(page.getByText('Профит-фактор')).toBeVisible();
   await expect(page.getByText('Чистые пополнения')).toBeVisible();

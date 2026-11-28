@@ -1,5 +1,4 @@
 import { BarChart } from '@/components/charts/bar-chart';
-import { TokenIcon } from '@/components/token-icon';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-picker';
 import { PageHeader } from '@/components/ui/page-header';
@@ -7,18 +6,11 @@ import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { LiveValue } from '@/components/ui/live-value';
 import { fetchReports } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
-import {
-  formatCount,
-  formatDate,
-  formatSignedUsd,
-  formatUsd,
-  pluralizeRu,
-  pnlTone,
-} from '@/lib/format';
+import { formatCount, formatSignedUsd, formatUsd, pluralizeRu, pnlTone } from '@/lib/format';
 import { useQuery } from '@tanstack/react-query';
-import { useRuntimeSettings, useSettings } from '../settings/use-settings';
+import { useRuntimeSettings } from '../settings/use-settings';
 import { Decimal } from 'decimal.js';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 type PeriodPreset = '30d' | '90d' | '365d' | 'ytd' | 'all' | 'custom';
 
@@ -93,17 +85,9 @@ function Metric({
 
 export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
   const runtime = useRuntimeSettings();
-  const settings = useSettings();
-  const defaultApplied = useRef(false);
   const [preset, setPreset] = useState<PeriodPreset>('all');
   const [customFrom, setCustomFrom] = useState('');
   const [customTo, setCustomTo] = useState('');
-
-  useEffect(() => {
-    if (!settings.data || defaultApplied.current) return;
-    setPreset(settings.data.defaultReportPeriod);
-    defaultApplied.current = true;
-  }, [settings.data]);
 
   const period = useMemo(() => {
     if (preset === 'custom') {
@@ -137,7 +121,8 @@ export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
   });
 
   const report = reports.data;
-  const monthly = report?.monthly.slice(-12) ?? [];
+  const chartMonths = report?.monthly.slice(-12) ?? [];
+  const monthly = chartMonths.slice(-6);
   const monthlyTotals = monthly.reduce(
     (totals, month) => ({
       pnl: totals.pnl.plus(month.realizedPnlUsd),
@@ -152,7 +137,7 @@ export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
       net: new Decimal(0),
     },
   );
-  const monthlyPoints = monthly.map((month) => ({
+  const monthlyPoints = chartMonths.map((month) => ({
     label: monthLabel(month.month),
     value: Number(month.realizedPnlUsd),
   }));
@@ -373,74 +358,6 @@ export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
               )}
             </Card>
           </div>
-
-          <Card>
-            <CardTitle>Разбивка по активам</CardTitle>
-            <CardDescription>
-              Реализованный результат по FIFO-списаниям за выбранный период.
-            </CardDescription>
-            {report.byAsset.length === 0 ? (
-              <p className="mt-4 text-sm text-zinc-600">
-                Нет реализованных сделок за выбранный период.
-              </p>
-            ) : (
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-zinc-200 text-left text-xs text-zinc-500">
-                      <th className="py-2 pr-3 font-medium">Актив</th>
-                      <th className="py-2 pr-3 text-right font-medium">P&L</th>
-                      <th className="py-2 pr-3 text-right font-medium">Выручка</th>
-                      <th className="py-2 pr-3 text-right font-medium">Себестоимость</th>
-                      <th className="py-2 pr-3 text-right font-medium">Сделок</th>
-                      <th className="py-2 text-right font-medium">Последнее списание</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {report.byAsset.map((row) => (
-                      <tr
-                        key={row.asset.id}
-                        className="border-b border-zinc-100 last:border-0 hover:bg-zinc-50"
-                      >
-                        <td className="py-2 pr-3">
-                          <div className="flex items-center gap-2">
-                            <TokenIcon
-                              logoUrl={row.asset.logoUrl}
-                              symbol={row.asset.symbol}
-                              className="h-7 w-7 text-[10px]"
-                            />
-                            <div className="min-w-0">
-                              <span className="font-medium text-zinc-800">{row.asset.symbol}</span>
-                              <div className="text-xs text-zinc-500">{row.asset.chainCode}</div>
-                            </div>
-                          </div>
-                        </td>
-                        <td
-                          className={`py-2 pr-3 text-right font-mono tabular-nums ${pnlTone(
-                            row.realizedPnlUsd,
-                          )}`}
-                        >
-                          {formatSignedUsd(row.realizedPnlUsd)}
-                        </td>
-                        <td className="py-2 pr-3 text-right font-mono tabular-nums text-zinc-700">
-                          {formatUsd(row.proceedsUsd)}
-                        </td>
-                        <td className="py-2 pr-3 text-right font-mono tabular-nums text-zinc-600">
-                          {formatUsd(row.costBasisUsd)}
-                        </td>
-                        <td className="py-2 pr-3 text-right font-mono tabular-nums text-zinc-600">
-                          {formatCount(row.tradesCount)}
-                        </td>
-                        <td className="py-2 text-right text-zinc-600">
-                          {formatDate(row.lastDisposalAt)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </Card>
         </>
       ) : null}
     </div>
