@@ -182,6 +182,18 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(page.getByTestId('pnl-tooltip')).toBeVisible();
   await expect(page.getByText('Наведите на месяц')).toHaveCount(0);
 
+  await page.goto('/sandbox');
+  await expect(page.getByRole('heading', { name: 'Песочница' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Песочница' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(
+    page.getByRole('navigation', { name: 'Основная навигация' }).getByRole('link', {
+      name: 'Песочница',
+    }),
+  ).toHaveCount(0);
+
   await page.goto('/trades');
   await expect(page).toHaveURL(/\/portfolio$/);
 
@@ -210,6 +222,8 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
 
   await page.goto('/portfolio');
   await expect(page.getByText('Избранное')).toHaveCount(0);
+  await expect(page.getByText('Профит-фактор', { exact: true })).toBeVisible();
+  await expect(page.getByText('Свободный капитал', { exact: true })).toHaveCount(0);
   await page.getByRole('tab', { name: 'Токены' }).click();
   await expect(page.getByLabel('Группа токенов').locator('option:checked')).toHaveText(/Избранное/);
   await expect(page.getByText('за всё время').first()).toBeVisible();

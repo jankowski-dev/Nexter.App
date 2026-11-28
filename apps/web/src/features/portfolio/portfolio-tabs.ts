@@ -1,5 +1,6 @@
 import type { NavIconName } from '@/components/nav-icon';
-export type CryptoTab = 'overview' | 'tokens' | 'orders' | 'operations' | 'robots' | 'statistics';
+export type CryptoTab =
+  'overview' | 'tokens' | 'orders' | 'operations' | 'robots' | 'sandbox' | 'statistics';
 
 export const cryptoTabs: ReadonlyArray<{
   value: CryptoTab;
@@ -11,12 +12,14 @@ export const cryptoTabs: ReadonlyArray<{
   { value: 'orders', label: 'Ордера', icon: 'portfolio' },
   { value: 'operations', label: 'Операции', icon: 'operations' },
   { value: 'robots', label: 'Роботы', icon: 'testing' },
+  { value: 'sandbox', label: 'Песочница', icon: 'sandbox' },
   { value: 'statistics', label: 'Статистика', icon: 'statistics' },
 ];
 
 export function tabFromLocation(pathname: string, hash: string | undefined): CryptoTab {
   if (pathname === '/operations') return 'operations';
   if (pathname === '/watchlist') return 'tokens';
+  if (pathname === '/sandbox') return 'sandbox';
   if (pathname === '/statistics' || pathname === '/reports') return 'statistics';
 
   switch (hash) {
@@ -32,6 +35,8 @@ export function tabFromLocation(pathname: string, hash: string | undefined): Cry
       return 'operations';
     case '#robots':
       return 'robots';
+    case '#sandbox':
+      return 'sandbox';
     case '#strategies':
       return 'overview';
     case '#statistics':
@@ -52,6 +57,8 @@ export function hashForTab(tab: CryptoTab): string {
       return '#operations';
     case 'robots':
       return '#robots';
+    case 'sandbox':
+      return '#sandbox';
     case 'statistics':
       return '#statistics';
     default:

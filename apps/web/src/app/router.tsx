@@ -3,7 +3,6 @@ import { FinancePage } from '@/features/finance/finance-page';
 import { ImportPage } from '@/features/import/import-page';
 import { LoginPage } from '@/features/auth/login-page';
 import { PortfolioPage } from '@/features/portfolio/portfolio-page';
-import { SandboxPage } from '@/features/sandbox/sandbox-page';
 import { RecoveryPage } from '@/features/auth/recovery-page';
 import { ResetPasswordPage } from '@/features/auth/reset-password-page';
 import { Setup2faPage } from '@/features/auth/setup-2fa-page';
@@ -187,7 +186,7 @@ const portfolioRoute = createRoute({
 const sandboxRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/sandbox',
-  component: SandboxPage,
+  component: PortfolioPage,
 });
 
 const tradesRoute = createRoute({

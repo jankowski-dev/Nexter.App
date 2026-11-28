@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   SANDBOX_PATH,
-  isSandboxVisible,
   sandboxCoverageWarnings,
   sandboxHashForTab,
-  sandboxNavItem,
   sandboxStatusLabels,
   sandboxTabFromHash,
   sandboxTabs,
@@ -12,10 +10,8 @@ import {
 import type { SandboxCoverage } from '@nexter/contracts';
 
 describe('sandbox navigation and tabs', () => {
-  it('exposes the top-level Песочница entry at /sandbox', () => {
+  it('keeps the Песочница page at /sandbox', () => {
     expect(SANDBOX_PATH).toBe('/sandbox');
-    expect(sandboxNavItem.label).toBe('Песочница');
-    expect(sandboxNavItem.to).toBe('/sandbox');
   });
 
   it('lists the five owner sections in order', () => {
@@ -26,12 +22,6 @@ describe('sandbox navigation and tabs', () => {
       'Журнал',
       'Отчёты',
     ]);
-  });
-
-  it('hides the section unless the status flag is explicitly enabled', () => {
-    expect(isSandboxVisible(undefined)).toBe(false);
-    expect(isSandboxVisible({ enabled: false, version: 'v1' })).toBe(false);
-    expect(isSandboxVisible({ enabled: true, version: 'v1' })).toBe(true);
   });
 
   it('deep-links tabs through the hash and falls back to Обзор', () => {

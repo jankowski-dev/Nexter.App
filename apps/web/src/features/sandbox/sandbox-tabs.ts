@@ -1,6 +1,5 @@
 import type { NavIconName } from '@/components/nav-icon';
-import { messages } from '@/lib/i18n';
-import type { SandboxCoverage, SandboxRunStatus, SandboxStatus } from '@nexter/contracts';
+import type { SandboxCoverage, SandboxRunStatus } from '@nexter/contracts';
 
 export type SandboxTab = 'overview' | 'runs' | 'replay' | 'journal' | 'reports';
 
@@ -17,21 +16,6 @@ export const sandboxTabs: ReadonlyArray<{
 ];
 
 export const SANDBOX_PATH = '/sandbox' as const;
-
-export const sandboxNavItem = {
-  to: SANDBOX_PATH,
-  label: messages.nav.sandbox,
-  icon: 'sandbox' as NavIconName,
-};
-
-/**
- * The sandbox navigation is owner-facing only while the feature flag reports
- * `enabled: true`. A failed or pending status query keeps it hidden; the page
- * at `/sandbox` still explains the disabled/unavailable state.
- */
-export function isSandboxVisible(status: SandboxStatus | undefined): boolean {
-  return status?.enabled === true;
-}
 
 /**
  * `Обзор` is the default owner landing tab (design §10); `#runs`, `#replay`,

@@ -328,6 +328,11 @@ Detailed metrics live in `Статистика` (`/statistics`; `/reports` redir
 - The portfolio asset drawer no longer shows the description/tags block.
 - Operation journal rows use one uniform border and background; the per-type left accent is gone.
 
+## Crypto overview and sandbox placement
+
+- The Crypto `Обзор` KPI row shows positions value, capital, profit factor and net investments. `Профит-фактор` is the all-time reports ratio (gross profit / gross loss) and replaces the free-cash card.
+- `Песочница` is a Crypto sub-tab after `Роботы`; the main navigation no longer carries a separate sandbox entry. The sandbox page is embedded under the shared Crypto header and keeps its own `Обзор/Запуски/Прогон/Журнал/Отчёты` tabs.
+
 ## Crypto statistics summary
 
 - `Статистика → Итоги за период` shows six cards in one responsive row: реализованный P&L, валовая прибыль, валовый убыток, профит-фактор, чистые пополнения and транзакции. Card surfaces are semantic (P&L follows the sign, profit is green, loss is red), so surface and value colors no longer contradict. The monthly P&L chart is a line/area chart with point tooltips on hover/focus and no full-column highlight; it keeps 12 months, while the monthly detail table shows the last 6 months with P&L, fees, gas and net totals; both keep their P&L/fees/gas columns.

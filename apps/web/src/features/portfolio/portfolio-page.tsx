@@ -4,11 +4,17 @@ import { StatCard } from '@/components/ui/stat-card';
 import { PageHeader } from '@/components/ui/page-header';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { TokenIcon } from '@/components/token-icon';
-import { fetchDashboardSummary, fetchPortfolioTokenSummaries, fetchPositions } from '@/lib/api';
+import {
+  fetchDashboardSummary,
+  fetchPortfolioTokenSummaries,
+  fetchPositions,
+  fetchReports,
+} from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
 import {
   formatPct,
   formatPrice,
+  formatRatio,
   formatSignedUsd,
   formatTokenAmountCompact,
   formatUsd,
@@ -27,6 +33,7 @@ import { AssetDrawer } from './asset-drawer';
 import { PortfolioEquityCard } from './portfolio-equity-chart';
 import { useRuntimeSettings } from '../settings/use-settings';
 import { TestingPage } from '../testing/testing-page';
+import { SandboxPage } from '../sandbox/sandbox-page';
 import { OperationsPage } from '../operations/operations-page';
 import { WatchlistPage } from '../watchlist/watchlist-page';
 import { ReportsPage } from '../reports/reports-page';
@@ -112,6 +119,13 @@ export function PortfolioPage() {
     queryFn: fetchDashboardSummary,
     enabled: tab === 'overview',
     refetchInterval: portfolioPoll * 2,
+  });
+  const reports = useQuery({
+    queryKey: ['reports', 'all-time'],
+    queryFn: () => fetchReports(),
+    enabled: tab === 'overview',
+    refetchInterval: runtime.reportsPollSeconds * 1000,
+    staleTime: 60_000,
   });
   const activeTokenRows = (tokenSummaries.data?.data ?? []).filter(
     (item) => item.openOrdersCount > 0,
@@ -214,10 +228,10 @@ export function PortfolioPage() {
                 size="dense"
               />
               <StatCard
-                title="Свободный капитал"
-                value={formatUsd(data.cashUsd)}
-                description="USDT / USDC вне позиций"
-                icon="finance"
+                title="Профит-фактор"
+                value={formatRatio(reports.data?.summary.profitFactor)}
+                description="Валовая прибыль / валовый убыток"
+                icon="statistics"
                 tone="amber"
                 size="dense"
               />
@@ -408,6 +422,7 @@ export function PortfolioPage() {
       ) : null}
 
       {tab === 'tokens' ? <WatchlistPage embedded /> : null}
+      {tab === 'sandbox' ? <SandboxPage embedded /> : null}
       {tab === 'orders' ? (
         <>
           <SwapRecoveryPanel />
