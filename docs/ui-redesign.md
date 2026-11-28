@@ -269,7 +269,7 @@ Detailed metrics live in `Статистика` (`/statistics`; `/reports` redir
 ## UI-71 compact data surfaces and persistent charts
 
 - Token blocks and operation rows are compact; `Купить` sits before the metric cluster, the price and changes are larger, and the chart is a 44px sparkline.
-- Main-list token clicks open the shared `TokenDrawer`: header, chart, stat cards (price, 24h/7d/30d/1y, cap, volume, liquidity), description, links, investors, contracts, tags.
+- Main-list token clicks open the shared `TokenDrawer`: header, chart, stat cards (price, 24h/7d/30d/1y, cap, volume, liquidity), description, contracts, group and the swap toggle.
 - The close-order summary is a compact strip with result, cost, current price, remaining and invested.
 - Dashboard order is tasks/habits, then crypto/finance stat cards using the shared `StatCard` tone surfaces.
 - The app logo rays flash green while queries are fetching; notes/tasks use 15px content text.
@@ -319,9 +319,18 @@ Detailed metrics live in `Статистика` (`/statistics`; `/reports` redir
 - The portfolio equity chart overlays the live cash/positions/equity point on the current hour/day/month bucket, so "Текущий капитал" matches the live cards; historical snapshots are unchanged.
 - Trade and order cards use compact token quantities (2/4/8 fraction digits by magnitude) and one-decimal USD values (two decimals for sub-dollar amounts). Token prices keep their 8–12 decimal precision, and the close-order amount input prefills at 8 decimals.
 
+## Token base cleanup
+
+- The `Обзор` favorites block is removed; `Купить` now sits on `Токены` rows for default-group (`Избранное`) tokens only. The all-time realized P&L per token is shown next to the sparkline.
+- `Токены` opens on the `Избранное` group; group/sort controls sit on the left, search on the right.
+- `Добавить актив` opens a contract-search drawer (BSC/Ethereum); the old metadata create form and asset picker are gone.
+- The edit form keeps description, group, contracts and icon. Tags, social links, investors and priority are removed from the UI; the existing DB/API columns stay dormant. Watchlist ordering is now newest-first instead of priority-first.
+- The portfolio asset drawer no longer shows the description/tags block.
+- Operation journal rows use one uniform border and background; the per-type left accent is gone.
+
 ## Crypto statistics summary
 
-- `Статистика → Итоги за период` shows six cards in one responsive row: реализованный P&L, валовая прибыль, валовый убыток, профит-фактор, чистые пополнения and транзакции. The monthly P&L chart keeps 12 months, while the monthly detail table shows the last 6 months with P&L, fees, gas and net totals; both keep their P&L/fees/gas columns.
+- `Статистика → Итоги за период` shows six cards in one responsive row: реализованный P&L, валовая прибыль, валовый убыток, профит-фактор, чистые пополнения and транзакции. Card surfaces are semantic (P&L follows the sign, profit is green, loss is red), so surface and value colors no longer contradict. The monthly P&L chart is a static line/area chart without hover highlighting and keeps 12 months, while the monthly detail table shows the last 6 months with P&L, fees, gas and net totals; both keep their P&L/fees/gas columns.
 - The `Разбивка по активам` card is removed from statistics.
 - Statistics opens on `Всё время`; the period can still be changed on the page.
 

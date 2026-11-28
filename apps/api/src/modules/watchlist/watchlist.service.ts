@@ -412,13 +412,11 @@ export class WatchlistService {
     }
     if (query.cursor) {
       const cursor = decodeCursor<{
-        priority: number;
         createdAt: string;
         id: string;
       }>(query.cursor);
 
       if (
-        typeof cursor.priority !== 'number' ||
         typeof cursor.createdAt !== 'string' ||
         !isUuid(cursor.id) ||
         Number.isNaN(new Date(cursor.createdAt).getTime())
@@ -432,13 +430,8 @@ export class WatchlistService {
       const cursorDate = new Date(cursor.createdAt);
       conditions.push(
         or(
-          lt(watchlist.priority, cursor.priority),
-          and(eq(watchlist.priority, cursor.priority), lt(createdAtMs, cursorDate)),
-          and(
-            eq(watchlist.priority, cursor.priority),
-            eq(createdAtMs, cursorDate),
-            lt(watchlist.id, cursor.id),
-          ),
+          lt(createdAtMs, cursorDate),
+          and(eq(createdAtMs, cursorDate), lt(watchlist.id, cursor.id)),
         )!,
       );
     }
@@ -449,11 +442,10 @@ export class WatchlistService {
       .innerJoin(assets, eq(watchlist.assetId, assets.id))
       .innerJoin(chains, eq(assets.chainId, chains.id))
       .where(and(...conditions))
-      .orderBy(desc(watchlist.priority), desc(createdAtMs), desc(watchlist.id))
+      .orderBy(desc(createdAtMs), desc(watchlist.id))
       .limit(query.limit + 1);
     const page = makePage(rows, query.limit, (row) =>
       encodeCursor({
-        priority: row.entry.priority,
         createdAt: row.entry.createdAt.toISOString(),
         id: row.entry.id,
       }),

@@ -75,19 +75,19 @@
 
 ## 5. Watchlist / База токенов
 
-| Метод  | Путь                                | Описание                                                               |
-| ------ | ----------------------------------- | ---------------------------------------------------------------------- |
-| GET    | `/watchlist`                        | список (cursor, groupId, includeArchived, search)                      |
-| POST   | `/watchlist`                        | добавить существующий asset                                            |
-| PATCH  | `/watchlist/:id`                    | изменить карточку (thesis/tags/links/investors/contracts/logo/archive) |
-| DELETE | `/watchlist/:id`                    | архив                                                                  |
-| GET    | `/watchlist/groups`                 | группы                                                                 |
-| POST   | `/watchlist/groups`                 | создать группу                                                         |
-| PATCH  | `/watchlist/groups/:id`             | изменить группу                                                        |
-| DELETE | `/watchlist/groups/:id`             | удалить группу (перевод в Основную)                                    |
-| GET    | `/watchlist/search?chain=&address=` | on-chain metadata + CoinGecko/DexScreener + alreadyInWatchlist         |
-| POST   | `/watchlist/from-contract`          | создать/привязать asset и добавить в watchlist                         |
-| GET    | `/watchlist/icon?url=`              | прокси иконки (CoinGecko hosts, 24h cache)                             |
+| Метод  | Путь                                | Описание                                                       |
+| ------ | ----------------------------------- | -------------------------------------------------------------- |
+| GET    | `/watchlist`                        | список (cursor, groupId, includeArchived, search)              |
+| POST   | `/watchlist`                        | добавить существующий asset                                    |
+| PATCH  | `/watchlist/:id`                    | изменить карточку (описание/контракты/группа/иконка/архив)     |
+| DELETE | `/watchlist/:id`                    | архив                                                          |
+| GET    | `/watchlist/groups`                 | группы                                                         |
+| POST   | `/watchlist/groups`                 | создать группу                                                 |
+| PATCH  | `/watchlist/groups/:id`             | изменить группу                                                |
+| DELETE | `/watchlist/groups/:id`             | удалить группу (перевод в «Избранное»)                         |
+| GET    | `/watchlist/search?chain=&address=` | on-chain metadata + CoinGecko/DexScreener + alreadyInWatchlist |
+| POST   | `/watchlist/from-contract`          | создать/привязать asset и добавить в watchlist                 |
+| GET    | `/watchlist/icon?url=`              | прокси иконки (CoinGecko hosts, 24h cache)                     |
 
 ## 6. Swap
 

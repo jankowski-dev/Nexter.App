@@ -207,7 +207,6 @@ import {
   type TransactionsPageResponse,
   type UpdateSettingsRequest,
   type WatchlistChartResponse,
-  type WatchlistCreateRequest,
   type WatchlistEntry,
   type WatchlistFromContractRequest,
   type WatchlistGroup,
@@ -626,10 +625,6 @@ export async function fetchWatchlistChart(
     {},
     watchlistChartResponseSchema,
   );
-}
-
-export async function createWatchlist(body: WatchlistCreateRequest): Promise<WatchlistEntry> {
-  return apiPost('/api/v1/watchlist', body, watchlistEntrySchema);
 }
 
 export async function updateWatchlist(

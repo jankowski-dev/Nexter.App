@@ -132,22 +132,6 @@ export function AssetDrawer({
             </div>
           </Card>
 
-          {data.thesis || data.tags.length > 0 ? (
-            <Card>
-              <CardTitle>Описание</CardTitle>
-              <CardDescription>{data.thesis ?? 'Описание не заполнено.'}</CardDescription>
-              {data.tags.length > 0 ? (
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {data.tags.map((tag) => (
-                    <Badge key={tag} tone="info">
-                      {tag}
-                    </Badge>
-                  ))}
-                </div>
-              ) : null}
-            </Card>
-          ) : null}
-
           <div className="grid gap-3 sm:grid-cols-2">
             <Metric
               surface="emerald"

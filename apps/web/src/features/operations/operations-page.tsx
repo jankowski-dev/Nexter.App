@@ -32,17 +32,6 @@ const typeLabels: Record<string, string> = {
   adjustment: 'Корректировка',
 };
 
-const typeAccentColors: Record<string, string> = {
-  deposit: '#34d399',
-  income: '#34d399',
-  withdrawal: '#f87171',
-  fee: '#fca5a5',
-  swap: '#38bdf8',
-  transfer: '#7dd3fc',
-  adjustment: '#fbbf24',
-  trade: '#d4d4d8',
-};
-
 const subtypeLabels: Record<string, string> = {
   buy: 'Покупка',
   sell: 'Продажа',
@@ -179,13 +168,7 @@ export function OperationsPage({ embedded = false }: { embedded?: boolean }) {
                 const fees = Number(transaction.feesUsd);
 
                 return (
-                  <div
-                    key={transaction.id}
-                    className="rounded-xl border border-l-4 border-zinc-200 px-3 py-2 transition-colors hover:border-emerald-300"
-                    style={{
-                      borderLeftColor: typeAccentColors[transaction.type] ?? '#d4d4d8',
-                    }}
-                  >
+                  <div key={transaction.id} className="rounded-xl border border-zinc-200 px-3 py-2">
                     <div className="flex flex-wrap items-center gap-3">
                       <TokenIcon
                         logoUrl={primaryAsset?.logoUrl ?? null}

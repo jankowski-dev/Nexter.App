@@ -18,14 +18,13 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useCallback, useEffect, useState } from 'react';
-import type { Asset, TradeGroupSummary } from '@nexter/contracts';
+import type { TradeGroupSummary } from '@nexter/contracts';
 import { TradesPanel } from '../trades/trades-panel';
 import { SwapRecoveryPanel } from '../trade/swap-recovery-panel';
 import { TokenTradeDrawer } from '../trade/token-trade-drawer';
 import { useWatchlistLogos } from '../watchlist/use-watchlist-logos';
 import { AssetDrawer } from './asset-drawer';
 import { PortfolioEquityCard } from './portfolio-equity-chart';
-import { TokenBuyList } from './token-buy-list';
 import { useRuntimeSettings } from '../settings/use-settings';
 import { TestingPage } from '../testing/testing-page';
 import { OperationsPage } from '../operations/operations-page';
@@ -84,10 +83,6 @@ export function PortfolioPage() {
   }, [pathname]);
 
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
-  const [buyTarget, setBuyTarget] = useState<{
-    asset: Asset;
-    marketPriceUsd: string | null;
-  } | null>(null);
   const [sellGroup, setSellGroup] = useState<TradeGroupSummary | null>(null);
   const positions = useQuery({
     queryKey: ['positions'],
@@ -156,7 +151,6 @@ export function PortfolioPage() {
   function changeTab(next: CryptoTab): void {
     setTab(next);
     setSelectedAssetId(null);
-    setBuyTarget(null);
     setSellGroup(null);
     window.history.replaceState(null, '', `/portfolio${hashForTab(next)}`);
   }
@@ -410,10 +404,6 @@ export function PortfolioPage() {
               )}
             </Card>
           ) : null}
-
-          <TokenBuyList
-            onBuy={(asset, marketPriceUsd) => setBuyTarget({ asset, marketPriceUsd })}
-          />
         </>
       ) : null}
 
@@ -434,16 +424,6 @@ export function PortfolioPage() {
         onClose={() => setSelectedAssetId(null)}
         onOpenOrder={(group) => setSellGroup(group)}
       />
-
-      {buyTarget ? (
-        <TokenTradeDrawer
-          token={buyTarget.asset}
-          initialMode="buy"
-          marketPriceUsd={buyTarget.marketPriceUsd}
-          onClose={() => setBuyTarget(null)}
-          onCompleted={refetchPositions}
-        />
-      ) : null}
 
       {sellGroup ? (
         <TokenTradeDrawer
