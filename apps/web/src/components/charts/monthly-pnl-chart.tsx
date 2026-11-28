@@ -62,7 +62,6 @@ export function MonthlyPnlChart({
             убыток
           </span>
         </div>
-        <span className="text-[11px] text-zinc-400">Реализованный P&L по месяцам</span>
       </div>
 
       <div className="rounded-xl border border-zinc-200/80 bg-gradient-to-b from-zinc-50/70 to-white p-2">
