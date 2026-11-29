@@ -19,7 +19,8 @@ Removed (ADR 0090): `ИИ-торговля` module/UI/contracts/API/tab and the 
 
 ## Current state (2026-11-29)
 
-- Production: `f63b21d`, deployment `44da0ed2-2c03-4db8-9721-4fcce3840197`, migration `0056` applied (57 migrations), bundle `assets/index-BlEEDSBY.js`; `/health`/`/ready` 200.
+- Production: `b7f5205`, deployment `77c3e9aa-07ee-44f9-903b-469a25f1748b`, migration `0056` applied (57 migrations), bundle `assets/index-B54IANK6.js`; `/health`/`/ready` 200.
+- Token drawer polish (#385) is deployed as `b7f5205` / `77c3e9aa-07ee-44f9-903b-469a25f1748b`: stats order is price/cap/volume/liquidity then 24h/7d/30d/1y, swap+group share a two-column row with red/green swap state, and contract blocks have copy buttons.
 - Segmented submenus (#383) are deployed as `f63b21d` / `44da0ed2-2c03-4db8-9721-4fcce3840197`: a shared `SegmentedControl` (bordered light container, green selected pill) is used for Crypto tabs, Statistics/Finance periods, equity range, trades views, on-chain/manual mode and all `TabGroup` filters/sorts.
 - Crypto overview/sandbox layout (#381) is deployed as `aff1a3a` / `230cc929-b463-4766-a4e4-cc8607d668b7`: `Обзор` shows `Профит-фактор` instead of free cash, and `Песочница` is the Crypto tab after `Роботы` with no standalone main-menu entry; `/sandbox` embeds the sandbox page under the shared Crypto header.
 - Statistics/Finance chart tooltips (#379) is deployed as `68e4e5e` / `d946043f-96ef-46ad-942e-c1703e50e14f`: the monthly P&L points show near-point value tooltips on hover/focus, Finance `Последние 12 месяцев` uses income/expense lines with points and a per-month tooltip, the Overview equity chart is 150px tall with dense KPI cards, and preset dates use the account timezone. Statistics still opens on `Всё время`.
