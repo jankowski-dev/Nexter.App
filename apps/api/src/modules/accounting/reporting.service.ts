@@ -11,6 +11,7 @@ import {
   postings,
   settings as settingsTable,
   swapOrders,
+  tradeGroups,
   transactions,
   type Database,
 } from '@nexter/db';
@@ -34,6 +35,7 @@ import { Decimal, decimal, usdString } from '../../shared/money/decimal';
 import { AccountingBootstrapService } from './accounting-bootstrap.service';
 import { PricingService } from './pricing.service';
 import { TradeGroupsService } from './trade-groups.service';
+import { splitUnrealizedPnl } from './unrealized-split';
 
 export function hourlyEquityNote(firstBucketAt: Date | null): string {
   if (!firstBucketAt) {
@@ -328,14 +330,45 @@ export class ReportingService {
       }
     }
 
-    const positiveUnrealized = positions.positions.reduce((total, position) => {
-      const value = decimal(position.unrealizedPnlUsd ?? '0');
-      return value.gt(0) ? total.plus(value) : total;
-    }, new Decimal(0));
-    const negativeUnrealized = positions.positions.reduce((total, position) => {
-      const value = decimal(position.unrealizedPnlUsd ?? '0');
-      return value.lt(0) ? total.plus(value.abs()) : total;
-    }, new Decimal(0));
+    // Split by trade group, not by net token position. One token can contain
+    // both a winning and a losing lot; netting them at asset level hides the
+    // winner from the dashboard's positive-unrealized card.
+    const groupUnrealizedRows = await this.db
+      .select({
+        groupId: lots.tradeGroupId,
+        assetId: lots.assetId,
+        remainingAmount: sql<string>`coalesce(sum(${lots.remainingAmount}), 0)::text`,
+        remainingCostBasisUsd: sql<string>`coalesce(sum(${lots.remainingCostBasisUsd}), 0)::text`,
+      })
+      .from(lots)
+      .innerJoin(tradeGroups, eq(lots.tradeGroupId, tradeGroups.id))
+      .where(
+        and(
+          eq(lots.userId, userId),
+          inArray(tradeGroups.status, ['open', 'partial']),
+          sql`${lots.remainingAmount} > 0`,
+        ),
+      )
+      .groupBy(lots.tradeGroupId, lots.assetId);
+
+    const groupAssetIds = [...new Set(groupUnrealizedRows.map((row) => row.assetId))];
+    const groupPriceByAsset = await this.pricing.latestForAssets(groupAssetIds);
+    const groupUnrealized = groupUnrealizedRows.map((row) => {
+      const quote = groupPriceByAsset.get(row.assetId);
+      if (!quote) return null;
+      const value = decimal(row.remainingAmount).mul(decimal(quote.priceUsd));
+      return value.minus(decimal(row.remainingCostBasisUsd)).toFixed(8);
+    });
+    const groupedAssetIds = new Set(groupUnrealizedRows.map((row) => row.assetId));
+    const standalonePositions = positions.positions.filter(
+      (position) => !groupedAssetIds.has(position.asset.id),
+    );
+    const groupSplit = splitUnrealizedPnl(groupUnrealized);
+    const standaloneSplit = splitUnrealizedPnl(
+      standalonePositions.map((position) => position.unrealizedPnlUsd),
+    );
+    const positiveUnrealized = groupSplit.positive.plus(standaloneSplit.positive);
+    const negativeUnrealized = groupSplit.negative.plus(standaloneSplit.negative);
 
     const [gasRow] = await this.db
       .select({

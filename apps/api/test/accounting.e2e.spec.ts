@@ -718,6 +718,48 @@ describe.runIf(canRun)('Accounting e2e', () => {
     );
   }, 30_000);
 
+  it('splits unrealized P&L by trade group when one token has winners and losers', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const assets = await getAssets(agent);
+    const usdc = assets.find((asset) => asset.chainCode === 'bsc' && asset.symbol === 'USDC');
+    const link = assets.find((asset) => asset.chainCode === 'bsc' && asset.symbol === 'LINK');
+    const wallet = (await getAccounts(agent)).find((account) => account.name === 'Tangem BSC');
+    expect(usdc).toBeDefined();
+    expect(link).toBeDefined();
+    expect(wallet).toBeDefined();
+
+    await create(agent, owner.csrf, {
+      type: 'deposit',
+      accountId: wallet?.id,
+      assetId: usdc?.id,
+      amount: '1000',
+      usdValue: '1000',
+    });
+    await create(agent, owner.csrf, {
+      type: 'buy',
+      accountId: wallet?.id,
+      assetId: link?.id,
+      amount: '5',
+      quoteAssetId: usdc?.id,
+      quoteAmount: '50',
+    });
+    await create(agent, owner.csrf, {
+      type: 'buy',
+      accountId: wallet?.id,
+      assetId: link?.id,
+      amount: '5',
+      quoteAssetId: usdc?.id,
+      quoteAmount: '100',
+    });
+    await setPrice(agent, owner.csrf, link!.id, '15');
+
+    const summary = await agent.get('/api/v1/dashboard/summary').expect(200);
+    expect(summary.body.unrealizedPnlUsd).toBe('0.00000000');
+    expect(summary.body.positiveUnrealizedUsd).toBe('25.00000000');
+    expect(summary.body.negativeUnrealizedUsd).toBe('25.00000000');
+  }, 30_000);
+
   it('writes off a sub-cent remainder and closes the trade group', async () => {
     const agent = request.agent(app.getHttpServer());
     const owner = await setupOwner(agent);
