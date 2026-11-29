@@ -355,6 +355,7 @@ export async function apiPost<T>(
   path: string,
   body: unknown,
   schema?: { parse: (value: unknown) => T },
+  signal?: AbortSignal,
 ): Promise<T> {
   return apiFetch<T>(
     path,
@@ -364,6 +365,7 @@ export async function apiPost<T>(
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(body),
+      signal,
     },
     schema,
   );
@@ -751,15 +753,18 @@ export async function quoteSwap(body: {
   return apiPost('/api/v1/swap/quote', body, swapOrderDetailSchema);
 }
 
-export async function previewSwap(body: {
-  chain: SwapChainCode;
-  tokenIn: string;
-  tokenOut: string;
-  amountIn: string;
-  slippageBps?: number;
-  walletAddress?: string;
-}): Promise<SwapPreview> {
-  return apiPost('/api/v1/swap/preview', body, swapPreviewSchema);
+export async function previewSwap(
+  body: {
+    chain: SwapChainCode;
+    tokenIn: string;
+    tokenOut: string;
+    amountIn: string;
+    slippageBps?: number;
+    walletAddress?: string;
+  },
+  signal?: AbortSignal,
+): Promise<SwapPreview> {
+  return apiPost('/api/v1/swap/preview', body, swapPreviewSchema, signal);
 }
 
 export async function buildSwap(
