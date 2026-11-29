@@ -19,7 +19,8 @@ Removed (ADR 0090): `ИИ-торговля` module/UI/contracts/API/tab and the 
 
 ## Current state (2026-11-29)
 
-- Production: `687f4a1`, deployment `c0b140e2-6b76-454c-b346-eae005410220`, migration `0056` applied (57 migrations), bundle `assets/index-DCci5lqh.js`; `/health`/`/ready` 200.
+- Production: `ae72d6f`, deployment `a34201da-9e8e-48ba-b8a8-ea7996a52c20`, migration `0056` applied (57 migrations), bundle `assets/index-CF6OQhqN.js`; `/health`/`/ready` 200.
+- Operations/chart/protection cleanup (#393) is deployed as `ae72d6f` / `a34201da-9e8e-48ba-b8a8-ea7996a52c20`: operations filters left/search right with no journal subtitle, new trades start with empty TP/SL, Kyber preview uses 10s only in gateway mode and 30s on fallback/after 429, and the finance chart uses thin paired bars with a cursor tooltip.
 - Kyber preview race guard (#391) is deployed as `687f4a1` / `c0b140e2-6b76-454c-b346-eae005410220`: while the 500ms amount debounce is pending, the 10s preview interval is paused and the old preview query is cancelled, so a timer tick cannot race the new amount.
 - Kyber quote refresh (#389) is deployed as `9e1da76` / `6206b42e-535d-4c5b-97ae-4a7f60c66a8a`: the trade modal refreshes the preview every 10s while visible and idle, matching KyberSwap; preview/route caches are 10s so quote never reuses an older route. Polling stays off in background, manual/delayed/success states.
 - Kyber call reduction (#387) is deployed as `cb2683e` / `4310937d-9a37-4a55-9f3e-ae657e319bd7`: preview polls are gone, quote reuses a fresh preview route, identical previews are single-flight, preview requests are abortable, and the unused exchange drawer is deleted.
