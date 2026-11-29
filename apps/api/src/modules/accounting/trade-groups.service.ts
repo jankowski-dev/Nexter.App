@@ -25,6 +25,7 @@ import type {
   TradeGroupSummary,
   TradeGroupsResponse,
   Transaction,
+  WriteoffTransactionRequest,
 } from '@nexter/contracts';
 import { AuditService } from '../../shared/audit/audit.service';
 import { DB } from '../../shared/db/db.module';
@@ -502,19 +503,18 @@ export class TradeGroupsService {
       .where(eq(assets.id, group.assetId))
       .limit(1);
 
-    await this.ledger.createManual(
-      userId,
-      {
-        type: 'writeoff',
-        accountId: posting.accountId,
-        assetId: group.assetId,
-        tradeGroupId: group.id,
-        reason: `Списание пыли: ${remaining.toFixed(18)} ${asset?.symbol ?? ''} (${usdString(marketValue)})`,
-      },
-      meta,
-      `dust:${group.id}`,
-      { source: 'system', sourceId: `dust:${group.id}` },
-    );
+    const request: WriteoffTransactionRequest = {
+      type: 'writeoff',
+      accountId: posting.accountId,
+      assetId: group.assetId,
+      tradeGroupId: group.id,
+      reason: `Списание пыли: ${remaining.toFixed(18)} ${asset?.symbol ?? ''} (${usdString(marketValue)})`,
+    };
+
+    await this.ledger.createManual(userId, request, meta, `dust:${group.id}`, {
+      source: 'system',
+      sourceId: `dust:${group.id}`,
+    });
 
     return this.get(userId, groupId);
   }

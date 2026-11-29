@@ -19,6 +19,7 @@ import {
 import type {
   ManualTransactionRequest,
   ManualTransactionResponse,
+  WriteoffTransactionRequest,
   Posting as PostingContract,
   Transaction as TransactionContract,
   TransactionsListQuery,
@@ -105,7 +106,7 @@ export class LedgerService {
 
   async createManual(
     userId: string,
-    input: ManualTransactionRequest,
+    input: ManualTransactionRequest | WriteoffTransactionRequest,
     meta: LedgerMeta,
     idempotencyKey?: string,
     sourceOverride?: LedgerSourceOverride,

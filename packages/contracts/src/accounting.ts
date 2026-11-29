@@ -218,6 +218,9 @@ export const manualWriteoffSchema = z.object({
   occurredAt: z.iso.datetime().optional(),
 });
 
+/** Internal write-off request; not accepted by the public manual transaction endpoint. */
+export type WriteoffTransactionRequest = z.infer<typeof manualWriteoffSchema>;
+
 export const manualTransactionRequestSchema = z.discriminatedUnion('type', [
   manualBuySchema,
   manualSellSchema,
@@ -227,7 +230,6 @@ export const manualTransactionRequestSchema = z.discriminatedUnion('type', [
   manualWithdrawalSchema,
   manualIncomeSchema,
   manualAdjustmentSchema,
-  manualWriteoffSchema,
 ]);
 
 export const manualTransactionResponseSchema = z.object({
