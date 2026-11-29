@@ -253,6 +253,7 @@ export function TokenTradeDrawer({
     : null;
   const allowlistRequired = config.data?.walletAllowlistConfigured ?? false;
   const previewAmount = useDebouncedValue(amount, 500);
+  const previewSettled = amount === previewAmount;
   const remainingForSell =
     mode === 'sell' && trade ? new Decimal(trade.group.remainingAmount) : null;
   const enteredAmount = isPositiveDecimal(amount) ? new Decimal(amount) : null;
@@ -306,12 +307,17 @@ export function TokenTradeDrawer({
       !executing &&
       !pendingSubmit,
     ),
-    refetchInterval: 10_000,
+    refetchInterval: previewSettled ? 10_000 : false,
     refetchIntervalInBackground: false,
     staleTime: 9_000,
     refetchOnWindowFocus: false,
     retry: false,
   });
+
+  useEffect(() => {
+    if (previewSettled) return;
+    void queryClient.cancelQueries({ queryKey: ['token-trade-preview'] });
+  }, [previewSettled, queryClient]);
 
   const fallbackMarket = useQuery({
     queryKey: ['token-market-price', token.id],
