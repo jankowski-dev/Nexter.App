@@ -1,6 +1,7 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Drawer } from '@/components/ui/drawer';
+import { CheckIcon, CopyIcon } from '@/components/ui/icons';
 import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { TokenIcon } from '@/components/token-icon';
@@ -8,6 +9,7 @@ import { searchWatchlistToken } from '@/lib/api';
 import { formatPct, formatPrice, formatUsdCompact, pnlTone } from '@/lib/format';
 import type { WatchlistEntry, WatchlistGroup } from '@nexter/contracts';
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { TokenPriceChart } from './token-price-chart';
 
 function changeTone(value: string | null): 'emerald' | 'rose' {
@@ -28,6 +30,69 @@ function TokenStat({
       <div className="text-[9px] font-medium uppercase tracking-wide text-zinc-600">{label}</div>
       <div className="mt-0.5 font-mono text-base font-semibold tabular-nums text-zinc-900">
         {value}
+      </div>
+    </div>
+  );
+}
+
+function ContractBlock({
+  label,
+  address,
+  href,
+}: {
+  label: string;
+  address: string | null;
+  href: (address: string) => string;
+}) {
+  const [copied, setCopied] = useState(false);
+
+  async function copyAddress(): Promise<void> {
+    if (!address) return;
+    try {
+      await navigator.clipboard.writeText(address);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  return (
+    <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <div className="text-[11px] font-medium text-zinc-500">{label}</div>
+          {address ? (
+            <a
+              className="mt-0.5 block break-all font-mono text-xs text-emerald-800 hover:underline"
+              href={href(address)}
+              target="_blank"
+              rel="noreferrer noopener"
+            >
+              {address}
+            </a>
+          ) : (
+            <div className="mt-0.5 text-xs text-zinc-500">Не указан</div>
+          )}
+        </div>
+        {address ? (
+          <button
+            type="button"
+            onClick={() => void copyAddress()}
+            aria-label={`Скопировать контракт ${label}`}
+            title={copied ? 'Скопировано' : 'Скопировать адрес'}
+            className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border transition-colors ${
+              copied
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                : 'border-zinc-200 bg-white text-zinc-500 hover:text-zinc-900'
+            }`}
+          >
+            {copied ? <CheckIcon className="h-3.5 w-3.5" /> : <CopyIcon className="h-3.5 w-3.5" />}
+            <span className="sr-only" aria-live="polite">
+              {copied ? 'Скопировано' : ''}
+            </span>
+          </button>
+        ) : null}
       </div>
     </div>
   );
@@ -171,6 +236,21 @@ export function TokenDrawer({
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <TokenStat label="Курс" value={formatPrice(entry.priceUsd)} />
           <TokenStat
+            label="Капитализация"
+            value={entry.marketCapUsd ? formatUsdCompact(entry.marketCapUsd) : '—'}
+            tone="violet"
+          />
+          <TokenStat
+            label="Объём 24ч"
+            value={volume ? formatUsdCompact(volume) : '—'}
+            tone="amber"
+          />
+          <TokenStat
+            label="Ликвидность"
+            value={liquidity ? formatUsdCompact(liquidity) : '—'}
+            tone="amber"
+          />
+          <TokenStat
             label="24ч"
             value={entry.change24hPct ? formatPct(entry.change24hPct) : '—'}
             tone={changeTone(entry.change24hPct)}
@@ -190,21 +270,6 @@ export function TokenDrawer({
             value={entry.change1yPct ? formatPct(entry.change1yPct) : '—'}
             tone={changeTone(entry.change1yPct)}
           />
-          <TokenStat
-            label="Капитализация"
-            value={entry.marketCapUsd ? formatUsdCompact(entry.marketCapUsd) : '—'}
-            tone="violet"
-          />
-          <TokenStat
-            label="Объём 24ч"
-            value={volume ? formatUsdCompact(volume) : '—'}
-            tone="amber"
-          />
-          <TokenStat
-            label="Ликвидность"
-            value={liquidity ? formatUsdCompact(liquidity) : '—'}
-            tone="amber"
-          />
         </div>
 
         <div>
@@ -214,83 +279,84 @@ export function TokenDrawer({
           </p>
         </div>
 
-        {onSwapChange ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/60 px-3 py-2">
-            <div className="min-w-0">
-              <div className="text-xs font-medium uppercase tracking-wide text-amber-800">
-                Ончейн-свопы
+        {onSwapChange || onGroupChange ? (
+          <div className="grid gap-2 sm:grid-cols-2">
+            {onSwapChange ? (
+              <div
+                className={`flex h-full flex-col rounded-xl border px-3 py-2 ${
+                  entry.swapEnabled
+                    ? 'border-emerald-200 bg-emerald-50/70'
+                    : 'border-rose-200 bg-rose-50/70'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div
+                    className={`text-xs font-medium uppercase tracking-wide ${
+                      entry.swapEnabled ? 'text-emerald-800' : 'text-rose-800'
+                    }`}
+                  >
+                    Ончейн-свопы
+                  </div>
+                  <Switch
+                    checked={entry.swapEnabled}
+                    onChange={(checked) => onSwapChange(entry, checked)}
+                    label={`Разрешить свопы ${entry.asset.symbol}`}
+                    disabled={swapBusy}
+                    offTone="danger"
+                  />
+                </div>
+                <div
+                  className={`mt-1 text-[11px] leading-4 ${
+                    entry.swapEnabled ? 'text-emerald-800/75' : 'text-rose-800/75'
+                  }`}
+                >
+                  {entry.swapEnabled ? 'Свопы разрешены.' : 'Свопы запрещены.'} Только для группы
+                  «Избранное»; проверки router/selector/approval остаются.
+                </div>
               </div>
-              <div className="text-[11px] text-amber-800/80">
-                Разрешить свопы для этого токена. Работает только для группы «Избранное» и не
-                отключает проверки router/selector/approval.
-              </div>
-            </div>
-            <Switch
-              checked={entry.swapEnabled}
-              onChange={(checked) => onSwapChange(entry, checked)}
-              label={`Разрешить свопы ${entry.asset.symbol}`}
-              disabled={swapBusy}
-            />
-          </div>
-        ) : null}
+            ) : null}
 
-        {onGroupChange ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2">
-            <div>
-              <div className="text-xs font-medium uppercase tracking-wide text-zinc-500">
-                Группа
+            {onGroupChange ? (
+              <div className="flex h-full flex-col rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2">
+                <div>
+                  <div className="text-xs font-medium uppercase tracking-wide text-zinc-500">
+                    Группа
+                  </div>
+                  <div className="text-[11px] leading-4 text-zinc-500">
+                    Можно перенести токен в другую группу
+                  </div>
+                </div>
+                <Select
+                  aria-label="Группа токена"
+                  className="mt-2 w-full"
+                  value={entry.groupId ?? defaultGroupId ?? groups[0]?.id ?? ''}
+                  onChange={(event) => onGroupChange(entry, event.target.value)}
+                  disabled={groupBusy || groups.length === 0}
+                >
+                  {groups.map((group) => (
+                    <option key={group.id} value={group.id}>
+                      {group.name}
+                    </option>
+                  ))}
+                </Select>
               </div>
-              <div className="text-sm text-zinc-700">Можно перенести токен в другую группу</div>
-            </div>
-            <Select
-              aria-label="Группа токена"
-              className="w-56"
-              value={entry.groupId ?? defaultGroupId ?? groups[0]?.id ?? ''}
-              onChange={(event) => onGroupChange(entry, event.target.value)}
-              disabled={groupBusy || groups.length === 0}
-            >
-              {groups.map((group) => (
-                <option key={group.id} value={group.id}>
-                  {group.name}
-                </option>
-              ))}
-            </Select>
+            ) : null}
           </div>
         ) : null}
 
         <div>
           <div className="text-xs font-medium uppercase tracking-wide text-zinc-500">Контракты</div>
           <div className="mt-1 space-y-2">
-            <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2">
-              <div className="text-[11px] font-medium text-zinc-500">BNB Smart Chain</div>
-              {bscAddress ? (
-                <a
-                  className="mt-0.5 block break-all font-mono text-xs text-emerald-800 hover:underline"
-                  href={`https://bscscan.com/address/${bscAddress}`}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                >
-                  {bscAddress}
-                </a>
-              ) : (
-                <div className="mt-0.5 text-xs text-zinc-500">Не указан</div>
-              )}
-            </div>
-            <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2">
-              <div className="text-[11px] font-medium text-zinc-500">Ethereum</div>
-              {ethereumAddress ? (
-                <a
-                  className="mt-0.5 block break-all font-mono text-xs text-emerald-800 hover:underline"
-                  href={`https://etherscan.io/address/${ethereumAddress}`}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                >
-                  {ethereumAddress}
-                </a>
-              ) : (
-                <div className="mt-0.5 text-xs text-zinc-500">Не указан</div>
-              )}
-            </div>
+            <ContractBlock
+              label="BNB Smart Chain"
+              address={bscAddress}
+              href={(address) => `https://bscscan.com/address/${address}`}
+            />
+            <ContractBlock
+              label="Ethereum"
+              address={ethereumAddress}
+              href={(address) => `https://etherscan.io/address/${address}`}
+            />
           </div>
         </div>
       </div>

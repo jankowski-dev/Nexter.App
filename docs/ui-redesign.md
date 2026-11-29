@@ -269,7 +269,7 @@ Detailed metrics live in `Статистика` (`/statistics`; `/reports` redir
 ## UI-71 compact data surfaces and persistent charts
 
 - Token blocks and operation rows are compact; `Купить` sits before the metric cluster, the price and changes are larger, and the chart is a 44px sparkline.
-- Main-list token clicks open the shared `TokenDrawer`: header, chart, stat cards (price, 24h/7d/30d/1y, cap, volume, liquidity), description, contracts, group and the swap toggle.
+- Main-list token clicks open the shared `TokenDrawer`: header, chart, stat cards, description, contracts, group and the swap toggle. The stat grid shows price/cap/volume/liquidity on top and 24h/7d/30d/1y changes below. The swap and group controls share a two-column row; the swap card and switch are red when disabled and green when enabled. Contract addresses have a copy icon with a 1.5 s check state.
 - The close-order summary is a compact strip with result, cost, current price, remaining and invested.
 - Dashboard order is tasks/habits, then crypto/finance stat cards using the shared `StatCard` tone surfaces.
 - The app logo rays flash green while queries are fetching; notes/tasks use 15px content text.

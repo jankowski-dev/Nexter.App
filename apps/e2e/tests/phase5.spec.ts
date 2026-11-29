@@ -271,6 +271,9 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(tokenDrawer.getByRole('heading', { name: 'BASED' })).toBeVisible();
   await expect(tokenDrawer.getByText('Playwright thesis')).toBeVisible();
   await expect(tokenDrawer.getByText(based?.contractAddress ?? '')).toBeVisible();
+  await expect(
+    tokenDrawer.getByRole('button', { name: 'Скопировать контракт BNB Smart Chain' }),
+  ).toBeVisible();
   await expect(tokenDrawer.getByText('Ссылки')).toHaveCount(0);
   await expect(tokenDrawer.getByText('Инвесторы')).toHaveCount(0);
   await expect(tokenDrawer.getByText('Приоритет')).toHaveCount(0);
