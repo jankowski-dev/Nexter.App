@@ -1,6 +1,6 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardTitle } from '@/components/ui/card';
 import { ListToolbar, TabGroup } from '@/components/ui/list-toolbar';
 import { PageHeader } from '@/components/ui/page-header';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
@@ -107,6 +107,7 @@ export function OperationsPage({ embedded = false }: { embedded?: boolean }) {
         onSearch={setSearch}
         searchPlaceholder="Поиск по операциям"
         searchAriaLabel="Поиск по операциям"
+        searchPlacement="end"
         actions={
           embedded ? <Button onClick={() => setManualOpen(true)}>Новая операция</Button> : undefined
         }
@@ -133,9 +134,6 @@ export function OperationsPage({ embedded = false }: { embedded?: boolean }) {
       {!transactions.isPending && !transactions.isError ? (
         <Card>
           <CardTitle>Журнал операций</CardTitle>
-          <CardDescription>
-            Все движения по кошелькам. Сделки открываются из вкладки «Ордера».
-          </CardDescription>
           {visibleRows.length === 0 ? (
             <p className="mt-4 text-sm text-zinc-600">
               {rows.length === 0 ? 'Операций нет.' : 'Ничего не найдено.'}

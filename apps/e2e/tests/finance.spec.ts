@@ -135,6 +135,10 @@ test('finance accounts, operations, transfers and overview through the UI', asyn
   await expect(page.getByRole('button', { name: 'Выбрать месяц' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'За год' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'За всё время' })).toBeVisible();
+  const flowChart = page.getByRole('img', { name: 'Доходы и расходы по месяцам' });
+  await expect(flowChart).toBeVisible();
+  await flowChart.getByRole('button').first().hover();
+  await expect(page.getByTestId('finance-month-tooltip')).toBeVisible();
 
   await page.getByRole('button', { name: 'Прошлый месяц' }).click();
   await expect(page.getByRole('button', { name: 'Прошлый месяц' })).toHaveAttribute(

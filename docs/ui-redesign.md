@@ -1,6 +1,6 @@
 # UI redesign — target information architecture
 
-Status: **UI-0 through UI-70 implemented; current navigation changed on 2026-11-25.** Owner-approved direction on 2026-11-08. Historical UI-67/UI-68 batches are preserved below, but the current Crypto workspace has six tabs (`Обзор`, `Токены`, `Ордера`, `Операции`, `Роботы`, `Статистика`); `ИИ-торговля` and the `Стратегии` tab were removed, and the strategy reference lives in `Настройки → Стратегии`. Russian light theme by default, USD base currency for crypto, no third-party analytics or trackers.
+Status: **UI-0 through UI-70 implemented; current navigation changed on 2026-11-29.** Owner-approved direction on 2026-11-08. Historical UI-67/UI-68 batches are preserved below, but the current Crypto workspace has seven tabs (`Обзор`, `Токены`, `Ордера`, `Операции`, `Роботы`, `Песочница`, `Статистика`); `ИИ-торговля` and the `Стратегии` tab were removed, and the strategy reference lives in `Настройки → Стратегии`. Russian light theme by default, USD base currency for crypto, no third-party analytics or trackers.
 
 ## Goals
 
@@ -15,7 +15,7 @@ Status: **UI-0 through UI-70 implemented; current navigation changed on 2026-11-
 | Item       | Contents                                                                                                                  |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------- |
 | Dashboard  | Combined crypto/finance summary, today's tasks, habit streaks                                                             |
-| Крипта     | One page, seven tabs: Обзор (summary + consolidated + main list), Токены, Ордера, Операции, Роботы, Стратегии, Статистика |
+| Крипта     | One page, seven tabs: Обзор (summary + consolidated + main list), Токены, Ордера, Операции, Роботы, Песочница, Статистика |
 | Operations | Deposits, withdrawals, exchanges; no trades                                                                               |
 | Watchlist  | User-created groups, contract-address token search, token cards                                                           |
 | Статистика | Detailed crypto P&L, trade statistics, operations, fees/gas, exports                                                      |
@@ -34,7 +34,7 @@ Status: **UI-0 through UI-70 implemented; current navigation changed on 2026-11-
 ## Portfolio
 
 - Tabs (historical UI-0 design): `Портфель`, `Основной список`, `Сделки`.
-- Current UI-69 workspace: one `Крипта` entry with `Обзор`, `Токены`, `Ордера`, `Операции`, `Роботы`, `Стратегии`, `Статистика`; the main list is at the bottom of `Обзор`; active trades and the full journal are in `Ордера`. See ADR 0067.
+- Current workspace: one `Крипта` entry with `Обзор`, `Токены`, `Ордера`, `Операции`, `Роботы`, `Песочница`, `Статистика`; the main list is at the bottom of `Обзор`; active trades and the full journal are in `Ордера`. See ADR 0067.
 - Summary cards: cash, positions value, equity, position count.
 - Asset table: quantity, price, average price, value, cost basis, unrealized P&L, share.
 - Clicking an asset opens a right-side drawer with lots, trade groups, transactions, thesis/tags, and a link to the full asset card.
@@ -252,18 +252,18 @@ Detailed metrics live in `Статистика` (`/statistics`; `/reports` redir
 
 ## UI-69 unified Crypto workspace
 
-- One `Крипта` sidebar/mobile link; `/portfolio` is the canonical page with seven tabs: `Обзор`, `Токены`, `Ордера`, `Операции`, `Роботы`, `Стратегии`, `Статистика`.
+- One `Крипта` sidebar/mobile link; `/portfolio` is the canonical page with seven tabs: `Обзор`, `Токены`, `Ордера`, `Операции`, `Роботы`, `Песочница`, `Статистика`.
 - `Обзор` keeps the summary cards, consolidated token blocks and active trade blocks, and moves the former `Ручной` main token list to the bottom.
-- `Токены` is the token base, `Ордера` the full journal, `Операции` the operations journal, `Роботы`/`Стратегии` the paper-bot pages, and `Статистика` the reports page.
+- `Токены` is the token base, `Ордера` the full journal, `Операции` the operations journal, `Роботы` the paper-bot page, `Песочница` the embedded paper sandbox, and `Статистика` the reports page.
 - `/operations`, `/watchlist` and `/statistics` render the same shell with their tab; tab switches canonicalize to `/portfolio#<tab>`. Embedded pages use compact section headers.
 - See ADR 0067. No migration.
 
 ## UI-70 token charts and section cleanup
 
-- `Токены` reuses the `TokenBlock` from the main list for every token, without `Купить`. Charts are cached for a day and fall back to manual price history.
+- `Токены` reuses the `TokenBlock` from the main list; default-group favorites show `Купить`. Charts are cached for a day and fall back to manual price history.
 - The active crypto tab is the page heading; descriptions and the old `База токенов` heading are removed.
 - `Обзор` no longer includes active trades.
-- `Операции` uses colored block rows instead of the wide grey table.
+- `Операции` uses uniform bordered rows; filter tabs sit left and search right, and the journal subtitle is removed.
 - `Статистика` removes the timezone/export row and defaults to all time.
 
 ## UI-71 compact data surfaces and persistent charts
@@ -307,7 +307,7 @@ Detailed metrics live in `Статистика` (`/statistics`; `/reports` redir
 
 - `Финансы → Обзор` starts with six equal KPI cards in one row on wide screens: average expense/day, average income/day, expenses, income, net flow and net capital. Accounts use kind-tinted `tone-surface` cards with a type glyph, native/BYN balances, an archived badge and assets/liabilities/net-capital totals. The accounts and categories cards stretch to the same height.
 - `Категории периода` shows only the top 10 expense categories as a colored donut and legend of amounts, shares and bars; the badge shows `10 из N` when more exist and the block has a friendly empty state. Income categories are no longer duplicated in this block.
-- `Последние 12 месяцев` uses one column of income/expense/net totals beside a two-line/area income/expense chart with per-month points and a near-point hover tooltip, plus a compact scrollable month table; all three parts share one row height with wider gaps. The chart shows the last six months, the table keeps 12 months and only the income/expense columns, and the header no longer carries the old description/badge. Totals show a smaller USD equivalent from the stored NBRB/manual USD rate, falling back to an active USD account rate when no rate row exists.
+- `Последние 12 месяцев` uses one column of income/expense/net totals beside a thin paired-bar income/expense chart with a cursor-following month tooltip, plus a compact scrollable month table; all three parts share one row height with wider gaps. The chart shows the last six months, the table keeps 12 months and only the income/expense columns, and the header no longer carries the old description/badge. Totals show a smaller USD equivalent from the stored NBRB/manual USD rate, falling back to an active USD account rate when no rate row exists.
 - The operation account selector shows each account with a small balance badge: green for positive, gray for zero and red for negative. The transfer Откуда/Куда selectors use the same badge; long labels wrap in the Select popup.
 - New operation, account and credit date fields use the shared Tasks-style calendar, and the Finance period uses the new `MonthPicker`; the whole field opens the popup. The operation category field is a searchable picker with `Без категории` as the default, and the description is borderless.
 - The Finance `Импорт` tab is removed; the legacy crypto `/import` page is unchanged. Account creation through the Finance UI/API now requires a positive rate for non-BYN currencies instead of silently storing `1`; the legacy JSON import path is unchanged.
@@ -327,6 +327,13 @@ Detailed metrics live in `Статистика` (`/statistics`; `/reports` redir
 - The edit form keeps description, group, contracts and icon. Tags, social links, investors and priority are removed from the UI; the existing DB/API columns stay dormant. Watchlist ordering is now newest-first instead of priority-first.
 - The portfolio asset drawer no longer shows the description/tags block.
 - Operation journal rows use one uniform border and background; the per-type left accent is gone.
+
+## Current cleanup (2026-11-29)
+
+- Operations toolbar: `Все/Пополнения/Выводы/Обмены` sit left, search right; the `Журнал операций` subtitle is removed.
+- New buy/sell forms open with empty TP/SL fields (`не задан`); no runtime defaults are prefilled. Existing trade protection remains editable in its own block.
+- Kyber preview cadence is provider-aware: 10s only in gateway mode, 30s for the public fallback and after a 429; polling pauses during the 500ms amount debounce and outside the visible on-chain form.
+- Finance `Последние 12 месяцев` uses thin paired bars, not lines/areas; hovering a month shows income/expense values next to the cursor.
 
 ## Segmented submenus
 
