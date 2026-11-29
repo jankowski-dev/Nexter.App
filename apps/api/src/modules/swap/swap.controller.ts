@@ -45,6 +45,7 @@ import { ZodValidationPipe } from '../../shared/validation/zod-validation.pipe';
 import { CurrentAuth } from '../auth/current-auth.decorator';
 import type { AuthContext } from '../auth/auth.types';
 import { ApprovalService } from './approval.service';
+import { SwapTrackingService } from './swap-tracking.service';
 import { SwapService } from './swap.service';
 
 @ApiTags('swap')
@@ -53,6 +54,7 @@ export class SwapController {
   constructor(
     private readonly swaps: SwapService,
     private readonly approvals: ApprovalService,
+    private readonly tracking: SwapTrackingService,
   ) {}
 
   @Get('balances')
@@ -142,6 +144,20 @@ export class SwapController {
       ip: request.ip,
       userAgent: request.headers['user-agent'],
     });
+  }
+
+  @Post('orders/:id/recover')
+  @HttpCode(HttpStatus.OK)
+  async recover(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Req() request: FastifyRequest,
+  ): Promise<SwapOrderDetail> {
+    await this.tracking.recoverOrder(auth.user.id, id, {
+      ip: request.ip,
+      userAgent: request.headers['user-agent'],
+    });
+    return this.swaps.get(auth.user.id, id);
   }
 
   @Post('orders/:id/submitted')

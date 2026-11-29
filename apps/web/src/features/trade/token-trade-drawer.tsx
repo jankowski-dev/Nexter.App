@@ -22,6 +22,7 @@ import {
   previewSwap,
   quoteSwap,
   readySwap,
+  recoverSwap,
   stepUp,
   submitSwap,
   submitSwapApproval,
@@ -49,10 +50,14 @@ import { StablecoinSelect } from './stablecoin-select';
 import {
   isBuildRetryable,
   isStepUpRequired,
-  isSwapSettled,
   parseProtectionPct,
   phaseAfterExecutionFailure,
 } from './swap-execution';
+import {
+  nextPhaseFromOrder,
+  shouldPollSwapOrder,
+  type SwapExecutionPhase,
+} from './swap-order-state';
 import {
   isTransactionHash,
   trackWalletRequest,
@@ -73,20 +78,15 @@ import type {
 } from '@nexter/contracts';
 
 type Mode = 'buy' | 'sell';
-type Phase =
-  | 'idle'
-  | 'quoting'
-  | 'building'
-  | 'approval'
-  | 'signing'
-  | 'wallet_stalled'
-  | 'submitting'
-  | 'submit_failed'
-  | 'confirming'
-  | 'success';
+type Phase = SwapExecutionPhase;
 
 function isPositiveDecimal(value: string): boolean {
   return /^\d+(?:\.\d+)?$/.test(value) && Number(value) > 0;
+}
+
+/** Ledger amounts are stored with 18 decimals; never truncate a sell amount to 8. */
+function tokenAmountDigits(token: Asset): number {
+  return Math.min(Math.max(token.decimals, 0), 18);
 }
 
 function chainIdFor(code: 'bsc' | 'ethereum'): number {
@@ -196,6 +196,8 @@ export function TokenTradeDrawer({
   const [stalledKind, setStalledKind] = useState<'approval' | 'swap'>('swap');
   const [manualHash, setManualHash] = useState('');
   const [manualHashError, setManualHashError] = useState<string | null>(null);
+  const [recovering, setRecovering] = useState(false);
+  const recoveryInFlightRef = useRef(false);
   const walletRequestRef = useRef<TrackedWalletRequest | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [stepUpOpen, setStepUpOpen] = useState(false);
@@ -209,6 +211,7 @@ export function TokenTradeDrawer({
   const onCompletedRef = useRef(onCompleted);
   const handledOrderRef = useRef<string | null>(null);
   const cancelWaitRef = useRef(false);
+  const recoveredRef = useRef(false);
   const stopLoss = parseProtectionPct(stopLossPct, 1, 90, 'Стоп-лосс');
   const takeProfit = parseProtectionPct(takeProfitPct, 1, 1000, 'Тейк-профит');
   const protectionError = stopLoss.error ?? takeProfit.error;
@@ -340,8 +343,11 @@ export function TokenTradeDrawer({
   const liveOrder = useQuery({
     queryKey: ['token-trade-order', order?.id],
     queryFn: () => fetchSwapOrder(order!.id),
-    enabled: Boolean(order?.id && phase === 'confirming'),
+    // The hash may be attached in the recovery panel on the orders page. Poll
+    // while stalled as well, otherwise the drawer never learns about it.
+    enabled: shouldPollSwapOrder(phase, order?.id),
     refetchInterval: (query) => {
+      if (phase === 'wallet_stalled') return 4_000;
       const status = query.state.data?.status;
       if (status === 'SUBMITTED' || status === 'PENDING') return 3_000;
       if (status === 'CONFIRMED' && !query.state.data?.accountingTransactionId) return 3_000;
@@ -352,9 +358,12 @@ export function TokenTradeDrawer({
   useEffect(() => {
     const current = liveOrder.data;
     if (!current) return;
+    if (!['wallet_stalled', 'submitting', 'submit_failed', 'confirming'].includes(phase)) return;
     setOrder(current);
 
-    if (isSwapSettled(current)) {
+    const next = nextPhaseFromOrder(phase, current);
+
+    if (next === 'success') {
       if (handledOrderRef.current === current.id) return;
       handledOrderRef.current = current.id;
       setPhase('success');
@@ -373,13 +382,25 @@ export function TokenTradeDrawer({
       return;
     }
 
-    if (current.status === 'FAILED' || current.status === 'CANCELLED') {
+    if (next === 'confirming') {
+      // The transaction was submitted from another tab or the wallet finally
+      // answered. Drop the stalled hash form and continue with confirmation.
+      setPhase('confirming');
+      setTxHash(current.txHash ?? null);
+      setManualHash('');
+      setManualHashError(null);
+      setStalledKind('swap');
+      setError(null);
+      return;
+    }
+
+    if (next === 'idle') {
       if (handledOrderRef.current === current.id) return;
       handledOrderRef.current = current.id;
       setPhase('idle');
       setError(`Своп ${current.status === 'FAILED' ? 'не выполнен' : 'отменён'}.`);
     }
-  }, [liveOrder.data, queryClient, tradeGroupId]);
+  }, [liveOrder.data, phase, queryClient, tradeGroupId]);
 
   useEffect(() => {
     if (initialTradeGroupId) void loadTrade(initialTradeGroupId);
@@ -387,7 +408,7 @@ export function TokenTradeDrawer({
 
   useEffect(() => {
     if (mode === 'sell' && trade && !amount) {
-      setAmount(normalizeDecimalInput(trade.group.remainingAmount, 8));
+      setAmount(normalizeDecimalInput(trade.group.remainingAmount, tokenAmountDigits(token)));
     }
   }, [mode, trade, amount]);
 
@@ -411,7 +432,7 @@ export function TokenTradeDrawer({
       if (!mountedRef.current) return;
       setTrade(detail);
       setMode('sell');
-      setAmount(normalizeDecimalInput(detail.group.remainingAmount, 8));
+      setAmount(normalizeDecimalInput(detail.group.remainingAmount, tokenAmountDigits(token)));
     } catch (err) {
       if (mountedRef.current) {
         setError(toRussianError(err, 'Не удалось загрузить данные сделки'));
@@ -498,7 +519,7 @@ export function TokenTradeDrawer({
     const tracked = trackWalletRequest(request, {
       timeoutMs: WALLET_RESPONSE_TIMEOUT_MS,
       onStalled: () => {
-        if (!mountedRef.current) return;
+        if (!mountedRef.current || recoveredRef.current) return;
         setStalledKind(kind);
         setManualHashError(null);
         setPhase('wallet_stalled');
@@ -532,6 +553,65 @@ export function TokenTradeDrawer({
     setPhase(stalledKind === 'approval' ? 'approval' : 'submitting');
   }
 
+  const recoverOnChain = useCallback(
+    async (manual: boolean): Promise<void> => {
+      if (!order?.id || recoveryInFlightRef.current) return;
+      recoveryInFlightRef.current = true;
+      if (manual) {
+        setRecovering(true);
+        setError(null);
+      }
+      try {
+        const recovered = await recoverSwap(order.id);
+        if (!mountedRef.current) return;
+        setOrder(recovered);
+        if (recovered.txHash) setTxHash(recovered.txHash);
+        if (['SUBMITTED', 'PENDING', 'CONFIRMED'].includes(recovered.status)) {
+          recoveredRef.current = true;
+          setPhase('confirming');
+          setManualHash('');
+          setManualHashError(null);
+          setError(null);
+        } else if (manual) {
+          setError('Транзакция пока не найдена в сети. Подождите или вставьте хеш вручную.');
+        }
+      } catch (err) {
+        if (manual && mountedRef.current) {
+          const notFound = err instanceof ApiError && err.code === 'SWAP_RECOVERY_NOT_FOUND';
+          setError(
+            notFound
+              ? 'Транзакция пока не найдена в сети. Подождите или вставьте хеш вручную.'
+              : toRussianError(err, 'Не удалось найти транзакцию в сети'),
+          );
+        }
+      } finally {
+        recoveryInFlightRef.current = false;
+        if (mountedRef.current) setRecovering(false);
+      }
+    },
+    [order?.id],
+  );
+
+  useEffect(() => {
+    const active = phase === 'wallet_stalled' ? stalledKind === 'swap' : phase === 'signing';
+    if (!active || !order?.id) return;
+    let cancelled = false;
+    const first = window.setTimeout(
+      () => {
+        if (!cancelled) void recoverOnChain(false);
+      },
+      phase === 'signing' ? 15_000 : 5_000,
+    );
+    const interval = window.setInterval(() => {
+      if (!cancelled) void recoverOnChain(false);
+    }, 45_000);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(first);
+      window.clearInterval(interval);
+    };
+  }, [phase, stalledKind, order?.id, recoverOnChain]);
+
   async function execute(): Promise<void> {
     if (!chainCode || !chain || !tokenIn || !tokenOut || !isPositiveDecimal(amount)) {
       setError('Заполните сумму и проверьте сеть.');
@@ -556,6 +636,7 @@ export function TokenTradeDrawer({
 
     handledOrderRef.current = null;
     cancelWaitRef.current = false;
+    recoveredRef.current = false;
     walletRequestRef.current = null;
     setManualHash('');
     setManualHashError(null);
@@ -669,6 +750,10 @@ export function TokenTradeDrawer({
       setPhase('confirming');
     } catch (err) {
       if (!mountedRef.current) return;
+      if (recoveredRef.current && activeOrder) {
+        setPhase('confirming');
+        return;
+      }
       const nextPhase = phaseAfterExecutionFailure(Boolean(broadcastHash && activeOrder));
       if (nextPhase === 'submit_failed' && broadcastHash && activeOrder) {
         setTxHash(broadcastHash);
@@ -1116,7 +1201,10 @@ export function TokenTradeDrawer({
                         className="rounded-md border border-zinc-200 bg-white px-1.5 py-0.5 text-[10px] text-zinc-600 hover:border-emerald-300 hover:text-emerald-700"
                         onClick={() =>
                           setAmount(
-                            normalizeDecimalInput(remainingForSell.mul(pct).div(100).toFixed(8)),
+                            normalizeDecimalInput(
+                              remainingForSell.mul(pct).div(100).toFixed(tokenAmountDigits(token)),
+                              tokenAmountDigits(token),
+                            ),
                           )
                         }
                         disabled={executing}
@@ -1358,6 +1446,16 @@ export function TokenTradeDrawer({
                   >
                     Учесть хеш
                   </Button>
+                  {stalledKind === 'swap' ? (
+                    <Button
+                      variant="secondary"
+                      className="h-8 px-3 text-xs"
+                      onClick={() => void recoverOnChain(true)}
+                      disabled={recovering}
+                    >
+                      {recovering ? 'Ищу в сети…' : 'Проверить в сети'}
+                    </Button>
+                  ) : null}
                   {explorerUrl ? (
                     <a
                       href={explorerUrl}
@@ -1384,13 +1482,31 @@ export function TokenTradeDrawer({
             ) : phase === 'signing' || phase === 'approval' ? (
               <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
                 <p>Ожидаю ответ кошелька. Если вы отклонили запрос, нажмите «Отменить ожидание».</p>
-                <Button
-                  variant="secondary"
-                  className="h-8 px-3 text-xs"
-                  onClick={() => void cancelWalletWait()}
-                >
-                  Отменить ожидание
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    variant="secondary"
+                    className="h-8 px-3 text-xs"
+                    onClick={() => void cancelWalletWait()}
+                  >
+                    Отменить ожидание
+                  </Button>
+                  {phase === 'signing' ? (
+                    <Button
+                      variant="secondary"
+                      className="h-8 px-3 text-xs"
+                      onClick={() => void recoverOnChain(true)}
+                      disabled={recovering}
+                    >
+                      {recovering ? 'Ищу в сети…' : 'Проверить в сети'}
+                    </Button>
+                  ) : null}
+                </div>
+                {phase === 'signing' ? (
+                  <p className="text-xs text-amber-700">
+                    Если кошелёк уже отправил транзакцию, хеш можно не искать: нажмите «Проверить в
+                    сети».
+                  </p>
+                ) : null}
               </div>
             ) : null}
 
@@ -1767,7 +1883,7 @@ function TradeSummary({
         </div>
         <div className="text-right">
           <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
-            Результат
+            Результат сделки
           </div>
           <div className={`font-mono text-2xl font-semibold tracking-tight ${pnlTone(pnl)}`}>
             {pnl ? formatSignedUsdTight(pnl) : '—'}
@@ -1805,17 +1921,33 @@ function TradeSummary({
         </div>
         <div className="min-w-0">
           <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
-            Вложено
+            {group.status === 'closed' ? 'Вложено всего' : 'Вложено в остаток'}
           </div>
           <div className="mt-0.5 break-words font-mono text-[14px] font-semibold tabular-nums text-zinc-900">
-            {formatUsdTight(group.buyUsd)}
+            {formatUsdTight(group.status === 'closed' ? group.buyUsd : group.remainingCostBasisUsd)}
           </div>
+          {group.status !== 'closed' ? (
+            <div className="mt-0.5 text-[10px] text-zinc-500">
+              всего {formatUsdTight(group.buyUsd)}
+            </div>
+          ) : null}
         </div>
       </div>
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-zinc-500">
-        <span>Открыта {formatDate(group.openedAt)}</span>
-        <span>{group.holdingDays} дн. в сделке</span>
+        <span>
+          Реализовано{' '}
+          <span className={pnlTone(group.realizedPnlUsd)}>
+            {formatSignedUsdTight(group.realizedPnlUsd)}
+          </span>
+          {' · '}В остатке{' '}
+          <span className={pnlTone(group.unrealizedPnlUsd)}>
+            {group.unrealizedPnlUsd ? formatSignedUsdTight(group.unrealizedPnlUsd) : '—'}
+          </span>
+        </span>
+        <span>
+          Открыта {formatDate(group.openedAt)} · {group.holdingDays} дн. в сделке
+        </span>
       </div>
     </div>
   );

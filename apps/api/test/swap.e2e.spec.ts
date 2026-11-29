@@ -2665,6 +2665,121 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
     expect(order.errors).toContain('SWAP_REPLACEMENT_AMBIGUOUS');
   }, 60_000);
 
+  it('recovers an awaiting-signature order by exact on-chain match', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const quoted = await agent
+      .post('/api/v1/swap/quote')
+      .set('x-csrf-token', owner.csrf)
+      .send({ chain: 'bsc', tokenIn, tokenOut, amountIn: '1', walletAddress: wallet })
+      .expect(201);
+    const orderId = quoted.body.id as string;
+    const built = await agent
+      .post('/api/v1/swap/build')
+      .set('x-csrf-token', owner.csrf)
+      .send({ orderId, walletAddress: wallet })
+      .expect(201);
+    await agent
+      .post(`/api/v1/swap/orders/${orderId}/ready`)
+      .set('x-csrf-token', owner.csrf)
+      .expect(200);
+    await agent
+      .post(`/api/v1/swap/orders/${orderId}/signing`)
+      .set('x-csrf-token', owner.csrf)
+      .expect(200);
+
+    matchingTxs = [];
+    const notFound = await agent
+      .post(`/api/v1/swap/orders/${orderId}/recover`)
+      .set('x-csrf-token', owner.csrf)
+      .expect(409);
+    expect(notFound.body.error.code).toBe('SWAP_RECOVERY_NOT_FOUND');
+
+    const [unchanged] = await db.select().from(swapOrders).where(eq(swapOrders.id, orderId));
+    expect(unchanged).toMatchObject({ status: 'AWAITING_SIGNATURE', txHash: null });
+
+    const recoveredHash = `0x${'e'.repeat(64)}`;
+    matchingTxs = [
+      {
+        hash: recoveredHash,
+        from: wallet,
+        to: router,
+        input: built.body.calldata as string,
+        value: '0x0',
+        nonce: 5,
+        blockNumber: 100,
+      },
+    ];
+    const recovered = await agent
+      .post(`/api/v1/swap/orders/${orderId}/recover`)
+      .set('x-csrf-token', owner.csrf)
+      .expect(200);
+    expect(recovered.body).toMatchObject({ status: 'PENDING', txHash: recoveredHash });
+
+    const [order] = await db.select().from(swapOrders).where(eq(swapOrders.id, orderId));
+    expect(order).toMatchObject({
+      status: 'PENDING',
+      txHash: recoveredHash,
+      nonce: 5,
+      blockNumber: 100,
+    });
+    const events = await db.select().from(swapEvents).where(eq(swapEvents.orderId, orderId));
+    expect(events.some((event) => event.type === 'broadcast_recovered')).toBe(true);
+  }, 60_000);
+
+  it('rejects ambiguous on-chain recovery', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const quoted = await agent
+      .post('/api/v1/swap/quote')
+      .set('x-csrf-token', owner.csrf)
+      .send({ chain: 'bsc', tokenIn, tokenOut, amountIn: '1', walletAddress: wallet })
+      .expect(201);
+    const orderId = quoted.body.id as string;
+    const built = await agent
+      .post('/api/v1/swap/build')
+      .set('x-csrf-token', owner.csrf)
+      .send({ orderId, walletAddress: wallet })
+      .expect(201);
+    await agent
+      .post(`/api/v1/swap/orders/${orderId}/ready`)
+      .set('x-csrf-token', owner.csrf)
+      .expect(200);
+    await agent
+      .post(`/api/v1/swap/orders/${orderId}/signing`)
+      .set('x-csrf-token', owner.csrf)
+      .expect(200);
+
+    matchingTxs = [
+      {
+        hash: `0x${'6'.repeat(64)}`,
+        from: wallet,
+        to: router,
+        input: built.body.calldata as string,
+        value: '0x0',
+        nonce: 6,
+        blockNumber: 100,
+      },
+      {
+        hash: `0x${'7'.repeat(64)}`,
+        from: wallet,
+        to: router,
+        input: built.body.calldata as string,
+        value: '0x0',
+        nonce: 7,
+        blockNumber: 101,
+      },
+    ];
+    const ambiguous = await agent
+      .post(`/api/v1/swap/orders/${orderId}/recover`)
+      .set('x-csrf-token', owner.csrf)
+      .expect(409);
+    expect(ambiguous.body.error.code).toBe('SWAP_RECOVERY_AMBIGUOUS');
+
+    const [order] = await db.select().from(swapOrders).where(eq(swapOrders.id, orderId));
+    expect(order).toMatchObject({ status: 'AWAITING_SIGNATURE', txHash: null });
+  }, 60_000);
+
   it('keeps an order active while a mismatched replacement is unconfirmed', async () => {
     const agent = request.agent(app.getHttpServer());
     const owner = await setupOwner(agent);
