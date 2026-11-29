@@ -533,6 +533,11 @@ export async function fetchTradeGroup(id: string): Promise<TradeGroupDetail> {
   return apiFetch(`/api/v1/trade-groups/${id}`, {}, tradeGroupDetailSchema);
 }
 
+/** Close a sub-cent dust remainder with an audited zero-proceeds write-off. */
+export async function writeOffTradeGroupDust(id: string): Promise<TradeGroupDetail> {
+  return apiPost(`/api/v1/trade-groups/${id}/write-off-dust`, {}, tradeGroupDetailSchema);
+}
+
 export async function updateTradeGroupNotes(
   id: string,
   notes: string | null,

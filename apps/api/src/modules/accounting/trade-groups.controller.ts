@@ -82,6 +82,19 @@ export class TradeGroupsController {
     });
   }
 
+  @Post(':id/write-off-dust')
+  @HttpCode(HttpStatus.OK)
+  writeOffDust(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Req() request: FastifyRequest,
+  ): Promise<TradeGroupDetail> {
+    return this.tradeGroups.writeOffDust(auth.user.id, id, {
+      ip: request.ip,
+      userAgent: request.headers['user-agent'],
+    });
+  }
+
   @Post(':id/sells')
   @HttpCode(HttpStatus.CREATED)
   sell(

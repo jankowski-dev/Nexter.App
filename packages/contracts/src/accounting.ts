@@ -204,6 +204,23 @@ export const manualAdjustmentSchema = z.object({
   ...manualBase,
 });
 
+/**
+ * Closes a trade group whose remaining lot is below the dust threshold.
+ * The amount and cost basis are derived from the lots on the server; the
+ * client only identifies the group and its wallet/asset.
+ */
+export const manualWriteoffSchema = z.object({
+  type: z.literal('writeoff'),
+  accountId: z.uuid(),
+  assetId: z.uuid(),
+  tradeGroupId: z.uuid(),
+  reason: z.string().min(1).max(1000),
+  occurredAt: z.iso.datetime().optional(),
+});
+
+/** Internal write-off request; not accepted by the public manual transaction endpoint. */
+export type WriteoffTransactionRequest = z.infer<typeof manualWriteoffSchema>;
+
 export const manualTransactionRequestSchema = z.discriminatedUnion('type', [
   manualBuySchema,
   manualSellSchema,

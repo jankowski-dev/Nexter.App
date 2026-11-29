@@ -25,6 +25,7 @@ import type {
   TradeGroupSummary,
   TradeGroupsResponse,
   Transaction,
+  WriteoffTransactionRequest,
 } from '@nexter/contracts';
 import { AuditService } from '../../shared/audit/audit.service';
 import { DB } from '../../shared/db/db.module';
@@ -32,6 +33,9 @@ import { Decimal, decimal, usdString } from '../../shared/money/decimal';
 import { decodeCursor, encodeCursor, isUuid, makePage } from '../../shared/pagination/cursor';
 import { LedgerService, type LedgerMeta } from './ledger.service';
 import { PricingService, type PriceQuote } from './pricing.service';
+
+const DUST_WRITE_OFF_MAX_USD = new Decimal('0.10');
+const DUST_WRITE_OFF_MAX_RATIO = new Decimal('0.001');
 
 interface GroupRow {
   group: TradeGroup;
@@ -397,6 +401,121 @@ export class TradeGroupsService {
     };
 
     await this.ledger.createManual(userId, request, meta, idempotencyKey);
+    return this.get(userId, groupId);
+  }
+
+  /**
+   * Close a trade group whose remaining lot is sub-cent dust. The amount and
+   * cost basis are derived from the lots, never from the client. The ledger
+   * consumes the lots at zero proceeds, records the residual cost basis as a
+   * realized loss and moves the token out of the wallet against equity.
+   */
+  async writeOffDust(userId: string, groupId: string, meta: LedgerMeta): Promise<TradeGroupDetail> {
+    const [group] = await this.db
+      .select()
+      .from(tradeGroups)
+      .where(and(eq(tradeGroups.id, groupId), eq(tradeGroups.userId, userId)))
+      .limit(1);
+
+    if (!group) {
+      throw new NotFoundException({
+        code: 'TRADE_GROUP_NOT_FOUND',
+        message: 'Trade group not found',
+      });
+    }
+    if (group.status !== 'open' && group.status !== 'partial') {
+      throw new BadRequestException({
+        code: 'TRADE_GROUP_CLOSED',
+        message: 'Only an open or partial trade group can be written off',
+      });
+    }
+
+    const [totals] = await this.db
+      .select({
+        total: sql<string>`coalesce(sum(${lots.amount}), 0)::text`,
+        remaining: sql<string>`coalesce(sum(${lots.remainingAmount}), 0)::text`,
+        remainingCost: sql<string>`coalesce(sum(${lots.remainingCostBasisUsd}), 0)::text`,
+      })
+      .from(lots)
+      .where(eq(lots.tradeGroupId, groupId));
+
+    const total = decimal(totals?.total ?? '0');
+    const remaining = decimal(totals?.remaining ?? '0');
+    const remainingCost = decimal(totals?.remainingCost ?? '0');
+
+    if (remaining.lte(0) || total.lte(0)) {
+      throw new BadRequestException({
+        code: 'VALIDATION_ERROR',
+        message: 'Trade group has no remaining position to write off',
+      });
+    }
+
+    const priceByAsset = await this.pricing.latestForAssets([group.assetId]);
+    const quote = priceByAsset.get(group.assetId);
+    const marketValue = quote ? remaining.mul(decimal(quote.priceUsd)) : remainingCost;
+
+    if (
+      marketValue.gt(DUST_WRITE_OFF_MAX_USD) ||
+      remaining.div(total).gt(DUST_WRITE_OFF_MAX_RATIO)
+    ) {
+      throw new BadRequestException({
+        code: 'TRADE_GROUP_DUST_TOO_LARGE',
+        message: 'Remaining position is above the dust write-off threshold',
+        details: {
+          remainingAmount: remaining.toFixed(18),
+          marketValueUsd: usdString(marketValue),
+          maxUsd: DUST_WRITE_OFF_MAX_USD.toFixed(2),
+          maxRatio: DUST_WRITE_OFF_MAX_RATIO.toFixed(4),
+        },
+      });
+    }
+
+    const [firstLot] = await this.db
+      .select({ acquisitionTransactionId: lots.acquisitionTransactionId })
+      .from(lots)
+      .where(eq(lots.tradeGroupId, groupId))
+      .limit(1);
+
+    const [posting] = firstLot
+      ? await this.db
+          .select({ accountId: postings.accountId })
+          .from(postings)
+          .where(
+            and(
+              eq(postings.transactionId, firstLot.acquisitionTransactionId),
+              eq(postings.assetId, group.assetId),
+              sql`${postings.amount} > 0`,
+            ),
+          )
+          .limit(1)
+      : [];
+
+    if (!posting) {
+      throw new BadRequestException({
+        code: 'VALIDATION_ERROR',
+        message: 'Cannot resolve the wallet account for this trade group',
+      });
+    }
+
+    const [asset] = await this.db
+      .select({ symbol: assets.symbol })
+      .from(assets)
+      .where(eq(assets.id, group.assetId))
+      .limit(1);
+
+    const request: WriteoffTransactionRequest = {
+      type: 'writeoff',
+      accountId: posting.accountId,
+      assetId: group.assetId,
+      tradeGroupId: group.id,
+      reason: `Списание пыли: ${remaining.toFixed(18)} ${asset?.symbol ?? ''} (${usdString(marketValue)})`,
+    };
+
+    await this.ledger.createManual(userId, request, meta, `dust:${group.id}`, {
+      source: 'system',
+      sourceId: `dust:${group.id}`,
+    });
+
     return this.get(userId, groupId);
   }
 
