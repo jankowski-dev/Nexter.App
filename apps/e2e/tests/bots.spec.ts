@@ -48,10 +48,16 @@ test('bot create modal has no backtest action and the detail drawer keeps teleme
     }
   ).assets;
   const based = assets.find((asset) => asset.symbol === 'BASED' && asset.chainCode === 'bsc');
+  const xny = assets.find((asset) => asset.symbol === 'XNY' && asset.chainCode === 'bsc');
   expect(based).toBeDefined();
+  expect(xny).toBeDefined();
   await page.request.post('/api/v1/watchlist', {
     headers: { 'x-csrf-token': csrf },
     data: { assetId: based?.id },
+  });
+  await page.request.post('/api/v1/watchlist', {
+    headers: { 'x-csrf-token': csrf },
+    data: { assetId: xny?.id },
   });
 
   await page.goto('/portfolio');
@@ -103,4 +109,28 @@ test('bot create modal has no backtest action and the detail drawer keeps teleme
   await expect(telemetryDialog.getByRole('button', { name: 'Собрать отчёт' })).toBeVisible();
   await telemetryDialog.getByRole('button', { name: 'Готово' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(1);
+
+  await detailDialog.getByRole('button', { name: 'Дублировать' }).click();
+  const duplicateDialog = page.getByRole('dialog').filter({ hasText: 'Новый робот' });
+  await expect(duplicateDialog).toBeVisible();
+  await expect(duplicateDialog.getByLabel('Название')).toHaveValue('Telemetry bot (копия)');
+  await expect(
+    duplicateDialog.locator('label').filter({ hasText: 'BASED' }).first().getByRole('checkbox'),
+  ).toBeChecked();
+  await duplicateDialog.getByLabel('Название').fill('Telemetry bot 2');
+  await duplicateDialog
+    .locator('label')
+    .filter({ hasText: 'BASED' })
+    .first()
+    .getByRole('checkbox')
+    .uncheck();
+  await duplicateDialog
+    .locator('label')
+    .filter({ hasText: 'XNY' })
+    .first()
+    .getByRole('checkbox')
+    .check();
+  await duplicateDialog.getByRole('button', { name: 'Создать' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Открыть робота Telemetry bot 2' })).toBeVisible();
 });

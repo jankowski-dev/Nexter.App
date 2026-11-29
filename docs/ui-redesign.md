@@ -328,6 +328,10 @@ Detailed metrics live in `Статистика` (`/statistics`; `/reports` redir
 - The portfolio asset drawer no longer shows the description/tags block.
 - Operation journal rows use one uniform border and background; the per-type left accent is gone.
 
+## Bot duplication
+
+- Each bot card and the detail drawer have a `Дублировать` action. It opens the normal new-bot form with the source name + `(копия)`, strategy/params, tokens, budget and risk settings prefilled. The owner changes the token selection and saves; the new bot is a separate draft/stopped bot, with no positions or history copied.
+
 ## Current cleanup (2026-11-29)
 
 - Operations toolbar: `Все/Пополнения/Выводы/Обмены` sit left, search right; the `Журнал операций` subtitle is removed.

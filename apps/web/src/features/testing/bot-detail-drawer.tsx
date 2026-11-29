@@ -71,6 +71,7 @@ export function BotDetailDrawer({
   open,
   onClose,
   onEdit,
+  onDuplicate,
   onStart,
   onStop,
   onClosePositions,
@@ -81,6 +82,7 @@ export function BotDetailDrawer({
   open: boolean;
   onClose: () => void;
   onEdit: (bot: BotSummary) => void;
+  onDuplicate: (bot: BotSummary) => void;
   onStart: (id: string) => void;
   onStop: (id: string) => void;
   onClosePositions: (id: string) => void;
@@ -197,6 +199,9 @@ export function BotDetailDrawer({
               )}
               <Button variant="secondary" onClick={() => setTelemetryOpen(true)}>
                 Телеметрия
+              </Button>
+              <Button variant="secondary" onClick={() => onDuplicate(bot)} disabled={busy}>
+                Дублировать
               </Button>
               <Button
                 variant="secondary"

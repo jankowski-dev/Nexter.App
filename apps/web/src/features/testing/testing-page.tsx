@@ -374,6 +374,46 @@ export function TestingPage() {
     setBotDialogOpen(true);
   }
 
+  async function openDuplicateBot(bot: BotSummary): Promise<void> {
+    setDetailOpen(false);
+    setReturnToDetailBotId(null);
+    if (strategies.isError) {
+      notify(toRussianError(strategies.error, 'Не удалось загрузить стратегии'), true);
+      return;
+    }
+    let detail;
+    try {
+      detail = await fetchTradingBot(bot.id);
+    } catch (error) {
+      notify(toRussianError(error, 'Не удалось загрузить настройки бота'), true);
+      return;
+    }
+    setEditingBot(null);
+    setEditingTokens(detail.tokens);
+    setBotForm({
+      name: `${detail.bot.name} (копия)`,
+      description: detail.bot.description,
+      icon: detail.bot.icon,
+      strategyKey: detail.strategy.key,
+      strategyParams: paramsToForm(detail.strategyParams),
+      tokenAssetIds: detail.tokens.map((token) => token.assetId),
+      budgetUsd: detail.bot.budgetUsd,
+      maxPositions: String(detail.bot.maxPositions),
+      positionSizePct: String(detail.bot.positionSizePct),
+      feeBps: String(detail.bot.feeBps),
+      slippageBps: String(detail.bot.slippageBps),
+      maxDailyLossPct: String(detail.bot.maxDailyLossPct),
+      cooldownMinutes: String(detail.bot.cooldownMinutes),
+    });
+    setTokenSearch('');
+    setBotError(null);
+    setBotDialogOpen(true);
+  }
+
+  function openDuplicateBotFromDetail(bot: BotSummary): void {
+    void openDuplicateBot(bot);
+  }
+
   async function openEditBot(bot: BotSummary): Promise<boolean> {
     if (bot.status === 'running') {
       if (
@@ -670,6 +710,14 @@ export function TestingPage() {
                       }
                     >
                       Настройки
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      className="h-8 px-2 text-xs"
+                      onClick={() => void openDuplicateBot(bot)}
+                      disabled={busy}
+                    >
+                      Дублировать
                     </Button>
                     {bot.status === 'running' ? (
                       <Button
@@ -1112,6 +1160,7 @@ export function TestingPage() {
         open={detailOpen}
         onClose={closeBotDetail}
         onEdit={openEditBotFromDetail}
+        onDuplicate={openDuplicateBotFromDetail}
         onStart={(id) => startMutation.mutate(id)}
         onStop={(id) => stopMutation.mutate(id)}
         onClosePositions={async (id) => {
