@@ -175,8 +175,8 @@ export function TokenTradeDrawer({
   const runtime = useRuntimeSettings();
   const [mode, setMode] = useState<Mode>(initialMode);
   const [channel, setChannel] = useState<'onchain' | 'manual'>('onchain');
-  const [stopLossPct, setStopLossPct] = useState(String(runtime.tradeDefaultStopLossPct));
-  const [takeProfitPct, setTakeProfitPct] = useState(String(runtime.tradeDefaultTakeProfitPct));
+  const [stopLossPct, setStopLossPct] = useState('');
+  const [takeProfitPct, setTakeProfitPct] = useState('');
   const [delayed, setDelayed] = useState(false);
   const [delayedAmountUsd, setDelayedAmountUsd] = useState(runtime.tradeDefaultBuyAmountUsd);
   const [delayedTriggerPrice, setDelayedTriggerPrice] = useState('');
@@ -307,7 +307,13 @@ export function TokenTradeDrawer({
       !executing &&
       !pendingSubmit,
     ),
-    refetchInterval: previewSettled ? 10_000 : false,
+    refetchInterval: (query) => {
+      if (!previewSettled) return false;
+      const rateLimited =
+        query.state.error instanceof ApiError && query.state.error.code === 'SWAP_RATE_LIMITED';
+      if (rateLimited) return 30_000;
+      return config.data?.providerMode === 'gateway' ? 10_000 : 30_000;
+    },
     refetchIntervalInBackground: false,
     staleTime: 9_000,
     refetchOnWindowFocus: false,
@@ -1530,6 +1536,7 @@ function ProtectionInputCard({
         type="number"
         min={1}
         placeholder="не задан"
+        aria-label={title}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onBlur={onBlur}

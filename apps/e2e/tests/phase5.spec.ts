@@ -148,6 +148,7 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await page.goto('/operations');
   await expect(page.getByRole('heading', { name: 'Операции' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Журнал операций' })).toBeVisible();
+  await expect(page.getByText('Все движения по кошелькам.')).toHaveCount(0);
   await page.getByRole('tab', { name: 'Пополнения' }).click();
   await expect(page.getByText('Пополнение').first()).toBeVisible();
 
@@ -230,6 +231,8 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await page.getByTestId('token-block-XNY').getByRole('button', { name: 'Купить' }).click();
   const tradeDialog = page.getByRole('dialog');
   await expect(tradeDialog.getByRole('heading', { name: 'Создание ордера · XNY' })).toBeVisible();
+  await expect(tradeDialog.getByLabel('Тейк-профит')).toHaveValue('');
+  await expect(tradeDialog.getByLabel('Стоп-лосс')).toHaveValue('');
   await tradeDialog.getByRole('tab', { name: 'Вручную' }).click();
   const manualOrderForm = tradeDialog.locator('#manual-order-form');
   await manualOrderForm
