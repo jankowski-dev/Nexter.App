@@ -306,7 +306,9 @@ export function TokenTradeDrawer({
       !executing &&
       !pendingSubmit,
     ),
-    staleTime: 10_000,
+    refetchInterval: 10_000,
+    refetchIntervalInBackground: false,
+    staleTime: 9_000,
     refetchOnWindowFocus: false,
     retry: false,
   });

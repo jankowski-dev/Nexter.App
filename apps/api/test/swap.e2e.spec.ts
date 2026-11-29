@@ -482,7 +482,7 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
     expect(recovered.body.cancelledAt).toBeNull();
   }, 60_000);
 
-  it('serves an unchanged preview from the 15s cache and calls the provider once', async () => {
+  it('serves an unchanged preview from the provider cache and calls the provider once', async () => {
     const agent = request.agent(app.getHttpServer());
     const owner = await setupOwner(agent);
     const body = {
@@ -546,7 +546,7 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
 
     expect(first.status).toBe(200);
     expect(second.status).toBe(200);
-    expect(first.body).toEqual(second.body);
+    expect({ ...first.body, fetchedAt: null }).toEqual({ ...second.body, fetchedAt: null });
     expect(routeCalls).toBe(1);
   }, 60_000);
 

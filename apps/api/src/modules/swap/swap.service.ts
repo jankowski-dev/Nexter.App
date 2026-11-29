@@ -151,7 +151,8 @@ function tokenFor(address: string, chain: string, symbol: string): SwapToken {
   );
 }
 
-const ROUTE_CACHE_TTL_MS = 15_000;
+const ROUTE_CACHE_TTL_MS = 10_000;
+const PREVIEW_CACHE_TTL_MS = 10_000;
 const ROUTE_CACHE_MAX_ENTRIES = 100;
 
 @Injectable()
@@ -494,7 +495,10 @@ export class SwapService {
       const oldest = this.previewCache.keys().next().value;
       if (oldest) this.previewCache.delete(oldest);
     }
-    this.previewCache.set(cacheKey, { expiresAt: Date.now() + 15_000, value: preview });
+    this.previewCache.set(cacheKey, {
+      expiresAt: Date.now() + PREVIEW_CACHE_TTL_MS,
+      value: preview,
+    });
 
     return preview;
   }
