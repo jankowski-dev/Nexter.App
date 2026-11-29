@@ -53,7 +53,7 @@ import {
 } from './kyber-calldata';
 import { executorAllowlist, routerAllowlist, selectorAllowlist } from './swap-allowlists';
 import { assertStepUp, normalizeUsd } from './swap-step-up';
-import { KyberApiError, KyberSwapClient } from './kyber-swap.client';
+import { KyberApiError, KyberSwapClient, type KyberRouteResult } from './kyber-swap.client';
 import { TradeIntentService } from '../accounting/trade-intent.service';
 import { SettingsService, type RuntimeSettings } from '../settings/settings.service';
 import {
@@ -151,10 +151,15 @@ function tokenFor(address: string, chain: string, symbol: string): SwapToken {
   );
 }
 
+const ROUTE_CACHE_TTL_MS = 15_000;
+const ROUTE_CACHE_MAX_ENTRIES = 100;
+
 @Injectable()
 export class SwapService {
   private readonly logger = new Logger(SwapService.name);
   private readonly previewCache = new Map<string, { expiresAt: number; value: SwapPreview }>();
+  private readonly routeCache = new Map<string, { expiresAt: number; value: KyberRouteResult }>();
+  private readonly routeInFlight = new Map<string, Promise<KyberRouteResult>>();
 
   constructor(
     @Inject(DB) private readonly db: Database,
@@ -252,6 +257,61 @@ export class SwapService {
     return { chain: chainConfig.code, wallet: wallet.toLowerCase(), balances };
   }
 
+  private routeCacheKey(input: {
+    chain: string;
+    tokenIn: string;
+    tokenOut: string;
+    amountInBase: string;
+    slippageBps: number;
+    walletAddress?: string;
+  }): string {
+    return [
+      input.chain,
+      input.tokenIn.toLowerCase(),
+      input.tokenOut.toLowerCase(),
+      input.amountInBase,
+      input.slippageBps,
+      (input.walletAddress ?? '').toLowerCase(),
+    ].join('|');
+  }
+
+  private takeCachedRoute(key: string): KyberRouteResult | null {
+    const cached = this.routeCache.get(key);
+    if (!cached) return null;
+    this.routeCache.delete(key);
+    return cached.expiresAt > Date.now() ? cached.value : null;
+  }
+
+  private async getRouteWithCache(
+    key: string,
+    load: () => Promise<KyberRouteResult>,
+  ): Promise<KyberRouteResult> {
+    const cached = this.routeCache.get(key);
+    if (cached && cached.expiresAt > Date.now()) return cached.value;
+
+    const pending = this.routeInFlight.get(key);
+    if (pending) return pending;
+
+    const promise = load()
+      .then((route) => {
+        if (this.routeCache.size >= ROUTE_CACHE_MAX_ENTRIES) {
+          const oldest = this.routeCache.keys().next().value;
+          if (oldest) this.routeCache.delete(oldest);
+        }
+        this.routeCache.set(key, {
+          expiresAt: Date.now() + ROUTE_CACHE_TTL_MS,
+          value: route,
+        });
+        return route;
+      })
+      .finally(() => {
+        this.routeInFlight.delete(key);
+      });
+
+    this.routeInFlight.set(key, promise);
+    return promise;
+  }
+
   async preview(input: SwapQuoteRequest): Promise<SwapPreview> {
     this.assertEnabled();
 
@@ -286,30 +346,32 @@ export class SwapService {
     }
 
     const amountInBase = toBaseUnits(input.amountIn, tokenIn.decimals);
-    const cacheKey = [
-      input.chain,
-      tokenIn.address.toLowerCase(),
-      tokenOut.address.toLowerCase(),
+    const cacheKey = this.routeCacheKey({
+      chain: input.chain,
+      tokenIn: tokenIn.address,
+      tokenOut: tokenOut.address,
       amountInBase,
       slippageBps,
-      (input.walletAddress ?? '').toLowerCase(),
-    ].join('|');
+      walletAddress: input.walletAddress,
+    });
     const cached = this.previewCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
       return cached.value;
     }
 
-    let route;
+    let route: KyberRouteResult;
 
     try {
-      route = await this.kyber.getRoutes({
-        chain: input.chain,
-        tokenIn: tokenIn.address,
-        tokenOut: tokenOut.address,
-        amountInBase,
-        walletAddress: input.walletAddress,
-        slippageBps,
-      });
+      route = await this.getRouteWithCache(cacheKey, () =>
+        this.kyber.getRoutes({
+          chain: input.chain,
+          tokenIn: tokenIn.address,
+          tokenOut: tokenOut.address,
+          amountInBase,
+          walletAddress: input.walletAddress,
+          slippageBps,
+        }),
+      );
     } catch (error) {
       throw this.providerError(error, 'SWAP_QUOTE_FAILED');
     }
@@ -495,19 +557,29 @@ export class SwapService {
       );
     }
 
-    let route;
+    const cacheKey = this.routeCacheKey({
+      chain: input.chain,
+      tokenIn: tokenIn.address,
+      tokenOut: tokenOut.address,
+      amountInBase,
+      slippageBps,
+      walletAddress: input.walletAddress,
+    });
+    let route = this.takeCachedRoute(cacheKey);
 
-    try {
-      route = await this.kyber.getRoutes({
-        chain: input.chain,
-        tokenIn: tokenIn.address,
-        tokenOut: tokenOut.address,
-        amountInBase,
-        walletAddress: input.walletAddress,
-        slippageBps,
-      });
-    } catch (error) {
-      throw this.providerError(error, 'SWAP_QUOTE_FAILED');
+    if (!route) {
+      try {
+        route = await this.kyber.getRoutes({
+          chain: input.chain,
+          tokenIn: tokenIn.address,
+          tokenOut: tokenOut.address,
+          amountInBase,
+          walletAddress: input.walletAddress,
+          slippageBps,
+        });
+      } catch (error) {
+        throw this.providerError(error, 'SWAP_QUOTE_FAILED');
+      }
     }
 
     if (route.amountIn !== amountInBase) {

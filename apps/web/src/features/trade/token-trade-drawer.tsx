@@ -273,21 +273,24 @@ export function TokenTradeDrawer({
       slippageBps,
       wallet.address,
     ],
-    queryFn: () =>
-      previewSwap({
-        chain: chainCode as 'bsc' | 'ethereum',
-        tokenIn: tokenIn as string,
-        tokenOut: tokenOut as string,
-        amountIn: previewAmount,
-        slippageBps: slippageBps ?? config.data?.defaultSlippageBps ?? 50,
-        walletAddress: wallet.address ?? undefined,
-        ...(mode === 'buy'
-          ? {
-              stopLossPct: stopLoss.value,
-              takeProfitPct: takeProfit.value,
-            }
-          : {}),
-      }),
+    queryFn: ({ signal }) =>
+      previewSwap(
+        {
+          chain: chainCode as 'bsc' | 'ethereum',
+          tokenIn: tokenIn as string,
+          tokenOut: tokenOut as string,
+          amountIn: previewAmount,
+          slippageBps: slippageBps ?? config.data?.defaultSlippageBps ?? 50,
+          walletAddress: wallet.address ?? undefined,
+          ...(mode === 'buy'
+            ? {
+                stopLossPct: stopLoss.value,
+                takeProfitPct: takeProfit.value,
+              }
+            : {}),
+        },
+        signal,
+      ),
     enabled: Boolean(
       channel === 'onchain' &&
       config.data?.enabled &&
@@ -301,7 +304,6 @@ export function TokenTradeDrawer({
       !executing &&
       !pendingSubmit,
     ),
-    refetchInterval: 30_000,
     staleTime: 10_000,
     refetchOnWindowFocus: false,
     retry: false,

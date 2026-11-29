@@ -164,6 +164,7 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
   let quoteAmountInUsd: string | number | null = '1.00';
   let quoteAmountOutUsd: string | number | null = '0.999';
   let routeCalls = 0;
+  let routeDelayMs = 0;
   let allowance = '1000000000000000000000';
   let chainTx: RpcTransaction | null = null;
   let replacementTx: RpcTransaction | null = null;
@@ -178,6 +179,9 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
     configured: true,
     getRoutes: async (input: { tokenIn: string; tokenOut: string; amountInBase: string }) => {
       routeCalls += 1;
+      if (routeDelayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, routeDelayMs));
+      }
       return {
         routeSummary: {
           tokenIn: input.tokenIn,
@@ -333,6 +337,7 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
     quoteAmountInUsd = '1.00';
     quoteAmountOutUsd = '0.999';
     routeCalls = 0;
+    routeDelayMs = 0;
     allowance = '1000000000000000000000';
     chainTx = null;
     replacementTx = null;
@@ -503,6 +508,14 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
     expect(second.body).toEqual(first.body);
     expect(routeCalls).toBe(1);
 
+    const quoted = await agent
+      .post('/api/v1/swap/quote')
+      .set('x-csrf-token', owner.csrf)
+      .send(body)
+      .expect(201);
+    expect(quoted.body.amountIn).toBe(first.body.amountIn);
+    expect(routeCalls).toBe(1);
+
     const changed = await agent
       .post('/api/v1/swap/preview')
       .set('x-csrf-token', owner.csrf)
@@ -511,6 +524,30 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
 
     expect(routeCalls).toBe(2);
     expect(changed.body.amountIn).not.toBe(first.body.amountIn);
+  }, 60_000);
+
+  it('coalesces concurrent identical previews into one provider call', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    routeDelayMs = 100;
+    const body = {
+      chain: 'bsc',
+      tokenIn,
+      tokenOut,
+      amountIn: '3.456789',
+      slippageBps: 50,
+      walletAddress: wallet,
+    };
+
+    const [first, second] = await Promise.all([
+      agent.post('/api/v1/swap/preview').set('x-csrf-token', owner.csrf).send(body),
+      agent.post('/api/v1/swap/preview').set('x-csrf-token', owner.csrf).send(body),
+    ]);
+
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    expect(first.body).toEqual(second.body);
+    expect(routeCalls).toBe(1);
   }, 60_000);
 
   it('links a swap to selected close groups and fails when a group changes', async () => {
