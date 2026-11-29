@@ -3,11 +3,13 @@ export function Switch({
   onChange,
   label,
   disabled = false,
+  offTone = 'neutral',
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
   label: string;
   disabled?: boolean;
+  offTone?: 'neutral' | 'danger';
 }) {
   return (
     <button
@@ -18,7 +20,11 @@ export function Switch({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-        checked ? 'border-emerald-600 bg-emerald-600' : 'border-zinc-300 bg-zinc-200'
+        checked
+          ? 'border-emerald-600 bg-emerald-600'
+          : offTone === 'danger'
+            ? 'border-rose-500 bg-rose-500'
+            : 'border-zinc-300 bg-zinc-200'
       }`}
     >
       <span
