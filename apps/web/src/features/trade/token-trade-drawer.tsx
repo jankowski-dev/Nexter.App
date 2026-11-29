@@ -292,6 +292,8 @@ export function TokenTradeDrawer({
         signal,
       ),
     enabled: Boolean(
+      !delayed &&
+      phase === 'idle' &&
       channel === 'onchain' &&
       config.data?.enabled &&
       chainCode &&
