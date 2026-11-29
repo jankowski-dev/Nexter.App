@@ -1,7 +1,7 @@
 # ADR 0096 — Manual dust write-off for partial trades
 
-Status: accepted for implementation on 2026-11-30; production deployment requires
-explicit owner approval.
+Status: accepted and deployed on 2026-11-30 as `8116110` / deployment
+`c4a017b6-b285-484c-9e70-85900f56c90e`, bundle `assets/index-B-J9Nema.js`.
 
 ## Context
 
