@@ -133,7 +133,7 @@ test('bot create modal has no backtest action and the detail drawer keeps teleme
   await duplicateDialog.getByRole('button', { name: 'Создать' }).click();
   const newBotDetail = page.getByRole('dialog').filter({ hasText: 'Telemetry bot 2' });
   await expect(newBotDetail).toBeVisible({ timeout: 20_000 });
-  await newBotDetail.getByRole('button', { name: 'Готово' }).click();
+  await newBotDetail.getByLabel('Закрыть').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Открыть робота Telemetry bot 2' })).toBeVisible();
 });
