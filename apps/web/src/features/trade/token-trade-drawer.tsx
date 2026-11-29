@@ -354,7 +354,7 @@ export function TokenTradeDrawer({
   const canWriteOffDust = Boolean(
     mode !== 'buy' &&
     trade &&
-    trade.group.status !== 'closed' &&
+    (trade.group.status === 'open' || trade.group.status === 'partial') &&
     isDustRemainder(
       trade.group.remainingAmount,
       effectiveMarketPrice,

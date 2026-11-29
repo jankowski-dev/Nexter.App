@@ -422,10 +422,10 @@ export class TradeGroupsService {
         message: 'Trade group not found',
       });
     }
-    if (group.status === 'closed') {
+    if (group.status !== 'open' && group.status !== 'partial') {
       throw new BadRequestException({
         code: 'TRADE_GROUP_CLOSED',
-        message: 'Trade group is already closed',
+        message: 'Only an open or partial trade group can be written off',
       });
     }
 
