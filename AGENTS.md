@@ -19,7 +19,8 @@ Removed (ADR 0090): `ИИ-торговля` module/UI/contracts/API/tab and the 
 
 ## Current state (2026-11-29)
 
-- Production: `cb2683e`, deployment `4310937d-9a37-4a55-9f3e-ae657e319bd7`, migration `0056` applied (57 migrations), bundle `assets/index-B8IMRSk1.js`; `/health`/`/ready` 200.
+- Production: `9e1da76`, deployment `6206b42e-535d-4c5b-97ae-4a7f60c66a8a`, migration `0056` applied (57 migrations), bundle `assets/index-DUYMDnZg.js`; `/health`/`/ready` 200.
+- Kyber quote refresh (#389) is deployed as `9e1da76` / `6206b42e-535d-4c5b-97ae-4a7f60c66a8a`: the trade modal refreshes the preview every 10s while visible and idle, matching KyberSwap; preview/route caches are 10s so quote never reuses an older route. Polling stays off in background, manual/delayed/success states.
 - Kyber call reduction (#387) is deployed as `cb2683e` / `4310937d-9a37-4a55-9f3e-ae657e319bd7`: preview polls are gone, quote reuses a fresh preview route, identical previews are single-flight, preview requests are abortable, and the unused exchange drawer is deleted.
 - Token drawer polish (#385) is deployed as `b7f5205` / `77c3e9aa-07ee-44f9-903b-469a25f1748b`: stats order is price/cap/volume/liquidity then 24h/7d/30d/1y, swap+group share a two-column row with red/green swap state, and contract blocks have copy buttons.
 - Segmented submenus (#383) are deployed as `f63b21d` / `44da0ed2-2c03-4db8-9721-4fcce3840197`: a shared `SegmentedControl` (bordered light container, green selected pill) is used for Crypto tabs, Statistics/Finance periods, equity range, trades views, on-chain/manual mode and all `TabGroup` filters/sorts.
