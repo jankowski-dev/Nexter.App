@@ -1,7 +1,9 @@
 import {
+  ConflictException,
   Inject,
   Injectable,
   Logger,
+  NotFoundException,
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from '@nestjs/common';
@@ -395,6 +397,177 @@ export class SwapTrackingService implements OnApplicationBootstrap, OnApplicatio
         `Swap ${order.id} accounting failed: ${error instanceof Error ? error.message : 'unknown error'}`,
       );
     }
+  }
+
+  /**
+   * WalletConnect can lose the JSON-RPC response after the wallet broadcast
+   * the transaction. Instead of waiting for that response (or trusting a
+   * balance change), find the exact transaction by owner, router, calldata and
+   * value, then let the normal tracker verify the receipt.
+   */
+  async recoverOrder(
+    userId: string,
+    orderId: string,
+    meta: { ip?: string; userAgent?: string } = {},
+  ): Promise<SwapOrder> {
+    const [order] = await this.db
+      .select()
+      .from(swapOrders)
+      .where(and(eq(swapOrders.id, orderId), eq(swapOrders.userId, userId)))
+      .limit(1);
+
+    if (!order) {
+      throw new NotFoundException({
+        code: 'SWAP_ORDER_NOT_FOUND',
+        message: 'Swap order not found',
+      });
+    }
+
+    if (order.status !== 'AWAITING_SIGNATURE' || order.txHash) {
+      throw new ConflictException({
+        code: 'SWAP_RECOVERY_STATE_INVALID',
+        message: 'Only an order awaiting signature without a hash can be recovered',
+      });
+    }
+
+    if (!order.walletAddress || !order.routerAddress || !order.calldata) {
+      throw new ConflictException({
+        code: 'SWAP_RECOVERY_BUILD_MISSING',
+        message: 'Order has no signed build to match against the chain',
+      });
+    }
+
+    const builtAt = order.builtAt ?? order.createdAt;
+    // Recovery is a short-lived fallback, not a historical indexer. Do not
+    // rescan the chain for an ancient order that never left the database.
+    if (Date.now() - builtAt.getTime() > 7 * 24 * 60 * 60 * 1000) {
+      throw new ConflictException({
+        code: 'SWAP_RECOVERY_STATE_INVALID',
+        message: 'Order is too old for on-chain recovery; paste the hash manually',
+      });
+    }
+
+    const matches = await this.rpc.findMatchingTransactions({
+      chain: order.chain,
+      owner: order.walletAddress,
+      router: order.routerAddress,
+      calldata: order.calldata,
+      value: order.transactionValue ?? '0',
+      lookbackBlocks: env.SWAP_REPLACEMENT_LOOKBACK_BLOCKS,
+      sinceTimestamp: Math.floor(builtAt.getTime() / 1000) - 120,
+    });
+
+    if (matches.length === 0) {
+      throw new ConflictException({
+        code: 'SWAP_RECOVERY_NOT_FOUND',
+        message: 'No matching on-chain transaction found yet',
+      });
+    }
+
+    if (matches.length > 1) {
+      throw new ConflictException({
+        code: 'SWAP_RECOVERY_AMBIGUOUS',
+        message: 'More than one matching transaction found; paste the hash manually',
+        details: { candidates: matches.slice(0, 10).map((item) => item.hash.toLowerCase()) },
+      });
+    }
+
+    const tx = matches[0];
+    if (!this.replacementMatches(order, tx)) {
+      throw new ConflictException({
+        code: 'SWAP_RECOVERY_MISMATCH',
+        message: 'The found transaction does not match the order build',
+      });
+    }
+
+    const adopted = await this.adoptDiscoveredBroadcast(order, tx, meta);
+    if (!adopted) {
+      throw new ConflictException({
+        code: 'SWAP_RECOVERY_STATE_INVALID',
+        message: 'Order state changed while recovering the transaction',
+      });
+    }
+
+    const [updated] = await this.db
+      .select()
+      .from(swapOrders)
+      .where(eq(swapOrders.id, order.id))
+      .limit(1);
+
+    return updated ?? order;
+  }
+
+  private async adoptDiscoveredBroadcast(
+    order: SwapOrder,
+    tx: RpcTransaction,
+    meta: { ip?: string; userAgent?: string },
+  ): Promise<boolean> {
+    return this.db.transaction(async (dbtx) => {
+      const txHash = tx.hash.toLowerCase();
+      const [conflict] = await dbtx
+        .select({ id: swapOrders.id })
+        .from(swapOrders)
+        .where(and(eq(swapOrders.txHash, txHash), ne(swapOrders.id, order.id)))
+        .limit(1);
+
+      if (conflict) return false;
+
+      const [row] = await dbtx
+        .update(swapOrders)
+        .set({
+          txHash,
+          nonce: tx.nonce ?? order.nonce,
+          blockNumber: tx.blockNumber ?? order.blockNumber,
+          status: 'PENDING',
+          confirmations: 0,
+          submittedAt: new Date(),
+          errors: withoutTrackingAnomalies(order.errors),
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(swapOrders.id, order.id),
+            eq(swapOrders.userId, order.userId),
+            eq(swapOrders.status, 'AWAITING_SIGNATURE'),
+            isNull(swapOrders.txHash),
+          ),
+        )
+        .returning({ id: swapOrders.id });
+
+      if (!row) return false;
+
+      await dbtx.insert(swapEvents).values({
+        orderId: order.id,
+        type: 'broadcast_recovered',
+        payload: {
+          txHash,
+          nonce: tx.nonce ?? order.nonce,
+          blockNumber: tx.blockNumber ?? null,
+          source: 'onchain_match',
+        },
+      });
+
+      await this.audit.log(
+        {
+          userId: order.userId,
+          action: 'swap.order_broadcast_recovered',
+          entityType: 'swap_order',
+          entityId: order.id,
+          before: { status: order.status, txHash: null },
+          after: {
+            status: 'PENDING',
+            txHash,
+            nonce: tx.nonce ?? order.nonce,
+            blockNumber: tx.blockNumber ?? null,
+          },
+          ip: meta.ip,
+          userAgent: meta.userAgent,
+        },
+        { executor: dbtx, strict: true },
+      );
+
+      return true;
+    });
   }
 
   private async track(order: SwapOrder, latestBlock: number): Promise<void> {

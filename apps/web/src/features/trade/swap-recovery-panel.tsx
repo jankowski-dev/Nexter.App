@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { fetchSwapOrders, submitSwap } from '@/lib/api';
+import { fetchSwapOrders, recoverSwap, submitSwap } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
 import { formatDate, formatTokenAmount, formatUsd } from '@/lib/format';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -41,6 +41,7 @@ function RecoveryRow({ order }: { order: SwapOrderSummary }) {
       setHash('');
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['swap-orders'] }),
+        queryClient.invalidateQueries({ queryKey: ['token-trade-order', order.id] }),
         queryClient.invalidateQueries({ queryKey: ['positions'] }),
         queryClient.invalidateQueries({ queryKey: ['trade-groups'] }),
         queryClient.invalidateQueries({ queryKey: ['transactions'] }),
@@ -49,6 +50,28 @@ function RecoveryRow({ order }: { order: SwapOrderSummary }) {
       ]);
     } catch (err) {
       setError(toRussianError(err, 'Не удалось привязать хеш'));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function recoverOnChain(): Promise<void> {
+    setPending(true);
+    setError(null);
+    try {
+      await recoverSwap(order.id);
+      setDone(true);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['swap-orders'] }),
+        queryClient.invalidateQueries({ queryKey: ['token-trade-order', order.id] }),
+        queryClient.invalidateQueries({ queryKey: ['positions'] }),
+        queryClient.invalidateQueries({ queryKey: ['trade-groups'] }),
+        queryClient.invalidateQueries({ queryKey: ['transactions'] }),
+        queryClient.invalidateQueries({ queryKey: ['operations'] }),
+        queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+      ]);
+    } catch (err) {
+      setError(toRussianError(err, 'Транзакция пока не найдена в сети'));
     } finally {
       setPending(false);
     }
@@ -73,17 +96,28 @@ function RecoveryRow({ order }: { order: SwapOrderSummary }) {
           ) : null}
         </div>
         {!done ? (
-          <Button
-            variant="secondary"
-            className="h-8 px-3 text-xs"
-            onClick={() => setOpen((value) => !value)}
-          >
-            {open ? 'Свернуть' : 'Привязать хеш'}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              className="h-8 px-3 text-xs"
+              onClick={() => setOpen((value) => !value)}
+            >
+              {open ? 'Свернуть' : 'Привязать хеш'}
+            </Button>
+            <Button
+              variant="secondary"
+              className="h-8 px-3 text-xs"
+              onClick={() => void recoverOnChain()}
+              disabled={pending}
+            >
+              {pending ? 'Ищу…' : 'Найти в сети'}
+            </Button>
+          </div>
         ) : (
           <span className="text-xs font-medium text-emerald-700">Хеш привязан</span>
         )}
       </div>
+      {error && !open ? <p className="mt-2 text-xs text-red-700">{error}</p> : null}
 
       {done ? (
         <p className="mt-2 text-xs text-emerald-700">

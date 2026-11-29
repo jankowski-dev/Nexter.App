@@ -794,6 +794,11 @@ export async function submitSwap(orderId: string, txHash: string): Promise<SwapO
   return apiPost(`/api/v1/swap/orders/${orderId}/submitted`, { txHash }, swapOrderDetailSchema);
 }
 
+/** Find the exact broadcast transaction by owner/router/calldata and adopt its hash. */
+export async function recoverSwap(orderId: string): Promise<SwapOrderDetail> {
+  return apiPost(`/api/v1/swap/orders/${orderId}/recover`, {}, swapOrderDetailSchema);
+}
+
 export async function fetchSwapOrder(orderId: string): Promise<SwapOrderDetail> {
   return apiFetch(`/api/v1/swap/orders/${orderId}`, {}, swapOrderDetailSchema);
 }
