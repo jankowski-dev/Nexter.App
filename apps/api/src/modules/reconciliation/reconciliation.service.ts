@@ -36,6 +36,8 @@ import { decimal } from '../../shared/money/decimal';
 import { EvmRpcService } from '../swap/evm-rpc.service';
 import { getSwapChain, nativeTokenForChain } from '../swap/token-registry';
 import { AssetsService } from '../accounting/assets.service';
+import { PricingService } from '../accounting/pricing.service';
+import { isDustDelta } from './reconciliation.math';
 
 interface ReconciliationMeta {
   ip?: string;
@@ -107,6 +109,7 @@ export class ReconciliationService {
     @Inject(DB) private readonly db: Database,
     private readonly rpc: EvmRpcService,
     private readonly assets: AssetsService,
+    private readonly pricing: PricingService,
     private readonly audit: AuditService,
   ) {}
 
@@ -414,6 +417,7 @@ export class ReconciliationService {
         .groupBy(postings.assetId);
       const ledgerByAsset = new Map(ledgerRows.map((row) => [row.assetId, row.balance]));
 
+      const priceByAsset = await this.pricing.latestForAssets(assetRows.map((asset) => asset.id));
       const items: Array<typeof reconciliationItems.$inferInsert> = [];
       const nativeSymbol = nativeTokenForChain(input.chain).symbol;
       const summary = {
@@ -471,7 +475,11 @@ export class ReconciliationService {
         const ledgerBalance = decimal(ledgerByAsset.get(asset.id) ?? '0');
         const onchainBalance = onchain;
         const delta = ledgerBalance.minus(onchainBalance);
-        const status = itemStatus(ledgerBalance.toString(), onchainBalance.toString());
+        const priceUsd = priceByAsset.get(asset.id)?.priceUsd;
+        const dust = ledgerBalance.eq(onchainBalance) ? false : isDustDelta(delta, priceUsd);
+        const status = dust
+          ? 'MATCH'
+          : itemStatus(ledgerBalance.toString(), onchainBalance.toString());
 
         if (ledgerBalance.eq(0) && onchainBalance.eq(0)) continue;
 
@@ -492,6 +500,8 @@ export class ReconciliationService {
           details: {
             decimals: asset.decimals,
             addresses: watches.map((row) => row.address),
+            dust,
+            priceUsd: priceUsd ?? null,
           },
         });
       }

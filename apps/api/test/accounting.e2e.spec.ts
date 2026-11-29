@@ -718,6 +718,125 @@ describe.runIf(canRun)('Accounting e2e', () => {
     );
   }, 30_000);
 
+  it('writes off a sub-cent remainder and closes the trade group', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const assets = await getAssets(agent);
+    const usdc = assets.find((asset) => asset.chainCode === 'bsc' && asset.symbol === 'USDC');
+    const link = assets.find((asset) => asset.chainCode === 'bsc' && asset.symbol === 'LINK');
+    const wallet = (await getAccounts(agent)).find((account) => account.name === 'Tangem BSC');
+    expect(usdc).toBeDefined();
+    expect(link).toBeDefined();
+    expect(wallet).toBeDefined();
+
+    await create(agent, owner.csrf, {
+      type: 'deposit',
+      accountId: wallet?.id,
+      assetId: usdc?.id,
+      amount: '1000',
+      usdValue: '1000',
+    });
+    const buy = await create(agent, owner.csrf, {
+      type: 'buy',
+      accountId: wallet?.id,
+      assetId: link?.id,
+      amount: '10',
+      quoteAssetId: usdc?.id,
+      quoteAmount: '100',
+    });
+    const groupId = buy.body.transaction.tradeGroupId as string;
+    expect(groupId).toBeTruthy();
+
+    await create(agent, owner.csrf, {
+      type: 'sell',
+      accountId: wallet?.id,
+      assetId: link?.id,
+      amount: '9.999',
+      proceedsAssetId: usdc?.id,
+      proceedsAmount: '99.99',
+      tradeGroupId: groupId,
+    });
+
+    const before = await agent.get(`/api/v1/trade-groups/${groupId}`).expect(200);
+    expect(before.body.group).toMatchObject({
+      status: 'partial',
+      remainingAmount: '0.001000000000000000',
+      remainingCostBasisUsd: '0.01000000',
+    });
+
+    const writtenOff = await agent
+      .post(`/api/v1/trade-groups/${groupId}/write-off-dust`)
+      .set('x-csrf-token', owner.csrf)
+      .expect(200);
+    expect(writtenOff.body.group).toMatchObject({
+      status: 'closed',
+      remainingAmount: '0.000000000000000000',
+    });
+
+    const [writeoffTransaction] = await db
+      .select()
+      .from(transactions)
+      .where(and(eq(transactions.tradeGroupId, groupId), eq(transactions.subtype, 'adjustment')))
+      .limit(1);
+    expect(writeoffTransaction).toMatchObject({
+      type: 'adjustment',
+      subtype: 'adjustment',
+      source: 'system',
+    });
+    expect(writeoffTransaction?.notes).toContain('Списание пыли');
+
+    const [lot] = await db.select().from(lots).where(eq(lots.tradeGroupId, groupId));
+    expect(lot?.remainingAmount).toBe('0.000000000000000000');
+    expect(lot?.remainingCostBasisUsd).toBe('0.00000000');
+  }, 30_000);
+
+  it('rejects a dust write-off when the remainder is above the threshold', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const assets = await getAssets(agent);
+    const usdc = assets.find((asset) => asset.chainCode === 'bsc' && asset.symbol === 'USDC');
+    const link = assets.find((asset) => asset.chainCode === 'bsc' && asset.symbol === 'LINK');
+    const wallet = (await getAccounts(agent)).find((account) => account.name === 'Tangem BSC');
+    expect(usdc).toBeDefined();
+    expect(link).toBeDefined();
+    expect(wallet).toBeDefined();
+
+    await create(agent, owner.csrf, {
+      type: 'deposit',
+      accountId: wallet?.id,
+      assetId: usdc?.id,
+      amount: '1000',
+      usdValue: '1000',
+    });
+    const buy = await create(agent, owner.csrf, {
+      type: 'buy',
+      accountId: wallet?.id,
+      assetId: link?.id,
+      amount: '2',
+      quoteAssetId: usdc?.id,
+      quoteAmount: '20',
+    });
+    const groupId = buy.body.transaction.tradeGroupId as string;
+    await create(agent, owner.csrf, {
+      type: 'sell',
+      accountId: wallet?.id,
+      assetId: link?.id,
+      amount: '1',
+      proceedsAssetId: usdc?.id,
+      proceedsAmount: '10',
+      tradeGroupId: groupId,
+    });
+
+    const rejected = await agent
+      .post(`/api/v1/trade-groups/${groupId}/write-off-dust`)
+      .set('x-csrf-token', owner.csrf)
+      .expect(400);
+    expect(rejected.body.error.code).toBe('TRADE_GROUP_DUST_TOO_LARGE');
+
+    const after = await agent.get(`/api/v1/trade-groups/${groupId}`).expect(200);
+    expect(after.body.group.status).toBe('partial');
+  }, 30_000);
+
   it('rejects a transaction that would make a wallet balance negative', async () => {
     const agent = request.agent(app.getHttpServer());
     const owner = await setupOwner(agent);

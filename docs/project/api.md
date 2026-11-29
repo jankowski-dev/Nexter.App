@@ -45,33 +45,34 @@
 
 ## 4. Accounting
 
-| Метод | Путь                          | Описание                                                                      |
-| ----- | ----------------------------- | ----------------------------------------------------------------------------- |
-| GET   | `/accounts`                   | счета                                                                         |
-| GET   | `/accounts/:id`               | счёт                                                                          |
-| GET   | `/assets`                     | все активы                                                                    |
-| GET   | `/assets/:id`                 | актив                                                                         |
-| GET   | `/positions`                  | позиции + cash/equity/missingPrices                                           |
-| GET   | `/positions/:assetId`         | позиция по активу                                                             |
-| GET   | `/portfolio/assets/:assetId`  | полная карточка актива (position/quote/lots/trades/transactions/prices)       |
-| GET   | `/dashboard/summary`          | сводка                                                                        |
-| GET   | `/dashboard/equity-curve`     | equity curve                                                                  |
-| GET   | `/dashboard/allocation`       | аллокация                                                                     |
-| GET   | `/dashboard/pnl`              | месячный P&L                                                                  |
-| GET   | `/dashboard/active-positions` | активные позиции                                                              |
-| GET   | `/dashboard/recent-trades`    | последние сделки                                                              |
-| GET   | `/dashboard/data-quality`     | quality issues                                                                |
-| GET   | `/transactions`               | журнал операций (cursor/page)                                                 |
-| POST  | `/transactions`               | ручная операция (buy/sell/swap/transfer/deposit/withdrawal/income/adjustment) |
-| GET   | `/trade-groups`               | сделки/группы (filters: status, assetId, pnl, view, period)                   |
-| GET   | `/trade-groups/:id`           | детали группы (lots, consumptions, audit, legs)                               |
-| PATCH | `/trade-groups/:id/notes`     | заметка группы                                                                |
-| POST  | `/trade-groups/:id/sell`      | ручная продажа группы                                                         |
-| GET   | `/prices/:assetId`            | история ручных цен                                                            |
-| POST  | `/prices/:assetId`            | установить ручную цену fallback                                               |
-| GET   | `/reports`                    | period report (`from`,`to`)                                                   |
-| GET   | `/export/:dataset.:format`    | CSV export (transactions/trades/etc.)                                         |
-| POST  | `/dashboard/snapshot`         | ручной snapshot                                                               |
+| Метод | Путь                               | Описание                                                                      |
+| ----- | ---------------------------------- | ----------------------------------------------------------------------------- |
+| GET   | `/accounts`                        | счета                                                                         |
+| GET   | `/accounts/:id`                    | счёт                                                                          |
+| GET   | `/assets`                          | все активы                                                                    |
+| GET   | `/assets/:id`                      | актив                                                                         |
+| GET   | `/positions`                       | позиции + cash/equity/missingPrices                                           |
+| GET   | `/positions/:assetId`              | позиция по активу                                                             |
+| GET   | `/portfolio/assets/:assetId`       | полная карточка актива (position/quote/lots/trades/transactions/prices)       |
+| GET   | `/dashboard/summary`               | сводка                                                                        |
+| GET   | `/dashboard/equity-curve`          | equity curve                                                                  |
+| GET   | `/dashboard/allocation`            | аллокация                                                                     |
+| GET   | `/dashboard/pnl`                   | месячный P&L                                                                  |
+| GET   | `/dashboard/active-positions`      | активные позиции                                                              |
+| GET   | `/dashboard/recent-trades`         | последние сделки                                                              |
+| GET   | `/dashboard/data-quality`          | quality issues                                                                |
+| GET   | `/transactions`                    | журнал операций (cursor/page)                                                 |
+| POST  | `/transactions`                    | ручная операция (buy/sell/swap/transfer/deposit/withdrawal/income/adjustment) |
+| GET   | `/trade-groups`                    | сделки/группы (filters: status, assetId, pnl, view, period)                   |
+| GET   | `/trade-groups/:id`                | детали группы (lots, consumptions, audit, legs)                               |
+| PATCH | `/trade-groups/:id/notes`          | заметка группы                                                                |
+| POST  | `/trade-groups/:id/sell`           | ручная продажа группы                                                         |
+| POST  | `/trade-groups/:id/write-off-dust` | списать пыль (до $0.10) и закрыть группу                                      |
+| GET   | `/prices/:assetId`                 | история ручных цен                                                            |
+| POST  | `/prices/:assetId`                 | установить ручную цену fallback                                               |
+| GET   | `/reports`                         | period report (`from`,`to`)                                                   |
+| GET   | `/export/:dataset.:format`         | CSV export (transactions/trades/etc.)                                         |
+| POST  | `/dashboard/snapshot`              | ручной snapshot                                                               |
 
 ## 5. Watchlist / База токенов
 

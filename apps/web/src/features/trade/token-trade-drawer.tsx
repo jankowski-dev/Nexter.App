@@ -27,6 +27,7 @@ import {
   submitSwap,
   submitSwapApproval,
   updateTradeGroupProtection,
+  writeOffTradeGroupDust,
   type SwapBuildResponse,
 } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
@@ -47,6 +48,7 @@ import { useWallet } from '@/lib/wallet-context';
 import { useRuntimeSettings } from '../settings/use-settings';
 import { ManualOrderForm } from './manual-order-form';
 import { StablecoinSelect } from './stablecoin-select';
+import { canWriteOffDust as isDustRemainder, dustRemainingValue } from './dust-writeoff';
 import {
   isBuildRetryable,
   isStepUpRequired,
@@ -197,6 +199,8 @@ export function TokenTradeDrawer({
   const [manualHash, setManualHash] = useState('');
   const [manualHashError, setManualHashError] = useState<string | null>(null);
   const [recovering, setRecovering] = useState(false);
+  const [writingOffDust, setWritingOffDust] = useState(false);
+  const [dustDone, setDustDone] = useState(false);
   const recoveryInFlightRef = useRef(false);
   const walletRequestRef = useRef<TrackedWalletRequest | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -340,6 +344,24 @@ export function TokenTradeDrawer({
   });
   const effectiveMarketPrice = marketPriceUsd ?? fallbackMarket.data ?? null;
 
+  const remainingValue = trade
+    ? dustRemainingValue(
+        trade.group.remainingAmount,
+        effectiveMarketPrice,
+        trade.group.remainingCostBasisUsd,
+      )
+    : null;
+  const canWriteOffDust = Boolean(
+    mode !== 'buy' &&
+    trade &&
+    trade.group.status !== 'closed' &&
+    isDustRemainder(
+      trade.group.remainingAmount,
+      effectiveMarketPrice,
+      trade.group.remainingCostBasisUsd,
+    ),
+  );
+
   const liveOrder = useQuery({
     queryKey: ['token-trade-order', order?.id],
     queryFn: () => fetchSwapOrder(order!.id),
@@ -405,6 +427,11 @@ export function TokenTradeDrawer({
   useEffect(() => {
     if (initialTradeGroupId) void loadTrade(initialTradeGroupId);
   }, [initialTradeGroupId]);
+
+  useEffect(() => {
+    setDustDone(false);
+    setWritingOffDust(false);
+  }, [trade?.group.id]);
 
   useEffect(() => {
     if (mode === 'sell' && trade && !amount) {
@@ -611,6 +638,45 @@ export function TokenTradeDrawer({
       window.clearInterval(interval);
     };
   }, [phase, stalledKind, order?.id, recoverOnChain]);
+
+  async function writeOffDust(): Promise<void> {
+    if (!trade || !canWriteOffDust || !remainingValue) return;
+    const approved = await confirm({
+      title: 'Списать остаток?',
+      description: `Остаток ${formatTokenAmountCompact(
+        trade.group.remainingAmount,
+        8,
+      )} ${assetSymbol} стоит около ${formatUsdTight(
+        remainingValue.toFixed(2),
+      )}. Через KyberSwap его продать нельзя. Списание закроет сделку и учтёт остаточную стоимость как убыток.`,
+      confirmLabel: 'Списать остаток',
+      variant: 'danger',
+    });
+    if (!approved) return;
+
+    setWritingOffDust(true);
+    setError(null);
+    try {
+      const updated = await writeOffTradeGroupDust(trade.group.id);
+      if (!mountedRef.current) return;
+      setTrade(updated);
+      setDustDone(true);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['trade-groups'] }),
+        queryClient.invalidateQueries({ queryKey: ['portfolio-token-summaries'] }),
+        queryClient.invalidateQueries({ queryKey: ['positions'] }),
+        queryClient.invalidateQueries({ queryKey: ['operations'] }),
+        queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+      ]);
+      onCompletedRef.current?.();
+    } catch (err) {
+      if (mountedRef.current) {
+        setError(toRussianError(err, 'Не удалось списать остаток'));
+      }
+    } finally {
+      if (mountedRef.current) setWritingOffDust(false);
+    }
+  }
 
   async function execute(): Promise<void> {
     if (!chainCode || !chain || !tokenIn || !tokenOut || !isPositiveDecimal(amount)) {
@@ -1034,6 +1100,28 @@ export function TokenTradeDrawer({
           {trade ? (
             <>
               <TradeSummary trade={trade} currentPrice={effectiveMarketPrice} />
+              {dustDone ? (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+                  Остаток списан, сделка закрыта.
+                </div>
+              ) : canWriteOffDust ? (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                  <div className="font-medium">Остаток — пыль</div>
+                  <p className="mt-1 text-xs text-amber-800">
+                    {formatTokenAmountCompact(trade.group.remainingAmount, 8)} {assetSymbol} ≈{' '}
+                    {formatUsdTight(remainingValue?.toFixed(2))}. Продать его через KyberSwap
+                    нельзя; можно списать и закрыть сделку.
+                  </p>
+                  <Button
+                    variant="secondary"
+                    className="mt-2 h-8 px-3 text-xs"
+                    onClick={() => void writeOffDust()}
+                    disabled={writingOffDust}
+                  >
+                    {writingOffDust ? 'Списываю…' : 'Списать остаток'}
+                  </Button>
+                </div>
+              ) : null}
               <ProtectionEditor
                 trade={trade}
                 currentPrice={effectiveMarketPrice}

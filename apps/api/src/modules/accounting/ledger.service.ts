@@ -75,6 +75,9 @@ export interface LedgerMeta {
   tradeSource?: string;
 }
 
+const DUST_WRITE_OFF_MAX_USD = new Decimal('0.10');
+const DUST_WRITE_OFF_MAX_RATIO = new Decimal('0.001');
+
 export interface LedgerSourceOverride {
   source: TransactionSource;
   sourceId: string;
@@ -154,7 +157,10 @@ export class LedgerService {
 
       const includeGas = settings?.includeGasInCostBasis ?? true;
       const occurredAt = input.occurredAt ? new Date(input.occurredAt) : new Date();
-      const notes = input.type === 'adjustment' ? input.reason : (input.notes ?? null);
+      const notes =
+        input.type === 'adjustment' || input.type === 'writeoff'
+          ? input.reason
+          : (input.notes ?? null);
       const drafts: PostingDraft[] = [];
       const work: LotWork[] = [];
       let feesUsd = new Decimal(0);
@@ -762,6 +768,89 @@ export class LedgerService {
           break;
         }
 
+        case 'writeoff': {
+          const account = await this.accounts.requireWallet(userId, input.accountId, tx);
+          const asset = await this.assets.require(input.assetId, tx);
+          const equity = await this.accounts.systemAccount(userId, 'equity', tx);
+
+          const [group] = await tx
+            .select()
+            .from(tradeGroups)
+            .where(
+              and(
+                eq(tradeGroups.id, input.tradeGroupId),
+                eq(tradeGroups.userId, userId),
+                eq(tradeGroups.assetId, asset.id),
+              ),
+            )
+            .limit(1);
+
+          if (!group) {
+            throw new NotFoundException({
+              code: 'TRADE_GROUP_NOT_FOUND',
+              message: 'Trade group not found for this asset',
+            });
+          }
+          if (group.status === 'closed') {
+            throw new BadRequestException({
+              code: 'TRADE_GROUP_CLOSED',
+              message: 'Trade group is already closed',
+            });
+          }
+
+          const [totals] = await tx
+            .select({
+              total: sql<string>`coalesce(sum(${lots.amount}), 0)::text`,
+              remaining: sql<string>`coalesce(sum(${lots.remainingAmount}), 0)::text`,
+              remainingCost: sql<string>`coalesce(sum(${lots.remainingCostBasisUsd}), 0)::text`,
+            })
+            .from(lots)
+            .where(eq(lots.tradeGroupId, group.id));
+
+          const total = decimal(totals?.total ?? '0');
+          const remaining = decimal(totals?.remaining ?? '0');
+          const remainingCost = decimal(totals?.remainingCost ?? '0');
+
+          if (remaining.lte(0) || total.lte(0)) {
+            throw new BadRequestException({
+              code: 'VALIDATION_ERROR',
+              message: 'Trade group has no remaining position to write off',
+            });
+          }
+          if (
+            remainingCost.gt(DUST_WRITE_OFF_MAX_USD) ||
+            remaining.div(total).gt(DUST_WRITE_OFF_MAX_RATIO)
+          ) {
+            throw new BadRequestException({
+              code: 'TRADE_GROUP_DUST_TOO_LARGE',
+              message: 'Remaining position is above the dust write-off threshold',
+              details: {
+                remainingAmount: remaining.toFixed(18),
+                remainingCostBasisUsd: usdString(remainingCost),
+                maxUsd: DUST_WRITE_OFF_MAX_USD.toFixed(2),
+                maxRatio: DUST_WRITE_OFF_MAX_RATIO.toFixed(4),
+              },
+            });
+          }
+
+          assertAmount(asset, remaining, 'amount');
+          const usd = remainingCost;
+
+          add(account.id, asset.id, remaining.negated(), usd.negated());
+          add(equity.id, asset.id, remaining, usd);
+          work.push({
+            kind: 'consume',
+            asset,
+            amount: remaining,
+            proceedsUsd: new Decimal(0),
+            feeUsd: new Decimal(0),
+            realize: true,
+            groupIds: [group.id],
+          });
+          tradeGroupId = group.id;
+          break;
+        }
+
         default: {
           throw new BadRequestException({
             code: 'VALIDATION_ERROR',
@@ -776,14 +865,17 @@ export class LedgerService {
       const type =
         input.type === 'buy' || input.type === 'sell' || input.type === 'swap'
           ? 'trade'
-          : input.type;
+          : input.type === 'writeoff'
+            ? 'adjustment'
+            : input.type;
+      const subtype = input.type === 'writeoff' ? 'adjustment' : input.type;
 
       const [transaction] = await tx
         .insert(transactions)
         .values({
           userId,
           type,
-          subtype: input.type,
+          subtype,
           source,
           sourceId: sourceId ?? null,
           tradeGroupId,
@@ -860,13 +952,13 @@ export class LedgerService {
           entityId: transaction.id,
           after: {
             type,
-            subtype: input.type,
+            subtype,
             source,
             sourceId: sourceId ?? null,
             ...this.intents.audit(intent),
             occurredAt: occurredAt.toISOString(),
             feesUsd: usdString(feesUsd),
-            reason: input.type === 'adjustment' ? input.reason : null,
+            reason: input.type === 'adjustment' || input.type === 'writeoff' ? input.reason : null,
             postings: drafts.map((draft) => ({
               accountId: draft.accountId,
               assetId: draft.assetId,
@@ -884,7 +976,7 @@ export class LedgerService {
     });
 
     const closedGroupIds =
-      input.type === 'sell'
+      input.type === 'sell' || input.type === 'writeoff'
         ? input.tradeGroupId
           ? [input.tradeGroupId]
           : []

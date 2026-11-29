@@ -72,6 +72,7 @@ const messages: Record<string, string> = {
   TRADE_GROUP_NOT_FOUND: 'Ордер не найден.',
   TRADE_GROUP_CLOSED: 'Ордер уже закрыт.',
   TRADE_GROUP_ASSET_MISMATCH: 'Ордер относится к другому токену.',
+  TRADE_GROUP_DUST_TOO_LARGE: 'Остаток слишком большой для списания. Продайте его через своп.',
   TRADE_AMOUNT_EXCEEDS_REMAINING: 'Сумма больше остатка по ордеру.',
   TRADE_ACCOUNT_CHAIN_MISMATCH: 'Кошелёк и токен находятся в разных сетях.',
   TRADE_IDEMPOTENCY_CONFLICT:
