@@ -13,8 +13,10 @@ import {
   importRows,
   imports,
   watchlist,
+  watchlistGroupItems,
   watchlistGroups,
   type Database,
+  type DbTransaction,
 } from '@nexter/db';
 import type {
   WatchlistChartResponse,
@@ -313,16 +315,19 @@ export class WatchlistService {
     input: WatchlistFromContractRequest,
     meta: WatchlistMeta,
   ): Promise<WatchlistEntry> {
-    const group = input.groupId
-      ? await this.requireGroup(userId, input.groupId)
-      : await this.ensureDefaultGroup(userId);
     const { asset } = await this.marketData.ensureAsset(userId, input.chain, input.address);
+    const membership =
+      input.groupIds !== undefined
+        ? { groupIds: input.groupIds }
+        : input.groupId !== undefined
+          ? { groupId: input.groupId }
+          : {};
 
     return this.create(
       userId,
       {
         assetId: asset.id,
-        groupId: group.id,
+        ...membership,
         thesis: input.thesis ?? null,
         tags: input.tags ?? [],
         twitterUrl: input.twitterUrl ?? null,
@@ -392,6 +397,69 @@ export class WatchlistService {
     return group;
   }
 
+  private async resolveMembershipGroups(
+    userId: string,
+    input: { groupId?: string | null; groupIds?: string[] },
+  ): Promise<{ primaryGroupId: string; groupIds: string[] }> {
+    if (input.groupIds === undefined) {
+      if (input.groupId) {
+        const group = await this.requireGroup(userId, input.groupId);
+        return { primaryGroupId: group.id, groupIds: [group.id] };
+      }
+
+      const defaultGroup = await this.ensureDefaultGroup(userId);
+      return { primaryGroupId: defaultGroup.id, groupIds: [defaultGroup.id] };
+    }
+
+    const groupIds = input.groupIds;
+    if (groupIds.length === 0) {
+      throw new BadRequestException({
+        code: 'VALIDATION_ERROR',
+        message: 'At least one watchlist group is required',
+      });
+    }
+
+    if (new Set(groupIds).size !== groupIds.length) {
+      throw new BadRequestException({
+        code: 'VALIDATION_ERROR',
+        message: 'Watchlist groups must be unique',
+      });
+    }
+
+    const groups: Array<typeof watchlistGroups.$inferSelect> = [];
+    for (const groupId of groupIds) {
+      groups.push(await this.requireGroup(userId, groupId));
+    }
+
+    const primaryGroup = groups.find((group) => group.isDefault) ?? groups[0];
+    return {
+      primaryGroupId: primaryGroup.id,
+      groupIds,
+    };
+  }
+
+  private async replaceMemberships(
+    tx: DbTransaction,
+    userId: string,
+    watchlistId: string,
+    groupIds: string[],
+  ): Promise<void> {
+    await tx
+      .delete(watchlistGroupItems)
+      .where(
+        and(
+          eq(watchlistGroupItems.watchlistId, watchlistId),
+          eq(watchlistGroupItems.userId, userId),
+        ),
+      );
+
+    if (groupIds.length === 0) return;
+
+    await tx
+      .insert(watchlistGroupItems)
+      .values(groupIds.map((groupId) => ({ userId, watchlistId, groupId })));
+  }
+
   async list(userId: string, query: WatchlistListQuery): Promise<WatchlistResponse> {
     await this.backfillFromNotion(userId);
     await this.ensureDefaultGroup(userId);
@@ -455,7 +523,13 @@ export class WatchlistService {
     ]);
 
     return {
-      data: page.data.map((row) => this.toContract(row, priceByAsset.get(row.entry.assetId))),
+      data: page.data.map((row) =>
+        this.toContract(
+          row,
+          priceByAsset.get(row.entry.assetId),
+          row.entry.groupId ? [row.entry.groupId] : [],
+        ),
+      ),
       page: { nextCursor: page.nextCursor, hasMore: page.hasMore },
     };
   }
@@ -466,9 +540,7 @@ export class WatchlistService {
     meta: WatchlistMeta,
   ): Promise<WatchlistEntry> {
     await this.requireAsset(input.assetId);
-    const group = input.groupId
-      ? await this.requireGroup(userId, input.groupId)
-      : await this.ensureDefaultGroup(userId);
+    const membership = await this.resolveMembershipGroups(userId, input);
 
     const [existing] = await this.db
       .select()
@@ -492,7 +564,7 @@ export class WatchlistService {
           .values({
             userId,
             assetId: input.assetId,
-            groupId: group.id,
+            groupId: membership.primaryGroupId,
             thesis: input.thesis ?? null,
             tags: input.tags ?? [],
             twitterUrl: input.twitterUrl ?? null,
@@ -509,13 +581,15 @@ export class WatchlistService {
 
         if (!created) throw new Error('Failed to create watchlist entry');
 
+        await this.replaceMemberships(tx, userId, created.id, membership.groupIds);
+
         await this.audit.log(
           {
             userId,
             action: 'watchlist.created',
             entityType: 'watchlist',
             entityId: created.id,
-            after: { ...input, groupId: group.id },
+            after: { ...input, groupId: membership.primaryGroupId, groupIds: membership.groupIds },
             ip: meta.ip,
             userAgent: meta.userAgent,
           },
@@ -782,8 +856,17 @@ export class WatchlistService {
     }
 
     const priceByAsset = await this.pricing.latestForAssets([row.entry.assetId]);
+    const membershipRows = await this.db
+      .select({ groupId: watchlistGroupItems.groupId })
+      .from(watchlistGroupItems)
+      .where(and(eq(watchlistGroupItems.watchlistId, id), eq(watchlistGroupItems.userId, userId)))
+      .orderBy(asc(watchlistGroupItems.createdAt), asc(watchlistGroupItems.groupId));
 
-    return this.toContract(row, priceByAsset.get(row.entry.assetId));
+    return this.toContract(
+      row,
+      priceByAsset.get(row.entry.assetId),
+      membershipRows.map((membership) => membership.groupId),
+    );
   }
 
   private toGroupContract(
@@ -807,7 +890,8 @@ export class WatchlistService {
       asset: typeof assets.$inferSelect;
       chainCode: string;
     },
-    quote?: PriceQuote,
+    quote: PriceQuote | undefined,
+    groupIds: string[],
   ): WatchlistEntry {
     const latest = quote?.priceUsd ?? null;
     const change = quote?.change24hPct ?? null;
@@ -835,6 +919,7 @@ export class WatchlistService {
         isVerified: row.asset.isVerified,
       },
       groupId: row.entry.groupId,
+      groupIds: groupIds.length > 0 ? groupIds : row.entry.groupId ? [row.entry.groupId] : [],
       logoUrl: row.asset.logoUrl,
       thesis: row.entry.thesis,
       tags: row.entry.tags,

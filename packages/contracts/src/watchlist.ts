@@ -53,6 +53,7 @@ export const watchlistEntrySchema = z.object({
   id: z.uuid(),
   asset: assetSchema,
   groupId: z.uuid().nullable(),
+  groupIds: z.array(z.uuid()),
   logoUrl: z.string().nullable(),
   thesis: z.string().nullable(),
   tags: z.array(z.string()),
@@ -88,6 +89,7 @@ export const watchlistResponseSchema = z.object({
 export const watchlistCreateRequestSchema = z.object({
   assetId: z.uuid(),
   groupId: z.uuid().optional(),
+  groupIds: z.array(z.uuid()).min(1).max(20).optional(),
   thesis: z.string().max(2000).nullable().optional(),
   tags: z.array(z.string().min(1).max(40)).max(20).optional(),
   twitterUrl: externalUrlSchema.optional(),
@@ -134,6 +136,7 @@ const manualIconSchema = z
 
 export const watchlistUpdateRequestSchema = z.object({
   groupId: z.uuid().nullable().optional(),
+  groupIds: z.array(z.uuid()).min(1).max(20).optional(),
   thesis: z.string().max(2000).nullable().optional(),
   tags: z.array(z.string().min(1).max(40)).max(20).optional(),
   twitterUrl: externalUrlSchema.optional(),
@@ -183,6 +186,7 @@ export const watchlistFromContractRequestSchema = z.object({
   chain: z.enum(['bsc', 'ethereum']),
   address: z.string().regex(/^0x[0-9a-fA-F]{40}$/),
   groupId: z.uuid().optional(),
+  groupIds: z.array(z.uuid()).min(1).max(20).optional(),
   thesis: z.string().max(2000).nullable().optional(),
   tags: z.array(z.string().min(1).max(40)).max(20).optional(),
   twitterUrl: externalUrlSchema.optional(),
