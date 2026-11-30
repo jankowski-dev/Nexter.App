@@ -5,6 +5,25 @@ interface RecoverableSwapOrderShape {
   txHash: string | null;
   createdAt: string;
   builtAt: string | null;
+  chain?: string;
+  tokenIn?: { address: string };
+  tokenOut?: { address: string };
+  amountIn?: string;
+}
+
+function sameTrade(left: RecoverableSwapOrderShape, right: RecoverableSwapOrderShape): boolean {
+  return Boolean(
+    left.chain &&
+    right.chain &&
+    left.chain === right.chain &&
+    left.tokenIn?.address &&
+    right.tokenIn?.address &&
+    left.tokenIn.address.toLowerCase() === right.tokenIn.address.toLowerCase() &&
+    left.tokenOut?.address &&
+    right.tokenOut?.address &&
+    left.tokenOut.address.toLowerCase() === right.tokenOut.address.toLowerCase() &&
+    left.amountIn === right.amountIn,
+  );
 }
 
 /**
@@ -16,6 +35,8 @@ export function selectRecoverableSwapOrders<T extends RecoverableSwapOrderShape>
   orders: T[],
   now: number,
 ): T[] {
+  const confirmed = orders.filter((order) => order.status === 'CONFIRMED' && Boolean(order.txHash));
+
   return orders.filter((order) => {
     if (order.txHash) return false;
     const recoverable =
@@ -24,6 +45,17 @@ export function selectRecoverableSwapOrders<T extends RecoverableSwapOrderShape>
     if (!recoverable) return false;
 
     const createdAt = Date.parse(order.createdAt);
-    return Number.isFinite(createdAt) && now - createdAt <= SWAP_RECOVERY_WINDOW_MS;
+    if (!Number.isFinite(createdAt) || now - createdAt > SWAP_RECOVERY_WINDOW_MS) return false;
+
+    // A canceled build that was followed by a confirmed swap of the same
+    // chain/token pair/amount is an intermediate quote, not a lost transaction.
+    if (order.status === 'CANCELLED') {
+      const superseded = confirmed.some(
+        (candidate) => Date.parse(candidate.createdAt) > createdAt && sameTrade(order, candidate),
+      );
+      if (superseded) return false;
+    }
+
+    return true;
   });
 }

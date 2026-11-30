@@ -56,3 +56,7 @@ though the partial sale had not been accounted for.
   close a trade group automatically.
 - Rollback is the previous image; existing orders and trade groups remain
   readable.
+
+## 2026-11-30 update
+
+On-chain recovery now also accepts a canceled order with a stored build, matching the manual-hash path; a successful adoption clears `cancelledAt`. The orders recovery panel hides a canceled quote when a later confirmed swap with the same chain, token pair and input amount exists, because the canceled quote is an intermediate attempt rather than a lost transaction. No schema migration.

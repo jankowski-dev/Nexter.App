@@ -423,10 +423,11 @@ export class SwapTrackingService implements OnApplicationBootstrap, OnApplicatio
       });
     }
 
-    if (order.status !== 'AWAITING_SIGNATURE' || order.txHash) {
+    if ((order.status !== 'AWAITING_SIGNATURE' && order.status !== 'CANCELLED') || order.txHash) {
       throw new ConflictException({
         code: 'SWAP_RECOVERY_STATE_INVALID',
-        message: 'Only an order awaiting signature without a hash can be recovered',
+        message:
+          'Only an awaiting-signature or canceled built order without a hash can be recovered',
       });
     }
 
@@ -521,6 +522,7 @@ export class SwapTrackingService implements OnApplicationBootstrap, OnApplicatio
           status: 'PENDING',
           confirmations: 0,
           submittedAt: new Date(),
+          ...(order.status === 'CANCELLED' ? { cancelledAt: null } : {}),
           errors: withoutTrackingAnomalies(order.errors),
           updatedAt: new Date(),
         })
@@ -528,7 +530,7 @@ export class SwapTrackingService implements OnApplicationBootstrap, OnApplicatio
           and(
             eq(swapOrders.id, order.id),
             eq(swapOrders.userId, order.userId),
-            eq(swapOrders.status, 'AWAITING_SIGNATURE'),
+            inArray(swapOrders.status, ['AWAITING_SIGNATURE', 'CANCELLED']),
             isNull(swapOrders.txHash),
           ),
         )
