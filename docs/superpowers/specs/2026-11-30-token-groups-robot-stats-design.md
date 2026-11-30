@@ -226,12 +226,15 @@ group is deleted.
 
 - add `groupIds?: string[]` (1–20 unique IDs);
 - keep `groupId?: string` for older clients; if both are present, `groupIds`
-  wins; if only `groupId` is present, treat it as `[groupId]`;
-- **create:** if neither is present, use the default group;
+  wins;
+- **create:** if neither is present, use the default group; if only `groupId`
+  is present, treat it as `[groupId]`;
 - **update:** if both are omitted, leave memberships unchanged (partial
   metadata edits must not touch groups); `groupId: null` keeps the existing
   meaning "move to the default group"; `groupIds: []` is invalid; if
-  `groupIds` is present, it replaces the full membership set.
+  `groupIds` is present, it replaces the full membership set; a legacy
+  `groupId` sets the primary and ensures membership, but does **not** remove
+  other memberships (use `groupIds` to replace the set).
 
 `GET /api/v1/watchlist`:
 
@@ -499,7 +502,9 @@ Migration `0057_token_groups_and_token_settings.sql`:
 
 1. create `watchlist_group_items` and indexes;
 2. backfill from `watchlist.group_id` where it is not null, with
-   `on conflict do nothing`;
+   `on conflict do nothing`; then attach rows with `group_id is null` to the
+   user's default group and set `group_id` to that default when one exists
+   (preserving the old default-group filter behavior for unassigned rows);
 3. create `token_settings`;
 4. grant `SELECT, INSERT, UPDATE, DELETE` on both tables to the API role
    (follow the existing migration grant style);
@@ -612,7 +617,9 @@ override any of them before implementation:
 10. **Sandbox/swap unchanged.** Sandbox candidates and on-chain swaps still use
     the default `Избранное` group and `swapEnabled`.
 11. **PATCH semantics.** Omitted group fields leave memberships unchanged;
-    `groupId: null` means "move to default"; `groupIds` replaces the full set.
+    `groupId: null` means "move to default"; `groupIds` replaces the full set;
+    a legacy `groupId` adds/keeps that membership and sets the primary without
+    dropping the others.
 12. **Action visibility.** Buy/robot buttons appear only when the selected
     group filter equals the configured group; `Все группы` has no actions.
 13. **Duplicate bot.** A duplicate keeps the source bot's tokens, including
