@@ -259,7 +259,7 @@ export function TokenTradeDrawer({
       : `https://bscscan.com/address/${wallet.address}`
     : null;
   const allowlistRequired = config.data?.walletAllowlistConfigured ?? false;
-  const previewAmount = useDebouncedValue(amount, 500);
+  const previewAmount = useDebouncedValue(amount, 800);
   const previewSettled = amount === previewAmount;
   const remainingForSell =
     mode === 'sell' && trade ? new Decimal(trade.group.remainingAmount) : null;
@@ -314,13 +314,9 @@ export function TokenTradeDrawer({
       !executing &&
       !pendingSubmit,
     ),
-    refetchInterval: (query) => {
-      if (!previewSettled) return false;
-      const rateLimited =
-        query.state.error instanceof ApiError && query.state.error.code === 'SWAP_RATE_LIMITED';
-      if (rateLimited) return 30_000;
-      return config.data?.providerMode === 'gateway' ? 10_000 : 30_000;
-    },
+    // No idle polling: every Kyber request counts against a low shared quota.
+    // The owner can refresh explicitly, and the API applies a cooldown after 429.
+    refetchInterval: false,
     refetchIntervalInBackground: false,
     staleTime: 9_000,
     refetchOnWindowFocus: false,
@@ -818,6 +814,16 @@ export function TokenTradeDrawer({
       if (!mountedRef.current) return;
       if (recoveredRef.current && activeOrder) {
         setPhase('confirming');
+        return;
+      }
+      if (err instanceof ApiError && err.code === 'SWAP_RATE_LIMITED') {
+        if (activeOrder) void cancelSwap(activeOrder.id).catch(() => undefined);
+        setPhase('idle');
+        const previewRateLimited =
+          preview.error instanceof ApiError && preview.error.code === 'SWAP_RATE_LIMITED';
+        if (!previewRateLimited) {
+          setError(toRussianError(err, 'Провайдер временно ограничил запросы'));
+        }
         return;
       }
       const nextPhase = phaseAfterExecutionFailure(Boolean(broadcastHash && activeOrder));
@@ -1478,6 +1484,11 @@ export function TokenTradeDrawer({
             {preview.isError ? (
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
                 <p>{toRussianError(preview.error, 'Не удалось получить котировку')}</p>
+                {config.data?.providerMode === 'fallback' ? (
+                  <p className="mt-1 text-xs text-amber-700">
+                    Публичный KyberSwap работает без API-ключа и имеет общий лимит запросов.
+                  </p>
+                ) : null}
                 <div className="mt-2 flex flex-wrap gap-2">
                   <Button
                     className="h-8 px-3 text-xs"
