@@ -2,7 +2,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Drawer } from '@/components/ui/drawer';
 import { CheckIcon, CopyIcon } from '@/components/ui/icons';
-import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { TokenIcon } from '@/components/token-icon';
 import { searchWatchlistToken } from '@/lib/api';
@@ -10,6 +9,7 @@ import { formatPct, formatPrice, formatUsdCompact, pnlTone } from '@/lib/format'
 import type { WatchlistEntry, WatchlistGroup } from '@nexter/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { GroupChecklist } from './group-checklist';
 import { TokenPriceChart } from './token-price-chart';
 
 function changeTone(value: string | null): 'emerald' | 'rose' {
@@ -100,10 +100,9 @@ function ContractBlock({
 
 export function TokenDrawer({
   entry,
-  groupName,
   groups = [],
   defaultGroupId,
-  onGroupChange,
+  onGroupsChange,
   groupBusy = false,
   onSwapChange,
   swapBusy = false,
@@ -114,10 +113,9 @@ export function TokenDrawer({
   error,
 }: {
   entry: WatchlistEntry | null;
-  groupName?: string | null;
   groups?: WatchlistGroup[];
   defaultGroupId?: string | null;
-  onGroupChange?: (entry: WatchlistEntry, groupId: string) => void;
+  onGroupsChange?: (entry: WatchlistEntry, groupIds: string[]) => void;
   groupBusy?: boolean;
   onSwapChange?: (entry: WatchlistEntry, swapEnabled: boolean) => void;
   swapBusy?: boolean;
@@ -170,6 +168,19 @@ export function TokenDrawer({
     (entry.asset.chainCode === 'ethereum' ? entry.asset.contractAddress : null);
   const volume = market.data?.volume24hUsd ?? null;
   const liquidity = market.data?.liquidityUsd ?? null;
+  const groupById = new Map(groups.map((group) => [group.id, group]));
+  const membershipGroupIds =
+    entry.groupIds.length > 0 ? entry.groupIds : defaultGroupId ? [defaultGroupId] : [];
+  const membershipGroups = membershipGroupIds.flatMap((groupId) => {
+    const group = groupById.get(groupId);
+    return group ? [group] : [];
+  });
+  const primaryGroupId =
+    entry.groupId && membershipGroupIds.includes(entry.groupId)
+      ? entry.groupId
+      : defaultGroupId && membershipGroupIds.includes(defaultGroupId)
+        ? defaultGroupId
+        : (membershipGroupIds[0] ?? null);
 
   return (
     <Drawer
@@ -214,7 +225,11 @@ export function TokenDrawer({
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xl font-semibold text-zinc-900">{entry.asset.symbol}</span>
                 <Badge tone="neutral">{entry.asset.chainCode}</Badge>
-                {groupName ? <Badge tone="info">{groupName}</Badge> : null}
+                {membershipGroups.map((group) => (
+                  <Badge key={group.id} tone="info">
+                    {group.name}
+                  </Badge>
+                ))}
               </div>
               <div className="text-sm text-zinc-500">{entry.asset.name}</div>
             </div>
@@ -279,7 +294,7 @@ export function TokenDrawer({
           </p>
         </div>
 
-        {onSwapChange || onGroupChange ? (
+        {onSwapChange || onGroupsChange ? (
           <div className="grid gap-2 sm:grid-cols-2">
             {onSwapChange ? (
               <div
@@ -316,29 +331,21 @@ export function TokenDrawer({
               </div>
             ) : null}
 
-            {onGroupChange ? (
+            {onGroupsChange ? (
               <div className="flex h-full flex-col rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2">
-                <div>
-                  <div className="text-xs font-medium uppercase tracking-wide text-zinc-500">
-                    Группа
-                  </div>
-                  <div className="text-[11px] leading-4 text-zinc-500">
-                    Можно перенести токен в другую группу
-                  </div>
+                <div className="text-[11px] leading-4 text-zinc-500">
+                  Токен может быть в нескольких группах. Основная группа отмечена.
                 </div>
-                <Select
-                  aria-label="Группа токена"
-                  className="mt-2 w-full"
-                  value={entry.groupId ?? defaultGroupId ?? groups[0]?.id ?? ''}
-                  onChange={(event) => onGroupChange(entry, event.target.value)}
-                  disabled={groupBusy || groups.length === 0}
-                >
-                  {groups.map((group) => (
-                    <option key={group.id} value={group.id}>
-                      {group.name}
-                    </option>
-                  ))}
-                </Select>
+                <div className="mt-2">
+                  <GroupChecklist
+                    groups={groups}
+                    value={membershipGroupIds}
+                    onChange={(groupIds) => onGroupsChange(entry, groupIds)}
+                    primaryId={primaryGroupId}
+                    disabled={groupBusy}
+                    label="Группы"
+                  />
+                </div>
               </div>
             ) : null}
           </div>
