@@ -49,3 +49,7 @@ The public Kyber aggregator is used when `KYBERSWAP_API_KEY` is not configured; 
 ## Production release (2026-11-15)
 
 PR #147 merged as `65a94dda`; deployment `79c922b3-dcb1-42dd-a30f-3ffcb7887017`; bundle `assets/index-De_jjhCd.js`; `/health` and `/ready` 200. No migration.
+
+## 2026-11-30 update
+
+Production was still using the public aggregator without `KYBERSWAP_API_KEY`. Railway logs showed repeated `/swap/preview` 503 `SWAP_RATE_LIMITED` responses after a few user actions. The web drawer no longer polls preview on an idle interval; it fetches after a settled amount (800ms debounce) or an explicit refresh. The API keeps a 15-second process-local cooldown after a Kyber 429 and checks it before preview/quote/build calls; rate-limit responses carry `retryAfterSeconds`. The reliable fix remains setting `KYBERSWAP_API_KEY` in Railway so the client uses the gateway with a dedicated quota. No schema migration.
