@@ -202,7 +202,11 @@ export function TokenDrawer({
             <Button variant="secondary" onClick={onClose}>
               Готово
             </Button>
-            {onEdit ? <Button onClick={() => onEdit(entry)}>Изменить</Button> : null}
+            {onEdit ? (
+              <Button onClick={() => onEdit(entry)} disabled={groupBusy}>
+                Изменить
+              </Button>
+            ) : null}
           </div>
         </div>
       }

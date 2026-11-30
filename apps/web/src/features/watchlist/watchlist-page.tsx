@@ -10,8 +10,9 @@ import { Select } from '@/components/ui/select';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { TrashIcon } from '@/components/ui/icons';
 import { TokenIcon } from '@/components/token-icon';
-import { GroupChecklist } from './group-checklist';
+import { selectDrawerEntry } from './drawer-entry';
 import { selectGroupBadges } from './group-badges';
+import { GroupChecklist } from './group-checklist';
 import { TokenBlock } from './token-block';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -294,7 +295,7 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
 
   function openDrawer(entry: WatchlistEntry) {
     setDrawerEntryId(entry.id);
-    setDrawerSnapshot(entry);
+    setDrawerSnapshot((current) => (current?.id === entry.id ? current : entry));
   }
 
   function closeDrawer() {
@@ -341,10 +342,7 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
   const groupsToRender = groups.data?.groups ?? [];
   const groupById = new Map(groupsToRender.map((group) => [group.id, group]));
   const canSearch = /^0x[0-9a-fA-F]{40}$/.test(searchAddress.trim()) && !searchMutation.isPending;
-  const drawerEntry = drawerEntryId
-    ? (entries.find((entry) => entry.id === drawerEntryId) ??
-      (drawerSnapshot?.id === drawerEntryId ? drawerSnapshot : null))
-    : null;
+  const drawerEntry = selectDrawerEntry(entries, drawerSnapshot, drawerEntryId);
   const bscContractInvalid =
     bscContractAddress.trim() !== '' && !/^0x[0-9a-fA-F]{40}$/.test(bscContractAddress.trim());
   const ethereumContractInvalid =
