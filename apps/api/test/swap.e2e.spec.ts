@@ -34,7 +34,7 @@ import {
   type RpcTransaction,
 } from '../src/modules/swap/evm-rpc.service';
 import { KYBER_ROUTER_ABI } from '../src/modules/swap/kyber-calldata';
-import { KyberSwapClient } from '../src/modules/swap/kyber-swap.client';
+import { KyberApiError, KyberSwapClient } from '../src/modules/swap/kyber-swap.client';
 import { OnchainIndexerService } from '../src/modules/reconciliation/onchain-indexer.service';
 import { SwapTrackingService } from '../src/modules/swap/swap-tracking.service';
 import {
@@ -165,6 +165,7 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
   let quoteAmountOutUsd: string | number | null = '0.999';
   let routeCalls = 0;
   let routeDelayMs = 0;
+  let routeError: Error | null = null;
   let allowance = '1000000000000000000000';
   let chainTx: RpcTransaction | null = null;
   let replacementTx: RpcTransaction | null = null;
@@ -179,6 +180,7 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
     configured: true,
     getRoutes: async (input: { tokenIn: string; tokenOut: string; amountInBase: string }) => {
       routeCalls += 1;
+      if (routeError) throw routeError;
       if (routeDelayMs > 0) {
         await new Promise((resolve) => setTimeout(resolve, routeDelayMs));
       }
@@ -338,6 +340,7 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
     quoteAmountOutUsd = '0.999';
     routeCalls = 0;
     routeDelayMs = 0;
+    routeError = null;
     allowance = '1000000000000000000000';
     chainTx = null;
     replacementTx = null;
@@ -3444,4 +3447,34 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
       .where(and(eq(transactions.source, 'kyberswap'), eq(transactions.sourceId, txHash)));
     expect(accounting).toHaveLength(0);
   }, 60_000);
+
+  it('cools down after a provider 429 and does not call Kyber again', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    routeError = new KyberApiError('SWAP_RATE_LIMITED', 'rate limited', 429);
+
+    const body = {
+      chain: 'bsc',
+      tokenIn,
+      tokenOut,
+      amountIn: '2.345678',
+      slippageBps: 50,
+      walletAddress: wallet,
+    };
+    const first = await agent
+      .post('/api/v1/swap/preview')
+      .set('x-csrf-token', owner.csrf)
+      .send(body)
+      .expect(503);
+    expect(first.body.error.code).toBe('SWAP_RATE_LIMITED');
+    expect(first.body.error.details.retryAfterSeconds).toBeGreaterThan(0);
+
+    const second = await agent
+      .post('/api/v1/swap/preview')
+      .set('x-csrf-token', owner.csrf)
+      .send(body)
+      .expect(503);
+    expect(second.body.error.code).toBe('SWAP_RATE_LIMITED');
+    expect(routeCalls).toBe(1);
+  }, 30_000);
 });

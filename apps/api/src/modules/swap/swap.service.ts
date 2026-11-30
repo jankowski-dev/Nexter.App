@@ -54,6 +54,7 @@ import {
 import { executorAllowlist, routerAllowlist, selectorAllowlist } from './swap-allowlists';
 import { assertStepUp, normalizeUsd } from './swap-step-up';
 import { KyberApiError, KyberSwapClient, type KyberRouteResult } from './kyber-swap.client';
+import { SwapProviderCooldown } from './swap-provider-cooldown';
 import { TradeIntentService } from '../accounting/trade-intent.service';
 import { SettingsService, type RuntimeSettings } from '../settings/settings.service';
 import {
@@ -161,6 +162,7 @@ export class SwapService {
   private readonly previewCache = new Map<string, { expiresAt: number; value: SwapPreview }>();
   private readonly routeCache = new Map<string, { expiresAt: number; value: KyberRouteResult }>();
   private readonly routeInFlight = new Map<string, Promise<KyberRouteResult>>();
+  private readonly providerCooldown = new SwapProviderCooldown();
 
   constructor(
     @Inject(DB) private readonly db: Database,
@@ -363,6 +365,7 @@ export class SwapService {
     let route: KyberRouteResult;
 
     try {
+      this.assertProviderCooldown();
       route = await this.getRouteWithCache(cacheKey, () =>
         this.kyber.getRoutes({
           chain: input.chain,
@@ -373,7 +376,10 @@ export class SwapService {
           slippageBps,
         }),
       );
+      this.clearProviderCooldown();
     } catch (error) {
+      if (error instanceof ServiceUnavailableException) throw error;
+      this.noteProviderError(error);
       throw this.providerError(error, 'SWAP_QUOTE_FAILED');
     }
 
@@ -572,6 +578,7 @@ export class SwapService {
     let route = this.takeCachedRoute(cacheKey);
 
     if (!route) {
+      this.assertProviderCooldown();
       try {
         route = await this.kyber.getRoutes({
           chain: input.chain,
@@ -581,7 +588,9 @@ export class SwapService {
           walletAddress: input.walletAddress,
           slippageBps,
         });
+        this.clearProviderCooldown();
       } catch (error) {
+        this.noteProviderError(error);
         throw this.providerError(error, 'SWAP_QUOTE_FAILED');
       }
     }
@@ -834,6 +843,7 @@ export class SwapService {
 
     let built;
 
+    this.assertProviderCooldown();
     try {
       built = await this.kyber.buildRoute({
         chain: order.chain,
@@ -843,7 +853,9 @@ export class SwapService {
         slippageBps: order.slippageBps,
         deadline,
       });
+      this.clearProviderCooldown();
     } catch (error) {
+      this.noteProviderError(error);
       await this.recordBuildFailure(order, 'SWAP_PROVIDER_ERROR', meta);
       throw this.providerError(error, 'SWAP_BUILD_FAILED');
     }
@@ -2479,12 +2491,40 @@ export class SwapService {
     );
   }
 
+  private assertProviderCooldown(): void {
+    const retryAfterSeconds = this.providerCooldown.remainingSeconds();
+    if (retryAfterSeconds <= 0) return;
+
+    throw new ServiceUnavailableException({
+      code: 'SWAP_RATE_LIMITED',
+      message: 'Swap provider is cooling down after a rate limit',
+      details: { retryAfterSeconds },
+    });
+  }
+
+  private noteProviderError(error: unknown): void {
+    if (error instanceof KyberApiError && error.code === 'SWAP_RATE_LIMITED') {
+      this.providerCooldown.mark();
+    }
+  }
+
+  private clearProviderCooldown(): void {
+    this.providerCooldown.clear();
+  }
+
   private providerError(error: unknown, fallbackCode: string): Error {
     if (error instanceof KyberApiError) {
       if (error.code === 'SWAP_RATE_LIMITED' || error.code === 'SWAP_PROVIDER_UNAVAILABLE') {
         return new ServiceUnavailableException({
           code: error.code,
           message: error.message,
+          ...(error.code === 'SWAP_RATE_LIMITED'
+            ? {
+                details: {
+                  retryAfterSeconds: Math.max(1, this.providerCooldown.remainingSeconds()),
+                },
+              }
+            : {}),
         });
       }
 
