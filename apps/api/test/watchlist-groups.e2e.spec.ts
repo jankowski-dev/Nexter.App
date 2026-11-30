@@ -266,4 +266,317 @@ describe.runIf(canRun)('Watchlist groups API', () => {
       list.body.data.some((entry: { asset: { id: string } }) => entry.asset.id === firstAssetId),
     ).toBe(true);
   });
+
+  it('preserves memberships on a partial metadata update', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const groups = await agent.get('/api/v1/watchlist/groups').expect(200);
+    const defaultGroup = groups.body.groups.find((g: { isDefault: boolean }) => g.isDefault);
+    if (!defaultGroup) throw new Error('default group is missing');
+    const robots = await agent
+      .post('/api/v1/watchlist/groups')
+      .set('x-csrf-token', owner.csrf)
+      .send({ name: 'Роботы' })
+      .expect(201);
+
+    const created = await agent
+      .post('/api/v1/watchlist')
+      .set('x-csrf-token', owner.csrf)
+      .send({ assetId: firstAssetId, groupIds: [defaultGroup.id, robots.body.id] })
+      .expect(201);
+
+    const updated = await agent
+      .patch(`/api/v1/watchlist/${created.body.id}`)
+      .set('x-csrf-token', owner.csrf)
+      .send({ swapEnabled: true })
+      .expect(200);
+
+    expect(updated.body.groupIds).toEqual(
+      expect.arrayContaining([defaultGroup.id, robots.body.id]),
+    );
+    expect(updated.body.groupId).toBe(defaultGroup.id);
+  });
+
+  it('replaces memberships with groupIds and keeps default primary', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const groups = await agent.get('/api/v1/watchlist/groups').expect(200);
+    const defaultGroup = groups.body.groups.find((g: { isDefault: boolean }) => g.isDefault);
+    if (!defaultGroup) throw new Error('default group is missing');
+    const robots = await agent
+      .post('/api/v1/watchlist/groups')
+      .set('x-csrf-token', owner.csrf)
+      .send({ name: 'Роботы' })
+      .expect(201);
+
+    const created = await agent
+      .post('/api/v1/watchlist')
+      .set('x-csrf-token', owner.csrf)
+      .send({ assetId: firstAssetId, groupIds: [robots.body.id] })
+      .expect(201);
+
+    const updated = await agent
+      .patch(`/api/v1/watchlist/${created.body.id}`)
+      .set('x-csrf-token', owner.csrf)
+      .send({ groupIds: [defaultGroup.id, robots.body.id] })
+      .expect(200);
+
+    expect(updated.body.groupId).toBe(defaultGroup.id);
+    expect(updated.body.groupIds).toEqual(
+      expect.arrayContaining([defaultGroup.id, robots.body.id]),
+    );
+  });
+
+  it('moves a token to the default group with groupId null', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const groups = await agent.get('/api/v1/watchlist/groups').expect(200);
+    const defaultGroup = groups.body.groups.find((g: { isDefault: boolean }) => g.isDefault);
+    if (!defaultGroup) throw new Error('default group is missing');
+    const robots = await agent
+      .post('/api/v1/watchlist/groups')
+      .set('x-csrf-token', owner.csrf)
+      .send({ name: 'Роботы' })
+      .expect(201);
+
+    const created = await agent
+      .post('/api/v1/watchlist')
+      .set('x-csrf-token', owner.csrf)
+      .send({ assetId: firstAssetId, groupIds: [robots.body.id] })
+      .expect(201);
+
+    const updated = await agent
+      .patch(`/api/v1/watchlist/${created.body.id}`)
+      .set('x-csrf-token', owner.csrf)
+      .send({ groupId: null })
+      .expect(200);
+
+    expect(updated.body.groupId).toBe(defaultGroup.id);
+    expect(updated.body.groupIds).toEqual([defaultGroup.id]);
+  });
+
+  it('adds a legacy groupId without dropping the other membership', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const groups = await agent.get('/api/v1/watchlist/groups').expect(200);
+    const defaultGroup = groups.body.groups.find((g: { isDefault: boolean }) => g.isDefault);
+    if (!defaultGroup) throw new Error('default group is missing');
+    const robots = await agent
+      .post('/api/v1/watchlist/groups')
+      .set('x-csrf-token', owner.csrf)
+      .send({ name: 'Роботы' })
+      .expect(201);
+
+    const created = await agent
+      .post('/api/v1/watchlist')
+      .set('x-csrf-token', owner.csrf)
+      .send({ assetId: firstAssetId, groupIds: [defaultGroup.id] })
+      .expect(201);
+
+    const updated = await agent
+      .patch(`/api/v1/watchlist/${created.body.id}`)
+      .set('x-csrf-token', owner.csrf)
+      .send({ groupId: robots.body.id })
+      .expect(200);
+
+    expect(updated.body.groupIds).toEqual(
+      expect.arrayContaining([defaultGroup.id, robots.body.id]),
+    );
+    expect(updated.body.groupId).toBe(defaultGroup.id);
+  });
+
+  it('keeps a non-default primary when groupIds still includes it', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const robots = await agent
+      .post('/api/v1/watchlist/groups')
+      .set('x-csrf-token', owner.csrf)
+      .send({ name: 'Роботы' })
+      .expect(201);
+    const observation = await agent
+      .post('/api/v1/watchlist/groups')
+      .set('x-csrf-token', owner.csrf)
+      .send({ name: 'Наблюдение' })
+      .expect(201);
+
+    const created = await agent
+      .post('/api/v1/watchlist')
+      .set('x-csrf-token', owner.csrf)
+      .send({ assetId: firstAssetId, groupIds: [robots.body.id] })
+      .expect(201);
+    expect(created.body.groupId).toBe(robots.body.id);
+
+    const updated = await agent
+      .patch(`/api/v1/watchlist/${created.body.id}`)
+      .set('x-csrf-token', owner.csrf)
+      .send({ groupIds: [observation.body.id, robots.body.id] })
+      .expect(200);
+
+    expect(updated.body.groupId).toBe(robots.body.id);
+    expect(updated.body.groupIds).toEqual(
+      expect.arrayContaining([observation.body.id, robots.body.id]),
+    );
+  });
+
+  it('drops memberships omitted from groupIds', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const groups = await agent.get('/api/v1/watchlist/groups').expect(200);
+    const defaultGroup = groups.body.groups.find((g: { isDefault: boolean }) => g.isDefault);
+    if (!defaultGroup) throw new Error('default group is missing');
+    const robots = await agent
+      .post('/api/v1/watchlist/groups')
+      .set('x-csrf-token', owner.csrf)
+      .send({ name: 'Роботы' })
+      .expect(201);
+
+    const created = await agent
+      .post('/api/v1/watchlist')
+      .set('x-csrf-token', owner.csrf)
+      .send({ assetId: firstAssetId, groupIds: [defaultGroup.id, robots.body.id] })
+      .expect(201);
+    expect(created.body.groupId).toBe(defaultGroup.id);
+
+    const updated = await agent
+      .patch(`/api/v1/watchlist/${created.body.id}`)
+      .set('x-csrf-token', owner.csrf)
+      .send({ groupIds: [robots.body.id] })
+      .expect(200);
+
+    expect(updated.body.groupIds).toEqual([robots.body.id]);
+    expect(updated.body.groupId).toBe(robots.body.id);
+  });
+
+  it('deletes a shared group without removing the token from the other group', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const groups = await agent.get('/api/v1/watchlist/groups').expect(200);
+    const defaultGroup = groups.body.groups.find((g: { isDefault: boolean }) => g.isDefault);
+    if (!defaultGroup) throw new Error('default group is missing');
+    const robots = await agent
+      .post('/api/v1/watchlist/groups')
+      .set('x-csrf-token', owner.csrf)
+      .send({ name: 'Роботы' })
+      .expect(201);
+
+    const created = await agent
+      .post('/api/v1/watchlist')
+      .set('x-csrf-token', owner.csrf)
+      .send({ assetId: firstAssetId, groupIds: [defaultGroup.id, robots.body.id] })
+      .expect(201);
+
+    await agent
+      .delete(`/api/v1/watchlist/groups/${robots.body.id}`)
+      .set('x-csrf-token', owner.csrf)
+      .expect(204);
+
+    const after = await agent.get('/api/v1/watchlist').expect(200);
+    const row = after.body.data.find((entry: { id: string }) => entry.id === created.body.id);
+    expect(row.groupIds).toEqual([defaultGroup.id]);
+    expect(row.groupId).toBe(defaultGroup.id);
+  });
+
+  it('reassigns the primary to the first remaining group when the default is not a member', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const robots = await agent
+      .post('/api/v1/watchlist/groups')
+      .set('x-csrf-token', owner.csrf)
+      .send({ name: 'Роботы' })
+      .expect(201);
+    const observation = await agent
+      .post('/api/v1/watchlist/groups')
+      .set('x-csrf-token', owner.csrf)
+      .send({ name: 'Наблюдение' })
+      .expect(201);
+
+    const created = await agent
+      .post('/api/v1/watchlist')
+      .set('x-csrf-token', owner.csrf)
+      .send({ assetId: firstAssetId, groupIds: [robots.body.id, observation.body.id] })
+      .expect(201);
+    expect(created.body.groupId).toBe(robots.body.id);
+
+    await agent
+      .delete(`/api/v1/watchlist/groups/${robots.body.id}`)
+      .set('x-csrf-token', owner.csrf)
+      .expect(204);
+
+    const rows = await db
+      .select()
+      .from(watchlistGroupItems)
+      .where(eq(watchlistGroupItems.watchlistId, created.body.id));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.groupId).toBe(observation.body.id);
+
+    const after = await agent.get('/api/v1/watchlist').expect(200);
+    const row = after.body.data.find((entry: { id: string }) => entry.id === created.body.id);
+    expect(row.groupIds).toEqual([observation.body.id]);
+    expect(row.groupId).toBe(observation.body.id);
+  });
+
+  it('moves an orphaned token to the default group when its only group is deleted', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const groups = await agent.get('/api/v1/watchlist/groups').expect(200);
+    const defaultGroup = groups.body.groups.find((g: { isDefault: boolean }) => g.isDefault);
+    if (!defaultGroup) throw new Error('default group is missing');
+    const robots = await agent
+      .post('/api/v1/watchlist/groups')
+      .set('x-csrf-token', owner.csrf)
+      .send({ name: 'Роботы' })
+      .expect(201);
+
+    const created = await agent
+      .post('/api/v1/watchlist')
+      .set('x-csrf-token', owner.csrf)
+      .send({ assetId: firstAssetId, groupIds: [robots.body.id] })
+      .expect(201);
+
+    await agent
+      .delete(`/api/v1/watchlist/groups/${robots.body.id}`)
+      .set('x-csrf-token', owner.csrf)
+      .expect(204);
+
+    const rows = await db
+      .select()
+      .from(watchlistGroupItems)
+      .where(eq(watchlistGroupItems.watchlistId, created.body.id));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.groupId).toBe(defaultGroup.id);
+
+    const after = await agent.get('/api/v1/watchlist').expect(200);
+    const row = after.body.data.find((entry: { id: string }) => entry.id === created.body.id);
+    expect(row.groupIds).toEqual([defaultGroup.id]);
+    expect(row.groupId).toBe(defaultGroup.id);
+
+    const filtered = await agent.get(`/api/v1/watchlist?groupId=${defaultGroup.id}`).expect(200);
+    expect(filtered.body.data.some((entry: { id: string }) => entry.id === created.body.id)).toBe(
+      true,
+    );
+
+    const groupsAfter = await agent.get('/api/v1/watchlist/groups').expect(200);
+    const defaultCount = groupsAfter.body.groups.find(
+      (group: { id: string }) => group.id === defaultGroup.id,
+    ).entryCount;
+    expect(defaultCount).toBe(1);
+  });
+
+  it('rejects deleting the default group', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const groups = await agent.get('/api/v1/watchlist/groups').expect(200);
+    const defaultGroup = groups.body.groups.find((g: { isDefault: boolean }) => g.isDefault);
+    if (!defaultGroup) throw new Error('default group is missing');
+
+    await agent
+      .delete(`/api/v1/watchlist/groups/${defaultGroup.id}`)
+      .set('x-csrf-token', owner.csrf)
+      .expect(400);
+
+    const after = await agent.get('/api/v1/watchlist/groups').expect(200);
+    expect(after.body.groups.some((group: { id: string }) => group.id === defaultGroup.id)).toBe(
+      true,
+    );
+  });
 });

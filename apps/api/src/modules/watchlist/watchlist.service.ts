@@ -297,10 +297,72 @@ export class WatchlistService {
     const defaultGroup = await this.ensureDefaultGroup(userId);
 
     await this.db.transaction(async (tx) => {
-      await tx
-        .update(watchlist)
-        .set({ groupId: defaultGroup.id, updatedAt: new Date() })
+      const removedRows = await tx
+        .select({ watchlistId: watchlistGroupItems.watchlistId })
+        .from(watchlistGroupItems)
+        .where(and(eq(watchlistGroupItems.userId, userId), eq(watchlistGroupItems.groupId, id)));
+      const removedMemberships = removedRows.length;
+
+      const primaryRows = await tx
+        .select({ id: watchlist.id })
+        .from(watchlist)
         .where(and(eq(watchlist.userId, userId), eq(watchlist.groupId, id)));
+      const primaryIds = primaryRows.map((row) => row.id);
+
+      const remainingByWatchlist = new Map<string, string[]>();
+      if (primaryIds.length > 0) {
+        const remainingRows = await tx
+          .select({
+            watchlistId: watchlistGroupItems.watchlistId,
+            groupId: watchlistGroupItems.groupId,
+          })
+          .from(watchlistGroupItems)
+          .innerJoin(watchlistGroups, eq(watchlistGroupItems.groupId, watchlistGroups.id))
+          .where(
+            and(
+              eq(watchlistGroupItems.userId, userId),
+              inArray(watchlistGroupItems.watchlistId, primaryIds),
+              ne(watchlistGroupItems.groupId, id),
+            ),
+          )
+          .orderBy(asc(watchlistGroups.sortOrder), asc(watchlistGroups.name));
+
+        for (const row of remainingRows) {
+          const groupIds = remainingByWatchlist.get(row.watchlistId);
+          if (groupIds) groupIds.push(row.groupId);
+          else remainingByWatchlist.set(row.watchlistId, [row.groupId]);
+        }
+      }
+
+      await tx
+        .delete(watchlistGroupItems)
+        .where(and(eq(watchlistGroupItems.userId, userId), eq(watchlistGroupItems.groupId, id)));
+
+      let movedToDefaultGroup = 0;
+      let reassignedToOtherGroup = 0;
+
+      for (const row of primaryRows) {
+        const remaining = remainingByWatchlist.get(row.id) ?? [];
+        const primaryGroupId =
+          remaining.length === 0 || remaining.includes(defaultGroup.id)
+            ? defaultGroup.id
+            : remaining[0];
+
+        if (remaining.length === 0) {
+          await tx
+            .insert(watchlistGroupItems)
+            .values({ userId, watchlistId: row.id, groupId: defaultGroup.id })
+            .onConflictDoNothing();
+        }
+
+        await tx
+          .update(watchlist)
+          .set({ groupId: primaryGroupId, updatedAt: new Date() })
+          .where(eq(watchlist.id, row.id));
+
+        if (primaryGroupId === defaultGroup.id) movedToDefaultGroup += 1;
+        else reassignedToOtherGroup += 1;
+      }
 
       await tx
         .delete(watchlistGroups)
@@ -313,7 +375,12 @@ export class WatchlistService {
           entityType: 'watchlist_group',
           entityId: id,
           before: { name: existing.name, sortOrder: existing.sortOrder },
-          after: { movedToGroupId: defaultGroup.id },
+          after: {
+            removedMemberships,
+            movedToDefaultGroup,
+            reassignedToOtherGroup,
+            defaultGroupId: defaultGroup.id,
+          },
           ip: meta.ip,
           userAgent: meta.userAgent,
         },
@@ -423,6 +490,7 @@ export class WatchlistService {
   private async resolveMembershipGroups(
     userId: string,
     input: { groupId?: string | null; groupIds?: string[] },
+    preferredPrimaryGroupId?: string | null,
   ): Promise<{ primaryGroupId: string; groupIds: string[] }> {
     if (input.groupIds === undefined) {
       if (input.groupId) {
@@ -454,7 +522,12 @@ export class WatchlistService {
       groups.push(await this.requireGroup(userId, groupId));
     }
 
-    const primaryGroup = groups.find((group) => group.isDefault) ?? groups[0];
+    const primaryGroup =
+      groups.find((group) => group.isDefault) ??
+      (preferredPrimaryGroupId
+        ? groups.find((group) => group.id === preferredPrimaryGroupId)
+        : undefined) ??
+      groups[0];
     return {
       primaryGroupId: primaryGroup.id,
       groupIds,
@@ -670,18 +743,40 @@ export class WatchlistService {
       .where(eq(assets.id, existing.assetId))
       .limit(1);
 
-    const targetGroup =
-      input.groupId !== undefined
-        ? input.groupId
-          ? await this.requireGroup(userId, input.groupId)
-          : await this.ensureDefaultGroup(userId)
-        : null;
+    const existingGroupIds = (await this.loadGroupIds([id])).get(id) ?? [];
+
+    let memberships: { primaryGroupId: string; groupIds: string[] } | null = null;
+
+    if (input.groupIds !== undefined) {
+      memberships = await this.resolveMembershipGroups(
+        userId,
+        { groupIds: input.groupIds },
+        existing.groupId,
+      );
+    } else if (input.groupId !== undefined) {
+      if (input.groupId === null) {
+        const defaultGroup = await this.ensureDefaultGroup(userId);
+        memberships = { primaryGroupId: defaultGroup.id, groupIds: [defaultGroup.id] };
+      } else {
+        const group = await this.requireGroup(userId, input.groupId);
+        const defaultGroup = await this.ensureDefaultGroup(userId);
+        const targetGroupIds = existingGroupIds.includes(group.id)
+          ? existingGroupIds
+          : [...existingGroupIds, group.id];
+        memberships = {
+          primaryGroupId: targetGroupIds.includes(defaultGroup.id) ? defaultGroup.id : group.id,
+          groupIds: targetGroupIds,
+        };
+      }
+    }
+
+    const nextGroupIds = memberships ? memberships.groupIds : existingGroupIds;
 
     await this.db.transaction(async (tx) => {
       await tx
         .update(watchlist)
         .set({
-          groupId: targetGroup ? targetGroup.id : existing.groupId,
+          groupId: memberships ? memberships.primaryGroupId : existing.groupId,
           thesis: input.thesis !== undefined ? input.thesis : existing.thesis,
           tags: input.tags !== undefined ? input.tags : existing.tags,
           twitterUrl: input.twitterUrl !== undefined ? input.twitterUrl : existing.twitterUrl,
@@ -705,6 +800,10 @@ export class WatchlistService {
         })
         .where(eq(watchlist.id, id));
 
+      if (memberships) {
+        await this.replaceMemberships(tx, userId, id, memberships.groupIds);
+      }
+
       if (input.logoUrl !== undefined) {
         await tx
           .update(assets)
@@ -718,9 +817,15 @@ export class WatchlistService {
           action: 'watchlist.updated',
           entityType: 'watchlist',
           entityId: id,
-          before: { ...existing, logoUrl: iconForAudit(existingAsset?.logoUrl ?? null) },
+          before: {
+            ...existing,
+            groupIds: existingGroupIds,
+            logoUrl: iconForAudit(existingAsset?.logoUrl ?? null),
+          },
           after: {
             ...input,
+            groupIds: nextGroupIds,
+            ...(memberships ? { groupId: memberships.primaryGroupId } : {}),
             ...(input.logoUrl !== undefined ? { logoUrl: iconForAudit(input.logoUrl) } : {}),
           },
           ip: meta.ip,
