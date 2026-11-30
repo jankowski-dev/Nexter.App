@@ -86,8 +86,10 @@ server-side enforcement. Items 1 and 2 are independent.
 - Per-bot stats in `toSummary` are lifetime stats. There is no aggregate
   endpoint and no period filter.
 - The production Crypto `Обзор` has a `Профит-фактор` card backed by
-  `GET /reports`. `ReportingService.getPositions` sums `is_cash_equivalent`
-  balances into `cashUsd` and skips them in `positions`.
+  `GET /reports`. The old Overview favorites buy block was removed in #377;
+  `Купить` now lives on the default-group rows in `Токены`. There is no
+  `TokenBuyList` in production. `ReportingService.getPositions` sums
+  `is_cash_equivalent` balances into `cashUsd` and skips them in `positions`.
 - `settings` is a single row per user. The `Роботы` settings page exists; there
   is no `Токены` settings page.
 - Latest migration is `0056`; the next migration is `0057`.
@@ -225,7 +227,11 @@ group is deleted.
 - add `groupIds?: string[]` (1–20 unique IDs);
 - keep `groupId?: string` for older clients; if both are present, `groupIds`
   wins; if only `groupId` is present, treat it as `[groupId]`;
-- if neither is present, use the default group.
+- **create:** if neither is present, use the default group;
+- **update:** if both are omitted, leave memberships unchanged (partial
+  metadata edits must not touch groups); `groupId: null` keeps the existing
+  meaning "move to the default group"; `groupIds: []` is invalid; if
+  `groupIds` is present, it replaces the full membership set.
 
 `GET /api/v1/watchlist`:
 
@@ -250,6 +256,9 @@ New endpoints:
 - `GET /api/v1/portfolio/positions` (existing) adds
   `cashPositions: Array<{ asset, amount, valueUsd }>`; the contract defaults the
   array to `[]` so older fixtures and cached responses remain readable.
+- `BotCreateRequest` adds `duplicateOfBotId?: string`; `createBot` validates
+  that the source bot belongs to the owner and is not archived, then accepts its
+  tokens in addition to the effective robot group's tokens.
 
 The `GET /trading-bots/stats` route must be declared before
 `GET /trading-bots/:id` so `stats` is not parsed as an ID.
@@ -292,6 +301,14 @@ change does not break an existing bot); the UI marks them "вне группы �
 The API error is a `VALIDATION_ERROR` with `missing` asset IDs and the group
 name. The bot dialog lists the effective group's tokens plus the edited bot's
 existing tokens.
+
+**Duplicate bot.** `Дублировать` is a create, not an update. `BotCreateRequest`
+gets `duplicateOfBotId?: string`; when it is supplied and belongs to the owner,
+`assertTokens` also accepts the source bot's tokens, including tokens outside
+the effective robot group. This preserves the existing duplicate flow and the
+same "existing tokens stay valid" rule. The dialog marks those tokens "вне
+группы роботов"; the owner can remove them but is not forced to. A missing or
+archived source bot is a validation error.
 
 Changing the buy or robot group is a settings mutation and is audited
 (`settings.token_groups_updated`, before/after). The owner is the only user.
@@ -429,9 +446,19 @@ it is still included; the label describes the owner-facing use.
 `TokenBlock` gets an optional `onRunBot` callback next to `onBuy`. The
 `WatchlistPage` resolves the effective buy and robot group IDs and renders:
 
-- `Купить` when the active group is the effective buy group;
-- `Запустить робота` when the active group is the effective robot group;
-- both when the same group is configured for both.
+- `Купить` only when the selected group filter is the effective buy group;
+- `Запустить робота` only when the selected group filter is the effective
+  robot group;
+- both when the same group is configured for both;
+- no buy/robot buttons on `Все группы` (no group filter); the page still opens
+  on `Избранное`, so `Купить` is visible there only when the buy group is the
+  default group.
+
+This is the "при переходе в группу" reading: the owner switches to `Покупка`
+or `Роботы` in `Токены` and sees the corresponding action on each row. The
+default-group `Купить` button on `Токены` is the existing surface; there is no
+separate Crypto Overview buy list (the old favorites block was removed in
+#377), so no new Overview component is added.
 
 Both buttons stop propagation so the token drawer does not open. The buy button
 opens the existing `TokenTradeDrawer` with `initialMode="buy"` and the token's
@@ -439,25 +466,26 @@ market price. The robot button opens the shared `BotDialog` with
 `initialTokenAssetId`; the dialog loads the effective robot group's tokens and
 preselects the clicked token.
 
-`TokenBuyList` on the Crypto Overview uses the effective buy group instead of
-the default group; its heading and empty-state copy use the group name. If the
-setting is `null`, it remains `Избранное`.
-
-The add-from-contract flow and the token drawer use a group checklist instead
-of a single select. At least one group is required. The token drawer marks the
-primary group and shows a `+N` badge in the list when a token is in more than
-one group. Existing assets are not re-created; additional memberships are
-edited in the drawer.
+The add-from-contract flow, the token drawer and the `Изменить токен` dialog in
+`watchlist-page.tsx` all use a group checklist instead of a single select. The
+edit dialog must send `groupIds` (or omit group fields on unrelated metadata
+edits) and must never send a single `groupId` that would drop the other
+memberships. `changeGroupMutation` becomes a group-list update. At least one
+group is required. The token drawer marks the primary group and shows a `+N`
+badge in the list when a token is in more than one group. Existing assets are
+not re-created; additional memberships are edited in the drawer or the edit
+dialog.
 
 ### 9. Shared bot dialog
 
 Extract the create/edit dialog from `testing-page.tsx` into
 `apps/web/src/features/testing/bot-dialog.tsx`:
 
-- props: `open`, `onClose`, `editingBotId?`, `initialTokenAssetId?`,
-  `onSaved?`;
+- props: `open`, `onClose`, `editingBotId?`, `duplicateOfBotId?`,
+  `initialTokenAssetId?`, `onSaved?`;
 - it owns the form state, strategy params, icon upload, token search and the
-  create/update mutations;
+  create/update mutations; `duplicateOfBotId` is passed through to the create
+  request so a duplicated bot keeps its source tokens;
 - it fetches strategies, runtime settings, token settings, groups and the
   effective robot group's watchlist; for edit it fetches the bot detail and
   merges existing tokens;
@@ -530,8 +558,10 @@ behavior change beyond multi-group membership.
 `Settings → Токены`, `BotsSettingsPage` robot group selector, buy policy and
 robot token policy, audit, tests.
 
-**Phase 2 — actions from `Токены`.** Shared `BotDialog`, `TokenBlock` actions,
-`WatchlistPage` buy drawer and robot dialog, `TokenBuyList` buy group.
+**Phase 2 — actions from `Токены`.** Shared `BotDialog` (including the
+duplicate flow), `TokenBlock` actions, `WatchlistPage` buy drawer and robot
+dialog, and the `Изменить токен` group checklist. No new Crypto Overview buy
+list: the existing `Купить` on `Токены` rows is the buy-group surface.
 
 **Phase 3 — insights.** Robot aggregate stats endpoint/cards and the Crypto
 Overview stablecoin card (`cashPositions`).
@@ -581,6 +611,15 @@ override any of them before implementation:
    reset is out of scope.
 10. **Sandbox/swap unchanged.** Sandbox candidates and on-chain swaps still use
     the default `Избранное` group and `swapEnabled`.
+11. **PATCH semantics.** Omitted group fields leave memberships unchanged;
+    `groupId: null` means "move to default"; `groupIds` replaces the full set.
+12. **Action visibility.** Buy/robot buttons appear only when the selected
+    group filter equals the configured group; `Все группы` has no actions.
+13. **Duplicate bot.** A duplicate keeps the source bot's tokens, including
+    out-of-group ones, via `duplicateOfBotId`; new manual selections still must
+    be in the robot group.
+14. **No new Overview buy list.** The existing `Купить` on `Токены` rows is the
+    buy-group surface; no `TokenBuyList` component is added.
 
 ## Acceptance criteria
 
@@ -588,12 +627,15 @@ override any of them before implementation:
   group filters and shows both badges; there is still one `watchlist` row.
 - Renaming `Роботы` keeps the robot setting; deleting it falls back to
   `Избранное` and moves only tokens with no other group.
-- With `buyGroupId = Покупка`, `Купить` appears on `Покупка` tokens, the API
-  accepts those buys and rejects tokens outside the group; with `null`, the old
+- With `buyGroupId = Покупка`, switching `Токены` to the `Покупка` group shows
+  `Купить` on each row; the API accepts those buys and rejects tokens outside
+  the group; `Все группы` shows no buy button; with `null`, the old
   `Избранное` behavior is unchanged.
-- With `robotGroupId = Роботы`, the bot dialog lists `Роботы` tokens, the API
-  rejects new tokens outside the group, and the `Токены` page opens the dialog
-  with the clicked token preselected.
+- With `robotGroupId = Роботы`, switching `Токены` to `Роботы` shows
+  `Запустить робота`; the bot dialog lists `Роботы` tokens; the API rejects new
+  tokens outside the group; the dialog opens with the clicked token
+  preselected; duplicating a bot with out-of-group tokens still works and marks
+  them "вне группы роботов".
 - The six robot cards show the correct values for today/7 days/month, include
   stopped and draft bots, exclude deleted bots, and show `—` when no PF is
   defined.
