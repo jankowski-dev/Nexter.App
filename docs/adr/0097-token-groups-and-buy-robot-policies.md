@@ -1,0 +1,95 @@
+# ADR 0097 — Token groups and buy/robot group policies
+
+Status: accepted for Phase 1A implementation on 2026-11-30; production
+deployment requires explicit owner approval.
+
+## Context
+
+A token currently belongs to at most one watchlist group through
+`watchlist.group_id`. The owner wants a token to appear in several groups (for
+example, both `Избранное` and `Роботы`) without duplicating the token, and wants
+to configure which group drives the `Купить` action and which group a paper
+trading robot watches.
+
+The existing column is also used by legacy features: the sandbox token selector
+requires a token in the default `Избранное` group, and the swap checks use the
+stored group. Removing or replacing the column in one step would change those
+code paths and require a destructive migration.
+
+## Decision
+
+1. Add `watchlist_group_items` as a many-to-many membership table:
+   `id`, `user_id`, `watchlist_id`, `group_id`, `created_at`, a unique index on
+   `(watchlist_id, group_id)`, an index on `(user_id, group_id)` and an index on
+   `watchlist_id`. All foreign keys cascade on delete. `user_id` is denormalized
+   for owner-scoped membership queries and group counts; the service derives it
+   from the watchlist row.
+2. Keep `watchlist.group_id` as the **primary** group. The primary is always
+   mirrored in `watchlist_group_items`. When `Избранное` is among the selected
+   groups it is always the primary; otherwise the first selected group (or the
+   still-selected current primary) is used. Legacy sandbox and swap checks keep
+   reading the column, so they remain correct.
+3. Add `token_settings` with `user_id` as the primary key, nullable
+   `buy_group_id` and `robot_group_id` referencing `watchlist_groups`, and
+   `created_at`/`updated_at`. A `null` value means "use the default `Избранное`
+   group"; `on delete set null` gives the same fallback automatically when a
+   configured group is deleted. Phase 1A only provisions the table — the
+   settings service and UI are Phase 1B.
+4. The buy policy remains a server-side authorization rule. The robot group is
+   only a paper-trading allowlist. Neither setting can enable real-money
+   execution.
+
+## Migration
+
+Migration `0057` is generated with Drizzle and then extended with the following
+statements, in order:
+
+1. Create `watchlist_group_items` and its indexes.
+2. Backfill memberships from `watchlist.group_id IS NOT NULL` with
+   `ON CONFLICT DO NOTHING`.
+3. Attach rows with `watchlist.group_id IS NULL` to the user's default group
+   when one exists, again with `ON CONFLICT DO NOTHING`.
+4. Set `watchlist.group_id` to that default for the same rows, preserving the
+   old default-group filter behavior for formerly unassigned tokens.
+5. Create `token_settings`.
+6. Grant `SELECT, INSERT, UPDATE, DELETE` on both new tables to `nexter_app`,
+   following the existing migration grant style (guarded by a `pg_roles` check
+   so environments without the role still migrate).
+
+The migration does not drop or alter `watchlist.group_id` and does not touch
+tokens, trade groups, bots, sandbox runs or ledger data. The journal and
+Drizzle snapshots continue the existing chain.
+
+## Rollback
+
+Drop `watchlist_group_items` and `token_settings`. The backfilled
+`watchlist.group_id` values remain, including the default assignment for
+formerly unassigned rows, so the old code path keeps working and no token, bot
+or ledger data is lost. This is the planned rollback; no table or column holding
+financial data is affected.
+
+## Security
+
+- The buy group is an authorization policy evaluated on the server. A client
+  cannot widen it, and it never bypasses `swapEnabled`, TOTP, wallet
+  allowlists, per-chain flags or the kill switch. Phase 1B must fail closed and
+  continue to require `archived_at IS NULL`.
+- The robot group only restricts paper trading; it never enables real money.
+- Every settings or membership mutation added in later phases must write an
+  audit record. This migration only moves existing group assignments, so it
+  introduces no new mutation surface and no new API endpoint.
+- No private keys, signing or exchange execution are added. No third-party
+  analytics are added.
+
+## Consequences
+
+- Membership and group counts are read from the join table. Existing code that
+  filters by `watchlist.group_id` continues to work through the primary group.
+- The owner can put one token in several groups without duplicating it, and can
+  later choose separate buy and robot groups.
+- `watchlist.group_id` remains until a later cleanup; dropping it would be a
+  separate destructive migration and ADR.
+- Tokens that previously had no group now belong to the default group, which
+  keeps them visible to the legacy sandbox and swap filters.
+- Rollback is the two `DROP TABLE` statements above; the previous image reads
+  the legacy column only.

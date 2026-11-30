@@ -488,6 +488,45 @@ export const watchlist = pgTable(
   ],
 );
 
+export const watchlistGroupItems = pgTable(
+  'watchlist_group_items',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    watchlistId: uuid('watchlist_id')
+      .notNull()
+      .references(() => watchlist.id, { onDelete: 'cascade' }),
+    groupId: uuid('group_id')
+      .notNull()
+      .references(() => watchlistGroups.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('watchlist_group_items_watchlist_group_unique').on(
+      table.watchlistId,
+      table.groupId,
+    ),
+    index('watchlist_group_items_user_group_idx').on(table.userId, table.groupId),
+    index('watchlist_group_items_watchlist_idx').on(table.watchlistId),
+  ],
+);
+
+export const tokenSettings = pgTable('token_settings', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  buyGroupId: uuid('buy_group_id').references(() => watchlistGroups.id, {
+    onDelete: 'set null',
+  }),
+  robotGroupId: uuid('robot_group_id').references(() => watchlistGroups.id, {
+    onDelete: 'set null',
+  }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const imports = pgTable(
   'imports',
   {
