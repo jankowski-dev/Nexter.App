@@ -10,6 +10,10 @@ function order(
     txHash: string | null;
     createdAt: string;
     builtAt: string | null;
+    chain: string;
+    tokenIn: { address: string };
+    tokenOut: { address: string };
+    amountIn: string;
   }>,
 ) {
   return {
@@ -18,6 +22,10 @@ function order(
     txHash: null,
     createdAt: '2026-11-26T15:53:58.000Z',
     builtAt: '2026-11-26T15:53:59.000Z',
+    chain: 'bsc',
+    tokenIn: { address: '0x1111111111111111111111111111111111111111' },
+    tokenOut: { address: '0x2222222222222222222222222222222222222222' },
+    amountIn: '100',
     ...overrides,
   };
 }
@@ -39,6 +47,33 @@ describe('selectRecoverableSwapOrders', () => {
     expect(
       selectRecoverableSwapOrders([order({ status: 'CANCELLED', builtAt: null })], now),
     ).toEqual([]);
+  });
+
+  it('hides a cancelled quote superseded by a confirmed swap of the same trade', () => {
+    const cancelled = order({
+      status: 'CANCELLED',
+      createdAt: '2026-11-26T15:35:49.000Z',
+    });
+    const confirmed = order({
+      id: 'order-2',
+      status: 'CONFIRMED',
+      txHash: `0x${'b'.repeat(64)}`,
+      createdAt: '2026-11-26T15:36:28.000Z',
+      builtAt: '2026-11-26T15:36:29.000Z',
+    });
+    expect(selectRecoverableSwapOrders([cancelled, confirmed], now)).toEqual([]);
+  });
+
+  it('keeps a cancelled quote when the later confirmed swap has another amount', () => {
+    const cancelled = order({ status: 'CANCELLED' });
+    const confirmed = order({
+      id: 'order-2',
+      status: 'CONFIRMED',
+      txHash: `0x${'b'.repeat(64)}`,
+      createdAt: '2026-11-26T15:56:28.000Z',
+      amountIn: '120',
+    });
+    expect(selectRecoverableSwapOrders([cancelled, confirmed], now)).toHaveLength(1);
   });
 
   it('drops awaiting-signature orders older than the recovery window', () => {

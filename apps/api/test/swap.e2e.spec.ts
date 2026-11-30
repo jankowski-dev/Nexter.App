@@ -2730,6 +2730,51 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
     expect(events.some((event) => event.type === 'broadcast_recovered')).toBe(true);
   }, 60_000);
 
+  it('recovers a canceled built order when its transaction is on-chain', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const quoted = await agent
+      .post('/api/v1/swap/quote')
+      .set('x-csrf-token', owner.csrf)
+      .send({ chain: 'bsc', tokenIn, tokenOut, amountIn: '1', walletAddress: wallet })
+      .expect(201);
+    const orderId = quoted.body.id as string;
+    const built = await agent
+      .post('/api/v1/swap/build')
+      .set('x-csrf-token', owner.csrf)
+      .send({ orderId, walletAddress: wallet })
+      .expect(201);
+    await agent
+      .post(`/api/v1/swap/orders/${orderId}/cancel`)
+      .set('x-csrf-token', owner.csrf)
+      .expect(200);
+
+    const recoveredHash = `0x${'f'.repeat(64)}`;
+    matchingTxs = [
+      {
+        hash: recoveredHash,
+        from: wallet,
+        to: router,
+        input: built.body.calldata as string,
+        value: '0x0',
+        nonce: 6,
+        blockNumber: 100,
+      },
+    ];
+    const recovered = await agent
+      .post(`/api/v1/swap/orders/${orderId}/recover`)
+      .set('x-csrf-token', owner.csrf)
+      .expect(200);
+    expect(recovered.body).toMatchObject({
+      status: 'PENDING',
+      txHash: recoveredHash,
+      cancelledAt: null,
+    });
+
+    const [order] = await db.select().from(swapOrders).where(eq(swapOrders.id, orderId));
+    expect(order).toMatchObject({ status: 'PENDING', txHash: recoveredHash, cancelledAt: null });
+  }, 30_000);
+
   it('rejects ambiguous on-chain recovery', async () => {
     const agent = request.agent(app.getHttpServer());
     const owner = await setupOwner(agent);

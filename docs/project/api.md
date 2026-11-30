@@ -116,7 +116,7 @@ If the wallet broadcast a transaction but did not return its hash, the owner can
 
 Preview, quote and build return `503 SWAP_RATE_LIMITED` with `details.retryAfterSeconds` after a Kyber 429; the API cools down for 15 seconds before trying the provider again. The modal does not poll preview on an idle interval and refreshes only after a settled amount or an explicit click. See ADR 0050.
 
-`POST /swap/orders/:id/recover` is the no-hash path: for a recent `AWAITING_SIGNATURE` order it scans recent blocks for exactly one transaction with the same owner, router, calldata and value, then adopts that hash as `PENDING`. Zero matches return `SWAP_RECOVERY_NOT_FOUND`; multiple matches return `SWAP_RECOVERY_AMBIGUOUS`. It never accepts a balance change as proof and never creates a second transaction; tracking still verifies the receipt and accounting. See ADR 0095.
+`POST /swap/orders/:id/recover` is the no-hash path: for a recent `AWAITING_SIGNATURE` or canceled built order it scans recent blocks for exactly one transaction with the same owner, router, calldata and value, then adopts that hash as `PENDING`. Zero matches return `SWAP_RECOVERY_NOT_FOUND`; multiple matches return `SWAP_RECOVERY_AMBIGUOUS`. It never accepts a balance change as proof and never creates a second transaction; tracking still verifies the receipt and accounting. See ADR 0095.
 
 ## 7. Imports
 
