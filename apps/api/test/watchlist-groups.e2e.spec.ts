@@ -4,7 +4,14 @@ import cookie from '@fastify/cookie';
 import { eq, sql } from 'drizzle-orm';
 import { generateSync } from 'otplib';
 import request from 'supertest';
-import { assets, chains, createDb, watchlistGroupItems, type Database } from '@nexter/db';
+import {
+  assets,
+  chains,
+  createDb,
+  watchlist,
+  watchlistGroupItems,
+  type Database,
+} from '@nexter/db';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module';
 import { AllExceptionsFilter } from '../src/shared/errors/all-exceptions.filter';
@@ -158,5 +165,105 @@ describe.runIf(canRun)('Watchlist groups API', () => {
       .set('x-csrf-token', owner.csrf)
       .send({ assetId: firstAssetId, groupIds: ['00000000-0000-4000-8000-000000000000'] })
       .expect(404);
+  });
+
+  it('sets the primary to the default group when groupIds lists it last', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const groups = await agent.get('/api/v1/watchlist/groups').expect(200);
+    const defaultGroup = groups.body.groups.find((g: { isDefault: boolean }) => g.isDefault);
+    if (!defaultGroup) throw new Error('default group is missing');
+    const robots = await agent
+      .post('/api/v1/watchlist/groups')
+      .set('x-csrf-token', owner.csrf)
+      .send({ name: 'Роботы 3' })
+      .expect(201);
+
+    const created = await agent
+      .post('/api/v1/watchlist')
+      .set('x-csrf-token', owner.csrf)
+      .send({ assetId: firstAssetId, groupIds: [robots.body.id, defaultGroup.id] })
+      .expect(201);
+
+    expect(created.body.groupId).toBe(defaultGroup.id);
+    expect(created.body.groupIds).toEqual([defaultGroup.id, robots.body.id]);
+  });
+
+  it('defaults a create without group fields to the default group', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const groups = await agent.get('/api/v1/watchlist/groups').expect(200);
+    const defaultGroup = groups.body.groups.find((g: { isDefault: boolean }) => g.isDefault);
+    if (!defaultGroup) throw new Error('default group is missing');
+
+    const created = await agent
+      .post('/api/v1/watchlist')
+      .set('x-csrf-token', owner.csrf)
+      .send({ assetId: firstAssetId })
+      .expect(201);
+
+    expect(created.body.groupId).toBe(defaultGroup.id);
+    expect(created.body.groupIds).toEqual([defaultGroup.id]);
+  });
+
+  it('lists a multi-group token in each group and counts it once per group', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const groups = await agent.get('/api/v1/watchlist/groups').expect(200);
+    const defaultGroup = groups.body.groups.find((g: { isDefault: boolean }) => g.isDefault);
+    if (!defaultGroup) throw new Error('default group is missing');
+    const robots = await agent
+      .post('/api/v1/watchlist/groups')
+      .set('x-csrf-token', owner.csrf)
+      .send({ name: 'Роботы' })
+      .expect(201);
+
+    const created = await agent
+      .post('/api/v1/watchlist')
+      .set('x-csrf-token', owner.csrf)
+      .send({ assetId: firstAssetId, groupIds: [defaultGroup.id, robots.body.id] })
+      .expect(201);
+
+    const defaultList = await agent.get(`/api/v1/watchlist?groupId=${defaultGroup.id}`).expect(200);
+    const robotsList = await agent.get(`/api/v1/watchlist?groupId=${robots.body.id}`).expect(200);
+    expect(defaultList.body.data).toHaveLength(1);
+    expect(robotsList.body.data).toHaveLength(1);
+    expect(defaultList.body.data[0].id).toBe(created.body.id);
+    expect(robotsList.body.data[0].id).toBe(created.body.id);
+    expect(defaultList.body.data[0].groupIds).toEqual(
+      expect.arrayContaining([defaultGroup.id, robots.body.id]),
+    );
+    expect(robotsList.body.data[0].groupIds).toEqual(
+      expect.arrayContaining([defaultGroup.id, robots.body.id]),
+    );
+
+    const counts = await agent.get('/api/v1/watchlist/groups').expect(200);
+    const defaultCount = counts.body.groups.find(
+      (g: { id: string }) => g.id === defaultGroup.id,
+    ).entryCount;
+    const robotsCount = counts.body.groups.find(
+      (g: { id: string }) => g.id === robots.body.id,
+    ).entryCount;
+    expect(defaultCount).toBe(1);
+    expect(robotsCount).toBe(1);
+  });
+
+  it('keeps an unassigned legacy row visible in the default group', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const groups = await agent.get('/api/v1/watchlist/groups').expect(200);
+    const defaultGroup = groups.body.groups.find((g: { isDefault: boolean }) => g.isDefault);
+    if (!defaultGroup) throw new Error('default group is missing');
+
+    await db.insert(watchlist).values({
+      userId: owner.userId,
+      assetId: firstAssetId,
+      groupId: null,
+    });
+
+    const list = await agent.get(`/api/v1/watchlist?groupId=${defaultGroup.id}`).expect(200);
+    expect(
+      list.body.data.some((entry: { asset: { id: string } }) => entry.asset.id === firstAssetId),
+    ).toBe(true);
   });
 });

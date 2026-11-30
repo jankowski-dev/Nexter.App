@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, desc, eq, ilike, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, ilike, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import {
   assets,
   auditLog,
@@ -133,12 +133,23 @@ export class WatchlistService {
     const rows = await this.db
       .select({
         group: watchlistGroups,
-        entryCount: sql<number>`count(${watchlist.id})::int`,
+        entryCount: sql<number>`count(distinct ${watchlist.id})::int`,
       })
       .from(watchlistGroups)
       .leftJoin(
+        watchlistGroupItems,
+        and(
+          eq(watchlistGroupItems.groupId, watchlistGroups.id),
+          eq(watchlistGroupItems.userId, watchlistGroups.userId),
+        ),
+      )
+      .leftJoin(
         watchlist,
-        and(eq(watchlist.groupId, watchlistGroups.id), isNull(watchlist.archivedAt)),
+        and(
+          eq(watchlist.id, watchlistGroupItems.watchlistId),
+          eq(watchlist.userId, watchlistGroups.userId),
+          isNull(watchlist.archivedAt),
+        ),
       )
       .where(eq(watchlistGroups.userId, userId))
       .groupBy(watchlistGroups.id)
@@ -253,12 +264,24 @@ export class WatchlistService {
       { strict: true },
     );
 
-    const [countRow] = await this.db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(watchlist)
-      .where(and(eq(watchlist.groupId, id), isNull(watchlist.archivedAt)));
+    return this.toGroupContract(updated, await this.countGroupEntries(userId, id));
+  }
 
-    return this.toGroupContract(updated, Number(countRow?.count ?? 0));
+  private async countGroupEntries(userId: string, groupId: string): Promise<number> {
+    const [row] = await this.db
+      .select({ count: sql<number>`count(distinct ${watchlist.id})::int` })
+      .from(watchlistGroupItems)
+      .innerJoin(
+        watchlist,
+        and(
+          eq(watchlist.id, watchlistGroupItems.watchlistId),
+          eq(watchlist.userId, userId),
+          isNull(watchlist.archivedAt),
+        ),
+      )
+      .where(and(eq(watchlistGroupItems.userId, userId), eq(watchlistGroupItems.groupId, groupId)));
+
+    return Number(row?.count ?? 0);
   }
 
   async deleteGroup(userId: string, id: string, meta: WatchlistMeta): Promise<void> {
@@ -468,11 +491,19 @@ export class WatchlistService {
     if (!query.includeArchived) conditions.push(isNull(watchlist.archivedAt));
     if (query.groupId) {
       const group = await this.requireGroup(userId, query.groupId);
-      conditions.push(
-        group.isDefault
-          ? or(eq(watchlist.groupId, group.id), isNull(watchlist.groupId))!
-          : eq(watchlist.groupId, group.id),
+      const membership = exists(
+        this.db
+          .select({ id: watchlistGroupItems.id })
+          .from(watchlistGroupItems)
+          .where(
+            and(
+              eq(watchlistGroupItems.userId, userId),
+              eq(watchlistGroupItems.watchlistId, watchlist.id),
+              eq(watchlistGroupItems.groupId, group.id),
+            ),
+          ),
       );
+      conditions.push(group.isDefault ? or(membership, isNull(watchlist.groupId))! : membership);
     }
     if (query.search) {
       const pattern = `%${query.search}%`;
@@ -518,8 +549,9 @@ export class WatchlistService {
         id: row.entry.id,
       }),
     );
-    const priceByAsset = await this.pricing.latestForAssets([
-      ...new Set(page.data.map((row) => row.entry.assetId)),
+    const [priceByAsset, groupIdsByWatchlist] = await Promise.all([
+      this.pricing.latestForAssets([...new Set(page.data.map((row) => row.entry.assetId))]),
+      this.loadGroupIds(page.data.map((row) => row.entry.id)),
     ]);
 
     return {
@@ -527,7 +559,7 @@ export class WatchlistService {
         this.toContract(
           row,
           priceByAsset.get(row.entry.assetId),
-          row.entry.groupId ? [row.entry.groupId] : [],
+          groupIdsByWatchlist.get(row.entry.id) ?? [],
         ),
       ),
       page: { nextCursor: page.nextCursor, hasMore: page.hasMore },
@@ -823,6 +855,20 @@ export class WatchlistService {
         .values(values)
         .onConflictDoNothing()
         .returning({ id: watchlist.id });
+
+      if (inserted.length > 0) {
+        await tx
+          .insert(watchlistGroupItems)
+          .values(
+            inserted.map((row) => ({
+              userId,
+              watchlistId: row.id,
+              groupId: defaultGroup.id,
+            })),
+          )
+          .onConflictDoNothing();
+      }
+
       await this.audit.log(
         {
           userId,
@@ -855,18 +901,39 @@ export class WatchlistService {
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Watchlist entry not found' });
     }
 
-    const priceByAsset = await this.pricing.latestForAssets([row.entry.assetId]);
-    const membershipRows = await this.db
-      .select({ groupId: watchlistGroupItems.groupId })
-      .from(watchlistGroupItems)
-      .where(and(eq(watchlistGroupItems.watchlistId, id), eq(watchlistGroupItems.userId, userId)))
-      .orderBy(asc(watchlistGroupItems.createdAt), asc(watchlistGroupItems.groupId));
+    const [priceByAsset, groupIdsByWatchlist] = await Promise.all([
+      this.pricing.latestForAssets([row.entry.assetId]),
+      this.loadGroupIds([id]),
+    ]);
 
     return this.toContract(
       row,
       priceByAsset.get(row.entry.assetId),
-      membershipRows.map((membership) => membership.groupId),
+      groupIdsByWatchlist.get(id) ?? [],
     );
+  }
+
+  private async loadGroupIds(watchlistIds: string[]): Promise<Map<string, string[]>> {
+    const groupIdsByWatchlist = new Map<string, string[]>();
+    if (watchlistIds.length === 0) return groupIdsByWatchlist;
+
+    const rows = await this.db
+      .select({
+        watchlistId: watchlistGroupItems.watchlistId,
+        groupId: watchlistGroupItems.groupId,
+      })
+      .from(watchlistGroupItems)
+      .innerJoin(watchlistGroups, eq(watchlistGroupItems.groupId, watchlistGroups.id))
+      .where(inArray(watchlistGroupItems.watchlistId, watchlistIds))
+      .orderBy(asc(watchlistGroups.sortOrder), asc(watchlistGroups.name));
+
+    for (const row of rows) {
+      const existing = groupIdsByWatchlist.get(row.watchlistId);
+      if (existing) existing.push(row.groupId);
+      else groupIdsByWatchlist.set(row.watchlistId, [row.groupId]);
+    }
+
+    return groupIdsByWatchlist;
   }
 
   private toGroupContract(
