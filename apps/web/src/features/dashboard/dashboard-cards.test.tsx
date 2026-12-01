@@ -1,0 +1,280 @@
+import { formatByn, formatUsd } from '@/lib/format';
+import type { FinanceAccountWithBalance, Note, Notification } from '@nexter/contracts';
+import type { ReactNode } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+import { NotificationsCard, NotesCard } from './dashboard-feed';
+import { CapitalCard, FinanceCard } from './dashboard-metrics';
+import { usdToByn } from './dashboard-utils';
+
+vi.mock('@tanstack/react-router', async () => ({
+  Link: ({ to, children, ...props }: { to: string; children?: ReactNode }) => (
+    <a href={to} {...props}>
+      {children}
+    </a>
+  ),
+}));
+
+function financeAccount(
+  overrides: Partial<FinanceAccountWithBalance> &
+    Pick<FinanceAccountWithBalance, 'kind' | 'balanceBase'>,
+): FinanceAccountWithBalance {
+  return {
+    id: 'account',
+    name: 'Счёт',
+    currency: 'BYN',
+    openingBalance: '0.00',
+    openingDate: '2026-01-01',
+    fxRate: '1',
+    creditLimit: null,
+    sortOrder: 0,
+    archivedAt: null,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    balance: '0.00',
+    ...overrides,
+  };
+}
+
+function notification(overrides: Partial<Notification>): Notification {
+  return {
+    id: 'notification',
+    type: 'test',
+    title: 'Заголовок',
+    body: 'Тело уведомления',
+    href: null,
+    payload: {},
+    readAt: null,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
+function note(overrides: Partial<Note>): Note {
+  return {
+    id: 'note',
+    title: 'Заметка',
+    body: 'Текст заметки',
+    tags: [],
+    images: [],
+    audio: [],
+    attachmentCount: 0,
+    pinned: false,
+    relatedAssetId: null,
+    relatedTradeGroupId: null,
+    archivedAt: null,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
+describe('FinanceCard', () => {
+  it('sums only card and cash accounts and shows BYN with a USD equivalent', () => {
+    const html = renderToStaticMarkup(
+      <FinanceCard
+        accounts={[
+          financeAccount({ id: 'card', kind: 'card', balanceBase: '100.00', balance: '100.00' }),
+          financeAccount({ id: 'cash', kind: 'cash', balanceBase: '50.00', balance: '50.00' }),
+          financeAccount({
+            id: 'savings',
+            kind: 'savings',
+            balanceBase: '900.00',
+            balance: '900.00',
+          }),
+          financeAccount({
+            id: 'credit',
+            kind: 'credit',
+            balanceBase: '-20.00',
+            balance: '-20.00',
+          }),
+          financeAccount({
+            id: 'archived-card',
+            kind: 'card',
+            balanceBase: '500.00',
+            balance: '500.00',
+            archivedAt: '2026-01-01T00:00:00.000Z',
+          }),
+        ]}
+        incomeBase="0.00"
+        expenseBase="0.00"
+        elapsedDays={1}
+        usdRate="3.0000"
+      />,
+    );
+
+    expect(html).toContain('Финансы');
+    expect(html).toContain('Карта и наличные');
+    expect(html).toContain('150,00');
+    expect(html).toContain('50,00');
+    expect(html).not.toContain('1 050');
+    expect(html).not.toContain('1,050');
+    expect(html).not.toContain('900,00');
+    expect(html).not.toContain('-20,00');
+  });
+
+  it('shows BYN only with — for USD when the rate is missing', () => {
+    const html = renderToStaticMarkup(
+      <FinanceCard
+        accounts={[
+          financeAccount({ id: 'card', kind: 'card', balanceBase: '100.00', balance: '100.00' }),
+        ]}
+        incomeBase="0.00"
+        expenseBase="0.00"
+        elapsedDays={1}
+        usdRate={null}
+      />,
+    );
+
+    expect(html).toContain('100,00');
+    expect(html).toContain('—');
+    expect(html).not.toContain('$');
+  });
+});
+
+describe('CapitalCard', () => {
+  it('shows the USD capital and unrealized rows with BYN equivalents', () => {
+    const html = renderToStaticMarkup(
+      <CapitalCard
+        equityUsd="1000.00"
+        positiveUnrealizedUsd="120.00"
+        negativeUnrealizedUsd="30.00"
+        usdRate="3.0000"
+      />,
+    );
+
+    expect(html).toContain('Капитал');
+    expect(html).toContain('Плюс в нереализованном');
+    expect(html).toContain('Минус в нереализованном');
+    expect(html).toContain(formatUsd('1000.00'));
+    expect(html).toContain(formatByn(usdToByn('1000.00', '3.0000')));
+  });
+
+  it('shows — for the BYN equivalent when the rate is missing', () => {
+    const html = renderToStaticMarkup(
+      <CapitalCard
+        equityUsd="1000.00"
+        positiveUnrealizedUsd="0.00"
+        negativeUnrealizedUsd="0.00"
+        usdRate={null}
+      />,
+    );
+
+    expect(html).toContain('—');
+    expect(html).not.toContain('BYN');
+  });
+});
+
+describe('NotificationsCard', () => {
+  it('renders the new badge for unread rows, the unread count and the header link', () => {
+    const html = renderToStaticMarkup(
+      <NotificationsCard
+        notifications={[
+          notification({ id: 'unread', title: 'Непрочитанное', readAt: null }),
+          notification({
+            id: 'read',
+            title: 'Прочитанное',
+            readAt: '2026-01-01T01:00:00.000Z',
+          }),
+        ]}
+        unreadCount={1}
+        onRetry={() => undefined}
+      />,
+    );
+
+    expect(html).toContain('новое');
+    expect(html).toContain('1 новых');
+    expect(html).toContain('Все уведомления');
+    expect(html).toContain('Непрочитанное');
+    expect(html).toContain('Прочитанное');
+  });
+
+  it('does not show the new badge or count for read notifications', () => {
+    const html = renderToStaticMarkup(
+      <NotificationsCard
+        notifications={[notification({ id: 'read', readAt: '2026-01-01T01:00:00.000Z' })]}
+        unreadCount={0}
+        onRetry={() => undefined}
+      />,
+    );
+
+    expect(html).not.toContain('новое');
+    expect(html).not.toContain('новых');
+  });
+
+  it('links a notification row with an href', () => {
+    const html = renderToStaticMarkup(
+      <NotificationsCard
+        notifications={[
+          notification({ id: 'linked', href: '/trades/123', readAt: '2026-01-01T01:00:00.000Z' }),
+        ]}
+        unreadCount={0}
+        onRetry={() => undefined}
+      />,
+    );
+
+    expect(html).toContain('href="/trades/123"');
+  });
+
+  it('shows the empty state', () => {
+    const html = renderToStaticMarkup(
+      <NotificationsCard notifications={[]} unreadCount={0} onRetry={() => undefined} />,
+    );
+
+    expect(html).toContain('Уведомлений нет');
+  });
+});
+
+describe('NotesCard', () => {
+  it('shows a note title, a collapsed excerpt and the header link', () => {
+    const html = renderToStaticMarkup(
+      <NotesCard
+        notes={[note({ title: 'Моя заметка', body: 'Содержимое   с   лишними   пробелами' })]}
+        onRetry={() => undefined}
+      />,
+    );
+
+    expect(html).toContain('Моя заметка');
+    expect(html).toContain('Содержимое с лишними пробелами');
+    expect(html).toContain('Все заметки');
+  });
+
+  it('links a note row to /notes', () => {
+    const html = renderToStaticMarkup(
+      <NotesCard notes={[note({ title: 'Моя заметка' })]} onRetry={() => undefined} />,
+    );
+
+    expect(html).toContain('href="/notes"');
+  });
+
+  it('shows the empty state', () => {
+    const html = renderToStaticMarkup(<NotesCard notes={[]} onRetry={() => undefined} />);
+
+    expect(html).toContain('Заметок нет');
+  });
+});
+
+describe('card status states', () => {
+  it('renders a compact error with a retry button', () => {
+    const html = renderToStaticMarkup(
+      <CapitalCard
+        equityUsd="1000.00"
+        positiveUnrealizedUsd="0.00"
+        negativeUnrealizedUsd="0.00"
+        usdRate={null}
+        error="Не удалось загрузить"
+        onRetry={() => undefined}
+      />,
+    );
+
+    expect(html).toContain('Не удалось загрузить');
+    expect(html).toContain('Повторить');
+  });
+
+  it('renders a loading placeholder without blanking the card', () => {
+    const html = renderToStaticMarkup(<NotesCard notes={[]} loading onRetry={() => undefined} />);
+
+    expect(html).toContain('Загрузка');
+    expect(html).toContain('Заметки');
+  });
+});
