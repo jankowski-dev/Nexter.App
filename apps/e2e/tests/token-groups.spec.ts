@@ -1,72 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createServer, type Server } from 'node:http';
 import { generateSync } from 'otplib';
 import { Client } from 'pg';
 
 const setupToken = process.env.SETUP_TOKEN ?? '';
 const password = 'correct horse battery staple';
-const bscRpcUrl = process.env.BSC_RPC_URL ?? '';
 const LINK_BSC_CONTRACT = '0xf8a0bf9cf54bb92f17374d9e9a321e6a111a51bd';
-
-let rpcServer: Server | null = null;
-
-function abiString(value: string): string {
-  const hex = Buffer.from(value, 'utf8').toString('hex');
-  const padded = hex.padEnd(Math.ceil(hex.length / 64) * 64, '0');
-  const length = (hex.length / 2).toString(16).padStart(64, '0');
-  return `0x${(32).toString(16).padStart(64, '0')}${length}${padded}`;
-}
-
-function rpcCallResult(data: string): string {
-  if (data.startsWith('0x06fdde03')) return abiString('Chainlink');
-  if (data.startsWith('0x95d89b41')) return abiString('LINK');
-  if (data.startsWith('0x313ce567')) return `0x${(18).toString(16).padStart(64, '0')}`;
-  return `0x${'0'.repeat(64)}`;
-}
-
-function startMockBscRpc(url: URL): Promise<Server> {
-  return new Promise((resolve, reject) => {
-    const server = createServer((request, response) => {
-      if (request.method === 'GET') {
-        response.writeHead(200, { 'content-type': 'application/json' });
-        response.end(JSON.stringify({ ok: true }));
-        return;
-      }
-
-      let body = '';
-      request.on('data', (chunk: Buffer) => {
-        body += chunk.toString();
-      });
-      request.on('end', () => {
-        let payload: { id?: unknown; method?: unknown; params?: unknown } = {};
-        try {
-          payload = JSON.parse(body) as typeof payload;
-        } catch {
-          response.writeHead(400, { 'content-type': 'application/json' });
-          response.end(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32700 } }));
-          return;
-        }
-
-        const method = typeof payload.method === 'string' ? payload.method : '';
-        const params = Array.isArray(payload.params) ? payload.params : [];
-        const call = (params[0] ?? {}) as { data?: unknown };
-        const data = typeof call.data === 'string' ? call.data : '';
-        const result =
-          method === 'eth_chainId'
-            ? '0x38'
-            : method === 'eth_call'
-              ? rpcCallResult(data)
-              : `0x${'0'.repeat(64)}`;
-
-        response.writeHead(200, { 'content-type': 'application/json' });
-        response.end(JSON.stringify({ jsonrpc: '2.0', id: payload.id ?? 1, result }));
-      });
-    });
-
-    server.once('error', reject);
-    server.listen(Number(url.port), url.hostname, () => resolve(server));
-  });
-}
 
 async function selectGroupFilter(page: Page, groupId: string): Promise<void> {
   const filter = page.locator('select[aria-label="Группа токенов"]');
@@ -74,14 +12,12 @@ async function selectGroupFilter(page: Page, groupId: string): Promise<void> {
 }
 
 test.skip(
-  process.env.NEXTER_TEST_DB !== '1' || !bscRpcUrl,
-  'Set NEXTER_TEST_DB=1, DATABASE_URL and BSC_RPC_URL (the suite starts a mock BSC RPC at that URL).',
+  process.env.NEXTER_TEST_DB !== '1',
+  'Set NEXTER_TEST_DB=1 and use a dedicated test database; this suite truncates auth tables.',
 );
 
 test.beforeAll(async () => {
   if (process.env.NEXTER_TEST_DB !== '1') return;
-
-  rpcServer = await startMockBscRpc(new URL(bscRpcUrl));
 
   const client = new Client({ connectionString: process.env.DATABASE_URL });
   await client.connect();
@@ -96,14 +32,6 @@ test.beforeAll(async () => {
   } finally {
     await client.end();
   }
-});
-
-test.afterAll(async () => {
-  if (!rpcServer) return;
-  await new Promise<void>((resolve) => {
-    rpcServer?.close(() => resolve());
-  });
-  rpcServer = null;
 });
 
 test('adds one token to two groups from the contract search', async ({ page }) => {
