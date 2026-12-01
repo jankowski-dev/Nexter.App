@@ -402,4 +402,211 @@ describe.runIf(canRun)('Token settings API', () => {
 
     expect(buy.body.transaction.tradeGroupId).toBeTruthy();
   });
+
+  function botCreateBody(assetIds: string[], name = 'Robot policy bot') {
+    return {
+      name,
+      strategyKey: 'momentum_breakout',
+      tokenAssetIds: assetIds,
+      budgetUsd: '1000',
+      maxPositions: 5,
+      positionSizePct: 20,
+      feeBps: 25,
+      slippageBps: 10,
+      maxDailyLossPct: 10,
+      cooldownMinutes: 15,
+    };
+  }
+
+  it('allows a bot with a token in the configured robot group', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const assets = await getAssets(agent);
+    const asset = assets[0];
+    if (!asset) throw new Error('No seeded asset available');
+
+    const robotGroup = await agent
+      .post('/api/v1/watchlist/groups')
+      .set('x-csrf-token', owner.csrf)
+      .send({ name: 'Роботы' })
+      .expect(201);
+    await agent
+      .post('/api/v1/watchlist')
+      .set('x-csrf-token', owner.csrf)
+      .send({ assetId: asset.id, groupIds: [robotGroup.body.id] })
+      .expect(201);
+    await agent
+      .patch('/api/v1/settings/tokens')
+      .set('x-csrf-token', owner.csrf)
+      .send({ robotGroupId: robotGroup.body.id })
+      .expect(200);
+
+    const created = await agent
+      .post('/api/v1/trading-bots/bots')
+      .set('x-csrf-token', owner.csrf)
+      .send(botCreateBody([asset.id]))
+      .expect(201);
+    expect(created.body.bot.id).toBeTruthy();
+  });
+
+  it('rejects a bot with a token only in the default group', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const assets = await getAssets(agent);
+    const asset = assets[0];
+    if (!asset) throw new Error('No seeded asset available');
+
+    const robotGroup = await agent
+      .post('/api/v1/watchlist/groups')
+      .set('x-csrf-token', owner.csrf)
+      .send({ name: 'Роботы' })
+      .expect(201);
+    await agent
+      .post('/api/v1/watchlist')
+      .set('x-csrf-token', owner.csrf)
+      .send({ assetId: asset.id })
+      .expect(201);
+    await agent
+      .patch('/api/v1/settings/tokens')
+      .set('x-csrf-token', owner.csrf)
+      .send({ robotGroupId: robotGroup.body.id })
+      .expect(200);
+
+    const blocked = await agent
+      .post('/api/v1/trading-bots/bots')
+      .set('x-csrf-token', owner.csrf)
+      .send(botCreateBody([asset.id], 'Default-only bot'))
+      .expect(400);
+    expect(blocked.body.error.code).toBe('VALIDATION_ERROR');
+    expect(blocked.body.error.details).toMatchObject({
+      missing: [asset.id],
+      groupId: robotGroup.body.id,
+      groupName: 'Роботы',
+    });
+  });
+
+  it('keeps an existing bot token valid after narrowing the robot group', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const assets = await getAssets(agent);
+    const asset = assets[0];
+    if (!asset) throw new Error('No seeded asset available');
+
+    await agent
+      .post('/api/v1/watchlist')
+      .set('x-csrf-token', owner.csrf)
+      .send({ assetId: asset.id })
+      .expect(201);
+
+    const created = await agent
+      .post('/api/v1/trading-bots/bots')
+      .set('x-csrf-token', owner.csrf)
+      .send(botCreateBody([asset.id], 'Before narrowing'))
+      .expect(201);
+    const botId = created.body.bot.id as string;
+
+    const robotGroup = await agent
+      .post('/api/v1/watchlist/groups')
+      .set('x-csrf-token', owner.csrf)
+      .send({ name: 'Роботы' })
+      .expect(201);
+    await agent
+      .patch('/api/v1/settings/tokens')
+      .set('x-csrf-token', owner.csrf)
+      .send({ robotGroupId: robotGroup.body.id })
+      .expect(200);
+
+    const updated = await agent
+      .patch(`/api/v1/trading-bots/bots/${botId}`)
+      .set('x-csrf-token', owner.csrf)
+      .send({ tokenAssetIds: [asset.id] })
+      .expect(200);
+    expect(updated.body.tokens.map((token: { assetId: string }) => token.assetId)).toEqual([
+      asset.id,
+    ]);
+  });
+
+  it('duplicates a bot with a token outside the robot group via duplicateOfBotId', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const assets = await getAssets(agent);
+    const asset = assets[0];
+    if (!asset) throw new Error('No seeded asset available');
+
+    await agent
+      .post('/api/v1/watchlist')
+      .set('x-csrf-token', owner.csrf)
+      .send({ assetId: asset.id })
+      .expect(201);
+    const source = await agent
+      .post('/api/v1/trading-bots/bots')
+      .set('x-csrf-token', owner.csrf)
+      .send(botCreateBody([asset.id], 'Source bot'))
+      .expect(201);
+    const sourceId = source.body.bot.id as string;
+
+    const robotGroup = await agent
+      .post('/api/v1/watchlist/groups')
+      .set('x-csrf-token', owner.csrf)
+      .send({ name: 'Роботы' })
+      .expect(201);
+    await agent
+      .patch('/api/v1/settings/tokens')
+      .set('x-csrf-token', owner.csrf)
+      .send({ robotGroupId: robotGroup.body.id })
+      .expect(200);
+
+    const blocked = await agent
+      .post('/api/v1/trading-bots/bots')
+      .set('x-csrf-token', owner.csrf)
+      .send(botCreateBody([asset.id], 'Copy without duplicate'))
+      .expect(400);
+    expect(blocked.body.error.code).toBe('VALIDATION_ERROR');
+
+    const copy = await agent
+      .post('/api/v1/trading-bots/bots')
+      .set('x-csrf-token', owner.csrf)
+      .send({ ...botCreateBody([asset.id], 'Copy bot'), duplicateOfBotId: sourceId })
+      .expect(201);
+    expect(copy.body.bot.id).toBeTruthy();
+  });
+
+  it('falls back to the default group after the robot group is deleted', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const assets = await getAssets(agent);
+    const asset = assets[0];
+    if (!asset) throw new Error('No seeded asset available');
+
+    const robotGroup = await agent
+      .post('/api/v1/watchlist/groups')
+      .set('x-csrf-token', owner.csrf)
+      .send({ name: 'Роботы' })
+      .expect(201);
+    await agent
+      .post('/api/v1/watchlist')
+      .set('x-csrf-token', owner.csrf)
+      .send({ assetId: asset.id, groupIds: [robotGroup.body.id] })
+      .expect(201);
+    await agent
+      .patch('/api/v1/settings/tokens')
+      .set('x-csrf-token', owner.csrf)
+      .send({ robotGroupId: robotGroup.body.id })
+      .expect(200);
+
+    await agent
+      .delete(`/api/v1/watchlist/groups/${robotGroup.body.id}`)
+      .set('x-csrf-token', owner.csrf)
+      .expect(204);
+
+    const settings = await agent.get('/api/v1/settings/tokens').expect(200);
+    expect(settings.body.robotGroupId).toBeNull();
+
+    const created = await agent
+      .post('/api/v1/trading-bots/bots')
+      .set('x-csrf-token', owner.csrf)
+      .send(botCreateBody([asset.id], 'After fallback'))
+      .expect(201);
+    expect(created.body.bot.id).toBeTruthy();
+  });
 });

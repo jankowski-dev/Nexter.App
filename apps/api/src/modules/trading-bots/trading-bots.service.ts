@@ -18,6 +18,7 @@ import {
   chains,
   tradingBots,
   watchlist,
+  watchlistGroupItems,
   type BotEquitySnapshotRecord,
   type BotEventRecord,
   type BotTradeRecord,
@@ -49,6 +50,7 @@ import { DB } from '../../shared/db/db.module';
 import { Decimal, decimal, usdString } from '../../shared/money/decimal';
 import { MarketQuoteService } from '../market-data/market-quote.service';
 import { TradingNotificationsService } from '../notifications/trading-notifications.service';
+import { TokenSettingsService } from '../settings/token-settings.service';
 import { strategyByKey, strategyTemplates } from './strategies';
 
 interface BotMeta {
@@ -169,6 +171,7 @@ export class TradingBotsService {
     private readonly audit: AuditService,
     private readonly quotes: MarketQuoteService,
     private readonly tradingNotifications: TradingNotificationsService,
+    private readonly tokenSettings: TokenSettingsService,
   ) {}
 
   templates(): BotStrategyTemplate[] {
@@ -224,7 +227,7 @@ export class TradingBotsService {
       input.strategyParams ?? definition.defaultParams,
     );
     const tokenAssetIds = uniqueAssetIds(input.tokenAssetIds);
-    await this.assertTokens(userId, tokenAssetIds);
+    await this.assertTokens(userId, tokenAssetIds, undefined, input.duplicateOfBotId);
     this.assertBudget(input.budgetUsd);
     this.assertStaticLimit(definition.key, strategyParams, tokenAssetIds);
 
@@ -1198,14 +1201,26 @@ export class TradingBotsService {
     userId: string,
     assetIds: string[],
     existingBotId?: string,
+    duplicateOfBotId?: string,
   ): Promise<void> {
+    const group = await this.tokenSettings.effectiveRobotGroup(userId);
+    if (!group) {
+      throw new BadRequestException({
+        code: 'VALIDATION_ERROR',
+        message: 'No robot group is available',
+        details: { missing: assetIds, groupId: null, groupName: null },
+      });
+    }
+
     const rows = await this.db
       .select({ assetId: watchlist.assetId })
       .from(watchlist)
+      .innerJoin(watchlistGroupItems, eq(watchlistGroupItems.watchlistId, watchlist.id))
       .where(
         and(
           eq(watchlist.userId, userId),
           isNull(watchlist.archivedAt),
+          eq(watchlistGroupItems.groupId, group.id),
           inArray(watchlist.assetId, assetIds),
         ),
       );
@@ -1221,12 +1236,40 @@ export class TradingBotsService {
       }
     }
 
+    if (duplicateOfBotId) {
+      const [source] = await this.db
+        .select({ id: tradingBots.id })
+        .from(tradingBots)
+        .where(
+          and(
+            eq(tradingBots.id, duplicateOfBotId),
+            eq(tradingBots.userId, userId),
+            isNull(tradingBots.archivedAt),
+          ),
+        )
+        .limit(1);
+      if (!source) {
+        throw new BadRequestException({
+          code: 'VALIDATION_ERROR',
+          message: 'Source bot for duplication was not found',
+          details: { duplicateOfBotId, groupId: group.id, groupName: group.name },
+        });
+      }
+      const sourceTokens = await this.db
+        .select({ assetId: botTokens.assetId })
+        .from(botTokens)
+        .where(eq(botTokens.botId, duplicateOfBotId));
+      for (const row of sourceTokens) {
+        if (assetIds.includes(row.assetId)) found.add(row.assetId);
+      }
+    }
+
     const missing = assetIds.filter((id) => !found.has(id));
     if (missing.length > 0) {
       throw new BadRequestException({
         code: 'VALIDATION_ERROR',
-        message: 'All bot tokens must be active entries in the token base',
-        details: { missing },
+        message: 'All bot tokens must be in the configured robot group',
+        details: { missing, groupId: group.id, groupName: group.name },
       });
     }
   }

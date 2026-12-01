@@ -184,6 +184,7 @@ export const botCreateRequestSchema = z
     strategyKey: botStrategyKeySchema,
     strategyParams: paramsSchema.optional(),
     tokenAssetIds: z.array(z.uuid()).min(1).max(50),
+    duplicateOfBotId: z.uuid().optional(),
     budgetUsd: positiveDecimalSchema,
     maxPositions: z.number().int().min(1).max(20).default(5),
     positionSizePct: z.number().min(1).max(100).default(20),

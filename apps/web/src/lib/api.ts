@@ -75,6 +75,7 @@ import {
   swapOrdersResponseSchema,
   swapPreviewSchema,
   tokenApprovalSchema,
+  tokenSettingsSchema,
   tradeGroupDetailSchema,
   tradeGroupsResponseSchema,
   transactionsPageResponseSchema,
@@ -189,6 +190,7 @@ import {
   type SwapOrdersResponse,
   type SwapPreview,
   type TokenApproval,
+  type TokenSettings,
   type TradeGroupDetail,
   type VaultConfig,
   type VaultInitializeRequest,
@@ -696,6 +698,10 @@ export async function testAiConnection(): Promise<AiTestResponse> {
 
 export async function fetchSettings(): Promise<Settings> {
   return apiFetch('/api/v1/settings', {}, settingsSchema);
+}
+
+export async function fetchTokenSettings(): Promise<TokenSettings> {
+  return apiFetch('/api/v1/settings/tokens', {}, tokenSettingsSchema);
 }
 
 export async function fetchSystemStatus(): Promise<SystemStatus> {
