@@ -204,17 +204,19 @@ Preview, quote and build return `503 SWAP_RATE_LIMITED` with `details.retryAfter
 
 ## 11. Audit / Settings / Reconciliation
 
-| Метод | Путь                        | Описание                                        |
-| ----- | --------------------------- | ----------------------------------------------- |
-| GET   | `/audit-log`                | audit entries (action/entityType/period/cursor) |
-| GET   | `/settings`                 | настройки, включая `audioMaxMb`                 |
-| PATCH | `/settings`                 | изменить; `audioMaxMb` 1–20                     |
-| GET   | `/settings/system-status`   | read-only статус котировок/ботов/свопов         |
-| GET   | `/settings/data-quality`    | read-only проверки качества данных              |
-| GET   | `/reconciliation/runs`      | запуски сверки                                  |
-| GET   | `/reconciliation/runs/:id`  | детали                                          |
-| POST  | `/reconciliation/runs`      | запустить (если enabled)                        |
-| GET   | `/reconciliation/addresses` | watched addresses                               |
+| Метод | Путь                        | Описание                                                             |
+| ----- | --------------------------- | -------------------------------------------------------------------- |
+| GET   | `/audit-log`                | audit entries (action/entityType/period/cursor)                      |
+| GET   | `/settings`                 | настройки, включая `audioMaxMb`                                      |
+| PATCH | `/settings`                 | изменить; `audioMaxMb` 1–20                                          |
+| GET   | `/settings/tokens`          | `{ buyGroupId, robotGroupId }` (nullable)                            |
+| PATCH | `/settings/tokens`          | частичное; nullable = default `Избранное`; чужая группа → 404; аудит |
+| GET   | `/settings/system-status`   | read-only статус котировок/ботов/свопов                              |
+| GET   | `/settings/data-quality`    | read-only проверки качества данных                                   |
+| GET   | `/reconciliation/runs`      | запуски сверки                                                       |
+| GET   | `/reconciliation/runs/:id`  | детали                                                               |
+| POST  | `/reconciliation/runs`      | запустить (если enabled)                                             |
+| GET   | `/reconciliation/addresses` | watched addresses                                                    |
 
 ## 11.1. Notifications
 
@@ -228,6 +230,13 @@ Preview, quote and build return `503 SWAP_RATE_LIMITED` with `details.retryAfter
 | POST  | `/notifications/viber/test`   | поставить тестовое сообщение в очередь  |
 
 Все ответы owner-scoped. Уведомления создаются сервером; отдельного пользовательского создания нет. Viber-очередь (`viber_notifications`) заполняется при закрытии сделки/остановке робота, если включены соответствующие тумблеры.
+
+## 11.2. Buy/robot token groups
+
+`GET /settings/tokens` возвращает `{ buyGroupId, robotGroupId }` (оба nullable); `PATCH` принимает частичный набор nullable-полей (минимум одно). `null` означает default-группу `Избранное`; несуществующая/чужая группа — `404`; мутация пишет аудит `settings.token_groups_updated` (before/after) в той же транзакции. Эффективная группа — настроенная собственная группа, иначе default `Избранное`, иначе `null` (fail closed); удаление настроенной группы обнуляет FK и откатывается к default.
+
+- **Покупка.** `POST /transactions` (buy) проверяет, что токен — активная (`archived_at IS NULL`) запись `watchlist_group_items` эффективной buy-группы. Отказ — `403 TRADE_ASSET_NOT_ALLOWED`, `details` содержат `groupId`/`groupName`; при отсутствии группы — fail closed.
+- **Роботы.** Создание/обновление бота резолвит эффективную robot-группу и проверяет членство каждого токена по join-таблице. Токены существующего бота остаются валидными при обновлении. `duplicateOfBotId` (create-only, owner-scoped, источник не архивирован) сохраняет токены исходного бота даже вне текущей группы. Недостающие токены — `VALIDATION_ERROR` с `details` `{ missing, groupId, groupName }`.
 
 ## 12. Bot API (server-to-server)
 

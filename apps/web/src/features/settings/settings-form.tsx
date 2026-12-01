@@ -171,11 +171,13 @@ export function SettingsSaveBar({
   saved,
   error,
   onSave,
+  label = 'Сохранить настройки',
 }: {
   pending: boolean;
   saved: boolean;
   error: string | null;
   onSave: () => void;
+  label?: string;
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -184,7 +186,7 @@ export function SettingsSaveBar({
         {!error && saved ? <span className="text-emerald-700">Сохранено</span> : null}
       </div>
       <Button onClick={onSave} disabled={pending}>
-        {pending ? 'Сохраняю…' : 'Сохранить настройки'}
+        {pending ? 'Сохраняю…' : label}
       </Button>
     </div>
   );

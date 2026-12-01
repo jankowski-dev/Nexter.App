@@ -1,9 +1,24 @@
 import { ErrorState, LoadingRows } from '@/components/ui/states';
+import { fetchWatchlistGroups } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
 import type { Settings } from '@nexter/contracts';
+import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import { NumberField, SettingsCard, SettingsPageShell, SettingsSaveBar } from './settings-form';
-import { useSettings, useUpdateSettings } from './use-settings';
+import {
+  NumberField,
+  SelectField,
+  SettingsCard,
+  SettingsPageShell,
+  SettingsSaveBar,
+} from './settings-form';
+import { groupSelectOptions } from './tokens-settings-page';
+import {
+  useSettings,
+  useTokenSettings,
+  useUpdateSettings,
+  useUpdateTokenSettings,
+} from './use-settings';
 
 export function BotsSettingsPage() {
   const settings = useSettings();
@@ -125,6 +140,8 @@ function BotsForm({ settings }: { settings: Settings }) {
         </div>
       </SettingsCard>
 
+      <RobotTokenGroupCard />
+
       <SettingsSaveBar
         pending={update.isPending}
         saved={update.isSuccess}
@@ -146,5 +163,74 @@ function BotsForm({ settings }: { settings: Settings }) {
         }
       />
     </SettingsPageShell>
+  );
+}
+
+/**
+ * Robot token group selector, writing the same `token_settings.robotGroupId`
+ * as the dedicated tokens settings page. Its query/error state is handled
+ * locally so a failure here does not block the rest of the page.
+ */
+function RobotTokenGroupCard() {
+  const tokenSettings = useTokenSettings();
+  const watchlistGroups = useQuery({
+    queryKey: ['watchlist-groups'],
+    queryFn: fetchWatchlistGroups,
+    staleTime: 60_000,
+  });
+  const update = useUpdateTokenSettings();
+  const [draft, setDraft] = useState<string | null>(null);
+
+  const groups = watchlistGroups.data?.groups ?? [];
+  const options = groupSelectOptions(groups);
+  const selected = draft ?? tokenSettings.data?.robotGroupId ?? '';
+
+  const pending = tokenSettings.isPending || watchlistGroups.isPending;
+  const loadError = tokenSettings.isError || watchlistGroups.isError;
+
+  return (
+    <SettingsCard
+      title="Группа токенов для роботов"
+      description="Из какой группы робот выбирает токены. Пустое значение означает «Избранное»."
+    >
+      {pending ? (
+        <LoadingRows rows={2} />
+      ) : loadError ? (
+        <ErrorState
+          message={toRussianError(
+            tokenSettings.error ?? watchlistGroups.error,
+            'Не удалось загрузить группу токенов',
+          )}
+          onRetry={() => {
+            void tokenSettings.refetch();
+            void watchlistGroups.refetch();
+          }}
+        />
+      ) : (
+        <div className="space-y-4">
+          <SelectField
+            label="Группа для роботов"
+            hint="Список токенов в настройке бота и серверная проверка"
+            value={selected}
+            onChange={setDraft}
+            options={options}
+          />
+          <SettingsSaveBar
+            pending={update.isPending}
+            saved={update.isSuccess}
+            error={
+              update.isError ? toRussianError(update.error, 'Не удалось сохранить настройки') : null
+            }
+            label="Сохранить группу токенов"
+            onSave={() => update.mutate({ robotGroupId: selected || null })}
+          />
+          <div className="text-sm">
+            <Link to="/settings/tokens" className="text-emerald-700 hover:text-emerald-800">
+              Настроить группы токенов →
+            </Link>
+          </div>
+        </div>
+      )}
+    </SettingsCard>
   );
 }

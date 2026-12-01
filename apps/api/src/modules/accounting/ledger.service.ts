@@ -313,7 +313,7 @@ export class LedgerService {
           this.policy.assertAccountAssetChain(account, base);
           this.policy.assertAccountAssetChain(account, quote);
           if (!sourceOverride) {
-            await this.policy.assertBuyAssetInDefaultGroup(userId, base.id, tx);
+            await this.policy.assertBuyAssetAllowed(userId, base.id, tx);
           }
 
           if (!quote.isCashEquivalent) {

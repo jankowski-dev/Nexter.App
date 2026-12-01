@@ -67,7 +67,7 @@ const messages: Record<string, string> = {
   IMPORT_CONFLICT: 'Импорт конфликтует с уже загруженными данными. Откройте историю импортов.',
   NEGATIVE_BALANCE: 'Импорт привёл бы к отрицательному балансу кошелька.',
   INSUFFICIENT_LOTS: 'Недостаточно лотов для списания.',
-  TRADE_ASSET_NOT_ALLOWED: 'Покупка доступна только для токенов из группы «Избранное».',
+  TRADE_ASSET_NOT_ALLOWED: 'Покупка доступна только для токенов из разрешённой группы.',
   TRADE_GROUP_REQUIRED: 'Выберите ордер, из которого продаёте.',
   TRADE_GROUP_NOT_FOUND: 'Ордер не найден.',
   TRADE_GROUP_CLOSED: 'Ордер уже закрыт.',

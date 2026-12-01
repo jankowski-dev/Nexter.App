@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MarketDataCoreModule } from '../market-data/market-data-core.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { SettingsModule } from '../settings/settings.module';
 import { AccountingBootstrapService } from './accounting-bootstrap.service';
 import { AccountsController } from './accounts.controller';
 import { AccountsService } from './accounts.service';
@@ -27,7 +28,7 @@ import { TradePolicyService } from './trade-policy.service';
 import { TransactionsController } from './transactions.controller';
 
 @Module({
-  imports: [MarketDataCoreModule, NotificationsModule],
+  imports: [MarketDataCoreModule, NotificationsModule, SettingsModule],
   controllers: [
     AccountsController,
     AssetsController,

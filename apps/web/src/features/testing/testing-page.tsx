@@ -24,7 +24,7 @@ import {
 import { toRussianError } from '@/lib/error-messages';
 import { formatDateTime, formatPrice, formatSignedUsd, formatUsd, pnlTone } from '@/lib/format';
 import { useConfirm } from '@/lib/confirm';
-import { useRuntimeSettings } from '../settings/use-settings';
+import { useRuntimeSettings, useTokenSettings } from '../settings/use-settings';
 import { filterBySearch } from '@/lib/search';
 import { useAutoDismissNotice } from '@/lib/use-auto-dismiss-notice';
 import { compressTokenIcon } from '@/lib/image';
@@ -171,6 +171,7 @@ export function TestingPage() {
   const [sort, setSort] = useState<Sort>('pnl');
   const [botDialogOpen, setBotDialogOpen] = useState(false);
   const [editingBot, setEditingBot] = useState<BotSummary | null>(null);
+  const [duplicateOfBotId, setDuplicateOfBotId] = useState<string | null>(null);
   const [botForm, setBotForm] = useState<BotFormState>(emptyBotForm());
   const [editingTokens, setEditingTokens] = useState<BotToken[]>([]);
   const [tokenSearch, setTokenSearch] = useState('');
@@ -201,14 +202,15 @@ export function TestingPage() {
     staleTime: 60_000,
     enabled: botDialogOpen,
   });
-  const defaultGroup =
-    watchlistGroups.data?.groups.find((group) => group.isDefault) ??
-    watchlistGroups.data?.groups[0] ??
-    null;
+  const tokenSettings = useTokenSettings(botDialogOpen);
+  const groups = watchlistGroups.data?.groups ?? [];
+  const defaultGroup = groups.find((group) => group.isDefault) ?? groups[0] ?? null;
+  const robotGroupId = tokenSettings.data?.robotGroupId ?? defaultGroup?.id ?? null;
+  const robotGroup = groups.find((group) => group.id === robotGroupId) ?? defaultGroup ?? null;
   const watchlist = useQuery({
-    queryKey: ['trading-bot-tokens', defaultGroup?.id ?? null],
-    queryFn: () => fetchWatchlist(false, undefined, defaultGroup?.id, 100),
-    enabled: Boolean(defaultGroup?.id) && botDialogOpen,
+    queryKey: ['trading-bot-tokens', robotGroupId],
+    queryFn: () => fetchWatchlist(false, undefined, robotGroupId ?? undefined, 100),
+    enabled: Boolean(robotGroupId) && botDialogOpen,
   });
 
   const templates = strategies.data?.data ?? [];
@@ -220,6 +222,7 @@ export function TestingPage() {
       name: entry.asset.name,
       chainCode: entry.asset.chainCode,
       logoUrl: entry.logoUrl ?? entry.asset.logoUrl,
+      outsideGroup: false,
     })),
     ...editingTokens
       .filter((token) => !tokenEntries.some((entry) => entry.asset.id === token.assetId))
@@ -229,6 +232,7 @@ export function TestingPage() {
         name: token.name,
         chainCode: token.chainCode,
         logoUrl: token.logoUrl,
+        outsideGroup: true,
       })),
   ];
   const visibleTokenEntries = filterBySearch(tokenOptions, tokenSearch, (entry) => [
@@ -368,6 +372,7 @@ export function TestingPage() {
     }
     setEditingBot(null);
     setEditingTokens([]);
+    setDuplicateOfBotId(null);
     setBotForm(emptyBotForm(templates[0], runtime));
     setTokenSearch('');
     setBotError(null);
@@ -390,6 +395,7 @@ export function TestingPage() {
     }
     setEditingBot(null);
     setEditingTokens(detail.tokens);
+    setDuplicateOfBotId(bot.id);
     setBotForm({
       name: `${detail.bot.name} (копия)`,
       description: detail.bot.description,
@@ -442,6 +448,7 @@ export function TestingPage() {
     }
     setEditingBot(detail.bot);
     setEditingTokens(detail.tokens);
+    setDuplicateOfBotId(null);
     setBotForm({
       name: detail.bot.name,
       description: detail.bot.description,
@@ -476,6 +483,7 @@ export function TestingPage() {
   function closeBotDialog() {
     setBotDialogOpen(false);
     setBotError(null);
+    setDuplicateOfBotId(null);
     const id = returnToDetailBotId;
     if (id) {
       setReturnToDetailBotId(null);
@@ -573,7 +581,11 @@ export function TestingPage() {
       return;
     }
 
-    createBotMutation.mutate({ ...common, budgetUsd: botForm.budgetUsd });
+    createBotMutation.mutate({
+      ...common,
+      budgetUsd: botForm.budgetUsd,
+      ...(duplicateOfBotId ? { duplicateOfBotId } : {}),
+    });
   }
 
   const busy =
@@ -922,7 +934,7 @@ export function TestingPage() {
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-sm text-zinc-600">
-                Токены из группы «{defaultGroup?.name ?? 'Избранное'}»
+                Токены из группы «{robotGroup?.name ?? 'Избранное'}»
               </div>
               <div className="text-xs text-zinc-500">Выбрано: {botForm.tokenAssetIds.length}</div>
             </div>
@@ -945,7 +957,7 @@ export function TestingPage() {
                 </p>
               ) : tokenOptions.length === 0 ? (
                 <p className="text-xs text-zinc-500">
-                  В группе «{defaultGroup?.name ?? 'Избранное'}» нет активных токенов.
+                  В группе «{robotGroup?.name ?? 'Избранное'}» нет активных токенов.
                 </p>
               ) : visibleTokenEntries.length === 0 ? (
                 <p className="text-xs text-zinc-500">Ничего не найдено.</p>
@@ -976,6 +988,7 @@ export function TestingPage() {
                       />
                       <span className="font-medium">{entry.symbol}</span>
                       <span className="truncate text-xs text-zinc-500">{entry.name}</span>
+                      {entry.outsideGroup ? <Badge tone="warning">вне группы</Badge> : null}
                       <span className="ml-auto shrink-0 text-xs text-zinc-400">
                         {entry.chainCode}
                       </span>

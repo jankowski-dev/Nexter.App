@@ -111,6 +111,13 @@ export function SettingsPage() {
           tone="amber"
         />
         <SettingsNavCard
+          to="/settings/tokens"
+          title="Токены"
+          description="Группы токенов для покупки и для роботов."
+          icon="watchlist"
+          tone="sky"
+        />
+        <SettingsNavCard
           to="/settings/bots"
           title="Роботы"
           description="Тик, лимиты и значения по умолчанию."
