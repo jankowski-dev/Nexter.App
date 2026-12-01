@@ -56,12 +56,16 @@
 
 ## 5. Watchlist / База токенов
 
-| Таблица            | Назначение                                                                                                                                           |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `watchlist_groups` | Группы (Основная, пользовательские)                                                                                                                  |
-| `watchlist`        | Карточка токена: assetId, groupId, thesis, tags, twitter/website, investors, priority, bscContractAddress, ethereumContractAddress, logoUrl override |
+| Таблица                 | Назначение                                                                                                                                                     |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `watchlist_groups`      | Группы (Основная, пользовательские)                                                                                                                            |
+| `watchlist`             | Карточка токена: assetId, groupId (primary), thesis, tags, twitter/website, investors, priority, bscContractAddress, ethereumContractAddress, logoUrl override |
+| `watchlist_group_items` | Many-to-many membership: userId, watchlistId, groupId, createdAt; unique `(watchlistId, groupId)`, indexes `(userId, groupId)` и `watchlistId`                 |
+| `token_settings`        | userId PK, buyGroupId, robotGroupId (nullable, `on delete set null`), createdAt/updatedAt; задел Phase 1B                                                      |
 
 `watchlist` — метаданные поверх `assets`. `bscContractAddress`/`ethereumContractAddress` — справочные адреса (ADR 0033), не меняют identity актива.
+
+`watchlist.group_id` остаётся **primary**-группой; все API-записи членств зеркалируют primary строкой в `watchlist_group_items`, но DB-триггера нет — чтения и legacy-union фолбэкаются на `[watchlist.group_id]` для незаполненных legacy/прямых строк. При выборе «Избранного» primary обязан быть default-группой. Списки/фильтры и счётчики групп читают join-таблицу; legacy sandbox/swap-проверки продолжают читать `watchlist.group_id`. `token_settings` создана миграцией `0057`, но её API/UI и политики buy/robot — Phase 1B/2/3.
 
 ## 6. Swap
 

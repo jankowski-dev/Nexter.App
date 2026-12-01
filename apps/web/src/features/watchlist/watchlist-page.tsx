@@ -10,6 +10,9 @@ import { Select } from '@/components/ui/select';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { TrashIcon } from '@/components/ui/icons';
 import { TokenIcon } from '@/components/token-icon';
+import { selectDrawerEntry } from './drawer-entry';
+import { selectGroupBadges } from './group-badges';
+import { GroupChecklist } from './group-checklist';
 import { TokenBlock } from './token-block';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -89,7 +92,7 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
     asset: Asset;
     marketPriceUsd: string | null;
   } | null>(null);
-  const [editGroupId, setEditGroupId] = useState('');
+  const [editGroupIds, setEditGroupIds] = useState<string[]>([]);
   const [groupDialogOpen, setGroupDialogOpen] = useState(false);
   const [groupName, setGroupName] = useState('');
   const [groupError, setGroupError] = useState<string | null>(null);
@@ -97,14 +100,15 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
   const [searchChain, setSearchChain] = useState<'bsc' | 'ethereum'>('bsc');
   const [searchAddress, setSearchAddress] = useState('');
   const [searchResult, setSearchResult] = useState<WatchlistTokenSearchResult | null>(null);
-  const [searchGroupId, setSearchGroupId] = useState('');
+  const [searchGroupIds, setSearchGroupIds] = useState<string[]>([]);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const runtime = useRuntimeSettings();
 
   const groups = useQuery({ queryKey: ['watchlist-groups'], queryFn: fetchWatchlistGroups });
   const defaultGroup = groups.data?.groups.find((group) => group.isDefault);
-  const effectiveSearchGroupId = searchGroupId || defaultGroup?.id || '';
+  const effectiveSearchGroupIds =
+    searchGroupIds.length > 0 ? searchGroupIds : defaultGroup ? [defaultGroup.id] : [];
 
   const watchlist = useInfiniteQuery({
     queryKey: ['watchlist', selectedGroupId],
@@ -145,10 +149,6 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
         });
 
   useEffect(() => {
-    if (!searchGroupId && defaultGroup) setSearchGroupId(defaultGroup.id);
-  }, [defaultGroup, searchGroupId]);
-
-  useEffect(() => {
     if (!defaultGroup || defaultGroupApplied.current) return;
     defaultGroupApplied.current = true;
     setSelectedGroupId(defaultGroup.id);
@@ -176,7 +176,7 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
         thesis: thesis || null,
         bscContractAddress: bscContractAddress.trim() || null,
         ethereumContractAddress: ethereumContractAddress.trim() || null,
-        ...(editGroupId ? { groupId: editGroupId } : {}),
+        groupIds: editGroupIds,
         logoUrl: logoUrl.trim() || null,
       });
     },
@@ -188,7 +188,7 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
       setEthereumContractAddress('');
       setLogoUrl('');
       setLogoUrlText('');
-      setEditGroupId('');
+      setEditGroupIds([]);
       setError(null);
       invalidate();
     },
@@ -200,7 +200,7 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
     onSuccess: (result) => {
       setSearchResult(result);
       setSearchError(null);
-      setSearchGroupId(defaultGroup?.id ?? '');
+      setSearchGroupIds(defaultGroup ? [defaultGroup.id] : []);
     },
     onError: (err) => {
       setSearchResult(null);
@@ -214,13 +214,14 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
       return createWatchlistFromContract({
         chain: searchResult.chain,
         address: searchResult.address,
-        groupId: effectiveSearchGroupId || undefined,
+        groupIds: effectiveSearchGroupIds,
       });
     },
     onSuccess: () => {
       setSearchResult(null);
       setSearchAddress('');
       setSearchError(null);
+      setSearchGroupIds(defaultGroup ? [defaultGroup.id] : []);
       setAddTokenOpen(false);
       invalidate();
     },
@@ -239,9 +240,9 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
     onError: (err) => setGroupError(toRussianError(err, 'Не удалось создать группу')),
   });
 
-  const changeGroupMutation = useMutation({
-    mutationFn: ({ id, groupId }: { id: string; groupId: string }) =>
-      updateWatchlist(id, { groupId }),
+  const changeGroupsMutation = useMutation({
+    mutationFn: ({ id, groupIds }: { id: string; groupIds: string[] }) =>
+      updateWatchlist(id, { groupIds }),
     onSuccess: (updated) => {
       setDrawerSnapshot(updated);
       setError(null);
@@ -285,14 +286,14 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
     setSearchChain('bsc');
     setSearchAddress('');
     setSearchResult(null);
-    setSearchGroupId(defaultGroup?.id ?? '');
+    setSearchGroupIds(defaultGroup ? [defaultGroup.id] : []);
     setSearchError(null);
     setAddTokenOpen(true);
   }
 
   function openDrawer(entry: WatchlistEntry) {
     setDrawerEntryId(entry.id);
-    setDrawerSnapshot(entry);
+    setDrawerSnapshot((current) => (current?.id === entry.id ? current : entry));
   }
 
   function closeDrawer() {
@@ -308,7 +309,15 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
     setEthereumContractAddress(entry.ethereumContractAddress ?? '');
     setLogoUrl(entry.logoUrl ?? '');
     setLogoUrlText(entry.logoUrl?.startsWith('data:') ? '' : (entry.logoUrl ?? ''));
-    setEditGroupId(entry.groupId ?? defaultGroup?.id ?? '');
+    setEditGroupIds(
+      entry.groupIds.length > 0
+        ? entry.groupIds
+        : entry.groupId
+          ? [entry.groupId]
+          : defaultGroup
+            ? [defaultGroup.id]
+            : [],
+    );
     setError(null);
     setDialogOpen(true);
   }
@@ -331,11 +340,7 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
   const groupsToRender = groups.data?.groups ?? [];
   const groupById = new Map(groupsToRender.map((group) => [group.id, group]));
   const canSearch = /^0x[0-9a-fA-F]{40}$/.test(searchAddress.trim()) && !searchMutation.isPending;
-  const drawerEntry = drawerEntryId
-    ? (entries.find((entry) => entry.id === drawerEntryId) ??
-      (drawerSnapshot?.id === drawerEntryId ? drawerSnapshot : null))
-    : null;
-  const drawerGroup = drawerEntry?.groupId ? groupById.get(drawerEntry.groupId) : null;
+  const drawerEntry = selectDrawerEntry(entries, drawerSnapshot, drawerEntryId);
   const bscContractInvalid =
     bscContractAddress.trim() !== '' && !/^0x[0-9a-fA-F]{40}$/.test(bscContractAddress.trim());
   const ethereumContractInvalid =
@@ -343,6 +348,12 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
     !/^0x[0-9a-fA-F]{40}$/.test(ethereumContractAddress.trim());
   const iconInvalid = !isValidIconValue(logoUrl);
   const metadataInvalid = bscContractInvalid || ethereumContractInvalid || iconInvalid;
+  const editPrimaryGroupId =
+    defaultGroup && editGroupIds.includes(defaultGroup.id)
+      ? defaultGroup.id
+      : editing?.groupId && editGroupIds.includes(editing.groupId)
+        ? editing.groupId
+        : (editGroupIds[0] ?? null);
 
   return (
     <div className="space-y-6">
@@ -410,7 +421,7 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
                 group &&
                 (await confirm({
                   title: 'Удалить группу?',
-                  description: `Группа «${group.name}» будет удалена. Её токены перейдут в «Основную».`,
+                  description: `Группа «${group.name}» будет удалена. Токены останутся в других группах; токены без других групп перейдут в «Избранное».`,
                   confirmLabel: 'Удалить группу',
                   variant: 'danger',
                 }))
@@ -463,7 +474,7 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
         ) : (
           <div className="space-y-2">
             {sortedEntries.map((entry) => {
-              const group = entry.groupId ? groupById.get(entry.groupId) : null;
+              const badges = selectGroupBadges(entry.groupIds, groupById);
               return (
                 <TokenBlock
                   key={entry.id}
@@ -475,7 +486,18 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
                       : undefined
                   }
                   realizedPnlUsd={realizedPnlByAsset.get(entry.asset.id) ?? null}
-                  meta={group ? <Badge tone="info">{group.name}</Badge> : undefined}
+                  meta={
+                    badges.names.length > 0 ? (
+                      <span className="inline-flex flex-wrap items-center gap-1">
+                        {badges.names.map((name) => (
+                          <Badge key={name} tone="info">
+                            {name}
+                          </Badge>
+                        ))}
+                        {badges.more > 0 ? <Badge tone="neutral">+{badges.more}</Badge> : null}
+                      </span>
+                    ) : undefined
+                  }
                 />
               );
             })}
@@ -497,11 +519,12 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
 
       <TokenDrawer
         entry={drawerEntry}
-        groupName={drawerGroup?.name ?? null}
         groups={groupsToRender}
         defaultGroupId={defaultGroup?.id ?? null}
-        onGroupChange={(entry, groupId) => changeGroupMutation.mutate({ id: entry.id, groupId })}
-        groupBusy={changeGroupMutation.isPending}
+        onGroupsChange={(entry, groupIds) =>
+          changeGroupsMutation.mutate({ id: entry.id, groupIds })
+        }
+        groupBusy={changeGroupsMutation.isPending}
         onSwapChange={(entry, swapEnabled) => swapMutation.mutate({ id: entry.id, swapEnabled })}
         swapBusy={swapMutation.isPending}
         onClose={closeDrawer}
@@ -635,25 +658,19 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
               </div>
 
               {!searchResult.alreadyInWatchlist ? (
-                <div className="mt-4 flex flex-wrap items-end gap-2">
-                  <label className="block text-sm text-zinc-600">
-                    Группа
-                    <Select
-                      className="mt-1"
-                      aria-label="Группа для токена"
-                      value={effectiveSearchGroupId}
-                      onChange={(event) => setSearchGroupId(event.target.value)}
-                    >
-                      {groupsToRender.map((group) => (
-                        <option key={group.id} value={group.id}>
-                          {group.name}
-                        </option>
-                      ))}
-                    </Select>
-                  </label>
+                <div className="mt-4 space-y-3">
+                  <GroupChecklist
+                    groups={groupsToRender}
+                    value={effectiveSearchGroupIds}
+                    onChange={setSearchGroupIds}
+                    disabled={addFromContractMutation.isPending || groupsToRender.length === 0}
+                    label="Группы"
+                  />
                   <Button
                     onClick={() => addFromContractMutation.mutate()}
-                    disabled={addFromContractMutation.isPending || !effectiveSearchGroupId}
+                    disabled={
+                      addFromContractMutation.isPending || effectiveSearchGroupIds.length === 0
+                    }
                   >
                     {addFromContractMutation.isPending ? 'Добавляю…' : 'Добавить в группу'}
                   </Button>
@@ -676,7 +693,13 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
             </Button>
             <Button
               onClick={() => saveMutation.mutate()}
-              disabled={saveMutation.isPending || !editing || metadataInvalid || iconUploading}
+              disabled={
+                saveMutation.isPending ||
+                !editing ||
+                metadataInvalid ||
+                iconUploading ||
+                editGroupIds.length === 0
+              }
             >
               {saveMutation.isPending ? 'Сохраняю…' : 'Сохранить'}
             </Button>
@@ -752,20 +775,17 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
               </p>
             ) : null}
           </div>
-          <label className="block text-sm text-zinc-600">
-            Группа
-            <Select
-              className="mt-1"
-              value={editGroupId}
-              onChange={(event) => setEditGroupId(event.target.value)}
-            >
-              {groupsToRender.map((group) => (
-                <option key={group.id} value={group.id}>
-                  {group.name}
-                </option>
-              ))}
-            </Select>
-          </label>
+          <GroupChecklist
+            groups={groupsToRender}
+            value={editGroupIds}
+            onChange={setEditGroupIds}
+            primaryId={editPrimaryGroupId}
+            disabled={saveMutation.isPending || groupsToRender.length === 0}
+            label="Группы"
+          />
+          {editGroupIds.length === 0 ? (
+            <p className="text-xs text-red-700">Выберите хотя бы одну группу.</p>
+          ) : null}
           <label className="block text-sm text-zinc-600">
             Описание
             <Textarea

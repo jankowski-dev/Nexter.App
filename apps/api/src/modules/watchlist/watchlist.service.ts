@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, desc, eq, ilike, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, ilike, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import {
   assets,
   auditLog,
@@ -13,8 +13,10 @@ import {
   importRows,
   imports,
   watchlist,
+  watchlistGroupItems,
   watchlistGroups,
   type Database,
+  type DbTransaction,
 } from '@nexter/db';
 import type {
   WatchlistChartResponse,
@@ -131,12 +133,23 @@ export class WatchlistService {
     const rows = await this.db
       .select({
         group: watchlistGroups,
-        entryCount: sql<number>`count(${watchlist.id})::int`,
+        entryCount: sql<number>`count(distinct ${watchlist.id})::int`,
       })
       .from(watchlistGroups)
       .leftJoin(
+        watchlistGroupItems,
+        and(
+          eq(watchlistGroupItems.groupId, watchlistGroups.id),
+          eq(watchlistGroupItems.userId, watchlistGroups.userId),
+        ),
+      )
+      .leftJoin(
         watchlist,
-        and(eq(watchlist.groupId, watchlistGroups.id), isNull(watchlist.archivedAt)),
+        and(
+          eq(watchlist.id, watchlistGroupItems.watchlistId),
+          eq(watchlist.userId, watchlistGroups.userId),
+          isNull(watchlist.archivedAt),
+        ),
       )
       .where(eq(watchlistGroups.userId, userId))
       .groupBy(watchlistGroups.id)
@@ -251,12 +264,24 @@ export class WatchlistService {
       { strict: true },
     );
 
-    const [countRow] = await this.db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(watchlist)
-      .where(and(eq(watchlist.groupId, id), isNull(watchlist.archivedAt)));
+    return this.toGroupContract(updated, await this.countGroupEntries(userId, id));
+  }
 
-    return this.toGroupContract(updated, Number(countRow?.count ?? 0));
+  private async countGroupEntries(userId: string, groupId: string): Promise<number> {
+    const [row] = await this.db
+      .select({ count: sql<number>`count(distinct ${watchlist.id})::int` })
+      .from(watchlistGroupItems)
+      .innerJoin(
+        watchlist,
+        and(
+          eq(watchlist.id, watchlistGroupItems.watchlistId),
+          eq(watchlist.userId, userId),
+          isNull(watchlist.archivedAt),
+        ),
+      )
+      .where(and(eq(watchlistGroupItems.userId, userId), eq(watchlistGroupItems.groupId, groupId)));
+
+    return Number(row?.count ?? 0);
   }
 
   async deleteGroup(userId: string, id: string, meta: WatchlistMeta): Promise<void> {
@@ -272,10 +297,72 @@ export class WatchlistService {
     const defaultGroup = await this.ensureDefaultGroup(userId);
 
     await this.db.transaction(async (tx) => {
-      await tx
-        .update(watchlist)
-        .set({ groupId: defaultGroup.id, updatedAt: new Date() })
+      const removedRows = await tx
+        .select({ watchlistId: watchlistGroupItems.watchlistId })
+        .from(watchlistGroupItems)
+        .where(and(eq(watchlistGroupItems.userId, userId), eq(watchlistGroupItems.groupId, id)));
+      const removedMemberships = removedRows.length;
+
+      const primaryRows = await tx
+        .select({ id: watchlist.id })
+        .from(watchlist)
         .where(and(eq(watchlist.userId, userId), eq(watchlist.groupId, id)));
+      const primaryIds = primaryRows.map((row) => row.id);
+
+      const remainingByWatchlist = new Map<string, string[]>();
+      if (primaryIds.length > 0) {
+        const remainingRows = await tx
+          .select({
+            watchlistId: watchlistGroupItems.watchlistId,
+            groupId: watchlistGroupItems.groupId,
+          })
+          .from(watchlistGroupItems)
+          .innerJoin(watchlistGroups, eq(watchlistGroupItems.groupId, watchlistGroups.id))
+          .where(
+            and(
+              eq(watchlistGroupItems.userId, userId),
+              inArray(watchlistGroupItems.watchlistId, primaryIds),
+              ne(watchlistGroupItems.groupId, id),
+            ),
+          )
+          .orderBy(asc(watchlistGroups.sortOrder), asc(watchlistGroups.name));
+
+        for (const row of remainingRows) {
+          const groupIds = remainingByWatchlist.get(row.watchlistId);
+          if (groupIds) groupIds.push(row.groupId);
+          else remainingByWatchlist.set(row.watchlistId, [row.groupId]);
+        }
+      }
+
+      await tx
+        .delete(watchlistGroupItems)
+        .where(and(eq(watchlistGroupItems.userId, userId), eq(watchlistGroupItems.groupId, id)));
+
+      let movedToDefaultGroup = 0;
+      let reassignedToOtherGroup = 0;
+
+      for (const row of primaryRows) {
+        const remaining = remainingByWatchlist.get(row.id) ?? [];
+        const primaryGroupId =
+          remaining.length === 0 || remaining.includes(defaultGroup.id)
+            ? defaultGroup.id
+            : remaining[0];
+
+        if (remaining.length === 0) {
+          await tx
+            .insert(watchlistGroupItems)
+            .values({ userId, watchlistId: row.id, groupId: defaultGroup.id })
+            .onConflictDoNothing();
+        }
+
+        await tx
+          .update(watchlist)
+          .set({ groupId: primaryGroupId, updatedAt: new Date() })
+          .where(eq(watchlist.id, row.id));
+
+        if (primaryGroupId === defaultGroup.id) movedToDefaultGroup += 1;
+        else reassignedToOtherGroup += 1;
+      }
 
       await tx
         .delete(watchlistGroups)
@@ -288,13 +375,20 @@ export class WatchlistService {
           entityType: 'watchlist_group',
           entityId: id,
           before: { name: existing.name, sortOrder: existing.sortOrder },
-          after: { movedToGroupId: defaultGroup.id },
+          after: {
+            removedMemberships,
+            movedToDefaultGroup,
+            reassignedToOtherGroup,
+            defaultGroupId: defaultGroup.id,
+          },
           ip: meta.ip,
           userAgent: meta.userAgent,
         },
         { executor: tx, strict: true },
       );
     });
+
+    await this.swapTokens.refresh();
   }
 
   async searchToken(
@@ -313,16 +407,19 @@ export class WatchlistService {
     input: WatchlistFromContractRequest,
     meta: WatchlistMeta,
   ): Promise<WatchlistEntry> {
-    const group = input.groupId
-      ? await this.requireGroup(userId, input.groupId)
-      : await this.ensureDefaultGroup(userId);
     const { asset } = await this.marketData.ensureAsset(userId, input.chain, input.address);
+    const membership =
+      input.groupIds !== undefined
+        ? { groupIds: input.groupIds }
+        : input.groupId !== undefined
+          ? { groupId: input.groupId }
+          : {};
 
     return this.create(
       userId,
       {
         assetId: asset.id,
-        groupId: group.id,
+        ...membership,
         thesis: input.thesis ?? null,
         tags: input.tags ?? [],
         twitterUrl: input.twitterUrl ?? null,
@@ -392,6 +489,75 @@ export class WatchlistService {
     return group;
   }
 
+  private async resolveMembershipGroups(
+    userId: string,
+    input: { groupId?: string | null; groupIds?: string[] },
+    preferredPrimaryGroupId?: string | null,
+  ): Promise<{ primaryGroupId: string; groupIds: string[] }> {
+    if (input.groupIds === undefined) {
+      if (input.groupId) {
+        const group = await this.requireGroup(userId, input.groupId);
+        return { primaryGroupId: group.id, groupIds: [group.id] };
+      }
+
+      const defaultGroup = await this.ensureDefaultGroup(userId);
+      return { primaryGroupId: defaultGroup.id, groupIds: [defaultGroup.id] };
+    }
+
+    const groupIds = input.groupIds;
+    if (groupIds.length === 0) {
+      throw new BadRequestException({
+        code: 'VALIDATION_ERROR',
+        message: 'At least one watchlist group is required',
+      });
+    }
+
+    if (new Set(groupIds).size !== groupIds.length) {
+      throw new BadRequestException({
+        code: 'VALIDATION_ERROR',
+        message: 'Watchlist groups must be unique',
+      });
+    }
+
+    const groups: Array<typeof watchlistGroups.$inferSelect> = [];
+    for (const groupId of groupIds) {
+      groups.push(await this.requireGroup(userId, groupId));
+    }
+
+    const primaryGroup =
+      groups.find((group) => group.isDefault) ??
+      (preferredPrimaryGroupId
+        ? groups.find((group) => group.id === preferredPrimaryGroupId)
+        : undefined) ??
+      groups[0];
+    return {
+      primaryGroupId: primaryGroup.id,
+      groupIds,
+    };
+  }
+
+  private async replaceMemberships(
+    tx: DbTransaction,
+    userId: string,
+    watchlistId: string,
+    groupIds: string[],
+  ): Promise<void> {
+    await tx
+      .delete(watchlistGroupItems)
+      .where(
+        and(
+          eq(watchlistGroupItems.watchlistId, watchlistId),
+          eq(watchlistGroupItems.userId, userId),
+        ),
+      );
+
+    if (groupIds.length === 0) return;
+
+    await tx
+      .insert(watchlistGroupItems)
+      .values(groupIds.map((groupId) => ({ userId, watchlistId, groupId })));
+  }
+
   async list(userId: string, query: WatchlistListQuery): Promise<WatchlistResponse> {
     await this.backfillFromNotion(userId);
     await this.ensureDefaultGroup(userId);
@@ -400,11 +566,19 @@ export class WatchlistService {
     if (!query.includeArchived) conditions.push(isNull(watchlist.archivedAt));
     if (query.groupId) {
       const group = await this.requireGroup(userId, query.groupId);
-      conditions.push(
-        group.isDefault
-          ? or(eq(watchlist.groupId, group.id), isNull(watchlist.groupId))!
-          : eq(watchlist.groupId, group.id),
+      const membership = exists(
+        this.db
+          .select({ id: watchlistGroupItems.id })
+          .from(watchlistGroupItems)
+          .where(
+            and(
+              eq(watchlistGroupItems.userId, userId),
+              eq(watchlistGroupItems.watchlistId, watchlist.id),
+              eq(watchlistGroupItems.groupId, group.id),
+            ),
+          ),
       );
+      conditions.push(group.isDefault ? or(membership, isNull(watchlist.groupId))! : membership);
     }
     if (query.search) {
       const pattern = `%${query.search}%`;
@@ -450,12 +624,19 @@ export class WatchlistService {
         id: row.entry.id,
       }),
     );
-    const priceByAsset = await this.pricing.latestForAssets([
-      ...new Set(page.data.map((row) => row.entry.assetId)),
+    const [priceByAsset, groupIdsByWatchlist] = await Promise.all([
+      this.pricing.latestForAssets([...new Set(page.data.map((row) => row.entry.assetId))]),
+      this.loadGroupIds(page.data.map((row) => row.entry.id)),
     ]);
 
     return {
-      data: page.data.map((row) => this.toContract(row, priceByAsset.get(row.entry.assetId))),
+      data: page.data.map((row) =>
+        this.toContract(
+          row,
+          priceByAsset.get(row.entry.assetId),
+          groupIdsByWatchlist.get(row.entry.id) ?? [],
+        ),
+      ),
       page: { nextCursor: page.nextCursor, hasMore: page.hasMore },
     };
   }
@@ -466,9 +647,7 @@ export class WatchlistService {
     meta: WatchlistMeta,
   ): Promise<WatchlistEntry> {
     await this.requireAsset(input.assetId);
-    const group = input.groupId
-      ? await this.requireGroup(userId, input.groupId)
-      : await this.ensureDefaultGroup(userId);
+    const membership = await this.resolveMembershipGroups(userId, input);
 
     const [existing] = await this.db
       .select()
@@ -492,7 +671,7 @@ export class WatchlistService {
           .values({
             userId,
             assetId: input.assetId,
-            groupId: group.id,
+            groupId: membership.primaryGroupId,
             thesis: input.thesis ?? null,
             tags: input.tags ?? [],
             twitterUrl: input.twitterUrl ?? null,
@@ -509,13 +688,15 @@ export class WatchlistService {
 
         if (!created) throw new Error('Failed to create watchlist entry');
 
+        await this.replaceMemberships(tx, userId, created.id, membership.groupIds);
+
         await this.audit.log(
           {
             userId,
             action: 'watchlist.created',
             entityType: 'watchlist',
             entityId: created.id,
-            after: { ...input, groupId: group.id },
+            after: { ...input, groupId: membership.primaryGroupId, groupIds: membership.groupIds },
             ip: meta.ip,
             userAgent: meta.userAgent,
           },
@@ -564,18 +745,44 @@ export class WatchlistService {
       .where(eq(assets.id, existing.assetId))
       .limit(1);
 
-    const targetGroup =
-      input.groupId !== undefined
-        ? input.groupId
-          ? await this.requireGroup(userId, input.groupId)
-          : await this.ensureDefaultGroup(userId)
-        : null;
+    const loadedGroupIds = (await this.loadGroupIds([id])).get(id) ?? [];
+    // Direct-DB or legacy rows may not have membership rows yet; the legacy
+    // primary is their effective membership for union and audit purposes.
+    const existingGroupIds =
+      loadedGroupIds.length > 0 ? loadedGroupIds : existing.groupId ? [existing.groupId] : [];
+
+    let memberships: { primaryGroupId: string; groupIds: string[] } | null = null;
+
+    if (input.groupIds !== undefined) {
+      memberships = await this.resolveMembershipGroups(
+        userId,
+        { groupIds: input.groupIds },
+        existing.groupId,
+      );
+    } else if (input.groupId !== undefined) {
+      if (input.groupId === null) {
+        const defaultGroup = await this.ensureDefaultGroup(userId);
+        memberships = { primaryGroupId: defaultGroup.id, groupIds: [defaultGroup.id] };
+      } else {
+        const group = await this.requireGroup(userId, input.groupId);
+        const defaultGroup = await this.ensureDefaultGroup(userId);
+        const targetGroupIds = existingGroupIds.includes(group.id)
+          ? existingGroupIds
+          : [...existingGroupIds, group.id];
+        memberships = {
+          primaryGroupId: targetGroupIds.includes(defaultGroup.id) ? defaultGroup.id : group.id,
+          groupIds: targetGroupIds,
+        };
+      }
+    }
+
+    const nextGroupIds = memberships ? memberships.groupIds : existingGroupIds;
 
     await this.db.transaction(async (tx) => {
       await tx
         .update(watchlist)
         .set({
-          groupId: targetGroup ? targetGroup.id : existing.groupId,
+          groupId: memberships ? memberships.primaryGroupId : existing.groupId,
           thesis: input.thesis !== undefined ? input.thesis : existing.thesis,
           tags: input.tags !== undefined ? input.tags : existing.tags,
           twitterUrl: input.twitterUrl !== undefined ? input.twitterUrl : existing.twitterUrl,
@@ -599,6 +806,10 @@ export class WatchlistService {
         })
         .where(eq(watchlist.id, id));
 
+      if (memberships) {
+        await this.replaceMemberships(tx, userId, id, memberships.groupIds);
+      }
+
       if (input.logoUrl !== undefined) {
         await tx
           .update(assets)
@@ -612,9 +823,15 @@ export class WatchlistService {
           action: 'watchlist.updated',
           entityType: 'watchlist',
           entityId: id,
-          before: { ...existing, logoUrl: iconForAudit(existingAsset?.logoUrl ?? null) },
+          before: {
+            ...existing,
+            groupIds: existingGroupIds,
+            logoUrl: iconForAudit(existingAsset?.logoUrl ?? null),
+          },
           after: {
             ...input,
+            groupIds: nextGroupIds,
+            ...(memberships ? { groupId: memberships.primaryGroupId } : {}),
             ...(input.logoUrl !== undefined ? { logoUrl: iconForAudit(input.logoUrl) } : {}),
           },
           ip: meta.ip,
@@ -749,6 +966,20 @@ export class WatchlistService {
         .values(values)
         .onConflictDoNothing()
         .returning({ id: watchlist.id });
+
+      if (inserted.length > 0) {
+        await tx
+          .insert(watchlistGroupItems)
+          .values(
+            inserted.map((row) => ({
+              userId,
+              watchlistId: row.id,
+              groupId: defaultGroup.id,
+            })),
+          )
+          .onConflictDoNothing();
+      }
+
       await this.audit.log(
         {
           userId,
@@ -781,9 +1012,39 @@ export class WatchlistService {
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Watchlist entry not found' });
     }
 
-    const priceByAsset = await this.pricing.latestForAssets([row.entry.assetId]);
+    const [priceByAsset, groupIdsByWatchlist] = await Promise.all([
+      this.pricing.latestForAssets([row.entry.assetId]),
+      this.loadGroupIds([id]),
+    ]);
 
-    return this.toContract(row, priceByAsset.get(row.entry.assetId));
+    return this.toContract(
+      row,
+      priceByAsset.get(row.entry.assetId),
+      groupIdsByWatchlist.get(id) ?? [],
+    );
+  }
+
+  private async loadGroupIds(watchlistIds: string[]): Promise<Map<string, string[]>> {
+    const groupIdsByWatchlist = new Map<string, string[]>();
+    if (watchlistIds.length === 0) return groupIdsByWatchlist;
+
+    const rows = await this.db
+      .select({
+        watchlistId: watchlistGroupItems.watchlistId,
+        groupId: watchlistGroupItems.groupId,
+      })
+      .from(watchlistGroupItems)
+      .innerJoin(watchlistGroups, eq(watchlistGroupItems.groupId, watchlistGroups.id))
+      .where(inArray(watchlistGroupItems.watchlistId, watchlistIds))
+      .orderBy(asc(watchlistGroups.sortOrder), asc(watchlistGroups.name));
+
+    for (const row of rows) {
+      const existing = groupIdsByWatchlist.get(row.watchlistId);
+      if (existing) existing.push(row.groupId);
+      else groupIdsByWatchlist.set(row.watchlistId, [row.groupId]);
+    }
+
+    return groupIdsByWatchlist;
   }
 
   private toGroupContract(
@@ -807,7 +1068,8 @@ export class WatchlistService {
       asset: typeof assets.$inferSelect;
       chainCode: string;
     },
-    quote?: PriceQuote,
+    quote: PriceQuote | undefined,
+    groupIds: string[],
   ): WatchlistEntry {
     const latest = quote?.priceUsd ?? null;
     const change = quote?.change24hPct ?? null;
@@ -835,6 +1097,7 @@ export class WatchlistService {
         isVerified: row.asset.isVerified,
       },
       groupId: row.entry.groupId,
+      groupIds: groupIds.length > 0 ? groupIds : row.entry.groupId ? [row.entry.groupId] : [],
       logoUrl: row.asset.logoUrl,
       thesis: row.entry.thesis,
       tags: row.entry.tags,

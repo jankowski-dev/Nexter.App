@@ -424,7 +424,10 @@ describe.runIf(canRun)('Phase 5 MVP-1 UI API', () => {
       .set('x-csrf-token', owner.csrf)
       .send({ groupId: customGroup.body.id })
       .expect(200);
-    expect(movedEntry.body.groupId).toBe(customGroup.body.id);
+    expect(movedEntry.body.groupId).toBe(defaultGroupId);
+    expect(movedEntry.body.groupIds).toEqual(
+      expect.arrayContaining([defaultGroupId, customGroup.body.id]),
+    );
 
     const manualIcon =
       'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR4nGP4z8DwH4QZYAwAR8oH+WdZbrcAAAAASUVORK5CYII=';
