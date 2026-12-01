@@ -3502,7 +3502,8 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
       chain: 'bsc',
       tokenIn,
       tokenOut,
-      amountIn: '2.345678',
+      // Unique amount: do not reuse the 10s preview cache from the cache test.
+      amountIn: '2.345677',
       slippageBps: 50,
       walletAddress: wallet,
     };

@@ -146,8 +146,8 @@ Before enabling quotes:
 1. Take a PostgreSQL backup.
 2. Run the pre-deploy migration command.
 3. Configure `SWAP_ENABLED=false` first and deploy the API and SPA.
-4. Set `KYBERSWAP_API_KEY` (preferred) or use the public fallback, `BSC_RPC_URL`, `ETHEREUM_RPC_URL`, `SWAP_WALLET_ALLOWLIST`, and `SWAP_SELECTOR_ALLOWLIST` only after review.
-5. Set `SWAP_ENABLED=true` and verify `GET /swap/config`, a quote, and the kill switch. Set `SWAP_KILL_SWITCH=true` to stop new quotes/builds; set it back to `false` only after the provider/RPC check.
+4. Set `KYBERSWAP_API_KEY` (Railway-only; leave `KYBERSWAP_BASE_URL` unset or set it to `https://api.kyberswap.com/swap`) or use the public fallback without the key, plus `BSC_RPC_URL`, `ETHEREUM_RPC_URL`, `SWAP_WALLET_ALLOWLIST`, and `SWAP_SELECTOR_ALLOWLIST` only after review. Do not commit the key or put it in a repository env file.
+5. Set `SWAP_ENABLED=true` and verify `GET /swap/config` reports `providerMode: "gateway"` when the key is set, plus a quote, and the kill switch. Set `SWAP_KILL_SWITCH=true` to stop new quotes/builds; set it back to `false` only after the provider/RPC check.
 
 Builds remain disabled until a selector allowlist is configured. Phase 9 has an execution UI; the server never signs or broadcasts. The tracker uses a Postgres advisory lock, so multiple API replicas are safe.
 

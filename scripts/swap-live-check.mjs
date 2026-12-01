@@ -37,9 +37,12 @@ if (!selected) {
 }
 
 const apiKey = process.env.KYBERSWAP_API_KEY;
-const gateway =
+const gateway = (
   process.env.KYBERSWAP_BASE_URL ??
-  (apiKey ? 'https://api.kyberswap.com/swap' : 'https://aggregator-api.kyberswap.com');
+  (apiKey ? 'https://api.kyberswap.com/swap' : 'https://aggregator-api.kyberswap.com')
+).replace(/\/+$/, '');
+// Match the API client: never send the key to a non-gateway base URL override.
+const isGateway = Boolean(apiKey) && gateway === 'https://api.kyberswap.com/swap';
 const router = '0x6131B5fae19EA4f9D964eAc0408E4408b66337b5';
 
 if (!selected.rpcUrl) {
@@ -92,8 +95,11 @@ async function main() {
     isAggregator: 'true',
     slippageTolerance: '50',
   });
+  const headers = isGateway
+    ? { Accept: 'application/json', 'X-Api-Key': apiKey }
+    : { Accept: 'application/json', 'X-Client-Id': process.env.KYBERSWAP_CLIENT_ID ?? 'nexter' };
   const response = await fetch(`${gateway}/${chain}/api/v1/routes?${params.toString()}`, {
-    headers: { Accept: 'application/json', 'X-Api-Key': apiKey, 'X-Client-Id': 'nexter' },
+    headers,
     signal: AbortSignal.timeout(10_000),
   });
   const body = await response.json();

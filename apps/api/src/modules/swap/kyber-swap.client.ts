@@ -53,6 +53,25 @@ export class KyberApiError extends Error {
   }
 }
 
+export interface KyberSwapClientOptions {
+  /**
+   * Gateway API key. Pass `undefined` explicitly to ignore an env-provided key;
+   * omit the property to keep `KYBERSWAP_API_KEY`.
+   */
+  apiKey?: string;
+  /** Client id used on the public fallback; defaults to `KYBERSWAP_CLIENT_ID`. */
+  clientId?: string;
+  /** Base URL override; defaults to the gateway when keyed, otherwise the public host. */
+  baseUrl?: string;
+}
+
+const KYBER_GATEWAY_BASE_URL = 'https://api.kyberswap.com/swap';
+const KYBER_PUBLIC_BASE_URL = 'https://aggregator-api.kyberswap.com';
+
+function normalizeBaseUrl(value: string): string {
+  return value.replace(/\/+$/, '');
+}
+
 interface KyberEnvelope {
   code?: unknown;
   message?: unknown;
@@ -127,21 +146,28 @@ export class KyberSwapClient {
   constructor(
     private readonly apiCalls: ExternalApiCallService,
     fetchImpl?: typeof fetch,
+    options: KyberSwapClientOptions = {},
   ) {
-    this.apiKey = env.KYBERSWAP_API_KEY;
-    this.clientId = env.KYBERSWAP_CLIENT_ID;
+    this.apiKey = 'apiKey' in options ? options.apiKey : env.KYBERSWAP_API_KEY;
+    this.clientId = options.clientId ?? env.KYBERSWAP_CLIENT_ID;
     this.fetchImpl = fetchImpl ?? fetch;
-    this.baseUrl =
-      env.KYBERSWAP_BASE_URL ??
-      (this.apiKey ? 'https://api.kyberswap.com/swap' : 'https://aggregator-api.kyberswap.com');
+    this.baseUrl = normalizeBaseUrl(
+      options.baseUrl ??
+        env.KYBERSWAP_BASE_URL ??
+        (this.apiKey ? KYBER_GATEWAY_BASE_URL : KYBER_PUBLIC_BASE_URL),
+    );
   }
 
   get configured(): boolean {
     return Boolean(this.baseUrl);
   }
 
+  private get isGateway(): boolean {
+    return Boolean(this.apiKey) && this.baseUrl === KYBER_GATEWAY_BASE_URL;
+  }
+
   get mode(): 'gateway' | 'fallback' {
-    return this.apiKey ? 'gateway' : 'fallback';
+    return this.isGateway ? 'gateway' : 'fallback';
   }
 
   async getRoutes(input: KyberRouteRequest): Promise<KyberRouteResult> {
@@ -246,6 +272,7 @@ export class KyberSwapClient {
     endpoint: string,
   ): Promise<Record<string, unknown>> {
     const started = Date.now();
+    const gatewayApiKey = this.isGateway ? this.apiKey : undefined;
     let lastError: unknown;
 
     for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -255,8 +282,7 @@ export class KyberSwapClient {
           headers: {
             Accept: 'application/json',
             'Content-Type': 'application/json',
-            'X-Client-Id': this.clientId,
-            ...(this.apiKey ? { 'X-Api-Key': this.apiKey } : {}),
+            ...(gatewayApiKey ? { 'X-Api-Key': gatewayApiKey } : { 'X-Client-Id': this.clientId }),
           },
           body: body ? JSON.stringify(body) : undefined,
           redirect: 'error',
