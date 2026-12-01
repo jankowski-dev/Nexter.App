@@ -130,8 +130,22 @@ export const settingsInputDefaults = {
   tradeDefaultBuyAmountUsd: '100.00',
 } as const;
 
+export const tokenSettingsSchema = z.object({
+  buyGroupId: z.uuid().nullable(),
+  robotGroupId: z.uuid().nullable(),
+});
+
+export const updateTokenSettingsRequestSchema = z
+  .object({
+    buyGroupId: z.uuid().nullable().optional(),
+    robotGroupId: z.uuid().nullable().optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, 'At least one field is required');
+
 export type SettingsInput = z.infer<typeof settingsInputSchema>;
 export type Settings = z.infer<typeof settingsSchema>;
 export type UpdateSettingsRequest = z.infer<typeof updateSettingsRequestSchema>;
 export type ChartDefaultDays = z.infer<typeof chartDefaultDaysSchema>;
 export type ReportPeriodDefault = z.infer<typeof reportPeriodDefaultSchema>;
+export type TokenSettings = z.infer<typeof tokenSettingsSchema>;
+export type UpdateTokenSettingsRequest = z.infer<typeof updateTokenSettingsRequestSchema>;
