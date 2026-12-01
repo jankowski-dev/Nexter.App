@@ -53,6 +53,19 @@ export class KyberApiError extends Error {
   }
 }
 
+export interface KyberSwapClientOptions {
+  apiKey?: string;
+  clientId?: string;
+  baseUrl?: string;
+}
+
+const KYBER_GATEWAY_BASE_URL = 'https://api.kyberswap.com/swap';
+const KYBER_PUBLIC_BASE_URL = 'https://aggregator-api.kyberswap.com';
+
+function normalizeBaseUrl(value: string): string {
+  return value.replace(/\/+$/, '');
+}
+
 interface KyberEnvelope {
   code?: unknown;
   message?: unknown;
@@ -127,13 +140,16 @@ export class KyberSwapClient {
   constructor(
     private readonly apiCalls: ExternalApiCallService,
     fetchImpl?: typeof fetch,
+    options: KyberSwapClientOptions = {},
   ) {
-    this.apiKey = env.KYBERSWAP_API_KEY;
-    this.clientId = env.KYBERSWAP_CLIENT_ID;
+    this.apiKey = 'apiKey' in options ? options.apiKey : env.KYBERSWAP_API_KEY;
+    this.clientId = options.clientId ?? env.KYBERSWAP_CLIENT_ID;
     this.fetchImpl = fetchImpl ?? fetch;
-    this.baseUrl =
-      env.KYBERSWAP_BASE_URL ??
-      (this.apiKey ? 'https://api.kyberswap.com/swap' : 'https://aggregator-api.kyberswap.com');
+    this.baseUrl = normalizeBaseUrl(
+      options.baseUrl ??
+        env.KYBERSWAP_BASE_URL ??
+        (this.apiKey ? KYBER_GATEWAY_BASE_URL : KYBER_PUBLIC_BASE_URL),
+    );
   }
 
   get configured(): boolean {
@@ -141,7 +157,7 @@ export class KyberSwapClient {
   }
 
   get mode(): 'gateway' | 'fallback' {
-    return this.apiKey ? 'gateway' : 'fallback';
+    return this.apiKey && this.baseUrl === KYBER_GATEWAY_BASE_URL ? 'gateway' : 'fallback';
   }
 
   async getRoutes(input: KyberRouteRequest): Promise<KyberRouteResult> {
@@ -255,8 +271,7 @@ export class KyberSwapClient {
           headers: {
             Accept: 'application/json',
             'Content-Type': 'application/json',
-            'X-Client-Id': this.clientId,
-            ...(this.apiKey ? { 'X-Api-Key': this.apiKey } : {}),
+            ...(this.apiKey ? { 'X-Api-Key': this.apiKey } : { 'X-Client-Id': this.clientId }),
           },
           body: body ? JSON.stringify(body) : undefined,
           redirect: 'error',

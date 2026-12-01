@@ -7,8 +7,11 @@ Phase 9 provides BSC and Ethereum WalletConnect connection, quotes, router-level
 1. Set `SWAP_ENABLED=false` while configuring.
 2. Set `WALLETCONNECT_PROJECT_ID` (public Reown/WalletConnect project id) for the `/swap` connection UI. The API CSP must keep the WalletConnect relay/AppKit origins in `connect-src`/`frame-src`; if the QR modal opens empty, check the browser console for CSP violations and the relay/WebSocket requests.
 3. Set the provider:
-   - `KYBERSWAP_API_KEY` and optionally `KYBERSWAP_BASE_URL=https://api.kyberswap.com/swap` (gateway), or
+   - `KYBERSWAP_API_KEY` (Railway only) and leave `KYBERSWAP_BASE_URL` unset or set it to `https://api.kyberswap.com/swap` (gateway), or
    - leave the key empty to use the public `https://aggregator-api.kyberswap.com` fallback.
+
+   With the key set the client sends only `X-Api-Key`; `X-Client-Id` is sent only on the public fallback. Do not point `KYBERSWAP_BASE_URL` at a non-gateway host while the key is set: `/swap/config` then reports `fallback` and the key would go to that host.
+
 4. Set `BSC_RPC_URL` and/or `ETHEREUM_RPC_URL` for build/simulation (quotes work without them). Prefer a private/MEV-protected Ethereum RPC for reads/simulation.
 5. Set `SWAP_WALLET_ALLOWLIST` to the Tangem wallet address(es). An empty allowlist disables builds.
 6. Set `SWAP_SELECTOR_ALLOWLIST=0xe21fd0e9,0x59e50fed` (`swap`, `swapGeneric`). An empty allowlist disables builds.
@@ -17,7 +20,7 @@ Phase 9 provides BSC and Ethereum WalletConnect connection, quotes, router-level
 9. Set `SWAP_STEP_UP_THRESHOLD_USD=500` unless a stricter local policy is required; set `SWAP_CONFIRMATIONS=15` (BSC default), `SWAP_ETHEREUM_CONFIRMATIONS=12`, `SWAP_TRACK_INTERVAL_SECONDS=15`, and `SWAP_DROP_TIMEOUT_SECONDS=1800` if a different policy is required.
 10. Optionally override the per-chain router/executor allowlists; the defaults are the chain-specific Kyber router/executor addresses.
 11. Run `node scripts/swap-live-check.mjs bsc` and/or `node scripts/swap-live-check.mjs ethereum` with the production RPC/key and confirm the chain id, router bytecode presence (not router identity), and a read-only quote.
-12. Set `SWAP_ENABLED=true`, deploy/redeploy, and verify `GET /swap/config` plus one quote. The UI shows a disabled state until this is done.
+12. Set `SWAP_ENABLED=true`, deploy/redeploy, and verify `GET /swap/config` (it must report `providerMode: "gateway"` when `KYBERSWAP_API_KEY` is set) plus one quote. The UI shows a disabled state until this is done.
 
 ## Kill switch
 
@@ -31,7 +34,8 @@ Set `SWAP_KILL_SWITCH=true` in Railway and redeploy (or restart) the API. New qu
 
 ## Key rotation
 
-- Rotate `KYBERSWAP_API_KEY` in Railway only; never commit it.
+- Rotate `KYBERSWAP_API_KEY` in Railway only; never commit it or add it to a repository env file.
+- The key is the gateway credential: when it is set the client sends `X-Api-Key` only, to `https://api.kyberswap.com/swap`. `X-Client-Id` is used only on the public fallback without a key.
 - `BSC_RPC_URL` may contain a provider token; rotate it in Railway and keep it out of logs/screenshots.
 - The server has no signing keys. There is nothing to rotate for wallet custody.
 

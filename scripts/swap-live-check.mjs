@@ -92,10 +92,13 @@ async function main() {
     isAggregator: 'true',
     slippageTolerance: '50',
   });
-  const response = await fetch(`${gateway}/${chain}/api/v1/routes?${params.toString()}`, {
-    headers: { Accept: 'application/json', 'X-Api-Key': apiKey, 'X-Client-Id': 'nexter' },
-    signal: AbortSignal.timeout(10_000),
-  });
+  const response = await fetch(
+    `${gateway.replace(/\/+$/, '')}/${chain}/api/v1/routes?${params.toString()}`,
+    {
+      headers: { Accept: 'application/json', 'X-Api-Key': apiKey },
+      signal: AbortSignal.timeout(10_000),
+    },
+  );
   const body = await response.json();
 
   if (!response.ok || body.code !== 0 || !body.data?.routeSummary) {

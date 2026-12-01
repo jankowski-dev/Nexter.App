@@ -49,3 +49,15 @@ The public Kyber aggregator is used when `KYBERSWAP_API_KEY` is not configured; 
 ## Production release (2026-11-15)
 
 PR #147 merged as `65a94dda`; deployment `79c922b3-dcb1-42dd-a30f-3ffcb7887017`; bundle `assets/index-De_jjhCd.js`; `/health` and `/ready` 200. No migration.
+
+## Update — gateway API key (2026-12-01)
+
+KyberSwap support issued a gateway API key. The client now follows their identification rules:
+
+- With `KYBERSWAP_API_KEY` set, the client uses `https://api.kyberswap.com/swap` and sends only `X-Api-Key`. It no longer sends `X-Client-Id` alongside the key.
+- `X-Client-Id` is only sent on the public `https://aggregator-api.kyberswap.com` fallback, when no key is configured.
+- `GET /swap/config` reports `providerMode: "gateway"` only when a key is set and the effective base URL is still the Kyber gateway (a trailing slash is tolerated). A `KYBERSWAP_BASE_URL` override to another host reports `fallback`, so the mode stays truthful.
+- Quotes and calldata builds stay tied to a user action (open/refresh the swap drawer, confirm a swap). There is no idle quote-only polling, which support asked us to avoid.
+- The key lives only in Railway variables; it is never committed to the repository or written to env files, logs or screenshots.
+
+No schema, ledger, sandbox, robot or execution-path change.
