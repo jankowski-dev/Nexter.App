@@ -193,8 +193,8 @@ git commit -m "feat(web): add the task aquarium"
 
 - Consumes: `sumCardCashByn`, `usdToByn`, `bynToUsd`, `averagePerDay`, `noteExcerpt`.
 - Produces:
-  - `CapitalCard({ equityUsd, positiveUnrealizedUsd, negativeUnrealizedUsd, usdRate, loading?, error? })`.
-  - `FinanceCard({ accounts, incomeBase, expenseBase, elapsedDays, usdRate, loading?, error? })`.
+  - `CapitalCard({ equityUsd, positiveUnrealizedUsd, negativeUnrealizedUsd, usdRate, loading?, error?, onRetry? })`.
+  - `FinanceCard({ accounts, incomeBase, expenseBase, elapsedDays, usdRate, loading?, error?, onRetry? })`.
   - `NotificationsCard({ notifications, unreadCount, loading?, error?, onRetry })`.
   - `NotesCard({ notes, loading?, error?, onRetry })`.
 
@@ -204,8 +204,9 @@ Requirements:
 - `FinanceCard` is one `Card` with three rows: `Финансы`, `Средний расход`, `Средний доход`. `Финансы` uses `sumCardCashByn(accounts)`; the averages use `averagePerDay(incomeBase|expenseBase, elapsedDays)`. Show BYN via `formatByn` and USD via `bynToUsd` (or `—`). Add a small caption `Карта и наличные` to `Финансы`.
 - `NotificationsCard` shows up to five rows with title, body head, relative time, and a `новое` badge for `readAt === null`; the header shows `N новых` when `unreadCount > 0`, a row with `href` is a link to that href, and the header links to `/notifications` with `Все уведомления`. Empty state: `Уведомлений нет`.
 - `NotesCard` shows up to five rows with title, `noteExcerpt(body)`, and `formatDate(updatedAt)`; a row links to `/notes`, and the header links to `/notes` with `Все заметки`. Empty state: `Заметок нет`.
-- Both feed cards accept a compact `error` string and a retry button; do not blank the rest of the dashboard.
+- Every card accepts a compact `error` string; when `onRetry` is provided, render a small retry button. Do not blank the rest of the dashboard.
 - Use `Card`, `CardTitle`, `CardDescription`, `Badge`, `Button`, `Link` and existing formatting helpers; no new dependency.
+- If `renderToStaticMarkup` of `Link` needs a router context, mock `@tanstack/react-router` in the test so `Link` renders an `<a>`; keep the production `Link` component.
 
 - [ ] **Step 1: Write the failing test**
 
