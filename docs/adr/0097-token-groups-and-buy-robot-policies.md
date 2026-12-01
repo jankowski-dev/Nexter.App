@@ -1,7 +1,9 @@
 # ADR 0097 — Token groups and buy/robot group policies
 
-Status: accepted for Phase 1A implementation on 2026-11-30; production
-deployment requires explicit owner approval.
+Status: accepted. Phase 1A implemented and deployed 2026-12-01 (PR `adea012`,
+deployment `4a97e3d1-77b9-4c3c-b0a3-cac7b8fe5c8e`, migration `0057`, bundle
+`assets/index-B69ozdJB.js`). Phase 1B implemented 2026-12-01; deployment
+pending explicit owner approval.
 
 ## Context
 
@@ -102,6 +104,37 @@ next number; do not renumber or edit an already-applied migration.
   added in later phases must also write an audit record.
 - No private keys, signing or exchange execution are added. No third-party
   analytics are added.
+
+## Phase 1B implementation
+
+Phase 1B (2026-12-01) is code-only: `token_settings` already exists from
+migration `0057`, so there is no new migration.
+
+- **Settings API.** `GET /settings/tokens` returns `{ buyGroupId, robotGroupId }`
+  (both nullable); `PATCH /settings/tokens` is partial and requires at least one
+  nullable field. A non-null id must reference an owned watchlist group; a
+  foreign or missing group returns `404`. The upsert and the
+  `settings.token_groups_updated` audit row (with before/after) share one
+  transaction.
+- **Effective group.** The effective buy/robot group is the configured owned
+  group when set, otherwise the user's default `Избранное` group, otherwise
+  `null`. Deleting a configured group nulls the FK via `on delete set null`,
+  which falls back to the default; with no default group the policy fails
+  closed.
+- **Buy policy.** `POST /transactions` checks membership through
+  `watchlist_group_items` inside the ledger transaction; a token must be an
+  active (`archived_at IS NULL`) member of the effective buy group. The existing
+  `TRADE_ASSET_NOT_ALLOWED` error is preserved, and its `details` carry
+  `groupId`/`groupName`.
+- **Robot policy.** Bot create/update resolves the effective robot group and
+  checks each token's membership via the join table; existing bot tokens remain
+  valid on update. `duplicateOfBotId` is create-only and owner-scoped: the
+  source bot must exist, belong to the owner and not be archived, and its tokens
+  are accepted even outside the current robot group. Missing tokens fail with
+  `VALIDATION_ERROR` and `details` `{ missing, groupId, groupName }`.
+- **UI.** Both Settings surfaces (`Настройки → Токены` and the robot-group
+  selector on `Настройки → Роботы`) write the same `token_settings` row. There
+  is no schema migration.
 
 ## Consequences
 
