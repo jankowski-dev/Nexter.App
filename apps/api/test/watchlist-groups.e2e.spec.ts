@@ -385,6 +385,53 @@ describe.runIf(canRun)('Watchlist groups API', () => {
     expect(updated.body.groupId).toBe(defaultGroup.id);
   });
 
+  it('keeps an unmirrored legacy primary when a legacy groupId is added', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const groups = await agent.get('/api/v1/watchlist/groups').expect(200);
+    const defaultGroup = groups.body.groups.find((g: { isDefault: boolean }) => g.isDefault);
+    if (!defaultGroup) throw new Error('default group is missing');
+    const robots = await agent
+      .post('/api/v1/watchlist/groups')
+      .set('x-csrf-token', owner.csrf)
+      .send({ name: 'Роботы' })
+      .expect(201);
+
+    // Legacy row written before the join table existed: primary set, no membership row.
+    const [legacy] = await db
+      .insert(watchlist)
+      .values({
+        userId: owner.userId,
+        assetId: firstAssetId,
+        groupId: defaultGroup.id,
+      })
+      .returning({ id: watchlist.id });
+    if (!legacy) throw new Error('legacy watchlist row was not created');
+    const before = await db
+      .select()
+      .from(watchlistGroupItems)
+      .where(eq(watchlistGroupItems.watchlistId, legacy.id));
+    expect(before).toHaveLength(0);
+
+    const updated = await agent
+      .patch(`/api/v1/watchlist/${legacy.id}`)
+      .set('x-csrf-token', owner.csrf)
+      .send({ groupId: robots.body.id })
+      .expect(200);
+
+    const memberships = await db
+      .select()
+      .from(watchlistGroupItems)
+      .where(eq(watchlistGroupItems.watchlistId, legacy.id));
+    expect(memberships.map((row) => row.groupId).sort()).toEqual(
+      [defaultGroup.id, robots.body.id].sort(),
+    );
+    expect(updated.body.groupIds).toEqual(
+      expect.arrayContaining([defaultGroup.id, robots.body.id]),
+    );
+    expect(updated.body.groupId).toBe(defaultGroup.id);
+  });
+
   it('keeps a non-default primary when groupIds still includes it', async () => {
     const agent = request.agent(app.getHttpServer());
     const owner = await setupOwner(agent);

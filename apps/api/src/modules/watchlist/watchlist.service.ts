@@ -760,9 +760,17 @@ export class WatchlistService {
       } else {
         const group = await this.requireGroup(userId, input.groupId);
         const defaultGroup = await this.ensureDefaultGroup(userId);
-        const targetGroupIds = existingGroupIds.includes(group.id)
-          ? existingGroupIds
-          : [...existingGroupIds, group.id];
+        // Rows written before the join table have no membership rows yet; keep
+        // their legacy primary group in the union instead of dropping it.
+        const currentGroupIds =
+          existingGroupIds.length > 0
+            ? existingGroupIds
+            : existing.groupId
+              ? [existing.groupId]
+              : [];
+        const targetGroupIds = currentGroupIds.includes(group.id)
+          ? currentGroupIds
+          : [...currentGroupIds, group.id];
         memberships = {
           primaryGroupId: targetGroupIds.includes(defaultGroup.id) ? defaultGroup.id : group.id,
           groupIds: targetGroupIds,
