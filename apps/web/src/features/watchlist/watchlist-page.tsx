@@ -100,14 +100,15 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
   const [searchChain, setSearchChain] = useState<'bsc' | 'ethereum'>('bsc');
   const [searchAddress, setSearchAddress] = useState('');
   const [searchResult, setSearchResult] = useState<WatchlistTokenSearchResult | null>(null);
-  const [searchGroupId, setSearchGroupId] = useState('');
+  const [searchGroupIds, setSearchGroupIds] = useState<string[]>([]);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const runtime = useRuntimeSettings();
 
   const groups = useQuery({ queryKey: ['watchlist-groups'], queryFn: fetchWatchlistGroups });
   const defaultGroup = groups.data?.groups.find((group) => group.isDefault);
-  const effectiveSearchGroupId = searchGroupId || defaultGroup?.id || '';
+  const effectiveSearchGroupIds =
+    searchGroupIds.length > 0 ? searchGroupIds : defaultGroup ? [defaultGroup.id] : [];
 
   const watchlist = useInfiniteQuery({
     queryKey: ['watchlist', selectedGroupId],
@@ -146,10 +147,6 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
           if (b === null) return -1;
           return sortDirection === 'desc' ? b - a : a - b;
         });
-
-  useEffect(() => {
-    if (!searchGroupId && defaultGroup) setSearchGroupId(defaultGroup.id);
-  }, [defaultGroup, searchGroupId]);
 
   useEffect(() => {
     if (!defaultGroup || defaultGroupApplied.current) return;
@@ -203,7 +200,7 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
     onSuccess: (result) => {
       setSearchResult(result);
       setSearchError(null);
-      setSearchGroupId(defaultGroup?.id ?? '');
+      setSearchGroupIds(defaultGroup ? [defaultGroup.id] : []);
     },
     onError: (err) => {
       setSearchResult(null);
@@ -217,13 +214,14 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
       return createWatchlistFromContract({
         chain: searchResult.chain,
         address: searchResult.address,
-        groupId: effectiveSearchGroupId || undefined,
+        groupIds: effectiveSearchGroupIds,
       });
     },
     onSuccess: () => {
       setSearchResult(null);
       setSearchAddress('');
       setSearchError(null);
+      setSearchGroupIds(defaultGroup ? [defaultGroup.id] : []);
       setAddTokenOpen(false);
       invalidate();
     },
@@ -288,7 +286,7 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
     setSearchChain('bsc');
     setSearchAddress('');
     setSearchResult(null);
-    setSearchGroupId(defaultGroup?.id ?? '');
+    setSearchGroupIds(defaultGroup ? [defaultGroup.id] : []);
     setSearchError(null);
     setAddTokenOpen(true);
   }
@@ -660,25 +658,19 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
               </div>
 
               {!searchResult.alreadyInWatchlist ? (
-                <div className="mt-4 flex flex-wrap items-end gap-2">
-                  <label className="block text-sm text-zinc-600">
-                    Группа
-                    <Select
-                      className="mt-1"
-                      aria-label="Группа для токена"
-                      value={effectiveSearchGroupId}
-                      onChange={(event) => setSearchGroupId(event.target.value)}
-                    >
-                      {groupsToRender.map((group) => (
-                        <option key={group.id} value={group.id}>
-                          {group.name}
-                        </option>
-                      ))}
-                    </Select>
-                  </label>
+                <div className="mt-4 space-y-3">
+                  <GroupChecklist
+                    groups={groupsToRender}
+                    value={effectiveSearchGroupIds}
+                    onChange={setSearchGroupIds}
+                    disabled={addFromContractMutation.isPending || groupsToRender.length === 0}
+                    label="Группы"
+                  />
                   <Button
                     onClick={() => addFromContractMutation.mutate()}
-                    disabled={addFromContractMutation.isPending || !effectiveSearchGroupId}
+                    disabled={
+                      addFromContractMutation.isPending || effectiveSearchGroupIds.length === 0
+                    }
                   >
                     {addFromContractMutation.isPending ? 'Добавляю…' : 'Добавить в группу'}
                   </Button>
