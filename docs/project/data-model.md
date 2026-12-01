@@ -65,7 +65,7 @@
 
 `watchlist` — метаданные поверх `assets`. `bscContractAddress`/`ethereumContractAddress` — справочные адреса (ADR 0033), не меняют identity актива.
 
-`watchlist.group_id` остаётся **primary**-группой и всегда зеркалируется строкой в `watchlist_group_items` (при выборе «Избранного» primary обязан быть default-группой). Списки/фильтры и счётчики групп читают join-таблицу; legacy sandbox/swap-проверки продолжают читать `watchlist.group_id`. `token_settings` создана миграцией `0057`, но её API/UI и политики buy/robot — Phase 1B/2/3.
+`watchlist.group_id` остаётся **primary**-группой; все API-записи членств зеркалируют primary строкой в `watchlist_group_items`, но DB-триггера нет — чтения и legacy-union фолбэкаются на `[watchlist.group_id]` для незаполненных legacy/прямых строк. При выборе «Избранного» primary обязан быть default-группой. Списки/фильтры и счётчики групп читают join-таблицу; legacy sandbox/swap-проверки продолжают читать `watchlist.group_id`. `token_settings` создана миграцией `0057`, но её API/UI и политики buy/robot — Phase 1B/2/3.
 
 ## 6. Swap
 

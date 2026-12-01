@@ -432,6 +432,50 @@ describe.runIf(canRun)('Watchlist groups API', () => {
     expect(updated.body.groupId).toBe(defaultGroup.id);
   });
 
+  it('keeps a custom unmirrored primary when another legacy groupId is added', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const observation = await agent
+      .post('/api/v1/watchlist/groups')
+      .set('x-csrf-token', owner.csrf)
+      .send({ name: 'Наблюдение' })
+      .expect(201);
+    const robots = await agent
+      .post('/api/v1/watchlist/groups')
+      .set('x-csrf-token', owner.csrf)
+      .send({ name: 'Роботы' })
+      .expect(201);
+
+    // Unmirrored row with a custom primary; neither target group is the default.
+    const [legacy] = await db
+      .insert(watchlist)
+      .values({
+        userId: owner.userId,
+        assetId: secondAssetId,
+        groupId: observation.body.id,
+      })
+      .returning({ id: watchlist.id });
+    if (!legacy) throw new Error('legacy watchlist row was not created');
+
+    const updated = await agent
+      .patch(`/api/v1/watchlist/${legacy.id}`)
+      .set('x-csrf-token', owner.csrf)
+      .send({ groupId: robots.body.id })
+      .expect(200);
+
+    const memberships = await db
+      .select()
+      .from(watchlistGroupItems)
+      .where(eq(watchlistGroupItems.watchlistId, legacy.id));
+    expect(memberships.map((row) => row.groupId).sort()).toEqual(
+      [observation.body.id, robots.body.id].sort(),
+    );
+    expect(updated.body.groupIds).toEqual(
+      expect.arrayContaining([observation.body.id, robots.body.id]),
+    );
+    expect(updated.body.groupId).toBe(robots.body.id);
+  });
+
   it('keeps a non-default primary when groupIds still includes it', async () => {
     const agent = request.agent(app.getHttpServer());
     const owner = await setupOwner(agent);

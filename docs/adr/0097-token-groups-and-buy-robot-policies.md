@@ -24,11 +24,14 @@ code paths and require a destructive migration.
    `watchlist_id`. All foreign keys cascade on delete. `user_id` is denormalized
    for owner-scoped membership queries and group counts; the service derives it
    from the watchlist row.
-2. Keep `watchlist.group_id` as the **primary** group. The primary is always
-   mirrored in `watchlist_group_items`. When `Избранное` is among the selected
-   groups it is always the primary; otherwise the first selected group (or the
-   still-selected current primary) is used. Legacy sandbox and swap checks keep
-   reading the column, so they remain correct.
+2. Keep `watchlist.group_id` as the **primary** group. Every API membership
+   write mirrors the primary in `watchlist_group_items`; there is no database
+   trigger, so reads (and the legacy update union) fall back to
+   `[watchlist.group_id]` for unmirrored legacy/direct-DB rows. When
+   `Избранное` is among the selected groups it is always the primary; otherwise
+   the first selected group (or the still-selected current primary) is used.
+   Legacy sandbox and swap checks keep reading the column, so they remain
+   correct.
 3. Add `token_settings` with `user_id` as the primary key, nullable
    `buy_group_id` and `robot_group_id` referencing `watchlist_groups`, and
    `created_at`/`updated_at`. A `null` value means "use the default `Избранное`
@@ -93,10 +96,10 @@ next number; do not renumber or edit an already-applied migration.
   continue to require `archived_at IS NULL`.
 - The robot group only restricts paper trading; it never enables real money.
 - Phase 1A membership writes reuse the existing watchlist endpoints
-  (`POST /watchlist`, `PATCH /watchlist/:id`, `DELETE /watchlist/groups/:id`)
-  and write their audit rows in the same transaction; no new route is added.
-  Every settings or membership mutation added in later phases must also write an
-  audit record.
+  (`POST /watchlist`, `POST /watchlist/from-contract`, `PATCH /watchlist/:id`,
+  `DELETE /watchlist/groups/:id`) and write their audit rows in the same
+  transaction; no new route is added. Every settings or membership mutation
+  added in later phases must also write an audit record.
 - No private keys, signing or exchange execution are added. No third-party
   analytics are added.
 

@@ -387,6 +387,8 @@ export class WatchlistService {
         { executor: tx, strict: true },
       );
     });
+
+    await this.swapTokens.refresh();
   }
 
   async searchToken(
@@ -743,7 +745,11 @@ export class WatchlistService {
       .where(eq(assets.id, existing.assetId))
       .limit(1);
 
-    const existingGroupIds = (await this.loadGroupIds([id])).get(id) ?? [];
+    const loadedGroupIds = (await this.loadGroupIds([id])).get(id) ?? [];
+    // Direct-DB or legacy rows may not have membership rows yet; the legacy
+    // primary is their effective membership for union and audit purposes.
+    const existingGroupIds =
+      loadedGroupIds.length > 0 ? loadedGroupIds : existing.groupId ? [existing.groupId] : [];
 
     let memberships: { primaryGroupId: string; groupIds: string[] } | null = null;
 
@@ -760,17 +766,9 @@ export class WatchlistService {
       } else {
         const group = await this.requireGroup(userId, input.groupId);
         const defaultGroup = await this.ensureDefaultGroup(userId);
-        // Rows written before the join table have no membership rows yet; keep
-        // their legacy primary group in the union instead of dropping it.
-        const currentGroupIds =
-          existingGroupIds.length > 0
-            ? existingGroupIds
-            : existing.groupId
-              ? [existing.groupId]
-              : [];
-        const targetGroupIds = currentGroupIds.includes(group.id)
-          ? currentGroupIds
-          : [...currentGroupIds, group.id];
+        const targetGroupIds = existingGroupIds.includes(group.id)
+          ? existingGroupIds
+          : [...existingGroupIds, group.id];
         memberships = {
           primaryGroupId: targetGroupIds.includes(defaultGroup.id) ? defaultGroup.id : group.id,
           groupIds: targetGroupIds,
