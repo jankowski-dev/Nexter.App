@@ -83,7 +83,7 @@ test('configures buy and robot token groups and reflects the robot group in the 
     .getByRole('heading', { name: 'Группа токенов для роботов' })
     .locator('xpath=..');
   await robotGroupCard.getByLabel('Группа для роботов').selectOption(robots.id);
-  await robotGroupCard.getByRole('button', { name: 'Сохранить настройки' }).click();
+  await robotGroupCard.getByRole('button', { name: 'Сохранить группу токенов' }).click();
   await expect(robotGroupCard.getByText('Сохранено')).toBeVisible();
 
   await page.reload();

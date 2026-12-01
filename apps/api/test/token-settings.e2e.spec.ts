@@ -609,4 +609,74 @@ describe.runIf(canRun)('Token settings API', () => {
       .expect(201);
     expect(created.body.bot.id).toBeTruthy();
   });
+
+  it('clears a configured group back to null', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const group = await agent
+      .post('/api/v1/watchlist/groups')
+      .set('x-csrf-token', owner.csrf)
+      .send({ name: 'Покупки' })
+      .expect(201);
+
+    await agent
+      .patch('/api/v1/settings/tokens')
+      .set('x-csrf-token', owner.csrf)
+      .send({ buyGroupId: group.body.id })
+      .expect(200);
+
+    const cleared = await agent
+      .patch('/api/v1/settings/tokens')
+      .set('x-csrf-token', owner.csrf)
+      .send({ buyGroupId: null })
+      .expect(200);
+    expect(cleared.body).toEqual({ buyGroupId: null, robotGroupId: null });
+
+    const settings = await agent.get('/api/v1/settings/tokens').expect(200);
+    expect(settings.body).toEqual({ buyGroupId: null, robotGroupId: null });
+  });
+
+  it('rejects duplication from an archived source bot', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const assets = await getAssets(agent);
+    const asset = assets[0];
+    if (!asset) throw new Error('No seeded asset available');
+
+    await agent
+      .post('/api/v1/watchlist')
+      .set('x-csrf-token', owner.csrf)
+      .send({ assetId: asset.id })
+      .expect(201);
+    const source = await agent
+      .post('/api/v1/trading-bots/bots')
+      .set('x-csrf-token', owner.csrf)
+      .send(botCreateBody([asset.id], 'Source bot'))
+      .expect(201);
+    const sourceId = source.body.bot.id as string;
+
+    const robotGroup = await agent
+      .post('/api/v1/watchlist/groups')
+      .set('x-csrf-token', owner.csrf)
+      .send({ name: 'Роботы' })
+      .expect(201);
+    await agent
+      .patch('/api/v1/settings/tokens')
+      .set('x-csrf-token', owner.csrf)
+      .send({ robotGroupId: robotGroup.body.id })
+      .expect(200);
+
+    await agent
+      .delete(`/api/v1/trading-bots/bots/${sourceId}`)
+      .set('x-csrf-token', owner.csrf)
+      .expect(200);
+
+    const blocked = await agent
+      .post('/api/v1/trading-bots/bots')
+      .set('x-csrf-token', owner.csrf)
+      .send({ ...botCreateBody([asset.id], 'Copy bot'), duplicateOfBotId: sourceId })
+      .expect(400);
+    expect(blocked.body.error.code).toBe('VALIDATION_ERROR');
+    expect(blocked.body.error.message).toBe('Source bot for duplication was not found');
+  });
 });

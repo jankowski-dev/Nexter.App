@@ -49,6 +49,7 @@ export class TradePolicyService {
           eq(watchlist.assetId, assetId),
           isNull(watchlist.archivedAt),
           eq(watchlistGroupItems.groupId, group.id),
+          eq(watchlistGroupItems.userId, userId),
         ),
       )
       .limit(1);

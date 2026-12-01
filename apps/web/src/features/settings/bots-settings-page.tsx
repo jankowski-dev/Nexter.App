@@ -221,6 +221,7 @@ function RobotTokenGroupCard() {
             error={
               update.isError ? toRussianError(update.error, 'Не удалось сохранить настройки') : null
             }
+            label="Сохранить группу токенов"
             onSave={() => update.mutate({ robotGroupId: selected || null })}
           />
           <div className="text-sm">

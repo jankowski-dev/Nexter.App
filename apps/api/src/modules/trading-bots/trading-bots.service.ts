@@ -1221,19 +1221,14 @@ export class TradingBotsService {
           eq(watchlist.userId, userId),
           isNull(watchlist.archivedAt),
           eq(watchlistGroupItems.groupId, group.id),
+          eq(watchlistGroupItems.userId, userId),
           inArray(watchlist.assetId, assetIds),
         ),
       );
     const found = new Set(rows.map((row) => row.assetId));
 
     if (existingBotId) {
-      const existing = await this.db
-        .select({ assetId: botTokens.assetId })
-        .from(botTokens)
-        .where(eq(botTokens.botId, existingBotId));
-      for (const row of existing) {
-        if (assetIds.includes(row.assetId)) found.add(row.assetId);
-      }
+      await this.addBotTokenAssetIds(existingBotId, assetIds, found);
     }
 
     if (duplicateOfBotId) {
@@ -1255,13 +1250,7 @@ export class TradingBotsService {
           details: { duplicateOfBotId, groupId: group.id, groupName: group.name },
         });
       }
-      const sourceTokens = await this.db
-        .select({ assetId: botTokens.assetId })
-        .from(botTokens)
-        .where(eq(botTokens.botId, duplicateOfBotId));
-      for (const row of sourceTokens) {
-        if (assetIds.includes(row.assetId)) found.add(row.assetId);
-      }
+      await this.addBotTokenAssetIds(duplicateOfBotId, assetIds, found);
     }
 
     const missing = assetIds.filter((id) => !found.has(id));
@@ -1271,6 +1260,20 @@ export class TradingBotsService {
         message: 'All bot tokens must be in the configured robot group',
         details: { missing, groupId: group.id, groupName: group.name },
       });
+    }
+  }
+
+  private async addBotTokenAssetIds(
+    botId: string,
+    assetIds: string[],
+    found: Set<string>,
+  ): Promise<void> {
+    const rows = await this.db
+      .select({ assetId: botTokens.assetId })
+      .from(botTokens)
+      .where(eq(botTokens.botId, botId));
+    for (const row of rows) {
+      if (assetIds.includes(row.assetId)) found.add(row.assetId);
     }
   }
 

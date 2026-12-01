@@ -40,17 +40,17 @@ export class TokenSettingsService {
     input: UpdateTokenSettingsRequest,
     meta: TokenSettingsMeta,
   ): Promise<TokenSettings> {
-    const before = await this.get(userId);
-
-    if (input.buyGroupId) await this.requireGroup(userId, input.buyGroupId);
-    if (input.robotGroupId) await this.requireGroup(userId, input.robotGroupId);
-
-    const after: TokenSettings = {
-      buyGroupId: input.buyGroupId !== undefined ? input.buyGroupId : before.buyGroupId,
-      robotGroupId: input.robotGroupId !== undefined ? input.robotGroupId : before.robotGroupId,
-    };
-
     await this.db.transaction(async (tx) => {
+      const before = await this.get(userId, tx);
+
+      if (input.buyGroupId) await this.requireGroup(userId, input.buyGroupId, tx);
+      if (input.robotGroupId) await this.requireGroup(userId, input.robotGroupId, tx);
+
+      const after: TokenSettings = {
+        buyGroupId: input.buyGroupId !== undefined ? input.buyGroupId : before.buyGroupId,
+        robotGroupId: input.robotGroupId !== undefined ? input.robotGroupId : before.robotGroupId,
+      };
+
       await tx
         .insert(tokenSettings)
         .values({ userId, ...after })
@@ -91,8 +91,12 @@ export class TokenSettingsService {
     return this.effectiveGroup(userId, 'robotGroupId', executor);
   }
 
-  private async requireGroup(userId: string, groupId: string): Promise<void> {
-    const [group] = await this.db
+  private async requireGroup(
+    userId: string,
+    groupId: string,
+    executor: DbExecutor = this.db,
+  ): Promise<void> {
+    const [group] = await executor
       .select({ id: watchlistGroups.id })
       .from(watchlistGroups)
       .where(and(eq(watchlistGroups.id, groupId), eq(watchlistGroups.userId, userId)))
