@@ -54,8 +54,14 @@ export class KyberApiError extends Error {
 }
 
 export interface KyberSwapClientOptions {
+  /**
+   * Gateway API key. Pass `undefined` explicitly to ignore an env-provided key;
+   * omit the property to keep `KYBERSWAP_API_KEY`.
+   */
   apiKey?: string;
+  /** Client id used on the public fallback; defaults to `KYBERSWAP_CLIENT_ID`. */
   clientId?: string;
+  /** Base URL override; defaults to the gateway when keyed, otherwise the public host. */
   baseUrl?: string;
 }
 
@@ -156,8 +162,12 @@ export class KyberSwapClient {
     return Boolean(this.baseUrl);
   }
 
+  private get isGateway(): boolean {
+    return Boolean(this.apiKey) && this.baseUrl === KYBER_GATEWAY_BASE_URL;
+  }
+
   get mode(): 'gateway' | 'fallback' {
-    return this.apiKey && this.baseUrl === KYBER_GATEWAY_BASE_URL ? 'gateway' : 'fallback';
+    return this.isGateway ? 'gateway' : 'fallback';
   }
 
   async getRoutes(input: KyberRouteRequest): Promise<KyberRouteResult> {
@@ -262,6 +272,7 @@ export class KyberSwapClient {
     endpoint: string,
   ): Promise<Record<string, unknown>> {
     const started = Date.now();
+    const gatewayApiKey = this.isGateway ? this.apiKey : undefined;
     let lastError: unknown;
 
     for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -271,7 +282,7 @@ export class KyberSwapClient {
           headers: {
             Accept: 'application/json',
             'Content-Type': 'application/json',
-            ...(this.apiKey ? { 'X-Api-Key': this.apiKey } : { 'X-Client-Id': this.clientId }),
+            ...(gatewayApiKey ? { 'X-Api-Key': gatewayApiKey } : { 'X-Client-Id': this.clientId }),
           },
           body: body ? JSON.stringify(body) : undefined,
           redirect: 'error',

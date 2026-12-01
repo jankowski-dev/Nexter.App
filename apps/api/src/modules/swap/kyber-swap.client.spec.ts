@@ -26,8 +26,12 @@ function fakeCalls() {
   return { record: vi.fn().mockResolvedValue(undefined) } as unknown as ExternalApiCallService;
 }
 
-// Pass apiKey explicitly so the suite never picks up an ambient KYBERSWAP_API_KEY from a local .env.
-const noKeyOptions: KyberSwapClientOptions = { apiKey: undefined, clientId: 'nexter' };
+// Both KYBERSWAP_API_KEY and KYBERSWAP_BASE_URL are set explicitly; a local .env cannot change this path.
+const noKeyOptions: KyberSwapClientOptions = {
+  apiKey: undefined,
+  clientId: 'nexter',
+  baseUrl: 'https://aggregator-api.kyberswap.com',
+};
 
 const ROUTER_ADDRESS = '0x6131B5fae19EA4f9D964eAc0408E4408b66337b5';
 
@@ -44,6 +48,16 @@ function routeResponse() {
 function requestHeaders(fetchMock: ReturnType<typeof vi.fn>): Record<string, string> {
   const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
   return init.headers as Record<string, string>;
+}
+
+function routeRequest() {
+  return {
+    chain: 'bsc',
+    tokenIn: routeSummary.tokenIn,
+    tokenOut: routeSummary.tokenOut,
+    amountInBase: routeSummary.amountIn,
+    slippageBps: 50,
+  };
 }
 
 describe('KyberSwapClient', () => {
@@ -81,15 +95,10 @@ describe('KyberSwapClient', () => {
     const client = new KyberSwapClient(fakeCalls(), fetchMock as unknown as typeof fetch, {
       apiKey: 'test-key',
       clientId: 'ignored-when-keyed',
+      baseUrl: 'https://api.kyberswap.com/swap',
     });
 
-    await client.getRoutes({
-      chain: 'bsc',
-      tokenIn: routeSummary.tokenIn,
-      tokenOut: routeSummary.tokenOut,
-      amountInBase: routeSummary.amountIn,
-      slippageBps: 50,
-    });
+    await client.getRoutes(routeRequest());
 
     const [url] = fetchMock.mock.calls[0] as [string, RequestInit];
     const headers = requestHeaders(fetchMock);
@@ -104,15 +113,10 @@ describe('KyberSwapClient', () => {
     const client = new KyberSwapClient(fakeCalls(), fetchMock as unknown as typeof fetch, {
       apiKey: undefined,
       clientId: 'nexter',
+      baseUrl: 'https://aggregator-api.kyberswap.com',
     });
 
-    await client.getRoutes({
-      chain: 'bsc',
-      tokenIn: routeSummary.tokenIn,
-      tokenOut: routeSummary.tokenOut,
-      amountInBase: routeSummary.amountIn,
-      slippageBps: 50,
-    });
+    await client.getRoutes(routeRequest());
 
     const [url] = fetchMock.mock.calls[0] as [string, RequestInit];
     const headers = requestHeaders(fetchMock);
@@ -122,21 +126,41 @@ describe('KyberSwapClient', () => {
     expect(client.mode).toBe('fallback');
   });
 
-  it('reports fallback when a keyed client overrides the base URL away from the gateway', () => {
-    const client = new KyberSwapClient(fakeCalls(), vi.fn() as unknown as typeof fetch, {
+  it('never sends the key when a keyed client overrides the base URL away from the gateway', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(routeResponse());
+    const client = new KyberSwapClient(fakeCalls(), fetchMock as unknown as typeof fetch, {
       apiKey: 'test-key',
+      clientId: 'nexter',
       baseUrl: 'https://aggregator-api.kyberswap.com/',
     });
 
+    await client.getRoutes(routeRequest());
+
+    const [url] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const headers = requestHeaders(fetchMock);
+    expect(new URL(url).origin).toBe('https://aggregator-api.kyberswap.com');
+    expect(new URL(url).pathname).toBe('/bsc/api/v1/routes');
+    expect(headers['X-Client-Id']).toBe('nexter');
+    expect(headers).not.toHaveProperty('X-Api-Key');
     expect(client.mode).toBe('fallback');
   });
 
-  it('treats a trailing slash on the gateway base URL as the gateway', () => {
-    const client = new KyberSwapClient(fakeCalls(), vi.fn() as unknown as typeof fetch, {
+  it('treats a trailing slash on the gateway base URL as the gateway', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(routeResponse());
+    const client = new KyberSwapClient(fakeCalls(), fetchMock as unknown as typeof fetch, {
       apiKey: 'test-key',
+      clientId: 'ignored-when-keyed',
       baseUrl: 'https://api.kyberswap.com/swap/',
     });
 
+    await client.getRoutes(routeRequest());
+
+    const [url] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const headers = requestHeaders(fetchMock);
+    expect(new URL(url).origin).toBe('https://api.kyberswap.com');
+    expect(new URL(url).pathname).toBe('/swap/bsc/api/v1/routes');
+    expect(headers['X-Api-Key']).toBe('test-key');
+    expect(headers).not.toHaveProperty('X-Client-Id');
     expect(client.mode).toBe('gateway');
   });
 

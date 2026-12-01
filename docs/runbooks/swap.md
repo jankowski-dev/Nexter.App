@@ -10,7 +10,7 @@ Phase 9 provides BSC and Ethereum WalletConnect connection, quotes, router-level
    - `KYBERSWAP_API_KEY` (Railway only) and leave `KYBERSWAP_BASE_URL` unset or set it to `https://api.kyberswap.com/swap` (gateway), or
    - leave the key empty to use the public `https://aggregator-api.kyberswap.com` fallback.
 
-   With the key set the client sends only `X-Api-Key`; `X-Client-Id` is sent only on the public fallback. Do not point `KYBERSWAP_BASE_URL` at a non-gateway host while the key is set: `/swap/config` then reports `fallback` and the key would go to that host.
+   With the key set at the gateway base URL the client sends only `X-Api-Key`; on the public fallback it sends `X-Client-Id`. If `KYBERSWAP_BASE_URL` points at a non-gateway host while the key is set, `/swap/config` reports `fallback` and the client sends `X-Client-Id` without the key, so the key is not leaked to that host.
 
 4. Set `BSC_RPC_URL` and/or `ETHEREUM_RPC_URL` for build/simulation (quotes work without them). Prefer a private/MEV-protected Ethereum RPC for reads/simulation.
 5. Set `SWAP_WALLET_ALLOWLIST` to the Tangem wallet address(es). An empty allowlist disables builds.
@@ -35,7 +35,7 @@ Set `SWAP_KILL_SWITCH=true` in Railway and redeploy (or restart) the API. New qu
 ## Key rotation
 
 - Rotate `KYBERSWAP_API_KEY` in Railway only; never commit it or add it to a repository env file.
-- The key is the gateway credential: when it is set the client sends `X-Api-Key` only, to `https://api.kyberswap.com/swap`. `X-Client-Id` is used only on the public fallback without a key.
+- The key is the gateway credential: it is sent as `X-Api-Key` only when the effective base URL is `https://api.kyberswap.com/swap`. Any other base URL uses `X-Client-Id` and does not send the key.
 - `BSC_RPC_URL` may contain a provider token; rotate it in Railway and keep it out of logs/screenshots.
 - The server has no signing keys. There is nothing to rotate for wallet custody.
 
