@@ -6,28 +6,31 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { Drawer } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
-import { ErrorState, LoadingRows } from '@/components/ui/states';
-import { StatCard } from '@/components/ui/stat-card';
 import {
   createHabit,
-  fetchDashboardPnl,
   fetchDashboardSummary,
+  fetchFinanceAccounts,
+  fetchFinanceFxRates,
   fetchFinanceSummary,
   fetchHabits,
+  fetchNotes,
+  fetchNotifications,
   fetchTasks,
   updateHabit,
   updateTask,
 } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
-import { formatByn, formatSignedUsd, formatUsd } from '@/lib/format';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { Decimal } from 'decimal.js';
 import { useState } from 'react';
 import type { Habit, Task } from '@nexter/contracts';
 import { TaskCompactRow } from '../tasks/task-row';
 import { TaskDialog } from '../tasks/task-dialog';
 import { useRuntimeSettings } from '../settings/use-settings';
+import { endOfTodayIso, findUsdRate, openTasksForToday, taskProgress } from './dashboard-utils';
+import { TaskAquarium } from './task-aquarium';
+import { CapitalCard, FinanceCard } from './dashboard-metrics';
+import { NotesCard, NotificationsCard } from './dashboard-feed';
 
 function currentMonthKey(): string {
   const now = new Date();
@@ -38,12 +41,6 @@ function localDateKey(date = new Date()): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
     date.getDate(),
   ).padStart(2, '0')}`;
-}
-
-function endOfTodayIso(): string {
-  const date = new Date();
-  date.setHours(23, 59, 59, 999);
-  return date.toISOString();
 }
 
 function habitDays(startedOn: string): number {
@@ -75,25 +72,40 @@ export function DashboardPage() {
     queryFn: fetchDashboardSummary,
     refetchInterval: dashboardPoll,
   });
-  const pnl = useQuery({
-    queryKey: ['dashboard-pnl'],
-    queryFn: fetchDashboardPnl,
-    refetchInterval: dashboardPoll * 2,
-  });
   const finance = useQuery({
     queryKey: ['dashboard-finance', monthKey],
     queryFn: () => fetchFinanceSummary({ month: monthKey, months: 1 }),
     refetchInterval: dashboardPoll * 6,
   });
+  const accounts = useQuery({
+    queryKey: ['dashboard-finance-accounts'],
+    queryFn: fetchFinanceAccounts,
+    refetchInterval: dashboardPoll * 6,
+  });
+  const rates = useQuery({
+    queryKey: ['dashboard-finance-rates'],
+    queryFn: fetchFinanceFxRates,
+    refetchInterval: dashboardPoll * 6,
+  });
   const tasks = useQuery({
     queryKey: ['dashboard-tasks'],
-    queryFn: () => fetchTasks({ status: 'open', to: endOfTodayIso(), limit: 50 }),
+    queryFn: () => fetchTasks({ to: endOfTodayIso(), limit: 500 }),
     refetchInterval: dashboardPoll * 3,
   });
   const habits = useQuery({
     queryKey: ['habits', showArchivedHabits],
     queryFn: () => fetchHabits(showArchivedHabits),
     refetchInterval: dashboardPoll * 6,
+  });
+  const notifications = useQuery({
+    queryKey: ['dashboard-notifications'],
+    queryFn: () => fetchNotifications(5),
+    refetchInterval: runtime.notificationsPollSeconds * 1000,
+  });
+  const notes = useQuery({
+    queryKey: ['dashboard-notes'],
+    queryFn: () => fetchNotes({ limit: 5 }),
+    refetchInterval: Math.max(60_000, dashboardPoll * 6),
   });
 
   const invalidateTasks = () => {
@@ -162,263 +174,284 @@ export function DashboardPage() {
     setError(null);
   }
 
-  const monthPnl = pnl.data?.months.find((month) => month.month === monthKey)?.totalUsd ?? '0.00';
-  const elapsedDays = Math.max(1, new Date().getDate());
-  const avgIncome = finance.data
-    ? new Decimal(finance.data.incomeBase).div(elapsedDays).toFixed(2)
-    : null;
-  const avgExpense = finance.data
-    ? new Decimal(finance.data.expenseBase).div(elapsedDays).toFixed(2)
-    : null;
   const taskRows = tasks.data?.data ?? [];
+  const progress = taskProgress(taskRows);
+  const openTasks = openTasksForToday(taskRows);
+  const usdRate = findUsdRate(rates.data?.rates);
+  const cashAccounts = accounts.data?.accounts ?? [];
   const habitRows = habits.data?.data ?? [];
   const visibleHabits = habitRows.filter((habit) =>
     showArchivedHabits ? Boolean(habit.archivedAt) : !habit.archivedAt,
   );
-  const hasCriticalError =
-    summary.isError || pnl.isError || finance.isError || habits.isError || tasks.isError;
+
+  const financeLoading = finance.isPending || accounts.isPending || rates.isPending;
+  const financeError =
+    finance.isError || accounts.isError || rates.isError
+      ? toRussianError(
+          finance.error ?? accounts.error ?? rates.error,
+          'Не удалось загрузить финансы',
+        )
+      : undefined;
+  const retryFinance = () => {
+    void finance.refetch();
+    void accounts.refetch();
+    void rates.refetch();
+  };
+
+  const taskError = tasks.isError
+    ? toRussianError(tasks.error, 'Не удалось загрузить задачи')
+    : null;
+  const habitError = habits.isError
+    ? toRussianError(habits.error, 'Не удалось загрузить привычки')
+    : null;
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Дашборд" subtitle="Крипта, финансы, задачи и привычки в одном месте." />
+      <PageHeader title="Дашборд" subtitle="Задачи, крипта, деньги и заметки на сегодня." />
 
-      {hasCriticalError ? (
-        <ErrorState
-          message={toRussianError(
-            summary.error ?? pnl.error ?? finance.error ?? habits.error ?? tasks.error,
-            'Не удалось загрузить дашборд',
-          )}
-          onRetry={() => {
-            void summary.refetch();
-            void pnl.refetch();
-            void finance.refetch();
-            void tasks.refetch();
-            void habits.refetch();
-          }}
-        />
-      ) : null}
-
-      {summary.isPending ? <LoadingRows rows={4} /> : null}
-
-      <div className="grid gap-3 lg:grid-cols-2">
-        <div className="grid gap-3 sm:grid-cols-2" aria-label="Крипта">
-          <h2 className="sr-only">Крипта</h2>
-          <StatCard
-            size="compact"
-            title="Чистая прибыль за месяц"
-            value={pnl.isPending ? '—' : formatSignedUsd(monthPnl)}
-            description="Net P&L из Статистики"
-            icon="statistics"
-            tone={Number(monthPnl) >= 0 ? 'emerald' : 'rose'}
-            live={!pnl.isPending}
-          />
-          <StatCard
-            size="compact"
-            title="Плюс в нереализованном"
-            value={formatUsd(summary.data?.positiveUnrealizedUsd)}
-            description="Положительные открытые позиции"
-            icon="portfolio"
-            tone="sky"
-            live
-          />
-          <StatCard
-            size="compact"
-            title="Минус в нереализованном"
-            value={formatUsd(summary.data?.negativeUnrealizedUsd)}
-            description="Отрицательные открытые позиции"
-            icon="crypto"
-            tone="rose"
-            live
-          />
-          <StatCard
-            size="compact"
-            title="Капитал"
-            value={formatUsd(summary.data?.equityUsd)}
-            description={`Кэш ${formatUsd(summary.data?.cashUsd)}`}
-            icon="wallet"
-            tone="violet"
-            live
-          />
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2" aria-label="Финансы">
-          <h2 className="sr-only">Финансы</h2>
-          <StatCard
-            size="compact"
-            title="Средний расход в день"
-            value={finance.data ? formatByn(avgExpense) : '—'}
-            description={`${elapsedDays} дн. месяца`}
-            icon="finance"
-            tone="rose"
-            live={Boolean(finance.data)}
-          />
-          <StatCard
-            size="compact"
-            title="Средний доход в день"
-            value={finance.data ? formatByn(avgIncome) : '—'}
-            description={`${elapsedDays} дн. месяца`}
-            icon="finance"
-            tone="emerald"
-            live={Boolean(finance.data)}
-          />
-          <StatCard
-            size="compact"
-            title="Доходы за месяц"
-            value={formatByn(finance.data?.incomeBase)}
-            description={monthKey}
-            icon="statistics"
-            tone="sky"
-            live
-          />
-          <StatCard
-            size="compact"
-            title="Расходы за месяц"
-            value={formatByn(finance.data?.expenseBase)}
-            description={monthKey}
-            icon="operations"
-            tone="amber"
-            live
-          />
-        </div>
-      </div>
-
-      <div className="grid gap-4 xl:grid-cols-[1.25fr_0.75fr]">
-        <Card>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <CardTitle>Задачи на сегодня</CardTitle>
-              <CardDescription>
-                Открытые задачи со сроком до конца сегодняшнего дня, включая просроченные.
-              </CardDescription>
-            </div>
-            <Button variant="ghost" className="h-8 px-3 text-xs" asChild>
-              <Link to="/tasks">Все задачи</Link>
-            </Button>
-          </div>
-          <div className="mt-4 space-y-2">
-            {tasks.isPending ? (
-              <div className="h-16 animate-pulse rounded-xl bg-zinc-100" />
-            ) : taskRows.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-zinc-200 p-4 text-sm text-zinc-500">
-                На сегодня задач нет.
-              </p>
-            ) : (
-              taskRows.map((task) => (
-                <TaskCompactRow
-                  key={task.id}
-                  task={task}
-                  now={new Date()}
-                  onOpen={() => setTaskDrawer({ task })}
-                  onToggleStatus={() => statusMutation.mutate(task)}
-                  onDelete={() => setTaskDrawer({ task, startWithDelete: true })}
-                  busy={statusMutation.isPending}
-                />
-              ))
-            )}
-          </div>
-        </Card>
-
-        <Card>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <CardTitle>Без вредных привычек</CardTitle>
-              <CardDescription>
-                {showArchivedHabits
-                  ? 'Архивные привычки. Восстановление возвращает счётчик.'
-                  : 'Дни с указанной даты. Дата меняется при сбросе.'}
-              </CardDescription>
-            </div>
-            <div className="flex items-center gap-1">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-[300px_minmax(0,1.15fr)_minmax(0,1fr)]">
+        {/* Left column (mobile order: aquarium, capital, finance). */}
+        <div className="md:col-start-1 md:row-start-1">
+          {tasks.isPending ? (
+            <Card className="h-[210px] animate-pulse bg-zinc-100" aria-label="Загрузка" />
+          ) : taskError ? (
+            <Card className="flex h-[210px] flex-col items-center justify-center gap-3">
+              <span className="text-sm text-red-700">{taskError}</span>
               <Button
-                variant="ghost"
-                className="h-8 px-2 text-xs"
-                onClick={() => setShowArchivedHabits((value) => !value)}
+                variant="secondary"
+                className="h-8 px-3 text-xs"
+                onClick={() => void tasks.refetch()}
               >
-                {showArchivedHabits ? 'Активные' : 'Архив'}
+                Повторить
               </Button>
-              {showArchivedHabits ? null : (
-                <Button className="h-8 px-3 text-xs" onClick={() => openHabit()}>
-                  Добавить
-                </Button>
+            </Card>
+          ) : (
+            <TaskAquarium total={progress.total} done={progress.done} percent={progress.percent} />
+          )}
+        </div>
+
+        <div className="md:col-start-1 md:row-start-2 [&>div]:h-full">
+          <CapitalCard
+            equityUsd={summary.data?.equityUsd ?? '0.00'}
+            positiveUnrealizedUsd={summary.data?.positiveUnrealizedUsd ?? '0.00'}
+            negativeUnrealizedUsd={summary.data?.negativeUnrealizedUsd ?? '0.00'}
+            usdRate={usdRate}
+            loading={summary.isPending}
+            error={
+              summary.isError
+                ? toRussianError(summary.error, 'Не удалось загрузить капитал')
+                : undefined
+            }
+            onRetry={() => void summary.refetch()}
+          />
+        </div>
+
+        <div className="md:col-start-1 md:row-start-3 [&>div]:h-full">
+          <FinanceCard
+            accounts={cashAccounts}
+            incomeBase={finance.data?.incomeBase ?? '0.00'}
+            expenseBase={finance.data?.expenseBase ?? '0.00'}
+            elapsedDays={new Date().getDate()}
+            usdRate={usdRate}
+            loading={financeLoading}
+            error={financeError}
+            onRetry={retryFinance}
+          />
+        </div>
+
+        {/* Center column. */}
+        <div className="md:col-start-2 md:row-start-1 [&>div]:h-full">
+          <NotificationsCard
+            notifications={notifications.data?.data ?? []}
+            unreadCount={notifications.data?.unreadCount ?? 0}
+            loading={notifications.isPending}
+            error={
+              notifications.isError
+                ? toRussianError(notifications.error, 'Не удалось загрузить уведомления')
+                : undefined
+            }
+            onRetry={() => void notifications.refetch()}
+          />
+        </div>
+
+        {/* Right column (tablet: tasks then habits stacked with the center feeds). */}
+        <div className="md:col-start-2 md:row-start-2 xl:col-start-3 xl:row-start-1 [&>div]:h-full">
+          <Card>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <CardTitle>Задачи на сегодня</CardTitle>
+                <CardDescription>
+                  Открытые задачи со сроком до конца сегодняшнего дня, включая просроченные.
+                </CardDescription>
+              </div>
+              <Button variant="ghost" className="h-8 px-3 text-xs" asChild>
+                <Link to="/tasks">Все задачи</Link>
+              </Button>
+            </div>
+            <div className="mt-4 space-y-2">
+              {tasks.isPending ? (
+                <div className="h-16 animate-pulse rounded-xl bg-zinc-100" />
+              ) : taskError ? (
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 p-3">
+                  <span className="text-sm text-red-700">{taskError}</span>
+                  <Button
+                    variant="secondary"
+                    className="h-7 shrink-0 px-2 text-xs"
+                    onClick={() => void tasks.refetch()}
+                  >
+                    Повторить
+                  </Button>
+                </div>
+              ) : openTasks.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-zinc-200 p-4 text-sm text-zinc-500">
+                  На сегодня задач нет.
+                </p>
+              ) : (
+                openTasks.map((task) => (
+                  <TaskCompactRow
+                    key={task.id}
+                    task={task}
+                    now={new Date()}
+                    onOpen={() => setTaskDrawer({ task })}
+                    onToggleStatus={() => statusMutation.mutate(task)}
+                    onDelete={() => setTaskDrawer({ task, startWithDelete: true })}
+                    busy={statusMutation.isPending}
+                  />
+                ))
               )}
             </div>
-          </div>
-          <div className="mt-4 space-y-2">
-            {habits.isPending ? (
-              <div className="h-16 animate-pulse rounded-xl bg-zinc-100" />
-            ) : visibleHabits.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-zinc-200 p-4 text-sm text-zinc-500">
-                {showArchivedHabits
-                  ? 'Архив пуст.'
-                  : 'Добавьте привычку и дату начала воздержания.'}
-              </p>
-            ) : (
-              visibleHabits.map((habit) => (
-                <div
-                  key={habit.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3"
+          </Card>
+        </div>
+
+        <div className="md:col-start-2 md:row-start-3 xl:col-start-2 xl:row-start-2 [&>div]:h-full">
+          <NotesCard
+            notes={notes.data?.data ?? []}
+            loading={notes.isPending}
+            error={
+              notes.isError
+                ? toRussianError(notes.error, 'Не удалось загрузить заметки')
+                : undefined
+            }
+            onRetry={() => void notes.refetch()}
+          />
+        </div>
+
+        <div className="md:col-start-2 md:row-start-4 xl:col-start-3 xl:row-start-2 [&>div]:h-full">
+          <Card>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <CardTitle>Привычки</CardTitle>
+                <CardDescription>
+                  {showArchivedHabits
+                    ? 'Архивные привычки. Восстановление возвращает счётчик.'
+                    : 'Дни с указанной даты. Дата меняется при сбросе.'}
+                </CardDescription>
+              </div>
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  className="h-8 px-2 text-xs"
+                  onClick={() => setShowArchivedHabits((value) => !value)}
                 >
-                  <div className="min-w-0">
-                    <div className="truncate text-sm font-semibold text-zinc-900">{habit.name}</div>
-                    <div className="mt-1 flex items-center gap-2 text-xs text-zinc-500">
-                      {habit.archivedAt ? (
-                        <Badge tone="neutral">Архив</Badge>
-                      ) : (
-                        <Badge tone="success">{habitDays(habit.startedOn)} дн.</Badge>
-                      )}
-                      <span>с {habit.startedOn.split('-').reverse().join('.')}</span>
-                    </div>
-                  </div>
-                  {habit.archivedAt ? (
-                    <div className="flex items-center gap-1">
-                      <Button
-                        variant="ghost"
-                        className="h-8 px-2 text-xs"
-                        onClick={() => openHabit(habit)}
-                      >
-                        Изменить
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        className="h-8 px-3 text-xs"
-                        onClick={() => restoreHabit.mutate(habit)}
-                        disabled={restoreHabit.isPending}
-                      >
-                        Вернуть
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-1">
-                      <Button
-                        variant="ghost"
-                        className="h-8 px-2 text-xs"
-                        onClick={() => resetHabit.mutate(habit)}
-                        disabled={resetHabit.isPending}
-                      >
-                        Сбросить
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        className="h-8 px-2 text-xs"
-                        onClick={() => openHabit(habit)}
-                      >
-                        Изменить
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        className="h-8 w-8 p-0 text-zinc-400 hover:text-red-700"
-                        aria-label={`Удалить привычку ${habit.name}`}
-                        onClick={() => setHabitToDelete(habit)}
-                      >
-                        ✕
-                      </Button>
-                    </div>
-                  )}
+                  {showArchivedHabits ? 'Активные' : 'Архив'}
+                </Button>
+                {showArchivedHabits ? null : (
+                  <Button className="h-8 px-3 text-xs" onClick={() => openHabit()}>
+                    Добавить
+                  </Button>
+                )}
+              </div>
+            </div>
+            <div className="mt-4 space-y-2">
+              {habits.isPending ? (
+                <div className="h-16 animate-pulse rounded-xl bg-zinc-100" />
+              ) : habitError ? (
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 p-3">
+                  <span className="text-sm text-red-700">{habitError}</span>
+                  <Button
+                    variant="secondary"
+                    className="h-7 shrink-0 px-2 text-xs"
+                    onClick={() => void habits.refetch()}
+                  >
+                    Повторить
+                  </Button>
                 </div>
-              ))
-            )}
-          </div>
-        </Card>
+              ) : visibleHabits.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-zinc-200 p-4 text-sm text-zinc-500">
+                  {showArchivedHabits
+                    ? 'Архив пуст.'
+                    : 'Добавьте привычку и дату начала воздержания.'}
+                </p>
+              ) : (
+                visibleHabits.map((habit) => (
+                  <div
+                    key={habit.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-semibold text-zinc-900">
+                        {habit.name}
+                      </div>
+                      <div className="mt-1 flex items-center gap-2 text-xs text-zinc-500">
+                        {habit.archivedAt ? (
+                          <Badge tone="neutral">Архив</Badge>
+                        ) : (
+                          <Badge tone="success">{habitDays(habit.startedOn)} дн.</Badge>
+                        )}
+                        <span>с {habit.startedOn.split('-').reverse().join('.')}</span>
+                      </div>
+                    </div>
+                    {habit.archivedAt ? (
+                      <div className="flex items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          className="h-8 px-2 text-xs"
+                          onClick={() => openHabit(habit)}
+                        >
+                          Изменить
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          className="h-8 px-3 text-xs"
+                          onClick={() => restoreHabit.mutate(habit)}
+                          disabled={restoreHabit.isPending}
+                        >
+                          Вернуть
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          className="h-8 px-2 text-xs"
+                          onClick={() => resetHabit.mutate(habit)}
+                          disabled={resetHabit.isPending}
+                        >
+                          Сбросить
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          className="h-8 px-2 text-xs"
+                          onClick={() => openHabit(habit)}
+                        >
+                          Изменить
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          className="h-8 w-8 p-0 text-zinc-400 hover:text-red-700"
+                          aria-label={`Удалить привычку ${habit.name}`}
+                          onClick={() => setHabitToDelete(habit)}
+                        >
+                          ✕
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          </Card>
+        </div>
       </div>
 
       {error ? (
