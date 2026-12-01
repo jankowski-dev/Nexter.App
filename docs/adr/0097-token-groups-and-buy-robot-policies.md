@@ -111,7 +111,9 @@ next number; do not renumber or edit an already-applied migration.
   later choose separate buy and robot groups.
 - `watchlist.group_id` remains until a later cleanup; dropping it would be a
   separate destructive migration and ADR.
-- Tokens that previously had no group now belong to the default group, which
-  keeps them visible to the legacy sandbox and swap filters.
+- Tokens that previously had no group are attached to the default group when the
+  user already has one; without one those rows stay unmirrored and remain
+  visible through the default-list read fallback. The legacy sandbox/swap
+  filters read the column directly and may not see such unmirrored rows.
 - Rollback is the two `DROP TABLE` statements above; the previous image reads
   the legacy column only.

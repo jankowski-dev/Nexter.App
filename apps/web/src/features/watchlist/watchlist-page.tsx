@@ -421,7 +421,7 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
                 group &&
                 (await confirm({
                   title: 'Удалить группу?',
-                  description: `Группа «${group.name}» будет удалена. Токены останутся в других группах; токены без других групп перейдут в «Основную».`,
+                  description: `Группа «${group.name}» будет удалена. Токены останутся в других группах; токены без других групп перейдут в «Избранное».`,
                   confirmLabel: 'Удалить группу',
                   variant: 'danger',
                 }))

@@ -187,7 +187,8 @@ create index watchlist_group_items_watchlist_idx
 
 `user_id` is denormalized for ownership checks and group counts; the service
 always derives it from the watchlist row. `watchlist.group_id` remains the
-primary group and is always mirrored in `watchlist_group_items`. A token's full
+primary group; API membership writes mirror it in `watchlist_group_items`,
+while reads fall back to `watchlist.group_id` for unmirrored legacy rows. A token's full
 membership is the join rows; the primary is used by legacy features (sandbox,
 swap) and as the fallback when a token is created.
 
