@@ -891,3 +891,66 @@ button:focus-visible,
 [data-theme='dark'] .text-emerald-900 {
   color: #a7f3d0 !important;
 }
+
+/* ============================================================
+   Task aquarium (dashboard) — decorative water surface.
+   SVG wave + CSS bubbles; no canvas or JS animation loop.
+   ============================================================ */
+
+.aquarium-water {
+  transition: height 700ms ease;
+}
+
+.aquarium-wave {
+  position: absolute;
+  top: -10px;
+  left: 0;
+  width: 200%;
+  height: 20px;
+  animation: aquarium-wave 7s linear infinite;
+}
+
+@keyframes aquarium-wave {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.aquarium-bubble {
+  position: absolute;
+  bottom: 0;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.6);
+  animation: aquarium-bubble 5s ease-in infinite;
+}
+
+@keyframes aquarium-bubble {
+  0% {
+    transform: translateY(0) translateX(0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(-240px) translateX(10px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aquarium-wave,
+  .aquarium-bubble {
+    animation: none;
+  }
+
+  .aquarium-water {
+    transition: none;
+  }
+}
