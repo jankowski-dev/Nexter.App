@@ -10,32 +10,45 @@ import {
   lots,
   tradeGroups,
   watchlist,
-  watchlistGroups,
+  watchlistGroupItems,
   type Database,
   type DbExecutor,
 } from '@nexter/db';
+import { TokenSettingsService } from '../settings/token-settings.service';
 import { DB } from '../../shared/db/db.module';
 import { Decimal, decimal } from '../../shared/money/decimal';
 
 @Injectable()
 export class TradePolicyService {
-  constructor(@Inject(DB) private readonly db: Database) {}
+  constructor(
+    @Inject(DB) private readonly db: Database,
+    private readonly tokenSettings: TokenSettingsService,
+  ) {}
 
-  async assertBuyAssetInDefaultGroup(
+  async assertBuyAssetAllowed(
     userId: string,
     assetId: string,
     executor: DbExecutor = this.db,
   ): Promise<void> {
+    const group = await this.tokenSettings.effectiveBuyGroup(userId, executor);
+    if (!group) {
+      throw new ForbiddenException({
+        code: 'TRADE_ASSET_NOT_ALLOWED',
+        message: 'No buy group is available',
+        details: { assetId },
+      });
+    }
+
     const [entry] = await executor
       .select({ id: watchlist.id })
       .from(watchlist)
-      .innerJoin(watchlistGroups, eq(watchlist.groupId, watchlistGroups.id))
+      .innerJoin(watchlistGroupItems, eq(watchlistGroupItems.watchlistId, watchlist.id))
       .where(
         and(
           eq(watchlist.userId, userId),
           eq(watchlist.assetId, assetId),
           isNull(watchlist.archivedAt),
-          eq(watchlistGroups.isDefault, true),
+          eq(watchlistGroupItems.groupId, group.id),
         ),
       )
       .limit(1);
@@ -43,8 +56,8 @@ export class TradePolicyService {
     if (!entry) {
       throw new ForbiddenException({
         code: 'TRADE_ASSET_NOT_ALLOWED',
-        message: 'Buying is allowed only for assets in the default watchlist group',
-        details: { assetId },
+        message: 'Buying is allowed only for assets in the configured buy group',
+        details: { assetId, groupId: group.id, groupName: group.name },
       });
     }
   }

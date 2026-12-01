@@ -207,4 +207,199 @@ describe.runIf(canRun)('Token settings API', () => {
       name: defaultGroup.name,
     });
   });
+
+  async function getAssets(agent: ReturnType<typeof request.agent>) {
+    const response = await agent.get('/api/v1/assets').expect(200);
+    return response.body.assets as Array<{ id: string; chainCode: string; symbol: string }>;
+  }
+
+  async function getAccounts(agent: ReturnType<typeof request.agent>) {
+    const response = await agent.get('/api/v1/accounts').expect(200);
+    return response.body.accounts as Array<{ id: string; name: string }>;
+  }
+
+  async function setupBuyContext(agent: ReturnType<typeof request.agent>, csrf: string) {
+    const assets = await getAssets(agent);
+    const usdc = assets.find((asset) => asset.chainCode === 'bsc' && asset.symbol === 'USDC');
+    const link = assets.find((asset) => asset.chainCode === 'bsc' && asset.symbol === 'LINK');
+    const wallet = (await getAccounts(agent)).find((account) => account.name === 'Tangem BSC');
+    expect(usdc).toBeDefined();
+    expect(link).toBeDefined();
+    expect(wallet).toBeDefined();
+
+    await agent
+      .post('/api/v1/transactions')
+      .set('x-csrf-token', csrf)
+      .send({
+        type: 'deposit',
+        accountId: wallet?.id,
+        assetId: usdc?.id,
+        amount: '1000',
+        usdValue: '1000',
+      })
+      .expect(201);
+
+    return { usdc: usdc!, link: link!, wallet: wallet! };
+  }
+
+  it('allows a buy when the asset is in the configured buy group', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const { usdc, link, wallet } = await setupBuyContext(agent, owner.csrf);
+
+    const buyGroup = await agent
+      .post('/api/v1/watchlist/groups')
+      .set('x-csrf-token', owner.csrf)
+      .send({ name: 'Покупки' })
+      .expect(201);
+
+    await agent
+      .post('/api/v1/watchlist')
+      .set('x-csrf-token', owner.csrf)
+      .send({ assetId: link.id, groupIds: [buyGroup.body.id] })
+      .expect(201);
+
+    await agent
+      .patch('/api/v1/settings/tokens')
+      .set('x-csrf-token', owner.csrf)
+      .send({ buyGroupId: buyGroup.body.id })
+      .expect(200);
+
+    const buy = await agent
+      .post('/api/v1/transactions')
+      .set('x-csrf-token', owner.csrf)
+      .send({
+        type: 'buy',
+        accountId: wallet.id,
+        assetId: link.id,
+        amount: '10',
+        quoteAssetId: usdc.id,
+        quoteAmount: '150',
+      })
+      .expect(201);
+
+    expect(buy.body.transaction.tradeGroupId).toBeTruthy();
+  });
+
+  it('rejects a buy when the asset is only in another group', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const { usdc, link, wallet } = await setupBuyContext(agent, owner.csrf);
+
+    const buyGroup = await agent
+      .post('/api/v1/watchlist/groups')
+      .set('x-csrf-token', owner.csrf)
+      .send({ name: 'Покупки' })
+      .expect(201);
+    const otherGroup = await agent
+      .post('/api/v1/watchlist/groups')
+      .set('x-csrf-token', owner.csrf)
+      .send({ name: 'Наблюдение' })
+      .expect(201);
+
+    await agent
+      .post('/api/v1/watchlist')
+      .set('x-csrf-token', owner.csrf)
+      .send({ assetId: link.id, groupIds: [otherGroup.body.id] })
+      .expect(201);
+
+    await agent
+      .patch('/api/v1/settings/tokens')
+      .set('x-csrf-token', owner.csrf)
+      .send({ buyGroupId: buyGroup.body.id })
+      .expect(200);
+
+    const blocked = await agent
+      .post('/api/v1/transactions')
+      .set('x-csrf-token', owner.csrf)
+      .send({
+        type: 'buy',
+        accountId: wallet.id,
+        assetId: link.id,
+        amount: '10',
+        quoteAssetId: usdc.id,
+        quoteAmount: '150',
+      })
+      .expect(403);
+
+    expect(blocked.body.error.code).toBe('TRADE_ASSET_NOT_ALLOWED');
+    expect(blocked.body.error.details).toMatchObject({
+      groupId: buyGroup.body.id,
+      groupName: 'Покупки',
+    });
+  });
+
+  it('still allows a default-group buy when buyGroupId is null', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const { usdc, link, wallet } = await setupBuyContext(agent, owner.csrf);
+
+    await agent
+      .post('/api/v1/watchlist')
+      .set('x-csrf-token', owner.csrf)
+      .send({ assetId: link.id })
+      .expect(201);
+
+    const buy = await agent
+      .post('/api/v1/transactions')
+      .set('x-csrf-token', owner.csrf)
+      .send({
+        type: 'buy',
+        accountId: wallet.id,
+        assetId: link.id,
+        amount: '10',
+        quoteAssetId: usdc.id,
+        quoteAmount: '150',
+      })
+      .expect(201);
+
+    expect(buy.body.transaction.tradeGroupId).toBeTruthy();
+  });
+
+  it('falls back to the default group after the configured buy group is deleted', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const { usdc, link, wallet } = await setupBuyContext(agent, owner.csrf);
+
+    const buyGroup = await agent
+      .post('/api/v1/watchlist/groups')
+      .set('x-csrf-token', owner.csrf)
+      .send({ name: 'Покупки' })
+      .expect(201);
+
+    await agent
+      .post('/api/v1/watchlist')
+      .set('x-csrf-token', owner.csrf)
+      .send({ assetId: link.id, groupIds: [buyGroup.body.id] })
+      .expect(201);
+
+    await agent
+      .patch('/api/v1/settings/tokens')
+      .set('x-csrf-token', owner.csrf)
+      .send({ buyGroupId: buyGroup.body.id })
+      .expect(200);
+
+    await agent
+      .delete(`/api/v1/watchlist/groups/${buyGroup.body.id}`)
+      .set('x-csrf-token', owner.csrf)
+      .expect(204);
+
+    const settings = await agent.get('/api/v1/settings/tokens').expect(200);
+    expect(settings.body.buyGroupId).toBeNull();
+
+    const buy = await agent
+      .post('/api/v1/transactions')
+      .set('x-csrf-token', owner.csrf)
+      .send({
+        type: 'buy',
+        accountId: wallet.id,
+        assetId: link.id,
+        amount: '10',
+        quoteAssetId: usdc.id,
+        quoteAmount: '150',
+      })
+      .expect(201);
+
+    expect(buy.body.transaction.tradeGroupId).toBeTruthy();
+  });
 });
