@@ -15,5 +15,5 @@ export function selectDrawerEntry<T extends DrawerEntryLike>(
   const liveUpdatedAt = Date.parse(liveEntry.updatedAt);
   if (!Number.isFinite(snapshotUpdatedAt) || !Number.isFinite(liveUpdatedAt)) return liveEntry;
 
-  return snapshotUpdatedAt >= liveUpdatedAt ? snapshot : liveEntry;
+  return snapshotUpdatedAt > liveUpdatedAt ? snapshot : liveEntry;
 }

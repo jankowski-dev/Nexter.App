@@ -42,11 +42,11 @@ describe('selectDrawerEntry', () => {
     expect(selectDrawerEntry([live], snapshot, 'token-1')).toBe(live);
   });
 
-  it('prefers the snapshot when both entries have the same timestamp', () => {
+  it('prefers the live entry when both have the same timestamp', () => {
     const live = entry({ id: 'token-1', groupIds: ['default'] });
     const snapshot = entry({ id: 'token-1', groupIds: ['default', 'robots'] });
 
-    expect(selectDrawerEntry([live], snapshot, 'token-1')).toBe(snapshot);
+    expect(selectDrawerEntry([live], snapshot, 'token-1')).toBe(live);
   });
 
   it('ignores a snapshot left over from another token', () => {
