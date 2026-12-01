@@ -208,6 +208,7 @@ import {
   type TransactionsListQuery,
   type TransactionsPageResponse,
   type UpdateSettingsRequest,
+  type UpdateTokenSettingsRequest,
   type WatchlistChartResponse,
   type WatchlistEntry,
   type WatchlistFromContractRequest,
@@ -702,6 +703,12 @@ export async function fetchSettings(): Promise<Settings> {
 
 export async function fetchTokenSettings(): Promise<TokenSettings> {
   return apiFetch('/api/v1/settings/tokens', {}, tokenSettingsSchema);
+}
+
+export async function updateTokenSettings(
+  body: UpdateTokenSettingsRequest,
+): Promise<TokenSettings> {
+  return apiPatch('/api/v1/settings/tokens', body, tokenSettingsSchema);
 }
 
 export async function fetchSystemStatus(): Promise<SystemStatus> {

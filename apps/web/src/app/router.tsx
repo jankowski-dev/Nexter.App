@@ -26,6 +26,7 @@ import { DiagnosticsSettingsPage } from '@/features/settings/diagnostics-setting
 import { MarketSettingsPage } from '@/features/settings/market-settings-page';
 import { NotificationsSettingsPage } from '@/features/settings/notifications-settings-page';
 import { TasksSettingsPage } from '@/features/settings/tasks-settings-page';
+import { TokensSettingsPage } from '@/features/settings/tokens-settings-page';
 import { TradingSettingsPage } from '@/features/settings/trading-settings-page';
 import { AiSettingsPage } from '@/features/settings/ai-settings-page';
 import { AuditSettingsPage } from '@/features/settings/audit-settings-page';
@@ -357,6 +358,12 @@ const botsSettingsRoute = createRoute({
   component: BotsSettingsPage,
 });
 
+const tokensSettingsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/settings/tokens',
+  component: TokensSettingsPage,
+});
+
 const strategiesSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/strategies',
@@ -442,6 +449,7 @@ const routeTree = rootRoute.addChildren([
     marketSettingsRoute,
     tradingSettingsRoute,
     botsSettingsRoute,
+    tokensSettingsRoute,
     strategiesSettingsRoute,
     tasksSettingsRoute,
     notificationsSettingsRoute,

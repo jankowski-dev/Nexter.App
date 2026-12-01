@@ -1,5 +1,9 @@
-import { fetchSettings, fetchTokenSettings, updateSettings } from '@/lib/api';
-import { settingsInputDefaults, type UpdateSettingsRequest } from '@nexter/contracts';
+import { fetchSettings, fetchTokenSettings, updateSettings, updateTokenSettings } from '@/lib/api';
+import {
+  settingsInputDefaults,
+  type UpdateSettingsRequest,
+  type UpdateTokenSettingsRequest,
+} from '@nexter/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 export function useSettings() {
@@ -36,6 +40,19 @@ export function useUpdateSettings() {
     onSuccess: (data) => {
       queryClient.setQueryData(['settings'], data);
       void queryClient.invalidateQueries({ queryKey: ['settings'] });
+    },
+  });
+}
+
+export function useUpdateTokenSettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: UpdateTokenSettingsRequest) => updateTokenSettings(body),
+    onSuccess: (data) => {
+      queryClient.setQueryData(['token-settings'], data);
+      void queryClient.invalidateQueries({ queryKey: ['token-settings'] });
+      void queryClient.invalidateQueries({ queryKey: ['trading-bot-tokens'] });
+      void queryClient.invalidateQueries({ queryKey: ['watchlist-groups'] });
     },
   });
 }
