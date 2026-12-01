@@ -42,17 +42,23 @@ code paths and require a destructive migration.
 ## Migration
 
 Migration `0057` is generated with Drizzle and then extended with the following
-statements, in order:
+statements. This list follows the generated SQL order (which creates
+`token_settings` before `watchlist_group_items`):
 
-1. Create `watchlist_group_items` and its indexes.
-2. Backfill memberships from `watchlist.group_id IS NOT NULL` with
+1. Create `token_settings`. Phase 1A only provisions the table; the buy/robot
+   settings service and UI are Phase 1B.
+2. Create `watchlist_group_items`.
+3. Add the foreign keys for both tables; the generated SQL emits all FK
+   `ALTER TABLE` statements after both `CREATE TABLE` statements.
+4. Add the unique `(watchlist_id, group_id)` index, the `(user_id, group_id)`
+   index and the `watchlist_id` index.
+5. Backfill memberships from `watchlist.group_id IS NOT NULL` with
    `ON CONFLICT DO NOTHING`.
-3. Attach rows with `watchlist.group_id IS NULL` to the user's default group
+6. Attach rows with `watchlist.group_id IS NULL` to the user's default group
    when one exists, again with `ON CONFLICT DO NOTHING`.
-4. Set `watchlist.group_id` to that default for the same rows, preserving the
+7. Set `watchlist.group_id` to that default for the same rows, preserving the
    old default-group filter behavior for formerly unassigned tokens.
-5. Create `token_settings`.
-6. Grant `SELECT, INSERT, UPDATE, DELETE` on both new tables to `nexter_app`,
+8. Grant `SELECT, INSERT, UPDATE, DELETE` on both new tables to `nexter_app`,
    following the existing migration grant style (guarded by a `pg_roles` check
    so environments without the role still migrate).
 
@@ -62,11 +68,22 @@ Drizzle snapshots continue the existing chain.
 
 ## Rollback
 
-Drop `watchlist_group_items` and `token_settings`. The backfilled
-`watchlist.group_id` values remain, including the default assignment for
-formerly unassigned rows, so the old code path keeps working and no token, bot
-or ledger data is lost. This is the planned rollback; no table or column holding
-financial data is affected.
+```sql
+DROP TABLE IF EXISTS "watchlist_group_items";
+DROP TABLE IF EXISTS "token_settings";
+```
+
+The backfilled `watchlist.group_id` values remain, including the default
+assignment for formerly unassigned rows, so the old code path keeps working and
+no token, bot or ledger data is lost. This is the planned rollback; no table or
+column holding financial data is affected.
+
+Dropping the tables does **not** remove migration `0057` from
+`drizzle.__drizzle_migrations`. A later `db:migrate` therefore treats `0057` as
+already applied and will not recreate the tables. Rolling forward after this
+rollback requires either deleting/reverting the `0057` journal row (with a
+backup and owner approval) or shipping a new compensating migration with the
+next number; do not renumber or edit an already-applied migration.
 
 ## Security
 
@@ -75,9 +92,11 @@ financial data is affected.
   allowlists, per-chain flags or the kill switch. Phase 1B must fail closed and
   continue to require `archived_at IS NULL`.
 - The robot group only restricts paper trading; it never enables real money.
-- Every settings or membership mutation added in later phases must write an
-  audit record. This migration only moves existing group assignments, so it
-  introduces no new mutation surface and no new API endpoint.
+- Phase 1A membership writes reuse the existing watchlist endpoints
+  (`POST /watchlist`, `PATCH /watchlist/:id`, `DELETE /watchlist/groups/:id`)
+  and write their audit rows in the same transaction; no new route is added.
+  Every settings or membership mutation added in later phases must also write an
+  audit record.
 - No private keys, signing or exchange execution are added. No third-party
   analytics are added.
 

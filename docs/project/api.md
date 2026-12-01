@@ -90,6 +90,10 @@
 | POST   | `/watchlist/from-contract`          | создать/привязать asset и добавить в watchlist                 |
 | GET    | `/watchlist/icon?url=`              | прокси иконки (CoinGecko hosts, 24h cache)                     |
 
+`WatchlistEntry` отдаёт `groupId` (primary-группа) и `groupIds` — все membership-строки, упорядоченные по `sortOrder`/имени группы. `POST /watchlist`, `POST /watchlist/from-contract` и `PATCH /watchlist/:id` принимают `groupIds` (1–20 уникальных UUID) и legacy `groupId`; на create `groupIds` задаёт набор, `groupId` — единственную группу, без полей — default `Избранное`. На update `groupIds` заменяет набор, `groupId` добавляет группу без потери остальных, `groupId: null` сбрасывает в default. Primary: default-группа, если она входит в набор; иначе для `groupIds` — текущий primary, если он остался, а затем первая группа набора; для legacy `groupId` — запрошенная группа. Пустой/дублирующийся `groupIds` — `400`, чужая/несуществующая группа — `404`.
+
+`GET /watchlist?groupId=` фильтрует по `watchlist_group_items`; для default-группы дополнительно сохраняется legacy-фолбэк на строки с `watchlist.group_id IS NULL`. `entryCount` в `GET /watchlist/groups` считает distinct неархивные токены по join-таблице. `DELETE /watchlist/groups/:id` удаляет членства, переназначает primary (default, если он ещё в наборе, иначе первая оставшаяся группа) и создаёт default-членство для осиротевшего токена. См. ADR 0097.
+
 ## 6. Swap
 
 | Метод | Путь                              | Описание                                                  |
