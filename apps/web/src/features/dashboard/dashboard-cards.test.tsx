@@ -199,12 +199,14 @@ describe('NotificationsCard', () => {
             readAt: '2026-01-01T01:00:00.000Z',
           }),
         ]}
+        unreadCount={1}
         onClear={() => undefined}
         onRetry={() => undefined}
       />,
     );
 
     expect(html).toContain('новое');
+    expect(html).toContain('1 новое');
     expect(html).toContain('Все уведомления');
     expect(html).toContain('Очистить');
     expect(html).toContain('data-section-icon="notifications"');
@@ -213,7 +215,7 @@ describe('NotificationsCard', () => {
     expect(html).toContain('Прочитанное');
   });
 
-  it('renders the clear action in red and limits the list to four rows', () => {
+  it('renders the clear action in red and limits the list to five rows', () => {
     const notifications = Array.from({ length: 6 }, (_, index) =>
       notification({ id: `notification-${index}`, title: `Уведомление ${index}` }),
     );
@@ -227,8 +229,8 @@ describe('NotificationsCard', () => {
 
     expect(html).toContain('Очистить');
     expect(html).toContain('text-red-700');
-    expect(html.match(/data-icon=/g)).toHaveLength(4);
-    expect(html).not.toContain('Уведомление 4');
+    expect(html.match(/data-icon=/g)).toHaveLength(5);
+    expect(html).not.toContain('Уведомление 5');
   });
 
   it('marks every unread row with the new badge', () => {
@@ -238,11 +240,13 @@ describe('NotificationsCard', () => {
           notification({ id: 'unread-1', readAt: null }),
           notification({ id: 'unread-2', readAt: null }),
         ]}
+        unreadCount={2}
         onClear={() => undefined}
         onRetry={() => undefined}
       />,
     );
 
+    expect(html).toContain('2 новых');
     expect(html.match(/новое/g)).toHaveLength(2);
   });
 
@@ -321,16 +325,16 @@ describe('NotesCard', () => {
     expect(html).toContain('href="/notes"');
   });
 
-  it('limits the list to four notes', () => {
-    const notes = Array.from({ length: 5 }, (_, index) =>
+  it('limits the list to five notes', () => {
+    const notes = Array.from({ length: 6 }, (_, index) =>
       note({ id: `note-${index}`, title: `Заметка ${index}` }),
     );
     const html = renderToStaticMarkup(
       <NotesCard notes={notes} onOpen={() => undefined} onRetry={() => undefined} />,
     );
 
-    expect(html.match(/data-note-row=/g)).toHaveLength(4);
-    expect(html).not.toContain('Заметка 4');
+    expect(html.match(/data-note-row=/g)).toHaveLength(5);
+    expect(html).not.toContain('Заметка 5');
   });
 
   it('shows the empty state', () => {

@@ -94,11 +94,11 @@ export function NotificationRow({
     <Card
       data-notification-row={notification.id}
       className={cn(
-        compact ? 'h-17 overflow-hidden p-2.5' : 'p-4',
+        compact ? 'flex h-full items-center overflow-hidden px-2.5 py-1.5' : 'p-4',
         notification.readAt ? '' : 'border-emerald-200 bg-emerald-50/60',
       )}
     >
-      <div className="flex items-start gap-3">
+      <div className={cn('flex w-full gap-3', compact ? 'items-center' : 'items-start')}>
         <span
           data-icon={visual.iconName}
           className={cn(
@@ -113,7 +113,12 @@ export function NotificationRow({
           <div
             className={cn('flex items-center gap-2', compact ? 'min-w-0 flex-nowrap' : 'flex-wrap')}
           >
-            <span className={cn('font-medium text-zinc-900', compact && 'truncate')}>
+            <span
+              className={cn(
+                'text-zinc-900',
+                compact ? 'truncate text-sm font-semibold' : 'font-medium',
+              )}
+            >
               {notification.title}
             </span>
             {notification.readAt ? null : (
@@ -122,7 +127,10 @@ export function NotificationRow({
               </Badge>
             )}
             <span
-              className={cn('text-xs text-zinc-500', compact && 'ml-auto shrink-0')}
+              className={cn(
+                'text-xs text-zinc-500',
+                compact && 'ml-auto shrink-0 text-[11px] leading-4',
+              )}
               title={
                 compact
                   ? formatDateTime(notification.createdAt)
@@ -137,7 +145,7 @@ export function NotificationRow({
           {notification.body ? (
             <p
               className={cn(
-                compact ? 'mt-0.5 truncate text-xs leading-5' : 'mt-1 text-sm leading-6',
+                compact ? 'mt-0.5 truncate text-[11px] leading-4' : 'mt-1 text-sm leading-6',
                 pnl ? pnlTone(pnl) : 'text-zinc-600',
               )}
             >
