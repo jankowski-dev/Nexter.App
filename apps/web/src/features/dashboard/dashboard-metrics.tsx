@@ -90,9 +90,12 @@ export function CapitalCard({
   error,
   onRetry,
 }: CapitalCardProps) {
+  const showStatus = Boolean(loading || error);
   return (
     <Card>
-      {CardStatusView({ loading, error, onRetry }) ?? (
+      {showStatus ? (
+        <CardStatusView loading={loading} error={error} onRetry={onRetry} />
+      ) : (
         <div>
           <MetricRow
             label="Капитал"
@@ -128,10 +131,13 @@ export function FinanceCard({
   const financeByn = sumCardCashByn(accounts);
   const avgExpenseByn = averagePerDay(expenseBase, elapsedDays);
   const avgIncomeByn = averagePerDay(incomeBase, elapsedDays);
+  const showStatus = Boolean(loading || error);
 
   return (
     <Card>
-      {CardStatusView({ loading, error, onRetry }) ?? (
+      {showStatus ? (
+        <CardStatusView loading={loading} error={error} onRetry={onRetry} />
+      ) : (
         <div>
           <MetricRow
             label="Финансы"

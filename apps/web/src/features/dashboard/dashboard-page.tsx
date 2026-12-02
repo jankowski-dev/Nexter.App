@@ -184,13 +184,10 @@ export function DashboardPage() {
     showArchivedHabits ? Boolean(habit.archivedAt) : !habit.archivedAt,
   );
 
-  const financeLoading = finance.isPending || accounts.isPending || rates.isPending;
+  const financeLoading = finance.isPending || accounts.isPending;
   const financeError =
-    finance.isError || accounts.isError || rates.isError
-      ? toRussianError(
-          finance.error ?? accounts.error ?? rates.error,
-          'Не удалось загрузить финансы',
-        )
+    finance.isError || accounts.isError
+      ? toRussianError(finance.error ?? accounts.error, 'Не удалось загрузить финансы')
       : undefined;
   const retryFinance = () => {
     void finance.refetch();

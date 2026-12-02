@@ -183,10 +183,25 @@ describe('NotificationsCard', () => {
     );
 
     expect(html).toContain('новое');
-    expect(html).toContain('1 новых');
+    expect(html).toContain('1 новое');
     expect(html).toContain('Все уведомления');
     expect(html).toContain('Непрочитанное');
     expect(html).toContain('Прочитанное');
+  });
+
+  it('pluralizes the unread count for two or more unread notifications', () => {
+    const html = renderToStaticMarkup(
+      <NotificationsCard
+        notifications={[
+          notification({ id: 'unread-1', readAt: null }),
+          notification({ id: 'unread-2', readAt: null }),
+        ]}
+        unreadCount={2}
+        onRetry={() => undefined}
+      />,
+    );
+
+    expect(html).toContain('2 новых');
   });
 
   it('does not show the new badge or count for read notifications', () => {

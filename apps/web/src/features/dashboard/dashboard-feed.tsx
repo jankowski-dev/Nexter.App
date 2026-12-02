@@ -1,7 +1,7 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
-import { formatDate, formatRelativeTime } from '@/lib/format';
+import { formatDate, formatRelativeTime, pluralizeRu } from '@/lib/format';
 import type { Note, Notification } from '@nexter/contracts';
 import { Link } from '@tanstack/react-router';
 import { noteExcerpt } from './dashboard-utils';
@@ -58,7 +58,11 @@ export function NotificationsCard({
       <CardHeader>
         <div className="flex items-center gap-2">
           <CardTitle>Уведомления</CardTitle>
-          {unreadCount > 0 ? <Badge tone="info">{unreadCount} новых</Badge> : null}
+          {unreadCount > 0 ? (
+            <Badge tone="info">
+              {unreadCount} {pluralizeRu(unreadCount, 'новое', 'новых', 'новых')}
+            </Badge>
+          ) : null}
         </div>
         <Button variant="ghost" className="h-8 px-3 text-xs" asChild>
           <Link to="/notifications">Все уведомления</Link>

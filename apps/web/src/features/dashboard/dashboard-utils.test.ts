@@ -275,6 +275,10 @@ describe('usdToByn', () => {
     expect(usdToByn('10.00', '0.0000')).toBeNull();
     expect(usdToByn('10.00', '-3.0000')).toBeNull();
   });
+
+  it('returns null for a malformed non-numeric rate', () => {
+    expect(usdToByn('10.00', 'abc')).toBeNull();
+  });
 });
 
 describe('bynToUsd', () => {
@@ -286,6 +290,10 @@ describe('bynToUsd', () => {
     expect(bynToUsd('30.00', null)).toBeNull();
     expect(bynToUsd('30.00', '0')).toBeNull();
     expect(bynToUsd('30.00', '-3.0000')).toBeNull();
+  });
+
+  it('returns null for a malformed non-numeric rate', () => {
+    expect(bynToUsd('10.00', 'abc')).toBeNull();
   });
 });
 
@@ -316,7 +324,7 @@ describe('noteExcerpt', () => {
     const longBody = 'word '.repeat(40);
     const excerpt = noteExcerpt(longBody);
     expect(excerpt.endsWith('…')).toBe(true);
-    expect(excerpt.length).toBe(121);
-    expect(noteExcerpt(longBody, 20)).toBe('word word word word …');
+    expect(excerpt.length).toBe(120);
+    expect(noteExcerpt(longBody, 20)).toBe('word word word word…');
   });
 });

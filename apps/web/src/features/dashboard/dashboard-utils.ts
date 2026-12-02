@@ -82,7 +82,12 @@ export function findUsdRate(rates: FinanceFxRate[] | null | undefined): string |
 
 function parseRate(rate: string | null): Decimal | null {
   if (rate === null) return null;
-  const parsed = new Decimal(rate);
+  let parsed: Decimal;
+  try {
+    parsed = new Decimal(rate);
+  } catch {
+    return null;
+  }
   if (!parsed.isFinite() || parsed.lte(0)) return null;
   return parsed;
 }
@@ -106,5 +111,6 @@ export function averagePerDay(totalBase: string, elapsedDays: number): string {
 export function noteExcerpt(body: string, maxLength = 120): string {
   const collapsed = body.replace(/\s+/g, ' ').trim();
   if (collapsed.length <= maxLength) return collapsed;
-  return `${collapsed.slice(0, maxLength)}…`;
+  const budget = Math.max(0, maxLength - 1);
+  return `${collapsed.slice(0, budget)}…`;
 }
