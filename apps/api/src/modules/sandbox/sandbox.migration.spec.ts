@@ -146,9 +146,9 @@ describe('sandbox historical replay migration 0053', () => {
   });
 
   it('keeps the migration journal and snapshot chain consistent', () => {
-    expect(journal.entries).toHaveLength(58);
+    expect(journal.entries).toHaveLength(59);
     const last = journal.entries.at(-1);
-    expect(last).toMatchObject({ idx: 57, tag: '0057_milky_lila_cheney' });
+    expect(last).toMatchObject({ idx: 58, tag: '0058_late_lilith' });
     expect(journal.entries.some((entry) => entry.tag === '0053_sandbox_replays')).toBe(true);
     expect(journal.entries.some((entry) => entry.tag === '0052_sandbox_stage2')).toBe(true);
     expect(replaySnapshotSource).toContain('"sandbox_replays"');
