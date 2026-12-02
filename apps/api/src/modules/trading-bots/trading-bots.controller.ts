@@ -12,6 +12,8 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type {
+  BotAggregateStats,
+  BotAggregateStatsQuery,
   BotCreateRequest,
   BotDetailResponse,
   BotEquityResponse,
@@ -27,6 +29,7 @@ import type {
   TradingBotsResponse,
 } from '@nexter/contracts';
 import {
+  botAggregateStatsQuerySchema,
   botCreateRequestSchema,
   botEquityQuerySchema,
   botHistoryQuerySchema,
@@ -56,6 +59,14 @@ export class TradingBotsController {
   @Get('strategies')
   strategies(): Promise<BotStrategiesResponse> {
     return this.bots.listStrategies();
+  }
+
+  @Get('stats')
+  stats(
+    @CurrentAuth() auth: AuthContext,
+    @Query(new ZodValidationPipe(botAggregateStatsQuerySchema)) query: BotAggregateStatsQuery,
+  ): Promise<BotAggregateStats> {
+    return this.bots.aggregateStats(auth.user.id, query.period);
   }
 
   @Get('bots')

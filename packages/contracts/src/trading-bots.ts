@@ -81,6 +81,27 @@ export const botStatsSchema = z.object({
   maxDrawdownPct: z.string().nullable(),
 });
 
+export const botStatsPeriods = ['today', '7d', 'month'] as const;
+export const botStatsPeriodSchema = z.enum(botStatsPeriods);
+
+export const botAggregateStatsQuerySchema = z.object({
+  period: botStatsPeriodSchema.default('today'),
+});
+
+export const botAggregateStatsSchema = z.object({
+  period: botStatsPeriodSchema,
+  from: z.iso.datetime(),
+  to: z.iso.datetime(),
+  plUsd: z.string(),
+  grossProfitUsd: z.string(),
+  grossLossUsd: z.string(),
+  averageProfitFactor: z.string().nullable(),
+  budgetUsd: z.string(),
+  plPct: z.string().nullable(),
+  botsCount: z.number().int().nonnegative(),
+  closedTradesCount: z.number().int().nonnegative(),
+});
+
 export const botSummarySchema = z.object({
   id: z.uuid(),
   name: z.string(),
@@ -308,6 +329,9 @@ export type BotStrategyKey = z.infer<typeof botStrategyKeySchema>;
 export type BotStatus = z.infer<typeof botStatusSchema>;
 export type BotStrategyTemplate = z.infer<typeof botStrategyTemplateSchema>;
 export type BotStats = z.infer<typeof botStatsSchema>;
+export type BotStatsPeriod = z.infer<typeof botStatsPeriodSchema>;
+export type BotAggregateStats = z.infer<typeof botAggregateStatsSchema>;
+export type BotAggregateStatsQuery = z.infer<typeof botAggregateStatsQuerySchema>;
 export type BotSummary = z.infer<typeof botSummarySchema>;
 export type BotToken = z.infer<typeof botTokenSchema>;
 export type BotPosition = z.infer<typeof botPositionSchema>;

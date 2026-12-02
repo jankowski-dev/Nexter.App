@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
 import { ZodError } from 'zod';
 import {
   assets,
@@ -16,6 +16,7 @@ import {
   botTokens,
   botTrades,
   chains,
+  settings,
   tradingBots,
   watchlist,
   watchlistGroupItems,
@@ -26,6 +27,7 @@ import {
   type TradingBotRecord,
 } from '@nexter/db';
 import type {
+  BotAggregateStats,
   BotCreateRequest,
   BotDetailResponse,
   BotEquityPoint,
@@ -35,6 +37,7 @@ import type {
   BotPosition,
   BotSignal,
   BotSignalsResponse,
+  BotStatsPeriod,
   BotStrategyTemplate,
   BotStrategiesResponse,
   BotSummary,
@@ -48,6 +51,7 @@ import type {
 import { AuditService } from '../../shared/audit/audit.service';
 import { DB } from '../../shared/db/db.module';
 import { Decimal, decimal, usdString } from '../../shared/money/decimal';
+import { resolveTimezone } from '../accounting/report-period';
 import { MarketQuoteService } from '../market-data/market-quote.service';
 import { TradingNotificationsService } from '../notifications/trading-notifications.service';
 import { TokenSettingsService } from '../settings/token-settings.service';
@@ -196,6 +200,98 @@ export class TradingBotsService {
     const data = await Promise.all(rows.map((row) => this.toSummary(row)));
 
     return { data };
+  }
+
+  async aggregateStats(userId: string, period: BotStatsPeriod): Promise<BotAggregateStats> {
+    const [settingsRow] = await this.db
+      .select({ timezone: settings.timezone })
+      .from(settings)
+      .where(eq(settings.userId, userId))
+      .limit(1);
+    const timezone = resolveTimezone(settingsRow?.timezone);
+    const timezoneLiteral = sql.raw(`'${timezone.replaceAll("'", "''")}'`);
+    const start =
+      period === 'today'
+        ? sql`date_trunc('day', now() at time zone ${timezoneLiteral}) at time zone ${timezoneLiteral}`
+        : period === '7d'
+          ? sql`(date_trunc('day', now() at time zone ${timezoneLiteral}) - interval '6 days') at time zone ${timezoneLiteral}`
+          : sql`date_trunc('month', now() at time zone ${timezoneLiteral}) at time zone ${timezoneLiteral}`;
+    const boundaries = await this.db.execute(sql`select ${start} as from_ts, now() as to_ts`);
+    const boundary = boundaries.rows[0] as
+      { from_ts: Date | string; to_ts: Date | string } | undefined;
+    if (!boundary) throw new Error('Failed to resolve robot stats period');
+
+    const fromInstant = new Date(boundary.from_ts);
+    const toInstant = new Date(boundary.to_ts);
+    const tradeWhere = and(
+      eq(tradingBots.userId, userId),
+      isNull(tradingBots.archivedAt),
+      eq(botTrades.side, 'sell'),
+      gte(botTrades.executedAt, fromInstant),
+      lte(botTrades.executedAt, toInstant),
+    );
+
+    const [totalsRows, perBotRows, budgetRows] = await Promise.all([
+      this.db
+        .select({
+          pl: sql<string>`coalesce(sum(${botTrades.realizedPnlUsd}), 0)::text`,
+          grossProfit: sql<string>`coalesce(sum(case when ${botTrades.realizedPnlUsd} > 0 then ${botTrades.realizedPnlUsd} else 0 end), 0)::text`,
+          grossLoss: sql<string>`coalesce(sum(case when ${botTrades.realizedPnlUsd} < 0 then -1 * ${botTrades.realizedPnlUsd} else 0 end), 0)::text`,
+          closedTrades: sql<number>`count(*)::int`,
+        })
+        .from(botTrades)
+        .innerJoin(tradingBots, eq(botTrades.botId, tradingBots.id))
+        .where(tradeWhere),
+      this.db
+        .select({
+          botId: botTrades.botId,
+          grossProfit: sql<string>`coalesce(sum(case when ${botTrades.realizedPnlUsd} > 0 then ${botTrades.realizedPnlUsd} else 0 end), 0)::text`,
+          grossLoss: sql<string>`coalesce(sum(case when ${botTrades.realizedPnlUsd} < 0 then -1 * ${botTrades.realizedPnlUsd} else 0 end), 0)::text`,
+        })
+        .from(botTrades)
+        .innerJoin(tradingBots, eq(botTrades.botId, tradingBots.id))
+        .where(tradeWhere)
+        .groupBy(botTrades.botId),
+      this.db
+        .select({
+          budget: sql<string>`coalesce(sum(${tradingBots.budgetUsd}), 0)::text`,
+          botsCount: sql<number>`count(*)::int`,
+        })
+        .from(tradingBots)
+        .where(and(eq(tradingBots.userId, userId), isNull(tradingBots.archivedAt))),
+    ]);
+
+    const totals = totalsRows[0];
+    const budgetRow = budgetRows[0];
+    if (!totals || !budgetRow) throw new Error('Failed to aggregate robot stats');
+
+    const ratios = perBotRows
+      .map((row) => ({ profit: decimal(row.grossProfit), loss: decimal(row.grossLoss) }))
+      .filter((row) => row.loss.gt(0))
+      .map((row) => row.profit.div(row.loss));
+    const averageProfitFactor =
+      ratios.length > 0
+        ? ratios
+            .reduce((sum, ratio) => sum.plus(ratio), new Decimal(0))
+            .div(ratios.length)
+            .toFixed(2)
+        : null;
+    const pl = decimal(totals.pl);
+    const budget = decimal(budgetRow.budget);
+
+    return {
+      period,
+      from: fromInstant.toISOString(),
+      to: toInstant.toISOString(),
+      plUsd: usdString(pl),
+      grossProfitUsd: usdString(decimal(totals.grossProfit)),
+      grossLossUsd: usdString(decimal(totals.grossLoss)),
+      averageProfitFactor,
+      budgetUsd: usdString(budget),
+      plPct: budget.gt(0) ? pl.div(budget).mul(100).toFixed(2) : null,
+      botsCount: Number(budgetRow.botsCount),
+      closedTradesCount: Number(totals.closedTrades),
+    };
   }
 
   async getBot(userId: string, id: string): Promise<BotDetailResponse> {

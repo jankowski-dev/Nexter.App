@@ -718,4 +718,144 @@ describe.runIf(canRun)('Trading bots e2e', () => {
       .expect(400);
     expect(updated.body.error.code).toBe('BOT_STATIC_LIMIT_SINGLE_TOKEN');
   }, 60_000);
+
+  it('aggregates robot stats by period with owner timezone and archived exclusion', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+
+    await agent
+      .patch('/api/v1/settings')
+      .set('x-csrf-token', owner.csrf)
+      .send({ timezone: 'UTC' })
+      .expect(200);
+
+    const assetsResponse = await agent.get('/api/v1/assets').expect(200);
+    const asset = (assetsResponse.body.assets as Array<{ id: string }>)[0];
+    if (!asset) throw new Error('No seeded asset available for the bot stats test');
+
+    const [botA] = await db
+      .insert(tradingBots)
+      .values({
+        userId: owner.userId,
+        name: 'Stats A',
+        strategyKey: 'momentum_breakout',
+        status: 'stopped',
+        budgetUsd: '1000',
+        cashUsd: '1000',
+      })
+      .returning();
+    const [botB] = await db
+      .insert(tradingBots)
+      .values({
+        userId: owner.userId,
+        name: 'Stats B',
+        strategyKey: 'momentum_breakout',
+        status: 'draft',
+        budgetUsd: '500',
+        cashUsd: '500',
+      })
+      .returning();
+    const [archivedBot] = await db
+      .insert(tradingBots)
+      .values({
+        userId: owner.userId,
+        name: 'Stats archived',
+        strategyKey: 'momentum_breakout',
+        status: 'stopped',
+        budgetUsd: '700',
+        cashUsd: '700',
+        archivedAt: new Date(),
+      })
+      .returning();
+    if (!botA || !botB || !archivedBot) throw new Error('Failed to create stats bots');
+
+    const stats = (period: string) =>
+      agent.get(`/api/v1/trading-bots/stats?period=${period}`).expect(200);
+    const trade = (botId: string, realizedPnlUsd: string, executedAt: Date) => ({
+      botId,
+      assetId: asset.id,
+      side: 'sell' as const,
+      amount: '1',
+      priceUsd: '1',
+      usdValue: '1',
+      feeUsd: '0',
+      slippageUsd: '0',
+      realizedPnlUsd,
+      executedAt,
+    });
+
+    const first = await stats('today');
+    const from = new Date(first.body.from as string);
+    const to = new Date(first.body.to as string);
+
+    await db.delete(botTrades);
+    await db
+      .insert(botTrades)
+      .values([
+        trade(botA.id, '40', new Date(from.getTime() + 1)),
+        trade(botA.id, '-10', new Date(to.getTime() - 1)),
+        trade(botB.id, '30', new Date(from.getTime() + 1)),
+        trade(botB.id, '-5', new Date(to.getTime() - 1)),
+        trade(archivedBot.id, '999', new Date(from.getTime() + 1)),
+        trade(botA.id, '-100', new Date(from.getTime() - 1)),
+        trade(botA.id, '999', new Date(to.getTime() + 86_400_000)),
+      ]);
+
+    const today = await stats('today');
+    expect(today.body).toMatchObject({
+      period: 'today',
+      plUsd: '55.00000000',
+      grossProfitUsd: '70.00000000',
+      grossLossUsd: '15.00000000',
+      averageProfitFactor: '5.00',
+      budgetUsd: '1500.00000000',
+      plPct: '3.67',
+      botsCount: 2,
+      closedTradesCount: 4,
+    });
+    expect(Date.parse(today.body.from as string)).toBeLessThanOrEqual(
+      Date.parse(today.body.to as string),
+    );
+
+    for (const period of ['7d', 'month'] as const) {
+      const boundary = await stats(period);
+      const periodFrom = new Date(boundary.body.from as string);
+      await db.delete(botTrades);
+      await db
+        .insert(botTrades)
+        .values([
+          trade(botA.id, '-100', new Date(periodFrom.getTime() - 1)),
+          trade(botA.id, '40', new Date(periodFrom.getTime() + 1)),
+        ]);
+
+      const body = await stats(period);
+      expect(body.body).toMatchObject({
+        period,
+        plUsd: '40.00000000',
+        grossProfitUsd: '40.00000000',
+        grossLossUsd: '0.00000000',
+        averageProfitFactor: null,
+        budgetUsd: '1500.00000000',
+        plPct: '2.67',
+        botsCount: 2,
+        closedTradesCount: 1,
+      });
+    }
+
+    await db.delete(tradingBots);
+    const zero = await stats('month');
+    expect(zero.body).toMatchObject({
+      budgetUsd: '0.00000000',
+      plUsd: '0.00000000',
+      grossProfitUsd: '0.00000000',
+      grossLossUsd: '0.00000000',
+      averageProfitFactor: null,
+      plPct: null,
+      botsCount: 0,
+      closedTradesCount: 0,
+    });
+
+    const invalid = await agent.get('/api/v1/trading-bots/stats?period=year').expect(400);
+    expect(invalid.body.error.code).toBe('VALIDATION_ERROR');
+  }, 60_000);
 });
