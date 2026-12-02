@@ -62,7 +62,9 @@ test('setup, TOTP, login and password change through the real UI', async ({ page
   await page.getByRole('button', { name: 'Включить 2FA' }).click();
 
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole('heading', { name: 'Дашборд' })).toBeVisible();
+  await expect(
+    page.getByRole('progressbar', { name: 'Выполнение задач на сегодня' }),
+  ).toBeVisible();
 
   await page.goto('/setup-2fa');
   await expect(page).toHaveURL(/\/dashboard$/);

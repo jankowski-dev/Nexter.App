@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { generateSync } from 'otplib';
 import { Client } from 'pg';
 
@@ -173,6 +173,24 @@ test('dashboard finance, four-row blocks and expansion stay responsive', async (
   await expect(main.locator('[data-habit-id]')).toHaveCount(4, { timeout: 15_000 });
   await expect(habitsCard.getByRole('button', { name: 'Развернуть' })).toBeVisible();
 
+  const notificationsCard = main
+    .getByRole('heading', { name: 'Уведомления', exact: true })
+    .locator('xpath=../../..');
+  const notesCard = main
+    .getByRole('heading', { name: 'Заметки', exact: true })
+    .locator('xpath=../../..');
+  const rowsFit = async (card: Locator, rows: Locator) => {
+    const cardBox = await card.boundingBox();
+    const lastBox = await rows.last().boundingBox();
+    expect(cardBox).not.toBeNull();
+    expect(lastBox).not.toBeNull();
+    expect(lastBox!.y + lastBox!.height).toBeLessThanOrEqual(cardBox!.y + cardBox!.height - 1);
+  };
+  await rowsFit(notificationsCard, notificationsCard.locator('[data-notification-row]'));
+  await rowsFit(notesCard, notesCard.locator('[data-note-row]'));
+  await rowsFit(tasksCard, main.locator('[data-task-id]'));
+  await rowsFit(habitsCard, main.locator('[data-habit-id]'));
+
   await tasksCard.getByRole('button', { name: 'Развернуть' }).click();
   await expect(main.locator('[data-task-id]')).toHaveCount(6);
   await tasksCard.getByRole('button', { name: 'Свернуть' }).click();
@@ -203,10 +221,28 @@ test('dashboard finance, four-row blocks and expansion stay responsive', async (
   await expect(noteDrawer).toHaveCount(0);
 
   await page.goto('/dashboard');
+  await expect(
+    page.getByRole('progressbar', { name: 'Выполнение задач на сегодня' }),
+  ).toBeVisible();
+  await expect(page.locator('[data-habit-id]')).toHaveCount(4, { timeout: 15_000 });
   const noDesktopScroll = await page.evaluate<boolean>(
     'document.documentElement.scrollHeight <= window.innerHeight + 1',
   );
   expect(noDesktopScroll).toBe(true);
+  const fillsMain = await page.evaluate<boolean>(
+    `(() => {
+      const main = document.querySelector('main');
+      const root = main && main.querySelector('.page-enter > div');
+      if (!main || !root) return false;
+      const mainRect = main.getBoundingClientRect();
+      const rootRect = root.getBoundingClientRect();
+      return Math.abs(rootRect.bottom - (mainRect.bottom - 24)) <= 2;
+    })()`,
+  );
+  expect(fillsMain).toBe(true);
+  await expect(page.getByRole('status', { name: 'Загрузка страницы' })).toBeHidden({
+    timeout: 5_000,
+  });
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
