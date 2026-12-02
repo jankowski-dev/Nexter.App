@@ -94,7 +94,7 @@ export function NotificationRow({
     <Card
       data-notification-row={notification.id}
       className={cn(
-        compact ? 'p-2.5' : 'p-4',
+        compact ? 'h-17 overflow-hidden p-2.5' : 'p-4',
         notification.readAt ? '' : 'border-emerald-200 bg-emerald-50/60',
       )}
     >

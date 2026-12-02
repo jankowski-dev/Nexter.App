@@ -188,7 +188,7 @@ describe('CapitalCard', () => {
 });
 
 describe('NotificationsCard', () => {
-  it('renders the new badge for unread rows, the unread count and the header link', () => {
+  it('renders the new badge for unread rows and the header link', () => {
     const html = renderToStaticMarkup(
       <NotificationsCard
         notifications={[
@@ -199,14 +199,12 @@ describe('NotificationsCard', () => {
             readAt: '2026-01-01T01:00:00.000Z',
           }),
         ]}
-        unreadCount={1}
         onClear={() => undefined}
         onRetry={() => undefined}
       />,
     );
 
     expect(html).toContain('новое');
-    expect(html).toContain('1 новое');
     expect(html).toContain('Все уведомления');
     expect(html).toContain('Очистить');
     expect(html).toContain('data-section-icon="notifications"');
@@ -222,7 +220,6 @@ describe('NotificationsCard', () => {
     const html = renderToStaticMarkup(
       <NotificationsCard
         notifications={notifications}
-        unreadCount={6}
         onClear={() => undefined}
         onRetry={() => undefined}
       />,
@@ -234,34 +231,31 @@ describe('NotificationsCard', () => {
     expect(html).not.toContain('Уведомление 4');
   });
 
-  it('pluralizes the unread count for two or more unread notifications', () => {
+  it('marks every unread row with the new badge', () => {
     const html = renderToStaticMarkup(
       <NotificationsCard
         notifications={[
           notification({ id: 'unread-1', readAt: null }),
           notification({ id: 'unread-2', readAt: null }),
         ]}
-        unreadCount={2}
         onClear={() => undefined}
         onRetry={() => undefined}
       />,
     );
 
-    expect(html).toContain('2 новых');
+    expect(html.match(/новое/g)).toHaveLength(2);
   });
 
-  it('does not show the new badge or count for read notifications', () => {
+  it('does not show the new badge for read notifications', () => {
     const html = renderToStaticMarkup(
       <NotificationsCard
         notifications={[notification({ id: 'read', readAt: '2026-01-01T01:00:00.000Z' })]}
-        unreadCount={0}
         onClear={() => undefined}
         onRetry={() => undefined}
       />,
     );
 
     expect(html).not.toContain('новое');
-    expect(html).not.toContain('новых');
   });
 
   it('hides the per-row Open link on the dashboard', () => {
@@ -270,7 +264,6 @@ describe('NotificationsCard', () => {
         notifications={[
           notification({ id: 'linked', href: '/trades/123', readAt: '2026-01-01T01:00:00.000Z' }),
         ]}
-        unreadCount={0}
         onClear={() => undefined}
         onRetry={() => undefined}
       />,
@@ -282,12 +275,7 @@ describe('NotificationsCard', () => {
 
   it('shows the empty state', () => {
     const html = renderToStaticMarkup(
-      <NotificationsCard
-        notifications={[]}
-        unreadCount={0}
-        onClear={() => undefined}
-        onRetry={() => undefined}
-      />,
+      <NotificationsCard notifications={[]} onClear={() => undefined} onRetry={() => undefined} />,
     );
 
     expect(html).toContain('Уведомлений нет');
