@@ -1,4 +1,4 @@
-import { formatByn, formatUsd } from '@/lib/format';
+import { formatByn, formatDateTime, formatUsd } from '@/lib/format';
 import type { FinanceAccountWithBalance, Note, Notification } from '@nexter/contracts';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -105,6 +105,7 @@ describe('FinanceCard', () => {
 
     expect(html).toContain('Финансы');
     expect(html).toContain('Карта и наличные');
+    expect(html).toContain('data-section-icon="finance"');
     expect(html).toContain('150,00');
     expect(html).toContain('50,00');
     expect(html).not.toContain('1 050');
@@ -146,6 +147,7 @@ describe('CapitalCard', () => {
     expect(html).toContain('Капитал');
     expect(html).toContain('Плюс в нереализованном');
     expect(html).toContain('Минус в нереализованном');
+    expect(html).toContain('data-section-icon="portfolio"');
     expect(html).toContain(formatUsd('1000.00'));
     expect(html).toContain(formatByn(usdToByn('1000.00', '3.0000')));
   });
@@ -178,6 +180,7 @@ describe('NotificationsCard', () => {
           }),
         ]}
         unreadCount={1}
+        onClear={() => undefined}
         onRetry={() => undefined}
       />,
     );
@@ -185,8 +188,30 @@ describe('NotificationsCard', () => {
     expect(html).toContain('новое');
     expect(html).toContain('1 новое');
     expect(html).toContain('Все уведомления');
+    expect(html).toContain('Очистить');
+    expect(html).toContain('data-section-icon="notifications"');
+    expect(html).toContain('data-icon="bell"');
     expect(html).toContain('Непрочитанное');
     expect(html).toContain('Прочитанное');
+  });
+
+  it('renders the clear action in red and limits the list to five rows', () => {
+    const notifications = Array.from({ length: 6 }, (_, index) =>
+      notification({ id: `notification-${index}`, title: `Уведомление ${index}` }),
+    );
+    const html = renderToStaticMarkup(
+      <NotificationsCard
+        notifications={notifications}
+        unreadCount={6}
+        onClear={() => undefined}
+        onRetry={() => undefined}
+      />,
+    );
+
+    expect(html).toContain('Очистить');
+    expect(html).toContain('text-red-700');
+    expect(html.match(/data-icon=/g)).toHaveLength(5);
+    expect(html).not.toContain('Уведомление 5');
   });
 
   it('pluralizes the unread count for two or more unread notifications', () => {
@@ -197,6 +222,7 @@ describe('NotificationsCard', () => {
           notification({ id: 'unread-2', readAt: null }),
         ]}
         unreadCount={2}
+        onClear={() => undefined}
         onRetry={() => undefined}
       />,
     );
@@ -209,6 +235,7 @@ describe('NotificationsCard', () => {
       <NotificationsCard
         notifications={[notification({ id: 'read', readAt: '2026-01-01T01:00:00.000Z' })]}
         unreadCount={0}
+        onClear={() => undefined}
         onRetry={() => undefined}
       />,
     );
@@ -224,6 +251,7 @@ describe('NotificationsCard', () => {
           notification({ id: 'linked', href: '/trades/123', readAt: '2026-01-01T01:00:00.000Z' }),
         ]}
         unreadCount={0}
+        onClear={() => undefined}
         onRetry={() => undefined}
       />,
     );
@@ -233,7 +261,12 @@ describe('NotificationsCard', () => {
 
   it('shows the empty state', () => {
     const html = renderToStaticMarkup(
-      <NotificationsCard notifications={[]} unreadCount={0} onRetry={() => undefined} />,
+      <NotificationsCard
+        notifications={[]}
+        unreadCount={0}
+        onClear={() => undefined}
+        onRetry={() => undefined}
+      />,
     );
 
     expect(html).toContain('Уведомлений нет');
@@ -241,29 +274,60 @@ describe('NotificationsCard', () => {
 });
 
 describe('NotesCard', () => {
-  it('shows a note title, a collapsed excerpt and the header link', () => {
+  it('shows the title, last-edited label and date, without the body excerpt', () => {
+    const updatedAt = '2026-12-02T09:30:00.000Z';
     const html = renderToStaticMarkup(
       <NotesCard
-        notes={[note({ title: 'Моя заметка', body: 'Содержимое   с   лишними   пробелами' })]}
+        notes={[
+          note({
+            title: 'Моя заметка',
+            body: 'Содержимое   с   лишними   пробелами',
+            updatedAt,
+          }),
+        ]}
+        onOpen={() => undefined}
         onRetry={() => undefined}
       />,
     );
 
     expect(html).toContain('Моя заметка');
-    expect(html).toContain('Содержимое с лишними пробелами');
+    expect(html).toContain('Последнее редактирование');
+    expect(html).toContain(formatDateTime(updatedAt));
+    expect(html).not.toContain('Содержимое с лишними пробелами');
     expect(html).toContain('Все заметки');
+    expect(html).toContain('data-section-icon="notes"');
   });
 
-  it('links a note row to /notes', () => {
+  it('renders the note row as a clickable button and keeps the header link', () => {
     const html = renderToStaticMarkup(
-      <NotesCard notes={[note({ title: 'Моя заметка' })]} onRetry={() => undefined} />,
+      <NotesCard
+        notes={[note({ id: 'note-1', title: 'Моя заметка' })]}
+        onOpen={() => undefined}
+        onRetry={() => undefined}
+      />,
     );
 
+    expect(html).toContain('<button');
+    expect(html).toContain('data-note-row="note-1"');
     expect(html).toContain('href="/notes"');
   });
 
+  it('limits the list to four notes', () => {
+    const notes = Array.from({ length: 5 }, (_, index) =>
+      note({ id: `note-${index}`, title: `Заметка ${index}` }),
+    );
+    const html = renderToStaticMarkup(
+      <NotesCard notes={notes} onOpen={() => undefined} onRetry={() => undefined} />,
+    );
+
+    expect(html.match(/data-note-row=/g)).toHaveLength(4);
+    expect(html).not.toContain('Заметка 4');
+  });
+
   it('shows the empty state', () => {
-    const html = renderToStaticMarkup(<NotesCard notes={[]} onRetry={() => undefined} />);
+    const html = renderToStaticMarkup(
+      <NotesCard notes={[]} onOpen={() => undefined} onRetry={() => undefined} />,
+    );
 
     expect(html).toContain('Заметок нет');
   });
@@ -287,7 +351,9 @@ describe('card status states', () => {
   });
 
   it('renders a loading placeholder without blanking the card', () => {
-    const html = renderToStaticMarkup(<NotesCard notes={[]} loading onRetry={() => undefined} />);
+    const html = renderToStaticMarkup(
+      <NotesCard notes={[]} loading onOpen={() => undefined} onRetry={() => undefined} />,
+    );
 
     expect(html).toContain('Загрузка');
     expect(html).toContain('Заметки');
