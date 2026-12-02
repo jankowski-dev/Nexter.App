@@ -255,6 +255,7 @@ Bearer `BOT_API_TOKEN`; origin/CSRF exempt (`@SkipOrigin`). The external `jankow
 | Метод  | Путь                                     | Описание                                      |
 | ------ | ---------------------------------------- | --------------------------------------------- |
 | GET    | `/trading-bots/strategies`               | read-only registry стратегий                  |
+| GET    | `/trading-bots/stats?period=`            | агрегаты роботов (`today`, `7d`, `month`)     |
 | GET    | `/trading-bots/bots`                     | список ботов + статистика (`includeArchived`) |
 | POST   | `/trading-bots/bots`                     | создать бота                                  |
 | GET    | `/trading-bots/bots/:id`                 | бот + стратегия + токены + позиции            |
@@ -272,6 +273,8 @@ Bearer `BOT_API_TOKEN`; origin/CSRF exempt (`@SkipOrigin`). The external `jankow
 | GET    | `/trading-bots/bots/:id/telemetry`       | schema-v1 JSON телеметрии робота              |
 
 Стратегии — read-only code registry; отдельных CRUD-эндпоинтов стратегий больше нет. Бюджет — от $100 и кратен $100; токены должны быть активными записями Базы токенов. Running-боты не редактируются. Справочник стратегий доступен в `Настройки → Стратегии`; бэктест роботов удалён (ADR 0090). Подробности — в `trading-bots.md`.
+
+`GET /trading-bots/stats?period=today|7d|month` — owner-scoped агрегаты по закрытым sell-сделкам (`bot_trades.realized_pnl_usd`): `plUsd`, `grossProfitUsd`, `grossLossUsd`, `averageProfitFactor`, `budgetUsd`, `plPct`, `botsCount`, `closedTradesCount`, `from`/`to`. Архивные боты исключены, stopped/draft включены; PF — среднее по ботам с ненулевым gross loss (`null`, если таких нет); `plPct` — от текущего бюджета (`null` при нуле). Границы периода считаются по `settings.timezone`.
 
 ## 14. Sandbox (`/sandbox`)
 

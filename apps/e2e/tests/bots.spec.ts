@@ -62,6 +62,15 @@ test('bot create modal has no backtest action and the detail drawer keeps teleme
 
   await page.goto('/portfolio');
   await page.getByRole('tab', { name: 'Роботы' }).click();
+  await expect(page.getByRole('heading', { name: 'Статистика роботов' })).toBeVisible();
+  for (const title of ['PL', 'Прибыль', 'Убыток', 'PF (средний)', 'Бюджет', 'PL %']) {
+    await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
+  }
+  const weekStats = page.getByRole('button', { name: '7 дней', exact: true });
+  await weekStats.click();
+  await expect(weekStats).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('heading', { name: 'PL', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Сегодня', exact: true }).click();
   await page.getByRole('button', { name: 'Добавить робота' }).first().click();
 
   const botDialog = page.getByRole('dialog').filter({ hasText: 'Новый робот' });
