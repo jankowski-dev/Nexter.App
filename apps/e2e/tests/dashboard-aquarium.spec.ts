@@ -23,7 +23,7 @@ test.beforeAll(async () => {
   }
 });
 
-test('dashboard aquarium completes tasks and stays responsive', async ({ page }) => {
+test('dashboard aquarium, notes and limits stay responsive', async ({ page }) => {
   const email = `playwright-aquarium-${Date.now()}@example.com`;
 
   await page.goto('/setup');
@@ -41,47 +41,79 @@ test('dashboard aquarium completes tasks and stays responsive', async ({ page })
   const csrf =
     (await page.context().cookies()).find((cookie) => cookie.name === 'nexter_csrf')?.value ?? '';
   expect(csrf).not.toBe('');
+  const headers = { 'x-csrf-token': csrf };
 
-  // Two open tasks due today at 23:00 local. 23:00 stays "today" even if the
+  // Six open tasks due today at 23:00 local. 23:00 stays "today" even if the
   // test runs late; the tasks may be overdue but still belong to today's set.
   const dueAt = new Date();
   dueAt.setHours(23, 0, 0, 0);
   const dueAtIso = dueAt.toISOString();
-  for (const title of ['Dashboard task 1', 'Dashboard task 2']) {
+  for (let index = 1; index <= 6; index += 1) {
     const response = await page.request.post('/api/v1/tasks', {
-      headers: { 'x-csrf-token': csrf },
-      data: { title, dueAt: dueAtIso, dueHasTime: true },
+      headers,
+      data: { title: `Dashboard task ${index}`, dueAt: dueAtIso, dueHasTime: true },
     });
     expect(response.status()).toBe(201);
   }
 
+  const noteResponse = await page.request.post('/api/v1/notes', {
+    headers,
+    data: { title: 'Dashboard note', body: 'Note body for the dashboard test' },
+  });
+  expect(noteResponse.status()).toBe(201);
+
   await page.goto('/dashboard');
 
-  const aquarium = page.getByRole('progressbar', { name: 'Выполнение задач на сегодня' });
-  await expect(aquarium).toHaveAttribute('aria-valuenow', '0');
-  await expect(aquarium.getByText('0%', { exact: true })).toBeVisible();
-  await expect(aquarium.getByText('Выполнено 0 из 2')).toBeVisible();
-
-  await page.getByRole('button', { name: 'Завершить задачу' }).first().click();
-  await expect(aquarium).toHaveAttribute('aria-valuenow', '50');
-  await expect(aquarium.getByText('50%', { exact: true })).toBeVisible();
-  await expect(aquarium.getByText('Выполнено 1 из 2')).toBeVisible();
-
-  await page.getByRole('button', { name: 'Завершить задачу' }).first().click();
-  await expect(aquarium).toHaveAttribute('aria-valuenow', '100');
-  await expect(aquarium.getByText('100%', { exact: true })).toBeVisible();
-  await expect(aquarium.getByText('Выполнено 2 из 2')).toBeVisible();
-
   const main = page.getByRole('main');
+  await expect(page.getByText('Задачи, крипта, деньги и заметки на сегодня.')).toHaveCount(0);
+
+  const aquariumCard = main
+    .getByRole('heading', { name: 'Задачи', exact: true })
+    .locator('xpath=../../..');
+  const aquarium = aquariumCard.getByRole('progressbar', {
+    name: 'Выполнение задач на сегодня',
+  });
+  await expect(aquarium).toHaveAttribute('aria-valuenow', '0');
+  await expect(aquariumCard.getByText('0%', { exact: true })).toBeVisible();
+  await expect(aquariumCard.getByText('Выполнено 0 из 6')).toBeVisible();
+  await expect(main.locator('[data-task-id]')).toHaveCount(5);
+
+  for (let done = 1; done <= 3; done += 1) {
+    await page.getByRole('button', { name: 'Завершить задачу' }).first().click();
+    await expect(aquariumCard.getByText(`Выполнено ${done} из 6`)).toBeVisible();
+  }
+  await expect(aquarium).toHaveAttribute('aria-valuenow', '50');
+  await expect(aquariumCard.getByText('50%', { exact: true })).toBeVisible();
+
+  for (let done = 4; done <= 6; done += 1) {
+    await page.getByRole('button', { name: 'Завершить задачу' }).first().click();
+    await expect(aquariumCard.getByText(`Выполнено ${done} из 6`)).toBeVisible();
+  }
+  await expect(aquarium).toHaveAttribute('aria-valuenow', '100');
+  await expect(aquariumCard.getByText('100%', { exact: true })).toBeVisible();
+
   await expect(main.getByRole('heading', { name: 'Уведомления' })).toBeVisible();
+  await expect(main.getByRole('button', { name: 'Очистить' })).toBeVisible();
   await expect(main.getByRole('heading', { name: 'Задачи на сегодня' })).toBeVisible();
   await expect(main.getByRole('heading', { name: 'Заметки' })).toBeVisible();
   await expect(main.getByRole('heading', { name: 'Привычки' })).toBeVisible();
   await expect(main.getByText('Капитал', { exact: true })).toBeVisible();
   await expect(main.getByText('Финансы', { exact: true })).toBeVisible();
 
+  const tasksCard = main
+    .getByRole('heading', { name: 'Задачи на сегодня' })
+    .locator('xpath=../../..');
+  await expect(tasksCard.getByRole('link', { name: 'Все задачи' })).toBeVisible();
+
   await expect(main.getByRole('link', { name: 'Все уведомления' })).toBeVisible();
   await expect(main.getByRole('link', { name: 'Все заметки' })).toBeVisible();
+
+  await main.getByRole('button', { name: /Dashboard note/ }).click();
+  const noteDrawer = page.getByRole('dialog').filter({ hasText: 'Изменить заметку' });
+  await expect(noteDrawer).toBeVisible();
+  await expect(page.getByLabel('Заголовок заметки')).toHaveValue('Dashboard note');
+  await page.getByLabel('Закрыть').click();
+  await expect(noteDrawer).toHaveCount(0);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
