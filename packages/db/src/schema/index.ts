@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  type AnyPgColumn,
   check,
   customType,
   date,
@@ -2258,6 +2259,38 @@ export const sandboxReports = pgTable(
   (table) => [primaryKey({ name: 'sandbox_reports_pk', columns: [table.runId, table.reportHash] })],
 );
 
+export const strategyPresets = pgTable(
+  'strategy_presets',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    strategyKey: text('strategy_key').notNull(),
+    strategyVersion: integer('strategy_version').notNull(),
+    name: text('name').notNull(),
+    params: jsonb('params').$type<Record<string, unknown>>().notNull(),
+    status: text('status').notNull().default('draft'),
+    sourceRunId: uuid('source_run_id').references((): AnyPgColumn => sandboxReplays.id, {
+      onDelete: 'set null',
+    }),
+    promotedAt: timestamp('promoted_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('strategy_presets_user_created_idx').on(table.userId, table.createdAt),
+    index('strategy_presets_user_status_idx').on(table.userId, table.status),
+    check(
+      'strategy_presets_status_check',
+      sql`${table.status} in ('draft', 'testing', 'promising', 'promoted', 'archived')`,
+    ),
+    check('strategy_presets_version_check', sql`${table.strategyVersion} > 0`),
+    check('strategy_presets_name_length', sql`char_length(${table.name}) between 1 and 80`),
+    check('strategy_presets_params_object', sql`jsonb_typeof(${table.params}) = 'object'`),
+  ],
+);
+
 export const sandboxReplays = pgTable(
   'sandbox_replays',
   {
@@ -2267,6 +2300,15 @@ export const sandboxReplays = pgTable(
       .references(() => users.id, { onDelete: 'restrict' }),
     name: text('name').notNull(),
     status: text('status').notNull().default('queued'),
+    strategyKey: text('strategy_key'),
+    strategyVersion: integer('strategy_version'),
+    strategyParams: jsonb('strategy_params').$type<Record<string, unknown>>(),
+    presetId: uuid('preset_id').references((): AnyPgColumn => strategyPresets.id, {
+      onDelete: 'set null',
+    }),
+    verdict: text('verdict').notNull().default('none'),
+    favorite: boolean('favorite').notNull().default(false),
+    notes: text('notes'),
     tokenKeys: jsonb('token_keys').$type<string[]>().notNull(),
     periodDays: integer('period_days').notNull(),
     fromTime: timestamp('from_time', { withTimezone: true }).notNull(),
@@ -2294,9 +2336,26 @@ export const sandboxReplays = pgTable(
     index('sandbox_replays_user_created_idx').on(table.userId, table.createdAt),
     index('sandbox_replays_status_queued_idx').on(table.status, table.queuedAt),
     index('sandbox_replays_user_archived_idx').on(table.userId, table.archivedAt),
+    index('sandbox_replays_preset_idx').on(table.presetId),
     check(
       'sandbox_replays_status_check',
       sql`${table.status} in ('queued', 'running', 'completed', 'failed', 'cancelled')`,
+    ),
+    check(
+      'sandbox_replays_verdict_check',
+      sql`${table.verdict} in ('none', 'promising', 'rejected', 'promoted')`,
+    ),
+    check(
+      'sandbox_replays_strategy_version_check',
+      sql`${table.strategyVersion} is null or ${table.strategyVersion} > 0`,
+    ),
+    check(
+      'sandbox_replays_strategy_params_object',
+      sql`${table.strategyParams} is null or jsonb_typeof(${table.strategyParams}) = 'object'`,
+    ),
+    check(
+      'sandbox_replays_notes_length',
+      sql`${table.notes} is null or char_length(${table.notes}) <= 2000`,
     ),
     check('sandbox_replays_period_days_check', sql`${table.periodDays} in (30, 90, 180)`),
     check('sandbox_replays_capital_positive', sql`${table.initialCapitalUsd} > 0`),
@@ -2367,3 +2426,4 @@ export type SandboxEquityPointRecord = typeof sandboxEquityPoints.$inferSelect;
 export type SandboxIntentRecord = typeof sandboxIntents.$inferSelect;
 export type SandboxReportRecord = typeof sandboxReports.$inferSelect;
 export type SandboxReplayRecord = typeof sandboxReplays.$inferSelect;
+export type StrategyPresetRecord = typeof strategyPresets.$inferSelect;

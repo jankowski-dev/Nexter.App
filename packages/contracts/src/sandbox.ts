@@ -915,6 +915,69 @@ export const sandboxReportResponseSchema = z.object({
 });
 export type SandboxReportResponse = z.infer<typeof sandboxReportResponseSchema>;
 
+export const sandboxPresetStatusSchema = z.enum([
+  'draft',
+  'testing',
+  'promising',
+  'promoted',
+  'archived',
+]);
+export type SandboxPresetStatus = z.infer<typeof sandboxPresetStatusSchema>;
+
+export const sandboxPresetSchema = z.object({
+  id: z.uuid(),
+  strategyKey: z.string().min(1).max(80),
+  strategyVersion: z.number().int().positive(),
+  name: z.string(),
+  params: z.record(z.string(), z.unknown()),
+  status: sandboxPresetStatusSchema,
+  sourceRunId: z.uuid().nullable(),
+  promotedAt: z.iso.datetime().nullable(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+export type SandboxPreset = z.infer<typeof sandboxPresetSchema>;
+
+export const sandboxPresetCreateRequestSchema = z
+  .object({
+    name: z.string().trim().min(1).max(80),
+    strategyKey: z.string().trim().min(1).max(80),
+    params: z.record(z.string(), z.unknown()).default({}),
+    sourceRunId: z.uuid().optional(),
+  })
+  .strict();
+export type SandboxPresetCreateRequest = z.infer<typeof sandboxPresetCreateRequestSchema>;
+
+export const sandboxPresetUpdateRequestSchema = z
+  .object({
+    name: z.string().trim().min(1).max(80).optional(),
+    params: z.record(z.string(), z.unknown()).optional(),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0, 'At least one field must be provided');
+export type SandboxPresetUpdateRequest = z.infer<typeof sandboxPresetUpdateRequestSchema>;
+
+export const sandboxPresetListQuerySchema = z.object({
+  status: sandboxPresetStatusSchema.optional(),
+  strategyKey: z.string().trim().min(1).max(80).optional(),
+  includeArchived: z
+    .union([z.boolean(), z.enum(['true', 'false'])])
+    .transform((value) => value === true || value === 'true')
+    .default(false),
+});
+export type SandboxPresetListQuery = z.infer<typeof sandboxPresetListQuerySchema>;
+
+export const sandboxPresetListResponseSchema = z.object({
+  presets: z.array(sandboxPresetSchema),
+});
+export type SandboxPresetListResponse = z.infer<typeof sandboxPresetListResponseSchema>;
+
+export const sandboxPresetPromoteRequestSchema = z
+  .object({ sourceRunId: z.uuid().optional() })
+  .strict()
+  .default({});
+export type SandboxPresetPromoteRequest = z.infer<typeof sandboxPresetPromoteRequestSchema>;
+
 /*
  * Historical replay contracts (Stage 2.1).
  *

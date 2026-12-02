@@ -146,9 +146,9 @@ describe('sandbox historical replay migration 0053', () => {
   });
 
   it('keeps the migration journal and snapshot chain consistent', () => {
-    expect(journal.entries).toHaveLength(59);
+    expect(journal.entries).toHaveLength(60);
     const last = journal.entries.at(-1);
-    expect(last).toMatchObject({ idx: 58, tag: '0058_late_lilith' });
+    expect(last).toMatchObject({ idx: 59, tag: '0059_puzzling_star_brand' });
     expect(journal.entries.some((entry) => entry.tag === '0053_sandbox_replays')).toBe(true);
     expect(journal.entries.some((entry) => entry.tag === '0052_sandbox_stage2')).toBe(true);
     expect(replaySnapshotSource).toContain('"sandbox_replays"');
@@ -171,5 +171,34 @@ describe('app-role provisioning keeps sandbox append-only', () => {
     expect(provisioningSource).toMatch(
       /revoke update, delete on sandbox_events from \$\{quoteIdent\(appUser\)\}/,
     );
+  });
+});
+
+describe('strategy factory preset migration', () => {
+  const factorySql = readRepoFile('packages/db/drizzle/0059_puzzling_star_brand.sql').replace(
+    /\s+/g,
+    ' ',
+  );
+
+  it('is additive and creates the preset journal columns', () => {
+    expect(factorySql).toContain('CREATE TABLE "strategy_presets"');
+    for (const column of [
+      'strategy_key',
+      'strategy_version',
+      'strategy_params',
+      'preset_id',
+      'verdict',
+      'favorite',
+      'notes',
+    ]) {
+      expect(factorySql).toContain(`ADD COLUMN "${column}"`);
+    }
+    expect(factorySql).not.toMatch(/DROP TABLE|DROP COLUMN/i);
+  });
+
+  it('keeps presets append-only for the app role', () => {
+    expect(factorySql).toContain('REVOKE DELETE ON "strategy_presets" FROM nexter_app;');
+    expect(factorySql).toContain('GRANT SELECT, INSERT, UPDATE ON "strategy_presets"');
+    expect(provisioningSource).toContain('strategy_presets');
   });
 });

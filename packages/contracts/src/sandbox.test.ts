@@ -13,6 +13,9 @@ import {
   sandboxOverviewSchema,
   sandboxPageQuerySchema,
   sandboxPositionSchema,
+  sandboxPresetCreateRequestSchema,
+  sandboxPresetListQuerySchema,
+  sandboxPresetSchema,
   sandboxReplayCoverageSchema,
   sandboxReplayCreateRequestSchema,
   sandboxReplayDetailSchema,
@@ -1010,5 +1013,46 @@ describe('sandbox historical replay contracts', () => {
         notes: [],
       }).success,
     ).toBe(false);
+  });
+});
+
+describe('strategy factory preset contracts', () => {
+  it('validates preset create, list and response shapes', () => {
+    expect(
+      sandboxPresetCreateRequestSchema.safeParse({
+        name: 'Momentum BSC',
+        strategyKey: 'momentum_breakout',
+        params: { fastPeriod: 5 },
+      }).success,
+    ).toBe(true);
+    expect(
+      sandboxPresetCreateRequestSchema.safeParse({ name: '', strategyKey: 'momentum_breakout' })
+        .success,
+    ).toBe(false);
+    expect(
+      sandboxPresetCreateRequestSchema.safeParse({
+        name: 'x',
+        strategyKey: 'momentum_breakout',
+        extra: true,
+      }).success,
+    ).toBe(false);
+    expect(sandboxPresetListQuerySchema.parse({ includeArchived: 'true' }).includeArchived).toBe(
+      true,
+    );
+
+    expect(
+      sandboxPresetSchema.safeParse({
+        id: '11111111-1111-4111-8111-111111111111',
+        strategyKey: 'momentum_breakout',
+        strategyVersion: 1,
+        name: 'Momentum BSC',
+        params: { fastPeriod: 5 },
+        status: 'draft',
+        sourceRunId: null,
+        promotedAt: null,
+        createdAt: '2026-12-03T00:00:00.000Z',
+        updatedAt: '2026-12-03T00:00:00.000Z',
+      }).success,
+    ).toBe(true);
   });
 });
