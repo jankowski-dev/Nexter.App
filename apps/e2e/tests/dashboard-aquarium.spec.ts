@@ -170,13 +170,7 @@ test('dashboard finance, four-row blocks and expansion stay responsive', async (
 
   await expect(main.locator('[data-task-id]')).toHaveCount(4, { timeout: 15_000 });
   await expect(tasksCard.getByRole('button', { name: 'Развернуть' })).toBeVisible();
-  const habitsApi = await page.request.get('/api/v1/habits');
-  const habitsText = await habitsApi.text();
-  const mainText = await main.innerText();
-  await expect(
-    main.locator('[data-habit-id]'),
-    `habitsApi=${habitsApi.status()} ${habitsText} main=${mainText.slice(0, 1200)}`,
-  ).toHaveCount(4, { timeout: 15_000 });
+  await expect(main.locator('[data-habit-id]')).toHaveCount(4, { timeout: 15_000 });
   await expect(habitsCard.getByRole('button', { name: 'Развернуть' })).toBeVisible();
 
   await tasksCard.getByRole('button', { name: 'Развернуть' }).click();

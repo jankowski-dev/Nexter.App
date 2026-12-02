@@ -500,6 +500,7 @@ export function DashboardPage() {
                   shownHabits.map((habit) => (
                     <div
                       key={habit.id}
+                      data-habit-id={habit.id}
                       className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3"
                     >
                       <div className="min-w-0">
