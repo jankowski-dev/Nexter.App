@@ -89,7 +89,7 @@ test('dashboard aquarium completes tasks and stays responsive', async ({ page })
     page.getByRole('progressbar', { name: 'Выполнение задач на сегодня' }),
   ).toBeVisible();
   const noHorizontalOverflow = await page.evaluate<boolean>(
-    'document.documentElement.scrollWidth <= window.innerWidth + 1',
+    'document.documentElement.scrollWidth <= window.innerWidth',
   );
   expect(noHorizontalOverflow).toBe(true);
 });

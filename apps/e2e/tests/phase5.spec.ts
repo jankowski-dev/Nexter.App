@@ -134,9 +134,12 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await page.goto('/dashboard');
   await expect(page.getByRole('heading', { name: 'Дашборд' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Задачи на сегодня' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Без вредных привычек' })).toBeVisible();
-  await expect(page.getByText('Чистая прибыль за месяц')).toBeVisible();
-  await expect(page.getByText('Средний расход в день')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Привычки' })).toBeVisible();
+  await expect(
+    page.getByRole('progressbar', { name: 'Выполнение задач на сегодня' }),
+  ).toBeVisible();
+  await expect(page.getByText('Капитал', { exact: true })).toBeVisible();
+  await expect(page.getByText('Средний расход', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Тёмная тема' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.reload();
