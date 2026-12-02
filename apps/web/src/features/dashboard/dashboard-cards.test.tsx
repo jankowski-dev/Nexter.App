@@ -70,31 +70,12 @@ function note(overrides: Partial<Note>): Note {
 }
 
 describe('FinanceCard', () => {
-  it('sums only card and cash accounts and shows BYN with a USD equivalent', () => {
+  it('sums the selected accounts and shows BYN with a USD equivalent', () => {
     const html = renderToStaticMarkup(
       <FinanceCard
         accounts={[
           financeAccount({ id: 'card', kind: 'card', balanceBase: '100.00', balance: '100.00' }),
           financeAccount({ id: 'cash', kind: 'cash', balanceBase: '50.00', balance: '50.00' }),
-          financeAccount({
-            id: 'savings',
-            kind: 'savings',
-            balanceBase: '900.00',
-            balance: '900.00',
-          }),
-          financeAccount({
-            id: 'credit',
-            kind: 'credit',
-            balanceBase: '-20.00',
-            balance: '-20.00',
-          }),
-          financeAccount({
-            id: 'archived-card',
-            kind: 'card',
-            balanceBase: '500.00',
-            balance: '500.00',
-            archivedAt: '2026-01-01T00:00:00.000Z',
-          }),
         ]}
         incomeBase="0.00"
         expenseBase="0.00"
@@ -104,14 +85,53 @@ describe('FinanceCard', () => {
     );
 
     expect(html).toContain('Финансы');
-    expect(html).toContain('Карта и наличные');
+    expect(html).toContain('Выбранные счета');
     expect(html).toContain('data-section-icon="finance"');
     expect(html).toContain('150,00');
     expect(html).toContain('50,00');
-    expect(html).not.toContain('1 050');
-    expect(html).not.toContain('1,050');
-    expect(html).not.toContain('900,00');
-    expect(html).not.toContain('-20,00');
+  });
+
+  it('includes any selected account kind, including investment and credit', () => {
+    const html = renderToStaticMarkup(
+      <FinanceCard
+        accounts={[
+          financeAccount({
+            id: 'investment',
+            kind: 'investment',
+            balanceBase: '900.00',
+            balance: '900.00',
+          }),
+          financeAccount({
+            id: 'credit',
+            kind: 'credit',
+            balanceBase: '-20.00',
+            balance: '-20.00',
+          }),
+        ]}
+        incomeBase="0.00"
+        expenseBase="0.00"
+        elapsedDays={1}
+        usdRate="3.0000"
+      />,
+    );
+
+    expect(html).toContain('880,00');
+  });
+
+  it('shows the empty-selection hint when the owner picked no accounts', () => {
+    const html = renderToStaticMarkup(
+      <FinanceCard
+        accounts={[]}
+        incomeBase="0.00"
+        expenseBase="0.00"
+        elapsedDays={1}
+        usdRate="3.0000"
+        emptySelection
+      />,
+    );
+
+    expect(html).toContain('0,00');
+    expect(html).toContain('Выберите счета в настройках');
   });
 
   it('shows BYN only with — for USD when the rate is missing', () => {
@@ -195,7 +215,7 @@ describe('NotificationsCard', () => {
     expect(html).toContain('Прочитанное');
   });
 
-  it('renders the clear action in red and limits the list to five rows', () => {
+  it('renders the clear action in red and limits the list to four rows', () => {
     const notifications = Array.from({ length: 6 }, (_, index) =>
       notification({ id: `notification-${index}`, title: `Уведомление ${index}` }),
     );
@@ -210,8 +230,8 @@ describe('NotificationsCard', () => {
 
     expect(html).toContain('Очистить');
     expect(html).toContain('text-red-700');
-    expect(html.match(/data-icon=/g)).toHaveLength(5);
-    expect(html).not.toContain('Уведомление 5');
+    expect(html.match(/data-icon=/g)).toHaveLength(4);
+    expect(html).not.toContain('Уведомление 4');
   });
 
   it('pluralizes the unread count for two or more unread notifications', () => {
@@ -244,7 +264,7 @@ describe('NotificationsCard', () => {
     expect(html).not.toContain('новых');
   });
 
-  it('links a notification row with an href', () => {
+  it('hides the per-row Open link on the dashboard', () => {
     const html = renderToStaticMarkup(
       <NotificationsCard
         notifications={[
@@ -256,7 +276,8 @@ describe('NotificationsCard', () => {
       />,
     );
 
-    expect(html).toContain('href="/trades/123"');
+    expect(html).not.toContain('href="/trades/123"');
+    expect(html).not.toContain('Открыть');
   });
 
   it('shows the empty state', () => {

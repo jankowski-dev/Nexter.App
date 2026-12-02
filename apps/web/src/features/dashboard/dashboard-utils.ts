@@ -65,14 +65,11 @@ export function aquariumBand(percent: number): AquariumBand {
   return 'emerald';
 }
 
-function isCashAccount(account: FinanceAccountWithBalance): boolean {
-  return !account.archivedAt && (account.kind === 'card' || account.kind === 'cash');
-}
-
-export function sumCardCashByn(accounts: FinanceAccountWithBalance[]): string {
-  const total = accounts
-    .filter(isCashAccount)
-    .reduce((sum, account) => sum.plus(new Decimal(account.balanceBase)), new Decimal(0));
+export function sumSelectedAccountsByn(accounts: FinanceAccountWithBalance[]): string {
+  const total = accounts.reduce(
+    (sum, account) => sum.plus(new Decimal(account.balanceBase)),
+    new Decimal(0),
+  );
   return total.toFixed(2);
 }
 

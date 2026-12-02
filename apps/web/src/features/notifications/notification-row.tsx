@@ -80,9 +80,11 @@ export function notificationVisual(type: string): NotificationVisual {
 export function NotificationRow({
   notification,
   compact = false,
+  showLink = true,
 }: {
   notification: Notification;
   compact?: boolean;
+  showLink?: boolean;
 }) {
   const visual = notificationVisual(notification.type);
   const pnl = closedTradePnl(notification.type, notification.payload);
@@ -131,7 +133,7 @@ export function NotificationRow({
               ) : null}
             </p>
           ) : null}
-          {notification.href ? (
+          {showLink && notification.href ? (
             <a
               href={notification.href}
               className="mt-2 inline-block text-xs font-medium text-emerald-800 hover:text-emerald-700"

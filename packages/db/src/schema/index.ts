@@ -1218,6 +1218,23 @@ export const financeAccounts = pgTable(
   ],
 );
 
+export const financeDashboardAccounts = pgTable(
+  'finance_dashboard_accounts',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => financeAccounts.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('finance_dashboard_accounts_user_account_unique').on(table.userId, table.accountId),
+    index('finance_dashboard_accounts_user_idx').on(table.userId),
+  ],
+);
+
 export const financeFxRates = pgTable(
   'finance_fx_rates',
   {
@@ -2333,6 +2350,7 @@ export type HabitRecord = typeof habits.$inferSelect;
 export type FinanceImport = typeof financeImports.$inferSelect;
 export type FinanceAccount = typeof financeAccounts.$inferSelect;
 export type FinanceFxRate = typeof financeFxRates.$inferSelect;
+export type FinanceDashboardAccount = typeof financeDashboardAccounts.$inferSelect;
 export type FinanceCategory = typeof financeCategories.$inferSelect;
 export type FinanceTransaction = typeof financeTransactions.$inferSelect;
 export type FinanceTransfer = typeof financeTransfers.$inferSelect;

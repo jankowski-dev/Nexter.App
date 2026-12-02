@@ -3,16 +3,27 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import {
+  fetchFinanceAccounts,
+  fetchFinanceDashboardAccounts,
   fetchFinanceFxRates,
   refreshFinanceFxRates,
   resetFinanceFxRate,
+  updateFinanceDashboardAccounts,
   updateFinanceFxRate,
 } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
-import type { FinanceFxCurrency, FinanceFxRate } from '@nexter/contracts';
+import type {
+  FinanceAccountWithBalance,
+  FinanceFxCurrency,
+  FinanceFxRate,
+} from '@nexter/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { SettingsCard, SettingsPageShell } from './settings-form';
+import { SettingsCard, SettingsPageShell, SettingsSaveBar } from './settings-form';
+import {
+  financeDashboardAccountKindLabels,
+  toggleDashboardAccountId,
+} from './finance-dashboard-accounts';
 
 const currencyLabels: Record<FinanceFxCurrency, string> = {
   USD: 'Доллар США',
@@ -187,6 +198,98 @@ export function FinanceSettingsPage() {
           </div>
         )}
       </SettingsCard>
+      <DashboardAccountsCard />
     </SettingsPageShell>
+  );
+}
+
+function DashboardAccountsCard() {
+  const queryClient = useQueryClient();
+  const accounts = useQuery({ queryKey: ['finance-accounts'], queryFn: fetchFinanceAccounts });
+  const selection = useQuery({
+    queryKey: ['finance-dashboard-accounts'],
+    queryFn: fetchFinanceDashboardAccounts,
+  });
+  const [draft, setDraft] = useState<string[] | null>(null);
+  const save = useMutation({
+    mutationFn: (accountIds: string[]) => updateFinanceDashboardAccounts({ accountIds }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(['finance-dashboard-accounts'], data);
+      void queryClient.invalidateQueries({ queryKey: ['finance-dashboard-accounts'] });
+      setDraft(null);
+    },
+  });
+  const selected = draft ?? selection.data?.accountIds ?? [];
+  const activeAccounts = (accounts.data?.accounts ?? []).filter((account) => !account.archivedAt);
+
+  return (
+    <SettingsCard
+      title="Дашборд"
+      description="Выберите счета, которые учитываются в блоке «Финансы» на дашборде."
+    >
+      {accounts.isPending || selection.isPending ? (
+        <LoadingRows rows={3} />
+      ) : accounts.isError || selection.isError ? (
+        <ErrorState
+          message={toRussianError(
+            accounts.error ?? selection.error,
+            'Не удалось загрузить счета для дашборда',
+          )}
+          onRetry={() => {
+            void accounts.refetch();
+            void selection.refetch();
+          }}
+        />
+      ) : activeAccounts.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-zinc-200 p-4 text-sm text-zinc-500">
+          Добавьте финансовый счёт, чтобы выбрать его для дашборда.
+        </p>
+      ) : (
+        <div className="space-y-2">
+          {activeAccounts.map((account: FinanceAccountWithBalance) => {
+            const checked = selected.includes(account.id);
+            return (
+              <label
+                key={account.id}
+                className="flex cursor-pointer flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50/60 px-3 py-2.5"
+              >
+                <span className="flex min-w-0 items-center gap-3">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 accent-emerald-600"
+                    checked={checked}
+                    onChange={() =>
+                      setDraft((current) =>
+                        toggleDashboardAccountId(
+                          current ?? selection.data?.accountIds ?? [],
+                          account.id,
+                        ),
+                      )
+                    }
+                  />
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium text-zinc-900">
+                      {account.name}
+                    </span>
+                    <span className="text-xs text-zinc-500">
+                      {financeDashboardAccountKindLabels[account.kind]} · {account.currency}
+                    </span>
+                  </span>
+                </span>
+                <span className="font-mono text-sm tabular-nums text-zinc-700">
+                  {account.balance} {account.currency}
+                </span>
+              </label>
+            );
+          })}
+          <SettingsSaveBar
+            pending={save.isPending}
+            saved={save.isSuccess}
+            error={save.isError ? toRussianError(save.error, 'Не удалось сохранить счета') : null}
+            onSave={() => save.mutate(selected)}
+          />
+        </div>
+      )}
+    </SettingsCard>
   );
 }

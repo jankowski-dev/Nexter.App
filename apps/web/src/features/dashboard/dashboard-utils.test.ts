@@ -11,7 +11,7 @@ import {
   noteExcerpt,
   openTasksForToday,
   startOfToday,
-  sumCardCashByn,
+  sumSelectedAccountsByn,
   taskProgress,
   usdToByn,
   type TaskLike,
@@ -217,31 +217,25 @@ describe('aquariumBand', () => {
   });
 });
 
-describe('sumCardCashByn', () => {
-  it('sums non-archived card and cash balances only', () => {
-    const accounts = [
-      account({ id: 'card', kind: 'card', balanceBase: '100.00' }),
-      account({ id: 'cash', kind: 'cash', balanceBase: '50.00' }),
-      account({ id: 'savings', kind: 'savings', balanceBase: '900.00' }),
-      account({ id: 'credit', kind: 'credit', balanceBase: '-20.00' }),
-      account({ id: 'archived-card', kind: 'card', balanceBase: '500.00', archivedAt: TODAY }),
-    ];
-    expect(sumCardCashByn(accounts)).toBe('150.00');
+describe('sumSelectedAccountsByn', () => {
+  it('sums every account already selected by the caller', () => {
+    expect(
+      sumSelectedAccountsByn([
+        account({ id: 'card', kind: 'card', balanceBase: '100.00' }),
+        account({ id: 'cash', kind: 'cash', balanceBase: '50.00' }),
+        account({ id: 'investment', kind: 'investment', balanceBase: '900.00' }),
+        account({ id: 'credit', kind: 'credit', balanceBase: '-20.00' }),
+      ]),
+    ).toBe('1030.00');
   });
 
-  it('returns 0.00 when no card or cash accounts exist', () => {
-    expect(sumCardCashByn([])).toBe('0.00');
-    expect(
-      sumCardCashByn([
-        account({ kind: 'bank', balanceBase: '10.00' }),
-        account({ kind: 'investment', balanceBase: '20.00' }),
-      ]),
-    ).toBe('0.00');
+  it('returns 0.00 for an empty selection', () => {
+    expect(sumSelectedAccountsByn([])).toBe('0.00');
   });
 
   it('keeps decimal precision without float drift', () => {
     expect(
-      sumCardCashByn([
+      sumSelectedAccountsByn([
         account({ id: 'card', kind: 'card', balanceBase: '0.10' }),
         account({ id: 'cash', kind: 'cash', balanceBase: '0.20' }),
       ]),

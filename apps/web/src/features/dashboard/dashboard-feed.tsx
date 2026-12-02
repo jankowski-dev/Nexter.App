@@ -60,7 +60,7 @@ export function NotificationsCard({
   onRetry,
 }: NotificationsCardProps) {
   return (
-    <Card>
+    <Card className="h-full">
       <DashboardSectionTitle
         icon="notifications"
         title="Уведомления"
@@ -96,8 +96,13 @@ export function NotificationsCard({
         </p>
       ) : (
         <div className="space-y-2">
-          {notifications.slice(0, 5).map((notification) => (
-            <NotificationRow key={notification.id} notification={notification} compact />
+          {notifications.slice(0, 4).map((notification) => (
+            <NotificationRow
+              key={notification.id}
+              notification={notification}
+              compact
+              showLink={false}
+            />
           ))}
         </div>
       )}
@@ -107,7 +112,7 @@ export function NotificationsCard({
 
 export function NotesCard({ notes, loading, error, onOpen, onRetry }: NotesCardProps) {
   return (
-    <Card>
+    <Card className="h-full">
       <DashboardSectionTitle
         icon="notes"
         title="Заметки"

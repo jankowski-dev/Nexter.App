@@ -91,6 +91,18 @@ describe('NotificationRow', () => {
     expect(html).toContain('Открыть');
   });
 
+  it('can hide the link for the dashboard variant', () => {
+    const html = renderToStaticMarkup(
+      <NotificationRow
+        notification={notification('bot_stopped', { href: '/portfolio#robots' })}
+        showLink={false}
+      />,
+    );
+
+    expect(html).not.toContain('href="/portfolio#robots"');
+    expect(html).not.toContain('Открыть');
+  });
+
   it('accepts compact mode', () => {
     const html = renderToStaticMarkup(
       <NotificationRow notification={notification('system')} compact />,

@@ -30,6 +30,7 @@ import {
   financeCategorySuggestionsResponseSchema,
   financeCreditDrawdownResponseSchema,
   financeFxRatesResponseSchema,
+  financeDashboardAccountsSchema,
   financeImportSchema,
   financeImportsResponseSchema,
   financeJournalResponseSchema,
@@ -125,6 +126,7 @@ import {
   type FinanceCategorySuggestionsResponse,
   type FinanceCreditDrawdownRequest,
   type FinanceCreditDrawdownResponse,
+  type FinanceDashboardAccounts,
   type FinanceFxCurrency,
   type FinanceFxRateUpdateRequest,
   type FinanceFxRatesResponse,
@@ -207,6 +209,7 @@ import {
   type TradeGroupsResponse,
   type TransactionsListQuery,
   type TransactionsPageResponse,
+  type UpdateFinanceDashboardAccountsRequest,
   type UpdateSettingsRequest,
   type UpdateTokenSettingsRequest,
   type WatchlistChartResponse,
@@ -960,6 +963,16 @@ export async function fetchFinanceSummary(
 
 export async function fetchFinanceAccounts(): Promise<FinanceAccountsResponse> {
   return apiFetch('/api/v1/finance/accounts', {}, financeAccountsResponseSchema);
+}
+
+export async function fetchFinanceDashboardAccounts(): Promise<FinanceDashboardAccounts> {
+  return apiFetch('/api/v1/finance/dashboard-accounts', {}, financeDashboardAccountsSchema);
+}
+
+export async function updateFinanceDashboardAccounts(
+  body: UpdateFinanceDashboardAccountsRequest,
+): Promise<FinanceDashboardAccounts> {
+  return apiPatch('/api/v1/finance/dashboard-accounts', body, financeDashboardAccountsSchema);
 }
 
 export async function createFinanceAccount(
