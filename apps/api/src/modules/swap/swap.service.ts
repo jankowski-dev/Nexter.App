@@ -843,21 +843,50 @@ export class SwapService {
 
     let built;
 
+    const buildInput = {
+      chain: order.chain,
+      routeSummary: order.routeSummary as Record<string, unknown>,
+      sender: wallet,
+      recipient: wallet,
+      slippageBps: order.slippageBps,
+      deadline,
+    };
+
     this.assertProviderCooldown();
     try {
-      built = await this.kyber.buildRoute({
-        chain: order.chain,
-        routeSummary: order.routeSummary as Record<string, unknown>,
-        sender: wallet,
-        recipient: wallet,
-        slippageBps: order.slippageBps,
-        deadline,
-      });
+      built = await this.kyber.buildRoute(buildInput);
       this.clearProviderCooldown();
     } catch (error) {
       this.noteProviderError(error);
       await this.recordBuildFailure(order, 'SWAP_PROVIDER_ERROR', meta);
       throw this.providerError(error, 'SWAP_BUILD_FAILED');
+    }
+
+    // Kyber occasionally returns calldata with a different (or zero) recipient.
+    // Keep the fail-closed check, but ask for one fresh build before rejecting it.
+    const recipient = await this.decodeRecipient(built.data);
+    if (recipient && recipient !== wallet) {
+      this.logger.warn(
+        `Swap ${order.id} recipient mismatch: calldata=${recipient} expected=${wallet}; retrying build once`,
+      );
+      try {
+        const retryBuilt = await this.kyber.buildRoute(buildInput);
+        const retryRecipient = await this.decodeRecipient(retryBuilt.data);
+        if (retryRecipient === wallet) {
+          built = retryBuilt;
+          this.logger.warn(`Swap ${order.id} recipient mismatch retry succeeded`);
+        } else {
+          this.logger.warn(
+            `Swap ${order.id} recipient mismatch after retry: calldata=${retryRecipient ?? 'undecodable'} expected=${wallet}`,
+          );
+        }
+      } catch (error) {
+        this.logger.warn(
+          `Swap ${order.id} recipient mismatch retry failed: ${
+            error instanceof Error ? error.message : 'unknown error'
+          }`,
+        );
+      }
     }
 
     const validation: SwapBuildResponse['validation'] = [];
@@ -2316,6 +2345,14 @@ export class SwapService {
 
     if (expired) order.status = 'EXPIRED';
     return expired;
+  }
+
+  private async decodeRecipient(data: string): Promise<string | null> {
+    try {
+      return (await decodeKyberSwapCalldata(data)).dstReceiver;
+    } catch {
+      return null;
+    }
   }
 
   private async recordBuildFailure(order: SwapOrder, code: string, meta: SwapMeta): Promise<void> {

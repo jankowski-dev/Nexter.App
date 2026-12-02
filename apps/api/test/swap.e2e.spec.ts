@@ -154,6 +154,7 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
   let erc20DefaultBalance = '1000000000000000000000';
   let rpcFailure = false;
   let buildData = makeBuildData();
+  let buildRecipientQueue: Array<`0x${string}` | null> = [];
   let buildRouter: `0x${string}` = router;
   let buildValue = '0';
   let buildAmountIn = '1000000000000000000';
@@ -207,18 +208,21 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
         priceImpact: quotePriceImpact,
       };
     },
-    buildRoute: async (input: { sender: string; recipient: string; slippageBps: number }) => ({
-      data: buildData,
-      routerAddress: buildRouter,
-      amountIn: buildAmountIn,
-      amountOut: buildAmountOut,
-      transactionValue: buildValue,
-      gas: '120000',
-      gasUsd: buildGasUsd,
-      sender: input.sender,
-      recipient: input.recipient,
-      slippageBps: input.slippageBps,
-    }),
+    buildRoute: async (input: { sender: string; recipient: string; slippageBps: number }) => {
+      const nextRecipient = buildRecipientQueue.shift() ?? null;
+      return {
+        data: nextRecipient ? makeBuildData({ recipient: nextRecipient }) : buildData,
+        routerAddress: buildRouter,
+        amountIn: buildAmountIn,
+        amountOut: buildAmountOut,
+        transactionValue: buildValue,
+        gas: '120000',
+        gasUsd: buildGasUsd,
+        sender: input.sender,
+        recipient: input.recipient,
+        slippageBps: input.slippageBps,
+      };
+    },
   };
 
   const rpc = {
@@ -329,6 +333,7 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
     env.RECONCILIATION_MAX_BLOCKS_PER_TICK = 50;
     rpcFailure = false;
     buildData = makeBuildData();
+    buildRecipientQueue = [];
     buildRouter = router;
     buildValue = '0';
     buildAmountIn = '1000000000000000000';
@@ -860,6 +865,27 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
       .post(`/api/v1/swap/orders/${second.body.id}/cancel`)
       .set('x-csrf-token', owner.csrf)
       .expect(200);
+  }, 60_000);
+
+  it('retries once when Kyber returns a mismatched recipient', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const quoted = await agent
+      .post('/api/v1/swap/quote')
+      .set('x-csrf-token', owner.csrf)
+      .send({ chain: 'bsc', tokenIn, tokenOut, amountIn: '1', walletAddress: wallet })
+      .expect(201);
+    const orderId = quoted.body.id as string;
+
+    buildRecipientQueue = ['0x3333333333333333333333333333333333333333', wallet];
+    const built = await agent
+      .post('/api/v1/swap/build')
+      .set('x-csrf-token', owner.csrf)
+      .send({ orderId, walletAddress: wallet })
+      .expect(201);
+
+    expect(built.body.calldata).toBe(makeBuildData());
+    expect(buildRecipientQueue).toHaveLength(0);
   }, 60_000);
 
   it('rejects calldata with a different recipient or a lower minimum output', async () => {
