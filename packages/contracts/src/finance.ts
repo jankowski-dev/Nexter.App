@@ -286,6 +286,20 @@ export const financeAccountsResponseSchema = z.object({
   accounts: z.array(financeAccountWithBalanceSchema),
 });
 
+export const financeDashboardAccountsSchema = z.object({
+  accountIds: z.array(z.uuid()),
+});
+
+export const updateFinanceDashboardAccountsRequestSchema = z
+  .object({
+    accountIds: z.array(z.uuid()).max(50),
+  })
+  .strict()
+  .refine((value) => new Set(value.accountIds).size === value.accountIds.length, {
+    message: 'Account ids must not contain duplicates',
+    path: ['accountIds'],
+  });
+
 export const financeCategoriesResponseSchema = z.object({
   categories: z.array(financeCategorySchema),
 });
@@ -315,6 +329,10 @@ export type FinanceTransactionKind = z.infer<typeof financeTransactionKindSchema
 export type FinanceTransferKind = z.infer<typeof financeTransferKindSchema>;
 export type FinanceAccount = z.infer<typeof financeAccountSchema>;
 export type FinanceAccountWithBalance = z.infer<typeof financeAccountWithBalanceSchema>;
+export type FinanceDashboardAccounts = z.infer<typeof financeDashboardAccountsSchema>;
+export type UpdateFinanceDashboardAccountsRequest = z.infer<
+  typeof updateFinanceDashboardAccountsRequestSchema
+>;
 export type FinanceCategory = z.infer<typeof financeCategorySchema>;
 export type FinanceTransaction = z.infer<typeof financeTransactionSchema>;
 export type FinanceTransfer = z.infer<typeof financeTransferSchema>;

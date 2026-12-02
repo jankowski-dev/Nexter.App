@@ -987,4 +987,71 @@ describe.runIf(canRun)('Finance API', () => {
       .expect(400);
     expect(invalid.body.error.code).toBe('VALIDATION_ERROR');
   }, 60_000);
+
+  it('selects owner finance accounts for the dashboard', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const post = (url: string, body: Record<string, unknown>) =>
+      agent.post(url).set('x-csrf-token', owner.csrf).send(body);
+    const patch = (url: string, body: Record<string, unknown>) =>
+      agent.patch(url).set('x-csrf-token', owner.csrf).send(body);
+
+    const card = await post('/api/v1/finance/accounts', {
+      name: 'Dashboard card',
+      kind: 'card',
+      currency: 'BYN',
+      openingBalance: '100',
+      openingDate: '2026-05-27',
+      fxRate: '1',
+    }).expect(201);
+    const cash = await post('/api/v1/finance/accounts', {
+      name: 'Dashboard cash',
+      kind: 'cash',
+      currency: 'BYN',
+      openingBalance: '50',
+      openingDate: '2026-05-27',
+      fxRate: '1',
+    }).expect(201);
+    const investment = await post('/api/v1/finance/accounts', {
+      name: 'Dashboard investment',
+      kind: 'investment',
+      currency: 'BYN',
+      openingBalance: '900',
+      openingDate: '2026-05-27',
+      fxRate: '1',
+    }).expect(201);
+
+    const empty = await agent.get('/api/v1/finance/dashboard-accounts').expect(200);
+    expect(empty.body).toEqual({ accountIds: [] });
+
+    const saved = await patch('/api/v1/finance/dashboard-accounts', {
+      accountIds: [card.body.id, investment.body.id],
+    }).expect(200);
+    expect([...saved.body.accountIds].sort()).toEqual([card.body.id, investment.body.id].sort());
+
+    const after = await agent.get('/api/v1/finance/dashboard-accounts').expect(200);
+    expect([...after.body.accountIds].sort()).toEqual([card.body.id, investment.body.id].sort());
+
+    await patch('/api/v1/finance/dashboard-accounts', {
+      accountIds: ['00000000-0000-4000-8000-000000000000'],
+    }).expect(404);
+    const unchanged = await agent.get('/api/v1/finance/dashboard-accounts').expect(200);
+    expect([...unchanged.body.accountIds].sort()).toEqual(
+      [card.body.id, investment.body.id].sort(),
+    );
+
+    await patch('/api/v1/finance/dashboard-accounts', {
+      accountIds: [card.body.id, card.body.id],
+    }).expect(400);
+
+    await patch('/api/v1/finance/dashboard-accounts', {
+      accountIds: [cash.body.id],
+    }).expect(200);
+
+    const audit = await agent
+      .get('/api/v1/audit-log?action=finance.dashboard_accounts_updated')
+      .expect(200);
+    expect(audit.body.data.length).toBeGreaterThanOrEqual(2);
+    expect(audit.body.data[0].after.accountIds).toEqual([cash.body.id]);
+  }, 60_000);
 });

@@ -5,10 +5,11 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, desc, eq, gte, ilike, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, ilike, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import {
   financeAccounts,
   financeCategories,
+  financeDashboardAccounts,
   financeTransactions,
   financeTransfers,
   type Database,
@@ -23,6 +24,7 @@ import type {
   FinanceAccountUpdateRequest,
   FinanceAccountWithBalance,
   FinanceAccountsResponse,
+  FinanceDashboardAccounts,
   FinanceCategoryCreateRequest,
   FinanceCategoryUpdateRequest,
   FinanceCategoryTotal,
@@ -42,6 +44,7 @@ import type {
   FinanceTransferCreateRequest,
   FinanceTransfersResponse,
   FinanceTransferUpdateRequest,
+  UpdateFinanceDashboardAccountsRequest,
 } from '@nexter/contracts';
 import { AuditService } from '../../shared/audit/audit.service';
 import { DB } from '../../shared/db/db.module';
@@ -175,6 +178,62 @@ export class FinanceService {
         balanceBase: row.balanceBase.toFixed(2),
       })),
     };
+  }
+
+  async getDashboardAccounts(userId: string): Promise<FinanceDashboardAccounts> {
+    const rows = await this.db
+      .select({ accountId: financeDashboardAccounts.accountId })
+      .from(financeDashboardAccounts)
+      .where(eq(financeDashboardAccounts.userId, userId))
+      .orderBy(financeDashboardAccounts.accountId);
+
+    return { accountIds: rows.map((row) => row.accountId) };
+  }
+
+  async updateDashboardAccounts(
+    userId: string,
+    input: UpdateFinanceDashboardAccountsRequest,
+    meta: FinanceMeta,
+  ): Promise<FinanceDashboardAccounts> {
+    const before = await this.getDashboardAccounts(userId);
+    const accountIds = [...new Set(input.accountIds)].sort();
+
+    if (accountIds.length > 0) {
+      const owned = await this.db
+        .select({ id: financeAccounts.id })
+        .from(financeAccounts)
+        .where(and(eq(financeAccounts.userId, userId), inArray(financeAccounts.id, accountIds)));
+
+      if (owned.length !== accountIds.length) {
+        throw new NotFoundException({ code: 'NOT_FOUND', message: 'Finance account not found' });
+      }
+    }
+
+    await this.db.transaction(async (tx) => {
+      await tx.delete(financeDashboardAccounts).where(eq(financeDashboardAccounts.userId, userId));
+
+      if (accountIds.length > 0) {
+        await tx
+          .insert(financeDashboardAccounts)
+          .values(accountIds.map((accountId) => ({ userId, accountId })));
+      }
+
+      await this.audit.log(
+        {
+          userId,
+          action: 'finance.dashboard_accounts_updated',
+          entityType: 'finance_dashboard_accounts',
+          entityId: userId,
+          before: { accountIds: before.accountIds },
+          after: { accountIds },
+          ip: meta.ip,
+          userAgent: meta.userAgent,
+        },
+        { executor: tx, strict: true },
+      );
+    });
+
+    return { accountIds };
   }
 
   async createAccount(

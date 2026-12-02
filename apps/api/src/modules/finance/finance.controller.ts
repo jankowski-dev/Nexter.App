@@ -20,6 +20,7 @@ import type {
   FinanceCategoriesResponse,
   FinanceCreditDrawdownRequest,
   FinanceCreditDrawdownResponse,
+  FinanceDashboardAccounts,
   FinanceFxCurrency,
   FinanceFxRateUpdateRequest,
   FinanceFxRatesResponse,
@@ -36,6 +37,7 @@ import type {
   FinanceTransferCreateRequest,
   FinanceTransfersResponse,
   FinanceTransferUpdateRequest,
+  UpdateFinanceDashboardAccountsRequest,
 } from '@nexter/contracts';
 import {
   financeAccountCreateRequestSchema,
@@ -53,6 +55,7 @@ import {
   financeTransactionUpdateRequestSchema,
   financeTransferCreateRequestSchema,
   financeTransferUpdateRequestSchema,
+  updateFinanceDashboardAccountsRequestSchema,
 } from '@nexter/contracts';
 import type { FastifyRequest } from 'fastify';
 import { ZodValidationPipe } from '../../shared/validation/zod-validation.pipe';
@@ -111,6 +114,21 @@ export class FinanceController {
     @Req() request: FastifyRequest,
   ): Promise<FinanceFxRatesResponse> {
     return this.fxRates.reset(auth.user.id, currency, meta(request));
+  }
+
+  @Get('dashboard-accounts')
+  dashboardAccounts(@CurrentAuth() auth: AuthContext): Promise<FinanceDashboardAccounts> {
+    return this.finance.getDashboardAccounts(auth.user.id);
+  }
+
+  @Patch('dashboard-accounts')
+  updateDashboardAccounts(
+    @CurrentAuth() auth: AuthContext,
+    @Body(new ZodValidationPipe(updateFinanceDashboardAccountsRequestSchema))
+    body: UpdateFinanceDashboardAccountsRequest,
+    @Req() request: FastifyRequest,
+  ): Promise<FinanceDashboardAccounts> {
+    return this.finance.updateDashboardAccounts(auth.user.id, body, meta(request));
   }
 
   @Get('accounts')
