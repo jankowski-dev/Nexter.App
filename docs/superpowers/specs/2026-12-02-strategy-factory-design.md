@@ -85,7 +85,7 @@ behavior-preserving refactor before the factory engine changes.
 
 ## Data model
 
-Migration `0058` is additive.
+Migration `0059` is additive (`0058` is used by dashboard v3).
 
 ### `strategy_presets`
 
@@ -197,7 +197,7 @@ The cleanup plan is not part of this project’s implementation PRs; it starts o
 
 ## Migration and safety
 
-- Migration `0058` is additive: `strategy_presets` and the listed `sandbox_replays` columns. No existing column is dropped or rewritten; no Stage 3 rows are touched.
+- Migration `0059` is additive: `strategy_presets` and the listed `sandbox_replays` columns. No existing column is dropped or rewritten; no Stage 3 rows are touched.
 - Backfill: old replays remain `strategy_key = null` and display as legacy; no fake strategy key.
 - Grants: `nexter_app` SELECT/INSERT/UPDATE (DELETE only where the existing pattern permits; archive is soft).
 - Pre-deploy encrypted backup, restore check, SHA-256 and rollback image; migration as the owner role; verify app-role grants and a real replay.
