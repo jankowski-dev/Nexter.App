@@ -108,7 +108,7 @@ describe('NotificationRow', () => {
       <NotificationRow notification={notification('system')} compact />,
     );
 
-    expect(html).toContain('p-2.5');
+    expect(html).toContain('px-2.5');
     expect(html).toContain('truncate');
     expect(html).toContain('data-icon="gear"');
   });

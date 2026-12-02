@@ -52,7 +52,7 @@ export function TaskCompactRow({
   return (
     <Card
       data-task-id={task.id}
-      className="flex h-16 items-center justify-between gap-2.5 overflow-hidden p-2.5 transition-colors hover:border-emerald-300"
+      className="flex h-full items-center justify-between gap-2.5 overflow-hidden px-2.5 py-1.5 transition-colors hover:border-emerald-300"
     >
       <button
         type="button"
@@ -72,7 +72,7 @@ export function TaskCompactRow({
           <ClipboardIcon />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-2">
+          <span className="flex min-w-0 flex-nowrap items-center gap-2">
             <span
               className={`truncate text-sm font-semibold ${
                 done ? 'text-zinc-500' : 'text-zinc-900'
@@ -80,10 +80,16 @@ export function TaskCompactRow({
             >
               {task.title}
             </span>
-            <Badge tone={taskStatusTones[task.status]}>{taskStatusLabels[task.status]}</Badge>
-            {overdue ? <Badge tone="danger">Просрочена</Badge> : null}
+            <Badge tone={taskStatusTones[task.status]} className="shrink-0">
+              {taskStatusLabels[task.status]}
+            </Badge>
+            {overdue ? (
+              <Badge tone="danger" className="shrink-0">
+                Просрочена
+              </Badge>
+            ) : null}
           </span>
-          <span className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-zinc-500">
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] leading-4 text-zinc-500">
             <span className="flex items-center gap-1">
               <CalendarIcon className="h-3.5 w-3.5" />
               {formatTaskDue(task.dueAt, task.dueHasTime)}

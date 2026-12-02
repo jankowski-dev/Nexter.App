@@ -119,7 +119,7 @@ export function DashboardPage() {
   });
   const notes = useQuery({
     queryKey: ['dashboard-notes'],
-    queryFn: () => fetchNotes({ limit: 4 }),
+    queryFn: () => fetchNotes({ limit: 5 }),
     refetchInterval: Math.max(60_000, dashboardPoll * 6),
   });
   const refreshRates = useMutation({
@@ -240,10 +240,10 @@ export function DashboardPage() {
   const visibleHabits = habitRows.filter((habit) =>
     showArchivedHabits ? Boolean(habit.archivedAt) : !habit.archivedAt,
   );
-  const shownTasks = tasksExpanded ? openTasks : openTasks.slice(0, 4);
-  const shownHabits = habitsExpanded ? visibleHabits : visibleHabits.slice(0, 4);
-  const hiddenTasks = Math.max(0, openTasks.length - 4);
-  const hiddenHabits = Math.max(0, visibleHabits.length - 4);
+  const shownTasks = tasksExpanded ? openTasks : openTasks.slice(0, 5);
+  const shownHabits = habitsExpanded ? visibleHabits : visibleHabits.slice(0, 5);
+  const hiddenTasks = Math.max(0, openTasks.length - 5);
+  const hiddenHabits = Math.max(0, visibleHabits.length - 5);
   const anyExpanded = tasksExpanded || habitsExpanded;
 
   const financeLoading = finance.isPending || accounts.isPending || dashboardAccounts.isPending;
@@ -340,6 +340,7 @@ export function DashboardPage() {
           <div className="order-4 flex min-h-0 flex-1 flex-col [&>div]:h-full md:order-none">
             <NotificationsCard
               notifications={notifications.data?.data ?? []}
+              unreadCount={notifications.data?.unreadCount ?? 0}
               loading={notifications.isPending}
               error={
                 notifications.isError
@@ -374,7 +375,7 @@ export function DashboardPage() {
               tasksExpanded ? 'xl:flex-none' : 'flex-1',
             )}
           >
-            <Card>
+            <Card className="flex h-full flex-col">
               <DashboardSectionTitle
                 icon="tasks"
                 title="Задачи на сегодня"
@@ -398,7 +399,12 @@ export function DashboardPage() {
                   </>
                 }
               />
-              <div className="space-y-1.5">
+              <div
+                className={cn(
+                  'min-h-0 flex-1',
+                  tasksExpanded ? 'flex flex-col gap-1' : 'grid grid-cols-1 grid-rows-5 gap-1',
+                )}
+              >
                 {tasks.isPending ? (
                   <div className="h-16 animate-pulse rounded-xl bg-zinc-100" />
                 ) : taskError ? (
@@ -439,12 +445,12 @@ export function DashboardPage() {
               habitsExpanded ? 'xl:flex-none' : 'flex-1',
             )}
           >
-            <Card>
+            <Card className="flex h-full flex-col">
               <DashboardSectionTitle
                 icon="security"
                 title="Привычки"
                 actions={
-                  <div className="flex items-center gap-1">
+                  <div className="flex shrink-0 items-center gap-1">
                     {hiddenHabits > 0 ? (
                       <>
                         <Button
@@ -472,7 +478,12 @@ export function DashboardPage() {
                   </div>
                 }
               />
-              <div className="space-y-1.5">
+              <div
+                className={cn(
+                  'min-h-0 flex-1',
+                  habitsExpanded ? 'flex flex-col gap-1' : 'grid grid-cols-1 grid-rows-5 gap-1',
+                )}
+              >
                 {habits.isPending ? (
                   <div className="h-16 animate-pulse rounded-xl bg-zinc-100" />
                 ) : habitError ? (
@@ -497,13 +508,13 @@ export function DashboardPage() {
                     <div
                       key={habit.id}
                       data-habit-id={habit.id}
-                      className="flex h-16 flex-wrap items-center justify-between gap-2 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50/70 px-2.5 py-2"
+                      className="flex h-full min-w-0 flex-nowrap items-center justify-between gap-2 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50/70 px-2.5 py-1.5"
                     >
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <div className="truncate text-sm font-semibold text-zinc-900">
                           {habit.name}
                         </div>
-                        <div className="mt-0.5 flex items-center gap-2 text-[11px] text-zinc-500">
+                        <div className="mt-0.5 flex items-center gap-2 text-[11px] leading-4 text-zinc-500">
                           {habit.archivedAt ? (
                             <Badge tone="neutral">Архив</Badge>
                           ) : (
@@ -513,7 +524,7 @@ export function DashboardPage() {
                         </div>
                       </div>
                       {habit.archivedAt ? (
-                        <div className="flex items-center gap-1">
+                        <div className="flex shrink-0 items-center gap-1">
                           <Button
                             variant="ghost"
                             className="h-8 px-2 text-xs"
@@ -531,7 +542,7 @@ export function DashboardPage() {
                           </Button>
                         </div>
                       ) : (
-                        <div className="flex items-center gap-1">
+                        <div className="flex shrink-0 items-center gap-1">
                           <Button
                             variant="ghost"
                             className="h-8 px-2 text-xs"

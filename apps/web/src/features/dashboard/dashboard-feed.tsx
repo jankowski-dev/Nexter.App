@@ -1,6 +1,7 @@
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, pluralizeRu } from '@/lib/format';
 import type { Note, Notification } from '@nexter/contracts';
 import { Link } from '@tanstack/react-router';
 import { NotificationRow } from '../notifications/notification-row';
@@ -8,6 +9,7 @@ import { DashboardSectionTitle } from './dashboard-section-title';
 
 interface NotificationsCardProps {
   notifications: Notification[];
+  unreadCount?: number;
   loading?: boolean;
   error?: string;
   onClear: () => void;
@@ -47,10 +49,11 @@ function LoadingRows() {
 }
 
 const feedRowClass =
-  'block h-16 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50/70 p-2.5';
+  'flex h-full flex-col justify-center overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50/70 px-2.5 py-1.5';
 
 export function NotificationsCard({
   notifications,
+  unreadCount = 0,
   loading,
   error,
   onClear,
@@ -58,12 +61,17 @@ export function NotificationsCard({
   onRetry,
 }: NotificationsCardProps) {
   return (
-    <Card className="h-full">
+    <Card className="flex h-full flex-col">
       <DashboardSectionTitle
         icon="notifications"
         title="Уведомления"
         actions={
           <>
+            {unreadCount > 0 ? (
+              <Badge tone="info" className="hidden shrink-0 min-[1700px]:inline-flex">
+                {unreadCount} {pluralizeRu(unreadCount, 'новое', 'новых', 'новых')}
+              </Badge>
+            ) : null}
             <Button
               variant="ghost"
               className="hidden h-8 px-2 text-xs text-red-700 hover:bg-red-50 hover:text-red-800 min-[1700px]:inline-flex"
@@ -88,8 +96,8 @@ export function NotificationsCard({
           Уведомлений нет
         </p>
       ) : (
-        <div className="space-y-1.5">
-          {notifications.slice(0, 4).map((notification) => (
+        <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-5 gap-1">
+          {notifications.slice(0, 5).map((notification) => (
             <NotificationRow
               key={notification.id}
               notification={notification}
@@ -105,7 +113,7 @@ export function NotificationsCard({
 
 export function NotesCard({ notes, loading, error, onOpen, onRetry }: NotesCardProps) {
   return (
-    <Card className="h-full">
+    <Card className="flex h-full flex-col">
       <DashboardSectionTitle
         icon="notes"
         title="Заметки"
@@ -125,8 +133,8 @@ export function NotesCard({ notes, loading, error, onOpen, onRetry }: NotesCardP
           Заметок нет
         </p>
       ) : (
-        <div className="space-y-1.5">
-          {notes.slice(0, 4).map((note) => (
+        <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-5 gap-1">
+          {notes.slice(0, 5).map((note) => (
             <button
               key={note.id}
               type="button"
@@ -134,8 +142,10 @@ export function NotesCard({ notes, loading, error, onOpen, onRetry }: NotesCardP
               onClick={() => onOpen(note)}
               className={`${feedRowClass} w-full text-left transition-colors hover:border-emerald-300`}
             >
-              <span className="block truncate text-sm font-medium text-zinc-900">{note.title}</span>
-              <span className="mt-0.5 block truncate text-[11px] text-zinc-500">
+              <span className="block truncate text-sm font-semibold text-zinc-900">
+                {note.title}
+              </span>
+              <span className="mt-0.5 block truncate text-[11px] leading-4 text-zinc-500">
                 Последнее редактирование · {formatDateTime(note.updatedAt)}
               </span>
             </button>

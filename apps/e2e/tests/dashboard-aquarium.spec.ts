@@ -84,14 +84,14 @@ test('dashboard finance, four-row blocks and expansion stay responsive', async (
     });
     expect(response.status()).toBe(201);
   }
-  for (let index = 1; index <= 5; index += 1) {
+  for (let index = 1; index <= 6; index += 1) {
     const response = await post('/api/v1/habits', {
       name: `Dashboard habit ${index}`,
       startedOn: '2026-11-01',
     });
     expect(response.status()).toBe(201);
   }
-  for (let index = 1; index <= 5; index += 1) {
+  for (let index = 1; index <= 6; index += 1) {
     const response = await post('/api/v1/notes', {
       title: index === 1 ? 'Dashboard pinned note' : `Dashboard note ${index}`,
       body: `Body ${index}`,
@@ -114,7 +114,7 @@ test('dashboard finance, four-row blocks and expansion stay responsive', async (
        on conflict (user_id, currency) do update set rate = excluded.rate, source = excluded.source, fetched_at = now()`,
       [userId],
     );
-    for (let index = 1; index <= 5; index += 1) {
+    for (let index = 1; index <= 6; index += 1) {
       await client.query(
         `insert into notifications (user_id, type, title, body, payload, created_at)
          values ($1, 'bot_trade_closed', $2, 'P&L: +$1.00 · automatic', '{}'::jsonb, now() - ($3 || ' minutes')::interval)`,
@@ -157,9 +157,9 @@ test('dashboard finance, four-row blocks and expansion stay responsive', async (
     .locator('xpath=../../..');
   await expect(capitalCard).not.toContainText('—');
 
-  await expect(main.locator('[data-icon]')).toHaveCount(4);
+  await expect(main.locator('[data-icon]')).toHaveCount(5);
   await expect(main.getByText('Открыть')).toHaveCount(0);
-  await expect(main.locator('[data-note-row]')).toHaveCount(4);
+  await expect(main.locator('[data-note-row]')).toHaveCount(5);
 
   const tasksCard = main
     .getByRole('heading', { name: 'Задачи на сегодня' })
@@ -168,9 +168,9 @@ test('dashboard finance, four-row blocks and expansion stay responsive', async (
     .getByRole('heading', { name: 'Привычки', exact: true })
     .locator('xpath=../../..');
 
-  await expect(main.locator('[data-task-id]')).toHaveCount(4, { timeout: 15_000 });
+  await expect(main.locator('[data-task-id]')).toHaveCount(5, { timeout: 15_000 });
   await expect(tasksCard.getByRole('button', { name: 'Развернуть' })).toBeVisible();
-  await expect(main.locator('[data-habit-id]')).toHaveCount(4, { timeout: 15_000 });
+  await expect(main.locator('[data-habit-id]')).toHaveCount(5, { timeout: 15_000 });
   await expect(habitsCard.getByRole('button', { name: 'Развернуть' })).toBeVisible();
 
   const notificationsCard = main
@@ -194,12 +194,12 @@ test('dashboard finance, four-row blocks and expansion stay responsive', async (
   await tasksCard.getByRole('button', { name: 'Развернуть' }).click();
   await expect(main.locator('[data-task-id]')).toHaveCount(6);
   await tasksCard.getByRole('button', { name: 'Свернуть' }).click();
-  await expect(main.locator('[data-task-id]')).toHaveCount(4, { timeout: 15_000 });
+  await expect(main.locator('[data-task-id]')).toHaveCount(5, { timeout: 15_000 });
 
   await habitsCard.getByRole('button', { name: 'Развернуть' }).click();
-  await expect(main.locator('[data-habit-id]')).toHaveCount(5, { timeout: 15_000 });
+  await expect(main.locator('[data-habit-id]')).toHaveCount(6, { timeout: 15_000 });
   await habitsCard.getByRole('button', { name: 'Свернуть' }).click();
-  await expect(main.locator('[data-habit-id]')).toHaveCount(4, { timeout: 15_000 });
+  await expect(main.locator('[data-habit-id]')).toHaveCount(5, { timeout: 15_000 });
 
   await tasksCard.getByRole('button', { name: 'Развернуть' }).click();
   for (let done = 1; done <= 3; done += 1) {
@@ -224,7 +224,7 @@ test('dashboard finance, four-row blocks and expansion stay responsive', async (
   await expect(
     page.getByRole('progressbar', { name: 'Выполнение задач на сегодня' }),
   ).toBeVisible();
-  await expect(page.locator('[data-habit-id]')).toHaveCount(4, { timeout: 15_000 });
+  await expect(page.locator('[data-habit-id]')).toHaveCount(5, { timeout: 15_000 });
   const noDesktopScroll = await page.evaluate<boolean>(
     'document.documentElement.scrollHeight <= window.innerHeight + 1',
   );
