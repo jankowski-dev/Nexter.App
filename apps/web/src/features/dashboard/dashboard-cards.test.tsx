@@ -215,7 +215,7 @@ describe('NotificationsCard', () => {
     expect(html).toContain('Прочитанное');
   });
 
-  it('renders the clear action in red and limits the list to five rows', () => {
+  it('renders the clear action in red and limits the list to four rows', () => {
     const notifications = Array.from({ length: 6 }, (_, index) =>
       notification({ id: `notification-${index}`, title: `Уведомление ${index}` }),
     );
@@ -230,8 +230,8 @@ describe('NotificationsCard', () => {
 
     expect(html).toContain('Очистить');
     expect(html).toContain('text-red-700');
-    expect(html.match(/data-icon=/g)).toHaveLength(5);
-    expect(html).not.toContain('Уведомление 5');
+    expect(html.match(/data-icon=/g)).toHaveLength(4);
+    expect(html).not.toContain('Уведомление 4');
   });
 
   it('pluralizes the unread count for two or more unread notifications', () => {
@@ -264,7 +264,7 @@ describe('NotificationsCard', () => {
     expect(html).not.toContain('новых');
   });
 
-  it('links a notification row with an href', () => {
+  it('hides the per-row Open link on the dashboard', () => {
     const html = renderToStaticMarkup(
       <NotificationsCard
         notifications={[
@@ -276,7 +276,8 @@ describe('NotificationsCard', () => {
       />,
     );
 
-    expect(html).toContain('href="/trades/123"');
+    expect(html).not.toContain('href="/trades/123"');
+    expect(html).not.toContain('Открыть');
   });
 
   it('shows the empty state', () => {
