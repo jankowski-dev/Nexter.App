@@ -43,7 +43,9 @@ test('mobile navigation and dialogs', async ({ page }) => {
 
   const mobileNav = page.getByRole('navigation', { name: 'Мобильная навигация' });
   await expect(mobileNav).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Дашборд' })).toBeVisible();
+  await expect(
+    page.getByRole('progressbar', { name: 'Выполнение задач на сегодня' }),
+  ).toBeVisible();
 
   const cryptoLink = mobileNav.getByRole('link', { name: 'Крипта' });
   await expect(cryptoLink).toBeVisible();

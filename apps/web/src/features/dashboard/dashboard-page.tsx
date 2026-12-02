@@ -5,7 +5,6 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Drawer } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
-import { PageHeader } from '@/components/ui/page-header';
 import {
   clearNotifications,
   createHabit,
@@ -273,11 +272,9 @@ export function DashboardPage() {
     <div
       className={cn(
         'flex min-h-0 flex-col gap-6',
-        !anyExpanded && 'xl:h-[calc(100dvh-10.5rem)] xl:overflow-hidden',
+        !anyExpanded && 'xl:h-[calc(100dvh-6.5rem)] xl:overflow-hidden',
       )}
     >
-      <PageHeader title="Дашборд" />
-
       <div
         className={cn(
           'grid min-h-0 flex-1 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-[300px_minmax(0,1.15fr)_minmax(0,1fr)]',
@@ -402,7 +399,7 @@ export function DashboardPage() {
                   </>
                 }
               />
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 {tasks.isPending ? (
                   <div className="h-16 animate-pulse rounded-xl bg-zinc-100" />
                 ) : taskError ? (
@@ -476,7 +473,7 @@ export function DashboardPage() {
                   </div>
                 }
               />
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 {habits.isPending ? (
                   <div className="h-16 animate-pulse rounded-xl bg-zinc-100" />
                 ) : habitError ? (
@@ -501,13 +498,13 @@ export function DashboardPage() {
                     <div
                       key={habit.id}
                       data-habit-id={habit.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-zinc-50/70 px-2.5 py-2"
                     >
                       <div className="min-w-0">
                         <div className="truncate text-sm font-semibold text-zinc-900">
                           {habit.name}
                         </div>
-                        <div className="mt-1 flex items-center gap-2 text-xs text-zinc-500">
+                        <div className="mt-0.5 flex items-center gap-2 text-[11px] text-zinc-500">
                           {habit.archivedAt ? (
                             <Badge tone="neutral">Архив</Badge>
                           ) : (

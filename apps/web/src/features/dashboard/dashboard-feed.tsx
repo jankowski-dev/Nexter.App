@@ -48,7 +48,7 @@ function LoadingRows() {
   );
 }
 
-const feedRowClass = 'block rounded-xl border border-zinc-200 bg-zinc-50/70 p-3';
+const feedRowClass = 'block rounded-xl border border-zinc-200 bg-zinc-50/70 p-2.5';
 
 export function NotificationsCard({
   notifications,
@@ -73,7 +73,7 @@ export function NotificationsCard({
             ) : null}
             <Button
               variant="ghost"
-              className="h-8 px-2 text-xs text-red-700 hover:bg-red-50 hover:text-red-800"
+              className="hidden h-8 px-2 text-xs text-red-700 hover:bg-red-50 hover:text-red-800 min-[1700px]:inline-flex"
               onClick={onClear}
               disabled={clearing || notifications.length === 0}
             >
@@ -95,7 +95,7 @@ export function NotificationsCard({
           Уведомлений нет
         </p>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           {notifications.slice(0, 4).map((notification) => (
             <NotificationRow
               key={notification.id}
@@ -132,7 +132,7 @@ export function NotesCard({ notes, loading, error, onOpen, onRetry }: NotesCardP
           Заметок нет
         </p>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           {notes.slice(0, 4).map((note) => (
             <button
               key={note.id}
@@ -142,9 +142,8 @@ export function NotesCard({ notes, loading, error, onOpen, onRetry }: NotesCardP
               className={`${feedRowClass} w-full text-left transition-colors hover:border-emerald-300`}
             >
               <span className="block truncate text-sm font-medium text-zinc-900">{note.title}</span>
-              <span className="mt-1 block text-xs text-zinc-500">Последнее редактирование</span>
-              <span className="mt-0.5 block text-xs text-zinc-400">
-                {formatDateTime(note.updatedAt)}
+              <span className="mt-0.5 block truncate text-[11px] text-zinc-500">
+                Последнее редактирование · {formatDateTime(note.updatedAt)}
               </span>
             </button>
           ))}

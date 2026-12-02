@@ -92,8 +92,9 @@ export function NotificationRow({
 
   return (
     <Card
+      data-notification-row={notification.id}
       className={cn(
-        compact ? 'p-3' : 'p-4',
+        compact ? 'p-2.5' : 'p-4',
         notification.readAt ? '' : 'border-emerald-200 bg-emerald-50/60',
       )}
     >
@@ -102,18 +103,26 @@ export function NotificationRow({
           data-icon={visual.iconName}
           className={cn(
             'inline-flex shrink-0 items-center justify-center rounded-xl border',
-            compact ? 'h-9 w-9' : 'h-10 w-10',
+            compact ? 'h-8 w-8' : 'h-10 w-10',
             visual.tileClass,
           )}
         >
           {visual.icon}
         </span>
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-medium text-zinc-900">{notification.title}</span>
-            {notification.readAt ? null : <Badge tone="success">новое</Badge>}
+          <div
+            className={cn('flex items-center gap-2', compact ? 'min-w-0 flex-nowrap' : 'flex-wrap')}
+          >
+            <span className={cn('font-medium text-zinc-900', compact && 'truncate')}>
+              {notification.title}
+            </span>
+            {notification.readAt ? null : (
+              <Badge tone="success" className="shrink-0">
+                новое
+              </Badge>
+            )}
             <span
-              className="text-xs text-zinc-500"
+              className={cn('text-xs text-zinc-500', compact && 'ml-auto shrink-0')}
               title={
                 compact
                   ? formatDateTime(notification.createdAt)
@@ -126,7 +135,12 @@ export function NotificationRow({
             </span>
           </div>
           {notification.body ? (
-            <p className={cn('mt-1 text-sm leading-6', pnl ? pnlTone(pnl) : 'text-zinc-600')}>
+            <p
+              className={cn(
+                compact ? 'mt-0.5 truncate text-xs leading-5' : 'mt-1 text-sm leading-6',
+                pnl ? pnlTone(pnl) : 'text-zinc-600',
+              )}
+            >
               {bodyHead}
               {bodyTail.length > 0 ? (
                 <span className="text-zinc-600"> · {bodyTail.join(' · ')}</span>

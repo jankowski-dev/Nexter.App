@@ -52,7 +52,7 @@ export function TaskCompactRow({
   return (
     <Card
       data-task-id={task.id}
-      className="flex items-center justify-between gap-3 p-3 transition-colors hover:border-emerald-300"
+      className="flex items-center justify-between gap-2.5 p-2.5 transition-colors hover:border-emerald-300"
     >
       <button
         type="button"
@@ -61,7 +61,7 @@ export function TaskCompactRow({
         aria-label={`Открыть задачу ${task.title}`}
       >
         <span
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
             done
               ? 'bg-emerald-50 text-emerald-700'
               : overdue
@@ -74,7 +74,7 @@ export function TaskCompactRow({
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
             <span
-              className={`truncate text-[15px] font-semibold ${
+              className={`truncate text-sm font-semibold ${
                 done ? 'text-zinc-500' : 'text-zinc-900'
               }`}
             >
@@ -83,7 +83,7 @@ export function TaskCompactRow({
             <Badge tone={taskStatusTones[task.status]}>{taskStatusLabels[task.status]}</Badge>
             {overdue ? <Badge tone="danger">Просрочена</Badge> : null}
           </span>
-          <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500">
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-zinc-500">
             <span className="flex items-center gap-1">
               <CalendarIcon className="h-3.5 w-3.5" />
               {formatTaskDue(task.dueAt, task.dueHasTime)}

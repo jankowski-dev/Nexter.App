@@ -75,7 +75,7 @@ export function TaskAquarium({ total, done, percent, className }: TaskAquariumPr
         aria-label="Выполнение задач на сегодня"
         data-band={band}
         data-aquarium-tank
-        className="relative mt-3 h-[132px] overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-50/60"
+        className="relative mt-2 h-[132px] overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-50/60"
       >
         <div aria-hidden="true" className="absolute inset-0" style={tintStyle} />
 
