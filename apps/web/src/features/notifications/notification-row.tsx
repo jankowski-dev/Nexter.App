@@ -110,8 +110,17 @@ export function NotificationRow({
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-medium text-zinc-900">{notification.title}</span>
             {notification.readAt ? null : <Badge tone="success">новое</Badge>}
-            <span className="text-xs text-zinc-500" title={formatDateTime(notification.createdAt)}>
-              {formatRelativeTime(notification.createdAt)}
+            <span
+              className="text-xs text-zinc-500"
+              title={
+                compact
+                  ? formatDateTime(notification.createdAt)
+                  : formatRelativeTime(notification.createdAt)
+              }
+            >
+              {compact
+                ? formatRelativeTime(notification.createdAt)
+                : formatDateTime(notification.createdAt)}
             </span>
           </div>
           {notification.body ? (

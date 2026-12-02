@@ -1,3 +1,4 @@
+import { formatDateTime, formatRelativeTime } from '@/lib/format';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { Notification } from '@nexter/contracts';
@@ -97,5 +98,18 @@ describe('NotificationRow', () => {
 
     expect(html).toContain('p-3');
     expect(html).toContain('data-icon="gear"');
+  });
+
+  it('keeps absolute time on the main page and relative time in compact mode', () => {
+    const createdAt = '2026-12-02T09:00:00.000Z';
+    const normal = renderToStaticMarkup(
+      <NotificationRow notification={notification('system', { createdAt })} />,
+    );
+    const compact = renderToStaticMarkup(
+      <NotificationRow notification={notification('system', { createdAt })} compact />,
+    );
+
+    expect(normal).toContain(`>${formatDateTime(createdAt)}</span>`);
+    expect(compact).toContain(`>${formatRelativeTime(createdAt)}</span>`);
   });
 });

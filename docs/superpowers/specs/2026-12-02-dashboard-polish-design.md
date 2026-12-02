@@ -58,7 +58,7 @@ A small `DashboardSectionTitle` component renders a green icon tile and `CardTit
 ### Notifications
 
 - Extract `NotificationRow` and `notificationVisual` from the notifications page into `features/notifications/notification-row.tsx`; the main page and the dashboard use the same row.
-- The row keeps the main-page look: Card-like border/surface, icon tile, title, `новое` badge, relative time, body head, `Открыть` link. Unread rows use the existing emerald surface.
+- The row keeps the main-page look: Card-like border/surface, icon tile, title, `новое` badge, time, body head, `Открыть` link. The main page keeps its absolute date/time; the compact dashboard variant shows relative time with the absolute value in the hover title. Unread rows use the existing emerald surface.
 - Icons by `notification.type`:
   - `bot_trade_closed`, `bot_positions_closed` → robot (`testing`), emerald;
   - `trade_closed` → portfolio, sky;
