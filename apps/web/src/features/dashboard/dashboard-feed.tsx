@@ -1,7 +1,6 @@
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { formatDateTime, pluralizeRu } from '@/lib/format';
+import { formatDateTime } from '@/lib/format';
 import type { Note, Notification } from '@nexter/contracts';
 import { Link } from '@tanstack/react-router';
 import { NotificationRow } from '../notifications/notification-row';
@@ -9,7 +8,6 @@ import { DashboardSectionTitle } from './dashboard-section-title';
 
 interface NotificationsCardProps {
   notifications: Notification[];
-  unreadCount: number;
   loading?: boolean;
   error?: string;
   onClear: () => void;
@@ -48,11 +46,11 @@ function LoadingRows() {
   );
 }
 
-const feedRowClass = 'block rounded-xl border border-zinc-200 bg-zinc-50/70 p-2.5';
+const feedRowClass =
+  'block h-16 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50/70 p-2.5';
 
 export function NotificationsCard({
   notifications,
-  unreadCount,
   loading,
   error,
   onClear,
@@ -66,11 +64,6 @@ export function NotificationsCard({
         title="Уведомления"
         actions={
           <>
-            {unreadCount > 0 ? (
-              <Badge tone="info">
-                {unreadCount} {pluralizeRu(unreadCount, 'новое', 'новых', 'новых')}
-              </Badge>
-            ) : null}
             <Button
               variant="ghost"
               className="hidden h-8 px-2 text-xs text-red-700 hover:bg-red-50 hover:text-red-800 min-[1700px]:inline-flex"

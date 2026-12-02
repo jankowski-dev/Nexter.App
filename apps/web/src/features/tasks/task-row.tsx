@@ -52,7 +52,7 @@ export function TaskCompactRow({
   return (
     <Card
       data-task-id={task.id}
-      className="flex items-center justify-between gap-2.5 p-2.5 transition-colors hover:border-emerald-300"
+      className="flex h-16 items-center justify-between gap-2.5 overflow-hidden p-2.5 transition-colors hover:border-emerald-300"
     >
       <button
         type="button"
