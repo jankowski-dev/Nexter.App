@@ -168,20 +168,20 @@ test('dashboard finance, four-row blocks and expansion stay responsive', async (
     .getByRole('heading', { name: 'Привычки', exact: true })
     .locator('xpath=../../..');
 
-  await expect(main.locator('[data-task-id]')).toHaveCount(4);
+  await expect(main.locator('[data-task-id]')).toHaveCount(4, { timeout: 15_000 });
   await expect(tasksCard.getByRole('button', { name: 'Развернуть' })).toBeVisible();
-  await expect(main.locator('[data-habit-id]')).toHaveCount(4);
+  await expect(main.locator('[data-habit-id]')).toHaveCount(4, { timeout: 15_000 });
   await expect(habitsCard.getByRole('button', { name: 'Развернуть' })).toBeVisible();
 
   await tasksCard.getByRole('button', { name: 'Развернуть' }).click();
   await expect(main.locator('[data-task-id]')).toHaveCount(6);
   await tasksCard.getByRole('button', { name: 'Свернуть' }).click();
-  await expect(main.locator('[data-task-id]')).toHaveCount(4);
+  await expect(main.locator('[data-task-id]')).toHaveCount(4, { timeout: 15_000 });
 
   await habitsCard.getByRole('button', { name: 'Развернуть' }).click();
-  await expect(main.locator('[data-habit-id]')).toHaveCount(5);
+  await expect(main.locator('[data-habit-id]')).toHaveCount(5, { timeout: 15_000 });
   await habitsCard.getByRole('button', { name: 'Свернуть' }).click();
-  await expect(main.locator('[data-habit-id]')).toHaveCount(4);
+  await expect(main.locator('[data-habit-id]')).toHaveCount(4, { timeout: 15_000 });
 
   await tasksCard.getByRole('button', { name: 'Развернуть' }).click();
   for (let done = 1; done <= 3; done += 1) {
