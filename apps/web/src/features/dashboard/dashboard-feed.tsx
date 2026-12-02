@@ -1,16 +1,19 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardHeader, CardTitle } from '@/components/ui/card';
-import { formatDate, formatRelativeTime, pluralizeRu } from '@/lib/format';
+import { Card } from '@/components/ui/card';
+import { formatDateTime, pluralizeRu } from '@/lib/format';
 import type { Note, Notification } from '@nexter/contracts';
 import { Link } from '@tanstack/react-router';
-import { noteExcerpt } from './dashboard-utils';
+import { NotificationRow } from '../notifications/notification-row';
+import { DashboardSectionTitle } from './dashboard-section-title';
 
 interface NotificationsCardProps {
   notifications: Notification[];
   unreadCount: number;
   loading?: boolean;
   error?: string;
+  onClear: () => void;
+  clearing?: boolean;
   onRetry: () => void;
 }
 
@@ -18,6 +21,7 @@ interface NotesCardProps {
   notes: Note[];
   loading?: boolean;
   error?: string;
+  onOpen: (note: Note) => void;
   onRetry: () => void;
 }
 
@@ -51,23 +55,36 @@ export function NotificationsCard({
   unreadCount,
   loading,
   error,
+  onClear,
+  clearing = false,
   onRetry,
 }: NotificationsCardProps) {
   return (
     <Card>
-      <CardHeader>
-        <div className="flex items-center gap-2">
-          <CardTitle>Уведомления</CardTitle>
-          {unreadCount > 0 ? (
-            <Badge tone="info">
-              {unreadCount} {pluralizeRu(unreadCount, 'новое', 'новых', 'новых')}
-            </Badge>
-          ) : null}
-        </div>
-        <Button variant="ghost" className="h-8 px-3 text-xs" asChild>
-          <Link to="/notifications">Все уведомления</Link>
-        </Button>
-      </CardHeader>
+      <DashboardSectionTitle
+        icon="notifications"
+        title="Уведомления"
+        actions={
+          <>
+            {unreadCount > 0 ? (
+              <Badge tone="info">
+                {unreadCount} {pluralizeRu(unreadCount, 'новое', 'новых', 'новых')}
+              </Badge>
+            ) : null}
+            <Button
+              variant="ghost"
+              className="h-8 px-2 text-xs text-red-700 hover:bg-red-50 hover:text-red-800"
+              onClick={onClear}
+              disabled={clearing || notifications.length === 0}
+            >
+              {clearing ? 'Очищаю…' : 'Очистить'}
+            </Button>
+            <Button variant="ghost" className="h-8 px-3 text-xs" asChild>
+              <Link to="/notifications">Все уведомления</Link>
+            </Button>
+          </>
+        }
+      />
 
       {loading ? (
         <LoadingRows />
@@ -79,52 +96,27 @@ export function NotificationsCard({
         </p>
       ) : (
         <div className="space-y-2">
-          {notifications.slice(0, 5).map((notification) => {
-            const [bodyHead] = notification.body.split(' · ');
-            const content = (
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="truncate text-sm font-medium text-zinc-900">
-                    {notification.title}
-                  </span>
-                  {notification.readAt === null ? <Badge tone="success">новое</Badge> : null}
-                </div>
-                <div className="mt-0.5 flex items-center justify-between gap-2">
-                  {bodyHead ? (
-                    <span className="truncate text-xs text-zinc-500">{bodyHead}</span>
-                  ) : null}
-                  <span className="shrink-0 text-xs text-zinc-400">
-                    {formatRelativeTime(notification.createdAt)}
-                  </span>
-                </div>
-              </div>
-            );
-
-            return notification.href ? (
-              <a key={notification.id} href={notification.href} className={feedRowClass}>
-                {content}
-              </a>
-            ) : (
-              <div key={notification.id} className={feedRowClass}>
-                {content}
-              </div>
-            );
-          })}
+          {notifications.slice(0, 5).map((notification) => (
+            <NotificationRow key={notification.id} notification={notification} compact />
+          ))}
         </div>
       )}
     </Card>
   );
 }
 
-export function NotesCard({ notes, loading, error, onRetry }: NotesCardProps) {
+export function NotesCard({ notes, loading, error, onOpen, onRetry }: NotesCardProps) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Заметки</CardTitle>
-        <Button variant="ghost" className="h-8 px-3 text-xs" asChild>
-          <Link to="/notes">Все заметки</Link>
-        </Button>
-      </CardHeader>
+      <DashboardSectionTitle
+        icon="notes"
+        title="Заметки"
+        actions={
+          <Button variant="ghost" className="h-8 px-3 text-xs" asChild>
+            <Link to="/notes">Все заметки</Link>
+          </Button>
+        }
+      />
 
       {loading ? (
         <LoadingRows />
@@ -136,16 +128,20 @@ export function NotesCard({ notes, loading, error, onRetry }: NotesCardProps) {
         </p>
       ) : (
         <div className="space-y-2">
-          {notes.slice(0, 5).map((note) => (
-            <Link key={note.id} to="/notes" className={feedRowClass}>
+          {notes.slice(0, 4).map((note) => (
+            <button
+              key={note.id}
+              type="button"
+              data-note-row={note.id}
+              onClick={() => onOpen(note)}
+              className={`${feedRowClass} w-full text-left transition-colors hover:border-emerald-300`}
+            >
               <span className="block truncate text-sm font-medium text-zinc-900">{note.title}</span>
-              <span className="mt-0.5 block truncate text-xs text-zinc-500">
-                {noteExcerpt(note.body)}
-              </span>
+              <span className="mt-1 block text-xs text-zinc-500">Последнее редактирование</span>
               <span className="mt-0.5 block text-xs text-zinc-400">
-                {formatDate(note.updatedAt)}
+                {formatDateTime(note.updatedAt)}
               </span>
-            </Link>
+            </button>
           ))}
         </div>
       )}

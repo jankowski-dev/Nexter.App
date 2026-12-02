@@ -267,6 +267,7 @@ export function DashboardPage() {
                 ? toRussianError(notifications.error, 'Не удалось загрузить уведомления')
                 : undefined
             }
+            onClear={() => undefined}
             onRetry={() => void notifications.refetch()}
           />
         </div>
@@ -329,6 +330,7 @@ export function DashboardPage() {
                 ? toRussianError(notes.error, 'Не удалось загрузить заметки')
                 : undefined
             }
+            onOpen={() => undefined}
             onRetry={() => void notes.refetch()}
           />
         </div>
