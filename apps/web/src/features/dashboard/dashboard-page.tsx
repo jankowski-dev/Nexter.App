@@ -11,12 +11,14 @@ import {
   createHabit,
   fetchDashboardSummary,
   fetchFinanceAccounts,
+  fetchFinanceDashboardAccounts,
   fetchFinanceFxRates,
   fetchFinanceSummary,
   fetchHabits,
   fetchNotes,
   fetchNotifications,
   fetchTasks,
+  refreshFinanceFxRates,
   updateHabit,
   updateTask,
 } from '@/lib/api';
@@ -24,7 +26,7 @@ import { useConfirm } from '@/lib/confirm';
 import { toRussianError } from '@/lib/error-messages';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Habit, Note, Task } from '@nexter/contracts';
 import { TaskCompactRow } from '../tasks/task-row';
 import { TaskDialog } from '../tasks/task-dialog';
@@ -88,6 +90,11 @@ export function DashboardPage() {
     queryFn: fetchFinanceAccounts,
     refetchInterval: dashboardPoll * 6,
   });
+  const dashboardAccounts = useQuery({
+    queryKey: ['finance-dashboard-accounts'],
+    queryFn: fetchFinanceDashboardAccounts,
+    refetchInterval: dashboardPoll * 6,
+  });
   const rates = useQuery({
     queryKey: ['dashboard-finance-rates'],
     queryFn: fetchFinanceFxRates,
@@ -113,6 +120,20 @@ export function DashboardPage() {
     queryFn: () => fetchNotes({ limit: 4 }),
     refetchInterval: Math.max(60_000, dashboardPoll * 6),
   });
+  const refreshRates = useMutation({
+    mutationFn: refreshFinanceFxRates,
+    onSuccess: (data) => {
+      queryClient.setQueryData(['dashboard-finance-rates'], data);
+      void rates.refetch();
+    },
+  });
+  const ratesRefreshTried = useRef(false);
+  useEffect(() => {
+    if (ratesRefreshTried.current || rates.isPending || rates.isError || !rates.data) return;
+    if (rates.data.rates.length > 0 && !rates.data.stale) return;
+    ratesRefreshTried.current = true;
+    refreshRates.mutate();
+  }, [rates.data, rates.isPending, rates.isError, refreshRates]);
 
   const invalidateTasks = () => {
     void queryClient.invalidateQueries({ queryKey: ['tasks'] });
@@ -209,20 +230,27 @@ export function DashboardPage() {
   const progress = taskProgress(taskRows);
   const openTasks = openTasksForToday(taskRows).slice(0, 5);
   const usdRate = findUsdRate(rates.data?.rates);
-  const cashAccounts = accounts.data?.accounts ?? [];
+  const selectedIds = new Set(dashboardAccounts.data?.accountIds ?? []);
+  const selectedAccounts = (accounts.data?.accounts ?? []).filter(
+    (account) => !account.archivedAt && selectedIds.has(account.id),
+  );
   const habitRows = habits.data?.data ?? [];
   const visibleHabits = habitRows.filter((habit) =>
     showArchivedHabits ? Boolean(habit.archivedAt) : !habit.archivedAt,
   );
 
-  const financeLoading = finance.isPending || accounts.isPending;
+  const financeLoading = finance.isPending || accounts.isPending || dashboardAccounts.isPending;
   const financeError =
-    finance.isError || accounts.isError
-      ? toRussianError(finance.error ?? accounts.error, 'Не удалось загрузить финансы')
+    finance.isError || accounts.isError || dashboardAccounts.isError
+      ? toRussianError(
+          finance.error ?? accounts.error ?? dashboardAccounts.error,
+          'Не удалось загрузить финансы',
+        )
       : undefined;
   const retryFinance = () => {
     void finance.refetch();
     void accounts.refetch();
+    void dashboardAccounts.refetch();
     void rates.refetch();
   };
 
@@ -280,11 +308,12 @@ export function DashboardPage() {
 
           <div className="order-3 md:order-none">
             <FinanceCard
-              accounts={cashAccounts}
+              accounts={selectedAccounts}
               incomeBase={finance.data?.incomeBase ?? '0.00'}
               expenseBase={finance.data?.expenseBase ?? '0.00'}
               elapsedDays={new Date().getDate()}
               usdRate={usdRate}
+              emptySelection={!dashboardAccounts.isPending && selectedIds.size === 0}
               loading={financeLoading}
               error={financeError}
               onRetry={retryFinance}

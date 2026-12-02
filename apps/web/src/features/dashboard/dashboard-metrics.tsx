@@ -4,7 +4,7 @@ import { formatByn, formatUsd } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { FinanceAccountWithBalance } from '@nexter/contracts';
 import { DashboardSectionTitle } from './dashboard-section-title';
-import { averagePerDay, bynToUsd, sumCardCashByn, usdToByn } from './dashboard-utils';
+import { averagePerDay, bynToUsd, sumSelectedAccountsByn, usdToByn } from './dashboard-utils';
 
 interface CardStatus {
   loading?: boolean;
@@ -25,6 +25,7 @@ interface FinanceCardProps extends CardStatus {
   expenseBase: string;
   elapsedDays: number;
   usdRate: string | null;
+  emptySelection?: boolean;
 }
 
 const miniTones = {
@@ -128,11 +129,12 @@ export function FinanceCard({
   expenseBase,
   elapsedDays,
   usdRate,
+  emptySelection = false,
   loading,
   error,
   onRetry,
 }: FinanceCardProps) {
-  const financeByn = sumCardCashByn(accounts);
+  const financeByn = sumSelectedAccountsByn(accounts);
   const avgExpenseByn = averagePerDay(expenseBase, elapsedDays);
   const avgIncomeByn = averagePerDay(incomeBase, elapsedDays);
   const showStatus = Boolean(loading || error);
@@ -154,6 +156,9 @@ export function FinanceCard({
           <div className="mt-0.5 text-xs text-zinc-500">
             {formatUsd(bynToUsd(financeByn, usdRate))}
           </div>
+          {emptySelection ? (
+            <div className="mt-1 text-[11px] text-zinc-400">Выберите счета в настройках</div>
+          ) : null}
           <div className="mt-4 grid grid-cols-2 gap-2">
             <MiniMetric
               label="Средний расход"

@@ -70,31 +70,12 @@ function note(overrides: Partial<Note>): Note {
 }
 
 describe('FinanceCard', () => {
-  it('sums only card and cash accounts and shows BYN with a USD equivalent', () => {
+  it('sums the selected accounts and shows BYN with a USD equivalent', () => {
     const html = renderToStaticMarkup(
       <FinanceCard
         accounts={[
           financeAccount({ id: 'card', kind: 'card', balanceBase: '100.00', balance: '100.00' }),
           financeAccount({ id: 'cash', kind: 'cash', balanceBase: '50.00', balance: '50.00' }),
-          financeAccount({
-            id: 'savings',
-            kind: 'savings',
-            balanceBase: '900.00',
-            balance: '900.00',
-          }),
-          financeAccount({
-            id: 'credit',
-            kind: 'credit',
-            balanceBase: '-20.00',
-            balance: '-20.00',
-          }),
-          financeAccount({
-            id: 'archived-card',
-            kind: 'card',
-            balanceBase: '500.00',
-            balance: '500.00',
-            archivedAt: '2026-01-01T00:00:00.000Z',
-          }),
         ]}
         incomeBase="0.00"
         expenseBase="0.00"
@@ -108,10 +89,49 @@ describe('FinanceCard', () => {
     expect(html).toContain('data-section-icon="finance"');
     expect(html).toContain('150,00');
     expect(html).toContain('50,00');
-    expect(html).not.toContain('1 050');
-    expect(html).not.toContain('1,050');
-    expect(html).not.toContain('900,00');
-    expect(html).not.toContain('-20,00');
+  });
+
+  it('includes any selected account kind, including investment and credit', () => {
+    const html = renderToStaticMarkup(
+      <FinanceCard
+        accounts={[
+          financeAccount({
+            id: 'investment',
+            kind: 'investment',
+            balanceBase: '900.00',
+            balance: '900.00',
+          }),
+          financeAccount({
+            id: 'credit',
+            kind: 'credit',
+            balanceBase: '-20.00',
+            balance: '-20.00',
+          }),
+        ]}
+        incomeBase="0.00"
+        expenseBase="0.00"
+        elapsedDays={1}
+        usdRate="3.0000"
+      />,
+    );
+
+    expect(html).toContain('880,00');
+  });
+
+  it('shows the empty-selection hint when the owner picked no accounts', () => {
+    const html = renderToStaticMarkup(
+      <FinanceCard
+        accounts={[]}
+        incomeBase="0.00"
+        expenseBase="0.00"
+        elapsedDays={1}
+        usdRate="3.0000"
+        emptySelection
+      />,
+    );
+
+    expect(html).toContain('0,00');
+    expect(html).toContain('Выберите счета в настройках');
   });
 
   it('shows BYN only with — for USD when the rate is missing', () => {
