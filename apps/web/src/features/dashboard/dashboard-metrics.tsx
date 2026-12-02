@@ -1,7 +1,9 @@
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { formatByn, formatUsd } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import type { FinanceAccountWithBalance } from '@nexter/contracts';
+import { DashboardSectionTitle } from './dashboard-section-title';
 import { averagePerDay, bynToUsd, sumCardCashByn, usdToByn } from './dashboard-utils';
 
 interface CardStatus {
@@ -25,35 +27,31 @@ interface FinanceCardProps extends CardStatus {
   usdRate: string | null;
 }
 
-// Compact labeled value row shared by the capital and finance grouped cards.
-function MetricRow({
+const miniTones = {
+  emerald: 'border-emerald-200 bg-emerald-50/70 text-emerald-900',
+  rose: 'border-rose-200 bg-rose-50/70 text-rose-900',
+} as const;
+
+function MiniMetric({
   label,
-  caption,
   primary,
   secondary,
+  tone,
 }: {
   label: string;
-  caption?: string;
   primary: string;
-  secondary?: string;
+  secondary: string;
+  tone: keyof typeof miniTones;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 py-2">
-      <div className="min-w-0">
-        <div className="text-sm text-zinc-600">{label}</div>
-        {caption ? <div className="mt-0.5 text-xs text-zinc-400">{caption}</div> : null}
-      </div>
-      <div className="shrink-0 text-right">
-        <div className="font-mono text-sm font-semibold tabular-nums text-zinc-900">{primary}</div>
-        {secondary !== undefined ? (
-          <div className="mt-0.5 font-mono text-xs tabular-nums text-zinc-500">{secondary}</div>
-        ) : null}
-      </div>
+    <div className={cn('rounded-xl border p-2.5', miniTones[tone])}>
+      <div className="text-[11px] font-medium leading-4 opacity-70">{label}</div>
+      <div className="mt-1 font-mono text-sm font-semibold tabular-nums">{primary}</div>
+      <div className="mt-0.5 font-mono text-[11px] tabular-nums opacity-60">{secondary}</div>
     </div>
   );
 }
 
-// Compact loading/error placeholder that keeps the card frame intact.
 function CardStatusView({ loading, error, onRetry }: CardStatus) {
   if (loading) {
     return (
@@ -93,26 +91,32 @@ export function CapitalCard({
   const showStatus = Boolean(loading || error);
   return (
     <Card>
+      <DashboardSectionTitle icon="portfolio" title="Капитал" />
       {showStatus ? (
         <CardStatusView loading={loading} error={error} onRetry={onRetry} />
       ) : (
-        <div>
-          <MetricRow
-            label="Капитал"
-            primary={formatUsd(equityUsd)}
-            secondary={formatByn(usdToByn(equityUsd, usdRate))}
-          />
-          <MetricRow
-            label="Плюс в нереализованном"
-            primary={formatUsd(positiveUnrealizedUsd)}
-            secondary={formatByn(usdToByn(positiveUnrealizedUsd, usdRate))}
-          />
-          <MetricRow
-            label="Минус в нереализованном"
-            primary={formatUsd(negativeUnrealizedUsd)}
-            secondary={formatByn(usdToByn(negativeUnrealizedUsd, usdRate))}
-          />
-        </div>
+        <>
+          <div className="font-mono text-3xl font-semibold tracking-tight text-zinc-900 tabular-nums">
+            {formatUsd(equityUsd)}
+          </div>
+          <div className="mt-0.5 text-xs text-zinc-500">
+            {formatByn(usdToByn(equityUsd, usdRate))}
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <MiniMetric
+              label="Плюс в нереализованном"
+              primary={formatUsd(positiveUnrealizedUsd)}
+              secondary={formatByn(usdToByn(positiveUnrealizedUsd, usdRate))}
+              tone="emerald"
+            />
+            <MiniMetric
+              label="Минус в нереализованном"
+              primary={formatUsd(negativeUnrealizedUsd)}
+              secondary={formatByn(usdToByn(negativeUnrealizedUsd, usdRate))}
+              tone="rose"
+            />
+          </div>
+        </>
       )}
     </Card>
   );
@@ -135,27 +139,36 @@ export function FinanceCard({
 
   return (
     <Card>
+      <DashboardSectionTitle
+        icon="finance"
+        title="Финансы"
+        actions={<span className="text-[11px] text-zinc-400">Карта и наличные</span>}
+      />
       {showStatus ? (
         <CardStatusView loading={loading} error={error} onRetry={onRetry} />
       ) : (
-        <div>
-          <MetricRow
-            label="Финансы"
-            caption="Карта и наличные"
-            primary={formatByn(financeByn)}
-            secondary={formatUsd(bynToUsd(financeByn, usdRate))}
-          />
-          <MetricRow
-            label="Средний расход"
-            primary={formatByn(avgExpenseByn)}
-            secondary={formatUsd(bynToUsd(avgExpenseByn, usdRate))}
-          />
-          <MetricRow
-            label="Средний доход"
-            primary={formatByn(avgIncomeByn)}
-            secondary={formatUsd(bynToUsd(avgIncomeByn, usdRate))}
-          />
-        </div>
+        <>
+          <div className="font-mono text-3xl font-semibold tracking-tight text-zinc-900 tabular-nums">
+            {formatByn(financeByn)}
+          </div>
+          <div className="mt-0.5 text-xs text-zinc-500">
+            {formatUsd(bynToUsd(financeByn, usdRate))}
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <MiniMetric
+              label="Средний расход"
+              primary={formatByn(avgExpenseByn)}
+              secondary={formatUsd(bynToUsd(avgExpenseByn, usdRate))}
+              tone="rose"
+            />
+            <MiniMetric
+              label="Средний доход"
+              primary={formatByn(avgIncomeByn)}
+              secondary={formatUsd(bynToUsd(avgIncomeByn, usdRate))}
+              tone="emerald"
+            />
+          </div>
+        </>
       )}
     </Card>
   );

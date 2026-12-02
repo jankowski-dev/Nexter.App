@@ -105,6 +105,7 @@ describe('FinanceCard', () => {
 
     expect(html).toContain('Финансы');
     expect(html).toContain('Карта и наличные');
+    expect(html).toContain('data-section-icon="finance"');
     expect(html).toContain('150,00');
     expect(html).toContain('50,00');
     expect(html).not.toContain('1 050');
@@ -146,6 +147,7 @@ describe('CapitalCard', () => {
     expect(html).toContain('Капитал');
     expect(html).toContain('Плюс в нереализованном');
     expect(html).toContain('Минус в нереализованном');
+    expect(html).toContain('data-section-icon="portfolio"');
     expect(html).toContain(formatUsd('1000.00'));
     expect(html).toContain(formatByn(usdToByn('1000.00', '3.0000')));
   });
