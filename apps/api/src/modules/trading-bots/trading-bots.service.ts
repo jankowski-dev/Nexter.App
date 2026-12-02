@@ -55,7 +55,7 @@ import { resolveTimezone } from '../accounting/report-period';
 import { MarketQuoteService } from '../market-data/market-quote.service';
 import { TradingNotificationsService } from '../notifications/trading-notifications.service';
 import { TokenSettingsService } from '../settings/token-settings.service';
-import { strategyByKey, strategyTemplates } from './strategies';
+import { strategyByKey, strategyTemplates } from '@nexter/strategies';
 
 interface BotMeta {
   ip?: string;

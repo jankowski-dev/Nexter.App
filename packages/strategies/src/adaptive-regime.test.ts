@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BotCandle } from '@nexter/contracts';
-import { adaptiveRegime } from './index';
+import { adaptiveRegime } from './registry';
 import type { StrategyContext } from './types';
 
 function dailySeries(closes: number[]): BotCandle[] {

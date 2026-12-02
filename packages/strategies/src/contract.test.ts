@@ -16,7 +16,7 @@ import {
   strategyTemplates,
   trailingStop,
   trendPullback,
-} from './index';
+} from './registry';
 import type { StrategyContext, StrategySample } from './types';
 
 function history(prices: number[]): StrategySample[] {

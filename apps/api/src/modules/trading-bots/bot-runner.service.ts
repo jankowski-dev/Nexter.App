@@ -28,8 +28,8 @@ import { Decimal, amountString, decimal, usdString } from '../../shared/money/de
 import { MarketQuoteService, type MarketQuoteValue } from '../market-data/market-quote.service';
 import { TradingNotificationsService } from '../notifications/trading-notifications.service';
 import { SettingsService } from '../settings/settings.service';
-import { strategyByKey } from './strategies';
-import type { StrategyDefinition } from './strategies/types';
+import { strategyByKey } from '@nexter/strategies';
+import type { StrategyDefinition } from '@nexter/strategies';
 
 const HISTORY_LIMIT = 300;
 const RUNNER_LOCK_KEY = 'nexter:bot-runner';

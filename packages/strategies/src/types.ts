@@ -1,5 +1,24 @@
+import Decimal from 'decimal.js';
 import type { BotCandle } from '@nexter/contracts';
-import { Decimal, decimal } from '../../../shared/money/decimal';
+
+Decimal.set({
+  precision: 40,
+  rounding: Decimal.ROUND_HALF_UP,
+  toExpNeg: -30,
+  toExpPos: 40,
+});
+
+export function decimal(value: string | Decimal): Decimal {
+  const result = value instanceof Decimal ? value : new Decimal(value);
+  if (!result.isFinite()) throw new Error('Decimal value must be finite');
+  return result;
+}
+
+export function dec(value: string): Decimal {
+  return decimal(value);
+}
+
+export { Decimal };
 
 export interface StrategySample {
   priceUsd: string;
@@ -87,8 +106,4 @@ export function buy(reason: string, nextState?: StrategyState): StrategyDecision
 
 export function sell(reason: string, nextState?: StrategyState): StrategyDecision {
   return nextState ? { action: 'sell', reason, nextState } : { action: 'sell', reason };
-}
-
-export function dec(value: string): Decimal {
-  return decimal(value);
 }

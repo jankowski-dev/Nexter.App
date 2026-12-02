@@ -16,7 +16,7 @@ import {
 import type { BotTelemetryQuery, BotTelemetryResponse } from '@nexter/contracts';
 import { DB } from '../../shared/db/db.module';
 import { Decimal, decimal, usdString } from '../../shared/money/decimal';
-import { strategyByKey } from './strategies';
+import { strategyByKey } from '@nexter/strategies';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_DAYS = 7;

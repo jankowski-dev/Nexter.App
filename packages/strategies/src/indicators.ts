@@ -1,4 +1,4 @@
-import { Decimal, decimal } from '../../../shared/money/decimal';
+import { Decimal, decimal } from './types';
 import type { StrategySample } from './types';
 
 export function sma(samples: StrategySample[], period: number): Decimal | null {
