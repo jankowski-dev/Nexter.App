@@ -35,13 +35,53 @@ The owner wants a **strategy factory**: keep the strong historical data/replay/r
 - `packages/sandbox-core` (~8.9k source lines) contains the deterministic decision engine, paper runner, ledger, execution, metrics, report and replay runner. Keep the paper/ledger/metrics/report/candle and clock layers.
 - `apps/api/src/modules/sandbox` (~9.7k lines) contains the live runner, replay worker, read API, reports, tokens/candles and replay lifecycle. Keep the replay worker, candle store, coverage, read/report/chart and audit patterns. The live forward runner and its Stage 2/3 UI are legacy after the factory.
 - `apps/web/src/features/sandbox` (~9.1k lines) already has the replay form, run/replay lists, report/chart and journal patterns. Keep and reshape them; do not write a new design system.
-- `apps/api/src/modules/trading-bots/strategies` (~1.7k lines) is the code strategy registry with Zod params, metadata and `evaluate`. Reuse it as the strategy source; do not duplicate it in `sandbox-core`.
+- `apps/api/src/modules/trading-bots/strategies` (~1.7k lines) is the code strategy registry with Zod params, metadata and `evaluate`. It is the right source, but it lives inside the API app. Extract it into a shared `packages/strategies` SDK so the bot runner, sandbox adapter, catalog API and both UIs use one definition; do not duplicate it in `sandbox-core`.
 
 ## Approaches
 
 - **A (chosen): adaptive reuse.** Extend `sandbox_replays` as the run journal, add `strategy_presets`, inject a single-strategy decision provider into the existing paper runner, and reuse the replay worker/UI. Old live sandbox code remains until a separate cleanup plan.
 - **B: parallel new app/module.** A clean `strategy_runs` domain, new worker and new UI. More isolation but duplicates the data/replay/report stack; rejected as “from scratch” work the owner does not want.
 - **C: keep the regime engine and only add a strategy selector.** Smallest change, but preserves the blending/attribution problem and the duplicated strategy model; rejected.
+
+## Strategy SDK and fast path
+
+The owner will add many strategies, so the strategy layer must be a single, boring, repeatable path. Extract the existing registry into a new workspace package:
+
+```text
+packages/strategies/
+  src/
+    define-strategy.ts      # defineStrategy() helper + shared types
+    registry.ts             # key -> definition, explicit and deterministic
+    contract.test.ts        # every registered strategy must pass
+    <strategy-key>.ts       # one file per strategy
+    <strategy-key>.test.ts  # strategy-specific golden/fixture cases
+  scripts/
+    new-strategy.mjs        # scaffold generator
+    check-strategies.mjs    # metadata/param/evaluate contract check
+```
+
+`defineStrategy` enforces one standard shape: `key`, `version`, `name`, `description`,
+`guide`, `bestFor`, `risks`, `icon`, `kind`, `paramFields`,
+`defaultParams`, `parseParams`, `evaluate`, optional `historySampling`,
+`candleTimeframe` and `stateful`. `paramFields` is the single source for both the
+robot form and the sandbox run form; a new strategy must not require a UI patch.
+
+Fast path for a new strategy:
+
+1. `pnpm strategy:new <key>` creates `<key>.ts` and `<key>.test.ts` from the template.
+2. Fill `evaluate` and the Zod parameter schema; defaults must pass `parseParams`.
+3. Add one line to `registry.ts`.
+4. Add a deterministic fixture case to `<key>.test.ts`.
+5. `pnpm strategy:check` validates unique key, version, metadata, defaults, parameter
+   rejection, deterministic evaluate output and the UI parameter fields.
+6. PR/CI; no DB migration, no API/UI change, no manual catalog edit.
+
+The registry is imported by `apps/api` (bot runner and sandbox adapter) and by the
+catalog endpoint. `sandbox-core` never imports it; it receives a generic provider
+from the API worker. A breaking strategy change increments `version`; presets and
+runs keep the old key/version/parameter snapshot and the UI marks them stale.
+Existing strategies are moved into the SDK with their current tests as a
+behavior-preserving refactor before the factory engine changes.
 
 ## Data model
 
@@ -96,7 +136,7 @@ interface StrategyDecisionProvider {
 }
 ```
 
-`PaperRunner` accepts an optional provider. When present, it evaluates that provider for each token/bar; when absent, it keeps the legacy `DecisionEngine` for old replays/Stage 3 compatibility. The provider adapter lives in `apps/api` (worker side), maps a strategy key to the existing trading-bot `StrategyDefinition`, validates params with `parseParams`, loads history/candles and returns buy/sell/hold + reason + next state. `sandbox-core` stays independent of `apps/*` and `trading-bots`.
+`PaperRunner` accepts an optional provider. When present, it evaluates that provider for each token/bar; when absent, it keeps the legacy `DecisionEngine` for old replays/Stage 3 compatibility. The provider adapter lives in `apps/api` (worker side), resolves a strategy key from `@nexter/strategies`, validates params with `parseParams`, loads history/candles and returns buy/sell/hold + reason + next state. `sandbox-core` stays independent of `apps/*`, `trading-bots` and `@nexter/strategies`.
 
 ### Simplified allocation and risk
 
@@ -120,7 +160,7 @@ Reuse the existing report shape: equity curve, metrics, trades, intents, counter
 - `GET /sandbox/replays` supports status, verdict, favorite, archived and search filters; returns strategy/preset labels.
 - `PATCH /sandbox/replays/:id` updates title/name, favorite, verdict, notes and archive (soft). It never changes a completed report/config.
 - `GET /sandbox/replays/:id` / `report` / `chart` / `decisions` reuse the existing read/report/chart code; report identity remains immutable.
-- `GET /sandbox/strategies` returns the code registry (key, version, name, description, guide, paramFields, defaults) for the form; no writes.
+- `GET /sandbox/strategies` returns the `@nexter/strategies` registry (key, version, name, description, guide, paramFields, defaults) for the form; no writes.
 - `GET/POST/PATCH /sandbox/presets` creates and edits parameter variants; `POST /sandbox/presets/:id/promote` sets `promoted`; `POST /sandbox/presets/:id/archive`; all owner-scoped and audited.
 - A preset can only be promoted after at least one completed run with that preset/strategy/params (or an explicitly confirmed draft); record `source_run_id` and `promoted_at`.
 - No endpoint can change a completed run’s strategy, params, tokens, window or report.
@@ -165,7 +205,8 @@ The cleanup plan is not part of this project’s implementation PRs; it starts o
 
 ## Testing
 
-- Strategy adapter unit tests: every registry key parses defaults and custom params, rejects invalid params, returns deterministic decisions and preserves reason/state.
+- Strategy SDK contract tests: every registered key has unique metadata, parses defaults and custom params, rejects invalid params, returns deterministic decisions and preserves reason/state; the scaffold and `strategy:check` are covered.
+- Strategy adapter unit tests: the sandbox provider resolves the shared registry key and maps its decision/state without importing `apps/*` into `sandbox-core`; the bot runner uses the same definition.
 - Paper runner tests: provider path, one strategy only, no regime switching, position sizing/risk, fees/slippage/liquidity, next-open fills, equity/report identity.
 - Replay lifecycle e2e: create preset, run one strategy on 1–3 tokens, report/chart, favorite/verdict/notes/archive, JSON export, legacy reads.
 - Promotion e2e: completed run → preset promoted → robot form prefills key/params; stale version handling.
@@ -174,12 +215,13 @@ The cleanup plan is not part of this project’s implementation PRs; it starts o
 
 ## Rollout
 
-1. Schema/contracts and preset CRUD.
-2. Strategy adapter + paper provider (the core change).
-3. Replay create/read/patch extension and worker input.
-4. Strategy catalog/run form.
-5. Journal/report modal/export/status/favorite.
-6. Promotion to robots + tests/docs.
-7. Independent review, backup, migration, deploy; run a real factory replay; only then start the cleanup plan.
+1. Extract `@nexter/strategies` SDK + registry + scaffold + contract tests; move the existing strategies with behavior-preserving tests.
+2. Schema/contracts and preset CRUD.
+3. Strategy adapter + paper provider (the core change).
+4. Replay create/read/patch extension and worker input.
+5. Strategy catalog/run form.
+6. Journal/report modal/export/status/favorite.
+7. Promotion to robots + tests/docs.
+8. Independent review, backup, migration, deploy; run a real factory replay; only then start the cleanup plan.
 
 No live sandbox/Stage 3 change and no real-money path is introduced.
