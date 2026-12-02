@@ -240,6 +240,9 @@ test('dashboard finance, four-row blocks and expansion stay responsive', async (
     })()`,
   );
   expect(fillsMain).toBe(true);
+  await expect(page.getByRole('status', { name: 'Загрузка страницы' })).toBeHidden({
+    timeout: 5_000,
+  });
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
