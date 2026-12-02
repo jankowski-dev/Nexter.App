@@ -144,7 +144,7 @@ export function FinanceCard({
       <DashboardSectionTitle
         icon="finance"
         title="Финансы"
-        actions={<span className="text-[11px] text-zinc-400">Карта и наличные</span>}
+        actions={<span className="text-[11px] text-zinc-400">Выбранные счета</span>}
       />
       {showStatus ? (
         <CardStatusView loading={loading} error={error} onRetry={onRetry} />

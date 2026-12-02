@@ -85,7 +85,7 @@ describe('FinanceCard', () => {
     );
 
     expect(html).toContain('Финансы');
-    expect(html).toContain('Карта и наличные');
+    expect(html).toContain('Выбранные счета');
     expect(html).toContain('data-section-icon="finance"');
     expect(html).toContain('150,00');
     expect(html).toContain('50,00');
