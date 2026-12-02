@@ -14,6 +14,7 @@ import {
   createTradingBot,
   fetchBotStrategies,
   fetchTradingBot,
+  fetchTradingBotStats,
   fetchTradingBots,
   fetchWatchlist,
   fetchWatchlistGroups,
@@ -33,12 +34,14 @@ import { Decimal } from 'decimal.js';
 import { useEffect, useRef, useState } from 'react';
 import type {
   BotCreateRequest,
+  BotStatsPeriod,
   BotStrategyTemplate,
   BotSummary,
   BotToken,
   BotUpdateRequest,
 } from '@nexter/contracts';
 import { BotDetailDrawer } from './bot-detail-drawer';
+import { BotStatsCards } from './bot-stats-cards';
 import { BotIcon } from './bot-icon';
 import { BotUptimeText } from './bot-uptime';
 import { StrategyIcon } from './strategy-icon';
@@ -169,6 +172,7 @@ export function TestingPage() {
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const [sort, setSort] = useState<Sort>('pnl');
+  const [statsPeriod, setStatsPeriod] = useState<BotStatsPeriod>('today');
   const [botDialogOpen, setBotDialogOpen] = useState(false);
   const [editingBot, setEditingBot] = useState<BotSummary | null>(null);
   const [duplicateOfBotId, setDuplicateOfBotId] = useState<string | null>(null);
@@ -194,6 +198,11 @@ export function TestingPage() {
   const bots = useQuery({
     queryKey: ['trading-bots'],
     queryFn: () => fetchTradingBots(false),
+    refetchInterval: 15_000,
+  });
+  const botStats = useQuery({
+    queryKey: ['trading-bots-stats', statsPeriod],
+    queryFn: () => fetchTradingBotStats(statsPeriod),
     refetchInterval: 15_000,
   });
   const watchlistGroups = useQuery({
@@ -291,6 +300,7 @@ export function TestingPage() {
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['trading-bots'] });
+    void queryClient.invalidateQueries({ queryKey: ['trading-bots-stats'] });
     void queryClient.invalidateQueries({ queryKey: ['trading-bot'] });
     void queryClient.invalidateQueries({ queryKey: ['trading-bot-trades'] });
     void queryClient.invalidateQueries({ queryKey: ['trading-bot-events'] });
@@ -596,6 +606,19 @@ export function TestingPage() {
 
   return (
     <div className="space-y-6">
+      <BotStatsCards
+        stats={botStats.data}
+        period={statsPeriod}
+        onPeriodChange={setStatsPeriod}
+        loading={botStats.isPending}
+        error={
+          botStats.isError
+            ? toRussianError(botStats.error, 'Не удалось загрузить статистику роботов')
+            : undefined
+        }
+        onRetry={() => void botStats.refetch()}
+      />
+
       {actionError ? (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
           {actionError}
