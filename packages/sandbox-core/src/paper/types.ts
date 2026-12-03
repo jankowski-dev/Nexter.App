@@ -6,6 +6,7 @@ import type {
   StrategyKey,
 } from '../decision/types';
 import type { SandboxEvent } from '../events/event-types';
+import type { StrategyDecisionProvider } from '../decision/strategy-provider';
 import type { Candle, Timestamp } from '../types';
 
 /**
@@ -440,6 +441,7 @@ export interface PaperRunInput {
   readonly candles: readonly Candle[];
   readonly settings: SandboxDecisionSettings;
   readonly paper: PaperRunSettings;
+  readonly strategyProvider?: StrategyDecisionProvider;
   readonly initialState?: EngineState;
   readonly initialCapitalUsd?: string;
   readonly evaluateFrom?: Timestamp;
@@ -482,6 +484,7 @@ export interface RunPaperFromCandlesInput {
   readonly candles: readonly Candle[];
   readonly settings: SandboxDecisionSettings;
   readonly paper: PaperRunSettings;
+  readonly strategyProvider?: StrategyDecisionProvider;
   readonly initialCapitalUsd?: string;
   readonly evaluateFrom?: Timestamp;
 }

@@ -5,7 +5,7 @@ import type { ReasonCode } from './reason-codes';
 export type Regime =
   'TREND_UP' | 'TREND_DOWN' | 'RANGE' | 'CRASH' | 'RECOVERY' | 'ILLIQUID' | 'UNKNOWN';
 
-export type StrategyKey = 'trend_pullback' | 'range_reversion' | 'recovery';
+export type StrategyKey = string;
 export type TokenPhase = 'SLEEPING' | 'ARMED' | 'IN_POSITION' | 'COOLDOWN' | 'BLOCKED';
 export type SignalAction = 'buy' | 'sell' | 'hold';
 export type IntentSide = 'buy' | 'sell';

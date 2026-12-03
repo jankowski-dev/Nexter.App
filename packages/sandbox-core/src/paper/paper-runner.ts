@@ -5,13 +5,19 @@ import { DecisionEngine } from '../decision/decision-engine';
 import { Reason } from '../decision/reason-codes';
 import type { ReasonCode } from '../decision/reason-codes';
 import type {
+  StrategyDecisionProvider,
+  StrategyProviderContext,
+} from '../decision/strategy-provider';
+import { change24hPct } from '../decision/strategy-provider';
+import type {
   EngineState,
   OrderIntent,
   PortfolioSnapshot,
+  SandboxDecisionSettings,
   TokenRuntimeState,
 } from '../decision/types';
 import type { EventLog } from '../events/event-log';
-import { TIMEFRAME_MS } from '../timeframes';
+import { candleCloseTime, TIMEFRAME_MS } from '../timeframes';
 import type { Candle, Timestamp } from '../types';
 import { planBuyFill, planSellFill } from './execution';
 import { applyBuyFill, applySellFill, createLedger, markPortfolio } from './ledger';
@@ -19,6 +25,7 @@ import { buildEquityCurve } from './metrics';
 import { PaperLogger } from './paper-logger';
 import type {
   BuyFillPlan,
+  PaperLedgerState,
   EquityObservation,
   EquityPoint,
   FillStatus,
@@ -313,6 +320,116 @@ function unresolvedRecord(
   };
 }
 
+interface ProviderDecisionInput {
+  readonly provider: StrategyDecisionProvider;
+  readonly runId: string;
+  readonly tokenIds: readonly string[];
+  readonly market: ClockedMarketView;
+  readonly timeframe: string;
+  readonly ledger: PaperLedgerState;
+  readonly settings: SandboxDecisionSettings;
+  readonly portfolio: PortfolioSnapshot;
+  readonly closeTime: Timestamp;
+  readonly states: Readonly<Record<string, Record<string, unknown>>>;
+  readonly buyCounts: Readonly<Record<string, number>>;
+}
+
+interface ProviderDecisionResult {
+  readonly intents: OrderIntent[];
+  readonly states: Record<string, Record<string, unknown>>;
+  readonly buyCounts: Record<string, number>;
+}
+
+function providerDecisions(input: ProviderDecisionInput): ProviderDecisionResult {
+  const states = { ...input.states };
+  const buyCounts = { ...input.buyCounts };
+  const intents: OrderIntent[] = [];
+
+  for (const tokenId of input.tokenIds) {
+    const candles = input.market.candles(tokenId, input.timeframe, 300);
+    const latest = candles[candles.length - 1];
+    if (!latest) continue;
+    const position = input.ledger.positions[tokenId];
+    const context: StrategyProviderContext = {
+      tokenId,
+      clockTime: input.closeTime,
+      priceUsd: latest.close,
+      change24hPct: change24hPct(candles),
+      history: candles.map((candle) => ({
+        priceUsd: candle.close,
+        capturedAt: candleCloseTime(candle),
+      })),
+      candles: candles.map((candle) => ({
+        openTime: candle.openTime,
+        open: candle.open,
+        high: candle.high,
+        low: candle.low,
+        close: candle.close,
+        volumeUsd: candle.volumeUsd,
+      })),
+      position: position
+        ? {
+            amount: position.amount,
+            avgCostUsd: position.avgCostUsd,
+            costBasisUsd: position.costBasisUsd,
+          }
+        : null,
+      buyCount: buyCounts[tokenId] ?? 0,
+      state: states[tokenId] ?? {},
+    };
+
+    const decision = input.provider.evaluate(context);
+    if (decision.nextState !== undefined) states[tokenId] = decision.nextState;
+
+    if (decision.action === 'sell') {
+      if (!position) continue;
+      intents.push({
+        intentId: `${input.runId}:${tokenId}:sell:${iso(input.closeTime)}:${input.provider.key}`,
+        tokenId,
+        side: 'sell',
+        strategyKey: input.provider.key,
+        strategyVersion: input.provider.version,
+        reasonCode: Reason.STRATEGY_SIGNAL_SELL,
+        sizeUsd: '0.00',
+        amount: position.amount,
+        stopLossPct: null,
+        takeProfitPct: null,
+        decisionPriceUsd: latest.close,
+        clockTime: input.closeTime,
+      });
+      continue;
+    }
+
+    if (decision.action !== 'buy' || position) continue;
+    if (Object.keys(input.ledger.positions).length >= input.settings.maxPositions) continue;
+
+    const equity = new Decimal(input.portfolio.equityUsd);
+    const cash = new Decimal(input.portfolio.cashUsd);
+    const cap = equity.mul(input.settings.maxTokenExposurePct).div(100);
+    const available = cash.minus(equity.mul(input.settings.cashBufferPct).div(100));
+    const size = Decimal.min(cap, available);
+    if (size.lt(input.settings.minOrderUsd)) continue;
+
+    buyCounts[tokenId] = (buyCounts[tokenId] ?? 0) + 1;
+    intents.push({
+      intentId: `${input.runId}:${tokenId}:buy:${iso(input.closeTime)}:${input.provider.key}`,
+      tokenId,
+      side: 'buy',
+      strategyKey: input.provider.key,
+      strategyVersion: input.provider.version,
+      reasonCode: Reason.STRATEGY_SIGNAL_BUY,
+      sizeUsd: size.toFixed(2),
+      amount: null,
+      stopLossPct: null,
+      takeProfitPct: null,
+      decisionPriceUsd: latest.close,
+      clockTime: input.closeTime,
+    });
+  }
+
+  return { intents, states, buyCounts };
+}
+
 export class PaperRunner {
   constructor(private readonly log: EventLog) {}
 
@@ -400,6 +517,8 @@ export class PaperRunner {
     let partials = 0;
     let rejections = 0;
     let expirations = 0;
+    let providerStates: Record<string, Record<string, unknown>> = {};
+    let providerBuyCounts: Record<string, number> = {};
 
     const marksFor = (): Readonly<Record<string, string>> => {
       const marks: Record<string, string> = {};
@@ -591,23 +710,44 @@ export class PaperRunner {
         peakEquityUsd,
         positions: marked.positions,
       };
-      const decision = await engine.decide({
-        runId,
-        seed,
-        configVersion,
-        dataSnapshotId,
-        clockTime: closeTime,
-        tokenIds,
-        market,
-        portfolio,
-        state: applyCooldowns(state, cooldowns, closeTime),
-        settings,
-      });
-      state = applyCooldowns(decision.state, cooldowns, closeTime);
+      let decisionIntents: readonly OrderIntent[];
+      if (input.strategyProvider) {
+        const result = providerDecisions({
+          provider: input.strategyProvider,
+          runId,
+          tokenIds,
+          market,
+          timeframe,
+          ledger,
+          settings,
+          portfolio,
+          closeTime,
+          states: providerStates,
+          buyCounts: providerBuyCounts,
+        });
+        providerStates = result.states;
+        providerBuyCounts = result.buyCounts;
+        decisionIntents = result.intents;
+      } else {
+        const decision = await engine.decide({
+          runId,
+          seed,
+          configVersion,
+          dataSnapshotId,
+          clockTime: closeTime,
+          tokenIds,
+          market,
+          portfolio,
+          state: applyCooldowns(state, cooldowns, closeTime),
+          settings,
+        });
+        state = applyCooldowns(decision.state, cooldowns, closeTime);
+        decisionIntents = decision.intents;
+      }
 
       // 4. Queue the next-bar intents; a second pending intent for the same
       //    token and side cannot execute and is rejected as a duplicate.
-      for (const intent of decision.intents) {
+      for (const intent of decisionIntents) {
         const duplicate = pending.some(
           (item) => item.intent.tokenId === intent.tokenId && item.intent.side === intent.side,
         );
