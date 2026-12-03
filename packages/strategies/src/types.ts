@@ -1,20 +1,22 @@
-import Decimal from 'decimal.js';
+import DecimalJs from 'decimal.js';
 import type { BotCandle } from '@nexter/contracts';
 
-Decimal.set({
+export type Decimal = DecimalJs;
+
+const Decimal = DecimalJs.clone({
   precision: 40,
-  rounding: Decimal.ROUND_HALF_UP,
+  rounding: DecimalJs.ROUND_HALF_UP,
   toExpNeg: -30,
   toExpPos: 40,
 });
 
-export function decimal(value: string | Decimal): Decimal {
+export function decimal(value: string | DecimalJs): DecimalJs {
   const result = value instanceof Decimal ? value : new Decimal(value);
   if (!result.isFinite()) throw new Error('Decimal value must be finite');
   return result;
 }
 
-export function dec(value: string): Decimal {
+export function dec(value: string): DecimalJs {
   return decimal(value);
 }
 

@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DEFAULT_PAPER_SETTINGS, DEFAULT_SETTINGS, type SandboxEvent } from '@nexter/sandbox-core';
+import {
+  DEFAULT_PAPER_SETTINGS,
+  DEFAULT_SETTINGS,
+  type RunPaperFromCandlesInput,
+  type SandboxEvent,
+} from '@nexter/sandbox-core';
 import { snapshotReplayCandles } from './sandbox-replay.executor';
 import type { SandboxReplayReportResponse, SandboxRunReport } from '@nexter/contracts';
 import {
@@ -186,10 +191,10 @@ function replayRecord(): SandboxReplayReportRecord {
   };
 }
 
-function chartService(runner?: ReplayDecisionsRunner) {
+function chartService(runner?: ReplayDecisionsRunner, record = replayRecord()) {
   const repository = {
     findReplayChartSource: vi.fn(async () => ({
-      replay: replayRecord(),
+      replay: record,
       candleSnapshot: snapshot.gzip,
     })),
   } as unknown as SandboxReplayRepository;
@@ -257,6 +262,31 @@ describe('SandboxReplayChartService', () => {
     expect(second.items).toHaveLength(1);
     expect(filtered.total).toBe(3);
     expect(runner).toHaveBeenCalledTimes(1);
+  });
+
+  it('forwards the frozen strategy provider to factory decisions', async () => {
+    const record = {
+      ...replayRecord(),
+      strategyKey: 'momentum_breakout',
+      strategyVersion: 1,
+      strategyParams: {},
+    };
+    let captured: RunPaperFromCandlesInput | undefined;
+    const runner: ReplayDecisionsRunner = vi.fn(async (input) => {
+      captured = input;
+      return { report, result: {} as never, events: [] };
+    }) as unknown as ReplayDecisionsRunner;
+    const { service } = chartService(runner, record);
+
+    await service.getDecisions('user-1', '00000000-0000-4000-8000-000000000001', {
+      limit: 10,
+      offset: 0,
+    });
+
+    expect(captured?.strategyProvider).toMatchObject({
+      key: 'momentum_breakout',
+      version: 1,
+    });
   });
 });
 

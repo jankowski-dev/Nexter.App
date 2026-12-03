@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Decimal } from 'decimal.js';
+import { Decimal } from '../types';
 import { defineStrategy } from '../define-strategy';
 import { buy, dec, hold, sell } from '../types';
 import { rollingLowBefore } from '../indicators';

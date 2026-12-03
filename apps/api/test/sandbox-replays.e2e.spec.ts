@@ -1215,6 +1215,37 @@ describe('Sandbox historical replay (e2e)', () => {
 
       if (!db) throw new Error('test database is not configured');
       const owner = await ownerId();
+      const [wrongRun] = await db
+        .insert(sandboxReplays)
+        .values({
+          userId: owner,
+          name: 'Unrelated completed run',
+          status: 'completed',
+          tokenKeys: ['bsc:0x0000000000000000000000000000000000000002'],
+          periodDays: 30,
+          fromTime: new Date('2026-01-01T00:00:00.000Z'),
+          toTime: new Date('2026-01-31T00:00:00.000Z'),
+          initialCapitalUsd: '1000',
+          settings: DEFAULT_SETTINGS as unknown as Record<string, unknown>,
+          paper: DEFAULT_PAPER_SETTINGS as unknown as Record<string, unknown>,
+          strategyKey: 'momentum_breakout',
+          strategyVersion: 1,
+          strategyParams: { fastPeriod: 99 },
+          finishedAt: new Date(),
+        })
+        .returning();
+      const rejectedSource = await api(
+        app,
+        cookies,
+        'post',
+        `/api/v1/sandbox/presets/${preset.id}/promote`,
+      )
+        .send({ sourceRunId: wrongRun?.id })
+        .expect(400);
+      expect(rejectedSource.body).toMatchObject({
+        error: { code: 'PRESET_SOURCE_RUN_INVALID' },
+      });
+
       const [completedRun] = await db
         .insert(sandboxReplays)
         .values({

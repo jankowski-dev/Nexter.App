@@ -346,7 +346,7 @@ function providerDecisions(input: ProviderDecisionInput): ProviderDecisionResult
   const intents: OrderIntent[] = [];
 
   for (const tokenId of input.tokenIds) {
-    const candles = input.market.candles(tokenId, input.timeframe, 300);
+    const candles = input.market.candles(tokenId, input.timeframe);
     const latest = candles[candles.length - 1];
     if (!latest) continue;
     const position = input.ledger.positions[tokenId];

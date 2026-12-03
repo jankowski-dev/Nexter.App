@@ -287,9 +287,15 @@ export class SandboxPresetsService {
     return row;
   }
 
-  private async requireCompletedRun(userId: string, runId: string): Promise<void> {
+  private async requireCompletedRun(userId: string, runId: string) {
     const [run] = await this.db
-      .select({ id: sandboxReplays.id })
+      .select({
+        id: sandboxReplays.id,
+        strategyKey: sandboxReplays.strategyKey,
+        strategyVersion: sandboxReplays.strategyVersion,
+        strategyParams: sandboxReplays.strategyParams,
+        presetId: sandboxReplays.presetId,
+      })
       .from(sandboxReplays)
       .where(
         and(
@@ -306,6 +312,7 @@ export class SandboxPresetsService {
         message: 'Source run must be a completed owner replay',
       });
     }
+    return run;
   }
 
   private async findCompletedRun(
@@ -314,7 +321,18 @@ export class SandboxPresetsService {
     sourceRunId: string | undefined,
   ) {
     if (sourceRunId) {
-      await this.requireCompletedRun(userId, sourceRunId);
+      const run = await this.requireCompletedRun(userId, sourceRunId);
+      const matches =
+        run.presetId === preset.id ||
+        (run.strategyKey === preset.strategyKey &&
+          run.strategyVersion === preset.strategyVersion &&
+          JSON.stringify(run.strategyParams) === JSON.stringify(preset.params));
+      if (!matches) {
+        throw new BadRequestException({
+          code: 'PRESET_SOURCE_RUN_INVALID',
+          message: 'Source run does not match the preset strategy and parameters',
+        });
+      }
       return { id: sourceRunId };
     }
 

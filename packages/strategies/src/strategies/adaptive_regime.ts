@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Decimal } from 'decimal.js';
+import { Decimal } from '../types';
 import type { BotCandle } from '@nexter/contracts';
 import { defineStrategy } from '../define-strategy';
 import { buy, dec, hold, sell, type StrategyState } from '../types';

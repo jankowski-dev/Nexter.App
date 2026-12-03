@@ -18,6 +18,7 @@ import {
   type RunPaperFromCandlesResult,
   type SandboxEvent,
 } from '@nexter/sandbox-core';
+import { createStrategyProvider } from './strategy-provider.adapter';
 import {
   decodeReplaySnapshot,
   ReplayExecutionError,
@@ -181,6 +182,14 @@ export class SandboxReplayChartService {
     let rows = this.decisionCache.get(key);
     if (!rows) {
       try {
+        const strategyProvider =
+          source.replay.strategyKey && source.replay.strategyVersion && source.replay.strategyParams
+            ? createStrategyProvider({
+                key: source.replay.strategyKey,
+                version: source.replay.strategyVersion,
+                params: source.replay.strategyParams,
+              })
+            : undefined;
         const result = await this.runDecisions({
           runId: source.replay.id,
           seed: source.replay.seed,
@@ -192,6 +201,7 @@ export class SandboxReplayChartService {
           paper: toCorePaperSettings(source.replay.paper),
           initialCapitalUsd: source.replay.initialCapitalUsd,
           evaluateFrom: source.replay.fromTime.getTime(),
+          ...(strategyProvider ? { strategyProvider } : {}),
         });
         rows = mapDecisionEvents(result.events);
       } catch (error) {
