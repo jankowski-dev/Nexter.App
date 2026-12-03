@@ -24,6 +24,7 @@ vi.mock('./sandbox-hooks', () => ({
   useCreateSandboxReplay: vi.fn(),
   useCancelSandboxReplay: vi.fn(),
   useArchiveSandboxReplay: vi.fn(),
+  useUpdateSandboxReplay: vi.fn(),
 }));
 
 vi.mock('./sandbox-tokens-drawer', () => ({
@@ -38,6 +39,7 @@ import {
   useSandboxReplayPreflight,
   useSandboxReplays,
   useSandboxTokens,
+  useUpdateSandboxReplay,
 } from './sandbox-hooks';
 import {
   sandboxReplayPreflightFixture,
@@ -51,6 +53,7 @@ const mockedReplays = vi.mocked(useSandboxReplays);
 const mockedCreate = vi.mocked(useCreateSandboxReplay);
 const mockedCancel = vi.mocked(useCancelSandboxReplay);
 const mockedArchive = vi.mocked(useArchiveSandboxReplay);
+const mockedUpdate = vi.mocked(useUpdateSandboxReplay);
 
 function tokensResult(): UseQueryResult<SandboxTokensResponse, Error> {
   return {
@@ -134,6 +137,7 @@ beforeEach(() => {
   mockedCreate.mockReturnValue(mutation<SandboxReplayCreateRequest>());
   mockedCancel.mockReturnValue(mutation<string>());
   mockedArchive.mockReturnValue(mutation<string>());
+  mockedUpdate.mockReturnValue(mutation<{ id: string; body: Record<string, unknown> }>());
 });
 
 describe('sandbox replay tab', () => {

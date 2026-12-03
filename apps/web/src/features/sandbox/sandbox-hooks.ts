@@ -29,6 +29,7 @@ import {
   fetchSandboxTokens,
   fetchSandboxTrades,
   preflightSandboxReplay,
+  updateSandboxReplay,
   refreshSandboxToken,
   runSandboxLifecycle,
   sandboxQueryKeys,
@@ -46,6 +47,7 @@ import type {
   SandboxReplayCreateRequest,
   SandboxReplayPreflightRequest,
   SandboxReplayStatus,
+  SandboxReplayUpdateRequest,
   SandboxRunCreateRequest,
   SandboxRunUpdateRequest,
   SandboxTokenCreateRequest,
@@ -452,6 +454,15 @@ export function useCreateSandboxReplay() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: SandboxReplayCreateRequest) => createSandboxReplay(body),
+    onSuccess: () => invalidateSandboxReplayQueries(queryClient),
+  });
+}
+
+export function useUpdateSandboxReplay() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: SandboxReplayUpdateRequest }) =>
+      updateSandboxReplay(id, body),
     onSuccess: () => invalidateSandboxReplayQueries(queryClient),
   });
 }

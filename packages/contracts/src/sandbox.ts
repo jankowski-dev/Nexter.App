@@ -1022,6 +1022,17 @@ export const sandboxReplayCreateRequestSchema = z
   });
 export type SandboxReplayCreateRequest = z.infer<typeof sandboxReplayCreateRequestSchema>;
 
+export const sandboxReplayUpdateRequestSchema = z
+  .object({
+    name: z.string().trim().min(1).max(80).optional(),
+    favorite: z.boolean().optional(),
+    verdict: sandboxReplayVerdictSchema.optional(),
+    notes: z.string().max(2000).nullable().optional(),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0, 'At least one field must be provided');
+export type SandboxReplayUpdateRequest = z.infer<typeof sandboxReplayUpdateRequestSchema>;
+
 export const sandboxReplayPreflightRequestSchema = z
   .object({
     tokenKeys: z.array(sandboxTokenKeySchema).min(1).max(3),

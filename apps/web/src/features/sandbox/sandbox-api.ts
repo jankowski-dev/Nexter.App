@@ -48,6 +48,7 @@ import {
   type SandboxReplayPreflightResponse,
   type SandboxReplayReportResponse,
   type SandboxReplayStatus,
+  type SandboxReplayUpdateRequest,
   type SandboxPreset,
   type SandboxPresetCreateRequest,
   type SandboxPresetListQuery,
@@ -375,6 +376,13 @@ export function fetchSandboxReplays(
     {},
     sandboxReplayListResponseSchema,
   );
+}
+
+export function updateSandboxReplay(
+  replayId: string,
+  body: SandboxReplayUpdateRequest,
+): Promise<SandboxReplayDetail> {
+  return apiPatch(`/api/v1/sandbox/replays/${replayId}`, body, sandboxReplayDetailSchema);
 }
 
 export function fetchSandboxReplay(replayId: string): Promise<SandboxReplayDetail> {

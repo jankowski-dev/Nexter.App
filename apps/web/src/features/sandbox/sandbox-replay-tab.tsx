@@ -11,6 +11,7 @@ import {
   useArchiveSandboxReplay,
   useCancelSandboxReplay,
   useCreateSandboxReplay,
+  useUpdateSandboxReplay,
   useSandboxReplayPreflight,
   useSandboxReplays,
   useSandboxTokens,
@@ -145,6 +146,7 @@ export function SandboxReplayTab() {
     offset: 0,
   });
   const createReplay = useCreateSandboxReplay();
+  const updateReplay = useUpdateSandboxReplay();
   const cancelReplay = useCancelSandboxReplay();
   const archiveReplay = useArchiveSandboxReplay();
 
@@ -170,7 +172,9 @@ export function SandboxReplayTab() {
     ? (cancelReplay.variables ?? null)
     : archiveReplay.isPending
       ? (archiveReplay.variables ?? null)
-      : null;
+      : updateReplay.isPending
+        ? (updateReplay.variables?.id ?? null)
+        : null;
 
   function update<K extends keyof SandboxReplayFormValues>(
     key: K,
@@ -646,6 +650,24 @@ export function SandboxReplayTab() {
           onOpen={(replay) => setSelectedReplayId(replay.id)}
           onCancel={(replay) => void cancel(replay)}
           onArchive={(replay) => void archive(replay)}
+          onFavorite={(replay, favorite) =>
+            updateReplay.mutate(
+              { id: replay.id, body: { favorite } },
+              {
+                onError: (error) =>
+                  setNotice(toRussianError(error, 'Не удалось обновить избранное')),
+              },
+            )
+          }
+          onVerdict={(replay, verdict) =>
+            updateReplay.mutate(
+              { id: replay.id, body: { verdict } },
+              {
+                onError: (error) =>
+                  setNotice(toRussianError(error, 'Не удалось сохранить вердикт')),
+              },
+            )
+          }
         />
       </section>
 

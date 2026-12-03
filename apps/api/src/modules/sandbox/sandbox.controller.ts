@@ -29,6 +29,7 @@ import {
   sandboxReplayDecisionsQuerySchema,
   sandboxReplayListQuerySchema,
   sandboxReplayPreflightRequestSchema,
+  sandboxReplayUpdateRequestSchema,
   sandboxRunCreateRequestSchema,
   sandboxRunStartRequestSchema,
   sandboxRunUpdateRequestSchema,
@@ -61,6 +62,7 @@ import {
   type SandboxReplayPreflightRequest,
   type SandboxReplayPreflightResponse,
   type SandboxReplayReportResponse,
+  type SandboxReplayUpdateRequest,
   type SandboxReportResponse,
   type SandboxRun,
   type SandboxRunCreateRequest,
@@ -360,6 +362,20 @@ export class SandboxController {
     @Req() request: FastifyRequest,
   ): Promise<SandboxReplayDetail> {
     return this.replay.cancel(auth.user.id, id, auditMeta(request));
+  }
+
+  @Patch('replays/:id')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(SandboxEnabledGuard)
+  @Header('Cache-Control', 'no-store')
+  updateReplay(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ZodValidationPipe(sandboxReplayUpdateRequestSchema))
+    body: SandboxReplayUpdateRequest,
+    @Req() request: FastifyRequest,
+  ): Promise<SandboxReplayDetail> {
+    return this.replay.update(auth.user.id, id, body, auditMeta(request));
   }
 
   @Post('replays/:id/archive')

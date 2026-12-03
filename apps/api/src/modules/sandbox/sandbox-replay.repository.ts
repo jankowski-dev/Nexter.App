@@ -346,6 +346,25 @@ export class SandboxReplayRepository {
     return rows.length > 0;
   }
 
+  async updateReplayMetadata(
+    userId: string,
+    id: string,
+    input: {
+      name?: string;
+      favorite?: boolean;
+      verdict?: string;
+      notes?: string | null;
+    },
+    at: Date,
+  ): Promise<SandboxReplayDetailRecord | null> {
+    const [row] = await this.db
+      .update(sandboxReplays)
+      .set({ ...input, updatedAt: at })
+      .where(and(eq(sandboxReplays.id, id), eq(sandboxReplays.userId, userId)))
+      .returning();
+    return row ? detailFromRecord(row) : null;
+  }
+
   /** Terminal replay -> soft archived only; no row is deleted. */
   async archiveReplay(userId: string, id: string, at: Date): Promise<boolean> {
     const rows = await this.db

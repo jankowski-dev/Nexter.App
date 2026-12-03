@@ -17,7 +17,14 @@ import {
   sandboxReplayWindowLabel,
   type SandboxReplayStatusFilter,
 } from './sandbox-replay-helpers';
-import type { SandboxReplaySummary } from '@nexter/contracts';
+import type { SandboxReplaySummary, SandboxReplayVerdict } from '@nexter/contracts';
+
+const verdictLabels: Record<SandboxReplayVerdict, string> = {
+  none: 'Без вердикта',
+  promising: 'Перспективный',
+  rejected: 'Отклонён',
+  promoted: 'В роботах',
+};
 
 export interface SandboxReplayListProps {
   replays: readonly SandboxReplaySummary[];
@@ -34,6 +41,8 @@ export interface SandboxReplayListProps {
   onOpen: (replay: SandboxReplaySummary) => void;
   onCancel: (replay: SandboxReplaySummary) => void;
   onArchive: (replay: SandboxReplaySummary) => void;
+  onFavorite?: (replay: SandboxReplaySummary, favorite: boolean) => void;
+  onVerdict?: (replay: SandboxReplaySummary, verdict: SandboxReplayVerdict) => void;
 }
 
 /**
@@ -56,6 +65,8 @@ export function SandboxReplayList({
   onOpen,
   onCancel,
   onArchive,
+  onFavorite,
+  onVerdict,
 }: SandboxReplayListProps) {
   if (pending) return <LoadingRows rows={4} />;
 
@@ -113,6 +124,8 @@ export function SandboxReplayList({
               onOpen={onOpen}
               onCancel={onCancel}
               onArchive={onArchive}
+              onFavorite={onFavorite}
+              onVerdict={onVerdict}
             />
           ))}
         </div>
@@ -128,6 +141,8 @@ function SandboxReplayRow({
   onOpen,
   onCancel,
   onArchive,
+  onFavorite,
+  onVerdict,
 }: {
   replay: SandboxReplaySummary;
   busy: boolean;
@@ -135,6 +150,8 @@ function SandboxReplayRow({
   onOpen: (replay: SandboxReplaySummary) => void;
   onCancel: (replay: SandboxReplaySummary) => void;
   onArchive: (replay: SandboxReplaySummary) => void;
+  onFavorite?: (replay: SandboxReplaySummary, favorite: boolean) => void;
+  onVerdict?: (replay: SandboxReplaySummary, verdict: SandboxReplayVerdict) => void;
 }) {
   return (
     <Card
@@ -159,6 +176,12 @@ function SandboxReplayRow({
           </Badge>
           {replay.archivedAt ? <Badge tone="neutral">Архив</Badge> : null}
           <Badge tone="info">{sandboxReplayPeriodLabel(replay.periodDays)}</Badge>
+          <Badge tone="neutral">{replay.strategyKey ?? 'Legacy'}</Badge>
+          {replay.verdict !== 'none' ? (
+            <Badge tone={replay.verdict === 'rejected' ? 'danger' : 'success'}>
+              {verdictLabels[replay.verdict]}
+            </Badge>
+          ) : null}
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500">
           <span>Токены: {sandboxReplayTokenSymbols(replay.tokenKeys, symbolByKey)}</span>
@@ -174,7 +197,32 @@ function SandboxReplayRow({
         ) : null}
       </div>
 
-      <div className="flex shrink-0 flex-wrap items-end gap-5">
+      <div
+        className="flex shrink-0 flex-wrap items-end gap-3"
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => event.stopPropagation()}
+      >
+        <Button
+          variant="ghost"
+          className="h-8 w-8 p-0 text-lg text-amber-600"
+          aria-label={replay.favorite ? 'Убрать из избранного' : 'В избранное'}
+          title={replay.favorite ? 'Убрать из избранного' : 'В избранное'}
+          onClick={() => onFavorite?.(replay, !replay.favorite)}
+        >
+          {replay.favorite ? '★' : '☆'}
+        </Button>
+        <Select
+          aria-label={`Вердикт прогона ${replay.name}`}
+          className="h-8 w-36 text-xs"
+          value={replay.verdict}
+          onChange={(event) => onVerdict?.(replay, event.target.value as SandboxReplayVerdict)}
+        >
+          {Object.entries(verdictLabels).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </Select>
         <div className="text-right">
           <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
             Итоговый капитал

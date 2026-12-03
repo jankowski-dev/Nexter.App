@@ -1226,14 +1226,34 @@ describe('Sandbox historical replay (e2e)', () => {
           fromTime: new Date('2026-01-01T00:00:00.000Z'),
           toTime: new Date('2026-01-31T00:00:00.000Z'),
           initialCapitalUsd: '1000',
-          settings: {},
-          paper: {},
+          settings: DEFAULT_SETTINGS as unknown as Record<string, unknown>,
+          paper: DEFAULT_PAPER_SETTINGS as unknown as Record<string, unknown>,
           strategyKey: 'momentum_breakout',
           strategyVersion: 1,
           strategyParams: updated.body.params as Record<string, unknown>,
           finishedAt: new Date(),
         })
         .returning();
+      const patchedRun = await api(
+        app,
+        cookies,
+        'patch',
+        `/api/v1/sandbox/replays/${completedRun?.id}`,
+      )
+        .send({
+          name: 'Renamed acceptance run',
+          favorite: true,
+          verdict: 'promising',
+          notes: 'review',
+        })
+        .expect(200);
+      expect(patchedRun.body).toMatchObject({
+        name: 'Renamed acceptance run',
+        favorite: true,
+        verdict: 'promising',
+        notes: 'review',
+      });
+
       const promoted = await api(
         app,
         cookies,

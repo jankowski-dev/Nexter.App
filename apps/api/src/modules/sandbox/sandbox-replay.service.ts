@@ -18,6 +18,7 @@ import {
   type SandboxReplayPreflightRequest,
   type SandboxReplayPreflightResponse,
   type SandboxReplaySummary,
+  type SandboxReplayUpdateRequest,
 } from '@nexter/contracts';
 import { DEFAULT_PAPER_SETTINGS, DEFAULT_SETTINGS } from '@nexter/sandbox-core';
 import { strategyByKey } from '@nexter/strategies';
@@ -240,6 +241,49 @@ export class SandboxReplayService {
     });
 
     return toReplayDetail(after);
+  }
+
+  async update(
+    userId: string,
+    id: string,
+    input: SandboxReplayUpdateRequest,
+    meta: SandboxAuditMeta,
+    now: Date = new Date(),
+  ): Promise<SandboxReplayDetail> {
+    const before = await this.requireReplay(userId, id);
+    if (before.archivedAt !== null) {
+      throw invalidStatus('Архивный прогон нельзя редактировать');
+    }
+
+    const updated = await this.replays.updateReplayMetadata(userId, id, input, now);
+    if (!updated)
+      throw new NotFoundException({
+        code: 'SANDBOX_REPLAY_NOT_FOUND',
+        message: 'Прогон не найден',
+      });
+
+    await this.audit.log({
+      userId,
+      action: 'sandbox.replay_updated',
+      entityType: 'sandbox_replay',
+      entityId: id,
+      before: {
+        name: before.name,
+        favorite: before.favorite,
+        verdict: before.verdict,
+        notes: before.notes,
+      },
+      after: {
+        name: updated.name,
+        favorite: updated.favorite,
+        verdict: updated.verdict,
+        notes: updated.notes,
+      },
+      ip: meta.ip,
+      userAgent: meta.userAgent,
+    });
+
+    return toReplayDetail(updated);
   }
 
   async archive(
