@@ -42,6 +42,7 @@ import type {
 } from '@nexter/contracts';
 import { BotDetailDrawer } from './bot-detail-drawer';
 import { BotStatsCards } from './bot-stats-cards';
+import { fetchSandboxPresets } from '../sandbox/sandbox-api';
 import { BotIcon } from './bot-icon';
 import { BotUptimeText } from './bot-uptime';
 import { StrategyIcon } from './strategy-icon';
@@ -174,6 +175,7 @@ export function TestingPage() {
   const [sort, setSort] = useState<Sort>('pnl');
   const [statsPeriod, setStatsPeriod] = useState<BotStatsPeriod>('today');
   const [botDialogOpen, setBotDialogOpen] = useState(false);
+  const [presetId, setPresetId] = useState('');
   const [editingBot, setEditingBot] = useState<BotSummary | null>(null);
   const [duplicateOfBotId, setDuplicateOfBotId] = useState<string | null>(null);
   const [botForm, setBotForm] = useState<BotFormState>(emptyBotForm());
@@ -212,6 +214,12 @@ export function TestingPage() {
     enabled: botDialogOpen,
   });
   const tokenSettings = useTokenSettings(botDialogOpen);
+  const promotedPresets = useQuery({
+    queryKey: ['sandbox-presets', 'promoted'],
+    queryFn: () => fetchSandboxPresets({ status: 'promoted', includeArchived: false }),
+    enabled: botDialogOpen,
+    staleTime: 30_000,
+  });
   const groups = watchlistGroups.data?.groups ?? [];
   const defaultGroup = groups.find((group) => group.isDefault) ?? groups[0] ?? null;
   const robotGroupId = tokenSettings.data?.robotGroupId ?? defaultGroup?.id ?? null;
@@ -374,7 +382,20 @@ export function TestingPage() {
     setActionError(message);
   }
 
+  function applyPreset(presetIdValue: string): void {
+    setPresetId(presetIdValue);
+    if (!presetIdValue) return;
+    const preset = (promotedPresets.data?.presets ?? []).find((item) => item.id === presetIdValue);
+    if (!preset) return;
+    setBotForm((current) => ({
+      ...current,
+      strategyKey: preset.strategyKey,
+      strategyParams: paramsToForm(preset.params),
+    }));
+  }
+
   function openCreateBot() {
+    setPresetId('');
     setReturnToDetailBotId(null);
     if (strategies.isError) {
       notify(toRussianError(strategies.error, 'Не удалось загрузить стратегии'), true);
@@ -819,6 +840,27 @@ export function TestingPage() {
                 placeholder="Momentum BSC"
               />
             </label>
+            {!editingBot ? (
+              <label className="block text-sm text-zinc-600">
+                Пресет из песочницы
+                <Select
+                  className="mt-1"
+                  value={presetId}
+                  onChange={(event) => applyPreset(event.target.value)}
+                >
+                  <option value="">Без пресета</option>
+                  {(promotedPresets.data?.presets ?? []).map((preset) => (
+                    <option key={preset.id} value={preset.id}>
+                      {preset.name}
+                    </option>
+                  ))}
+                </Select>
+                <span className="mt-1 block text-[11px] text-zinc-500">
+                  Заполняет стратегию и параметры; их можно изменить до создания.
+                </span>
+              </label>
+            ) : null}
+
             <label className="block text-sm text-zinc-600">
               Стратегия
               <Select
