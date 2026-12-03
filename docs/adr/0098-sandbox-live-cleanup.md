@@ -29,9 +29,9 @@ The old live sandbox still had a 60-second forward runner, live controls, live r
 
 ## Evidence
 
-- Code-only deployment: `<to be filled in Task 10>`
-- Pre-drop encrypted backup: `<to be filled in Task 10>`
-- Dump SHA-256 / encrypted SHA-256: `<to be filled in Task 10>`
-- Restore-check result: `<to be filled in Task 10>`
-- Destructive deployment and migration `0060`: `<to be filled in Task 10>`
-- Rollback image: `<to be filled in Task 10>`
+- Code-only deployment: `56170dbb-d12b-488f-b338-02820f3b4d06` (`f9bfeb5`), bundle `assets/index-Dr9Q-Fkt.js`.
+- Pre-drop encrypted backup: `nexter-2026-12-03T23-29-01-219Z.dump.enc`.
+- Dump SHA-256 `3deddf3c93d9c2108a52afa6a7160905ad7ca0d19a696fd89d671d80ec7f4b90`; encrypted SHA-256 `960fba4283ca1f9e00d6cac3bafa8fee2342d7bfb2f224a2dd6faddbbf9f7c9d`.
+- Restore-check result: PASS on a local disposable database; 87 tables, 60 migrations, 1 user, 8 accounts, 908 transactions, 6 live runs, 7 replays (6 legacy + `Q_#1`), 1 preset; ledger sums equal and zero orphan postings/lots/consumptions. Only live bot snapshot/quote tables moved after the dump.
+- Destructive deployment and migration `0060`: `<to be filled after deploy>`.
+- Rollback image: `56170dbb-d12b-488f-b338-02820f3b4d06` (`f9bfeb5`).

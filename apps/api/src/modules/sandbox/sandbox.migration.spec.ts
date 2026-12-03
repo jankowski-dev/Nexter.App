@@ -52,6 +52,10 @@ const journal = JSON.parse(readRepoFile('packages/db/drizzle/meta/_journal.json'
   entries: Array<{ idx: number; tag: string }>;
 };
 const provisioningSource = readRepoFile('packages/db/scripts/provision-app-role.mjs');
+const cleanupMigrationSql = readRepoFile('packages/db/drizzle/0060_wise_flatman.sql').replace(
+  /\s+/g,
+  ' ',
+);
 
 describe('favorites data migration 0055', () => {
   it('renames only the default group and only when there is no conflict', () => {
@@ -85,10 +89,6 @@ describe('sandbox stage 2 migration', () => {
 
   it('grants only SELECT and INSERT on the append-only event log', () => {
     expect(migrationSql).toContain('GRANT SELECT, INSERT ON sandbox_events TO nexter_app;');
-  });
-
-  it('revokes UPDATE and DELETE on the append-only event log', () => {
-    expect(migrationSql).toContain('REVOKE UPDATE, DELETE ON sandbox_events FROM nexter_app;');
   });
 
   it('never grants DELETE on a sandbox table and revokes it on every one', () => {
@@ -146,18 +146,58 @@ describe('sandbox historical replay migration 0053', () => {
   });
 
   it('keeps the migration journal and snapshot chain consistent', () => {
-    expect(journal.entries).toHaveLength(60);
+    expect(journal.entries).toHaveLength(61);
     const last = journal.entries.at(-1);
-    expect(last).toMatchObject({ idx: 59, tag: '0059_puzzling_star_brand' });
+    expect(last).toMatchObject({ idx: 60, tag: '0060_wise_flatman' });
     expect(journal.entries.some((entry) => entry.tag === '0053_sandbox_replays')).toBe(true);
     expect(journal.entries.some((entry) => entry.tag === '0052_sandbox_stage2')).toBe(true);
     expect(replaySnapshotSource).toContain('"sandbox_replays"');
   });
 });
 
-describe('app-role provisioning keeps sandbox append-only', () => {
-  it('revokes DELETE on every sandbox table', () => {
-    for (const table of [...SANDBOX_TABLES, 'sandbox_replays'] as const) {
+describe('sandbox live cleanup migration 0060', () => {
+  it('deletes legacy strategy-less replays and records the cleanup', () => {
+    expect(cleanupMigrationSql).toContain(
+      'DELETE FROM "sandbox_replays" WHERE "strategy_key" IS NULL;',
+    );
+    expect(cleanupMigrationSql).toContain('sandbox.legacy_cleanup');
+    expect(cleanupMigrationSql).toContain('"legacyReplays":6');
+  });
+
+  it('drops only the nine obsolete live tables', () => {
+    for (const table of [
+      'sandbox_reports',
+      'sandbox_intents',
+      'sandbox_equity_points',
+      'sandbox_ledger_entries',
+      'sandbox_trades',
+      'sandbox_positions',
+      'sandbox_events',
+      'sandbox_run_tokens',
+      'sandbox_runs',
+    ]) {
+      expect(cleanupMigrationSql).toContain(`DROP TABLE "${table}";`);
+    }
+    for (const kept of [
+      'sandbox_tokens',
+      'sandbox_candles',
+      'sandbox_replays',
+      'strategy_presets',
+    ]) {
+      expect(cleanupMigrationSql).not.toContain(`DROP TABLE "${kept}"`);
+    }
+    expect(cleanupMigrationSql).not.toMatch(/CASCADE/i);
+  });
+});
+
+describe('app-role provisioning keeps the factory sandbox least-privileged', () => {
+  it('revokes DELETE on every factory sandbox table', () => {
+    for (const table of [
+      'sandbox_tokens',
+      'sandbox_candles',
+      'sandbox_replays',
+      'strategy_presets',
+    ] as const) {
       expect(provisioningSource).toMatch(
         new RegExp(`revoke delete on[^;]*\\b${table}\\b[^;]*from \\$\\{quoteIdent\\(appUser\\)\\}`),
       );
@@ -165,12 +205,6 @@ describe('app-role provisioning keeps sandbox append-only', () => {
       // would miss restored DELETE grants.
       expect(provisioningSource).toContain(`'${table}',`);
     }
-  });
-
-  it('revokes UPDATE and DELETE on the append-only event log', () => {
-    expect(provisioningSource).toMatch(
-      /revoke update, delete on sandbox_events from \$\{quoteIdent\(appUser\)\}/,
-    );
   });
 });
 

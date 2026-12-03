@@ -421,6 +421,13 @@
       "when": 1796249201394,
       "tag": "0059_puzzling_star_brand",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1796340804177,
+      "tag": "0060_wise_flatman",
+      "breakpoints": true
     }
   ]
 }

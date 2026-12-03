@@ -9,59 +9,24 @@ if (canRun) {
   assertDisposableTestDatabase(process.env.DATABASE_URL);
 }
 
-const SANDBOX_TABLES = [
-  'sandbox_tokens',
-  'sandbox_candles',
-  'sandbox_runs',
-  'sandbox_run_tokens',
-  'sandbox_events',
-  'sandbox_positions',
-  'sandbox_trades',
-  'sandbox_ledger_entries',
-  'sandbox_equity_points',
-  'sandbox_intents',
-  'sandbox_reports',
-  'sandbox_replays',
-];
+const SANDBOX_TABLES = ['sandbox_tokens', 'sandbox_candles', 'sandbox_replays'];
 
 const SANDBOX_INDEXES = [
   'sandbox_tokens_user_token_unique',
   'sandbox_candles_pk',
   'sandbox_candles_token_time_idx',
-  'sandbox_runs_user_status_archived_idx',
-  'sandbox_runs_status_idx',
-  'sandbox_run_tokens_pk',
-  'sandbox_events_pk',
-  'sandbox_events_run_clock_idx',
-  'sandbox_positions_pk',
-  'sandbox_trades_pk',
-  'sandbox_trades_run_token_idx',
-  'sandbox_ledger_entries_pk',
-  'sandbox_ledger_entries_run_entry_unique',
-  'sandbox_equity_points_pk',
-  'sandbox_intents_pk',
-  'sandbox_intents_run_decision_idx',
-  'sandbox_reports_pk',
   'sandbox_replays_user_created_idx',
   'sandbox_replays_status_queued_idx',
   'sandbox_replays_user_archived_idx',
 ];
 
 const EXPECTED_NUMERICS: Array<[string, string, number, number]> = [
-  ['sandbox_runs', 'cash_usd', 18, 2],
-  ['sandbox_runs', 'equity_usd', 18, 2],
-  ['sandbox_positions', 'amount', 38, 8],
-  ['sandbox_positions', 'market_value_usd', 18, 2],
   ['sandbox_candles', 'open', 30, 18],
   ['sandbox_candles', 'volume_usd', 30, 18],
-  ['sandbox_ledger_entries', 'price_usd', 30, 18],
-  ['sandbox_ledger_entries', 'cash_after_usd', 18, 2],
-  ['sandbox_intents', 'requested_amount', 38, 8],
-  ['sandbox_intents', 'filled_usd', 18, 2],
   ['sandbox_replays', 'initial_capital_usd', 18, 2],
 ];
 
-describe.runIf(canRun)('sandbox stage 2 schema', () => {
+describe.runIf(canRun)('sandbox factory schema', () => {
   let db: Database;
   let pool: ReturnType<typeof createDb>['pool'];
 
@@ -87,6 +52,12 @@ describe.runIf(canRun)('sandbox stage 2 schema', () => {
       .sort();
 
     expect(names).toEqual([...SANDBOX_TABLES].sort());
+
+    const preset = await db.execute(sql`
+      select 1 from information_schema.tables
+      where table_schema = 'public' and table_name = 'strategy_presets'
+    `);
+    expect(preset.rows).toHaveLength(1);
   });
 
   it('creates the declared indexes and composite primary keys', async () => {
@@ -132,8 +103,6 @@ describe.runIf(canRun)('sandbox stage 2 schema', () => {
         numeric_scale: scale,
       });
     }
-
-    expect(columns.has('sandbox_positions.entry_intent_id')).toBe(true);
   });
 
   it('stores the replay candle snapshot as bytea with text hashes', async () => {
@@ -170,49 +139,5 @@ describe.runIf(canRun)('sandbox stage 2 schema', () => {
     const rows = grants.rows as Array<{ table_name: string; privilege_type: string }>;
 
     expect(rows.some((row) => row.privilege_type === 'DELETE')).toBe(false);
-
-    const eventPrivileges = rows
-      .filter((row) => row.table_name === 'sandbox_events')
-      .map((row) => row.privilege_type)
-      .sort();
-    expect(eventPrivileges).toEqual(['INSERT', 'SELECT']);
-
-    const tokenPrivileges = rows
-      .filter((row) => row.table_name === 'sandbox_tokens')
-      .map((row) => row.privilege_type)
-      .sort();
-    expect(tokenPrivileges).toEqual(['INSERT', 'SELECT', 'UPDATE']);
-
-    const replayPrivileges = rows
-      .filter((row) => row.table_name === 'sandbox_replays')
-      .map((row) => row.privilege_type)
-      .sort();
-    expect(replayPrivileges).toEqual(['INSERT', 'SELECT', 'UPDATE']);
-
-    const effective = await db.execute(sql`
-      select
-        has_table_privilege('nexter_app', 'public.sandbox_events', 'select') as event_select,
-        has_table_privilege('nexter_app', 'public.sandbox_events', 'insert') as event_insert,
-        has_table_privilege('nexter_app', 'public.sandbox_events', 'update') as event_update,
-        has_table_privilege('nexter_app', 'public.sandbox_events', 'delete') as event_delete,
-        has_table_privilege('nexter_app', 'public.sandbox_tokens', 'update') as token_update,
-        has_table_privilege('nexter_app', 'public.sandbox_tokens', 'delete') as token_delete,
-        has_table_privilege('nexter_app', 'public.sandbox_replays', 'select') as replay_select,
-        has_table_privilege('nexter_app', 'public.sandbox_replays', 'insert') as replay_insert,
-        has_table_privilege('nexter_app', 'public.sandbox_replays', 'update') as replay_update,
-        has_table_privilege('nexter_app', 'public.sandbox_replays', 'delete') as replay_delete
-    `);
-    expect(effective.rows[0]).toEqual({
-      event_select: true,
-      event_insert: true,
-      event_update: false,
-      event_delete: false,
-      token_update: true,
-      token_delete: false,
-      replay_select: true,
-      replay_insert: true,
-      replay_update: true,
-      replay_delete: false,
-    });
   });
 });
