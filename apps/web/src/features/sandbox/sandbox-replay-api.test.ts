@@ -289,7 +289,10 @@ describe('sandbox replay api', () => {
       sandboxQueryKeys.replayReport(sandboxReplayId),
       sandboxReplayReportResponseFixture(),
     );
-    queryClient.setQueryData(sandboxQueryKeys.runs(false), { runs: [] });
+    queryClient.setQueryData(sandboxQueryKeys.presets('all', false), {
+      presets: [],
+      total: 0,
+    });
 
     await invalidateSandboxReplayQueries(queryClient);
 
@@ -302,7 +305,9 @@ describe('sandbox replay api', () => {
     expect(
       queryClient.getQueryState(sandboxQueryKeys.replayReport(sandboxReplayId))?.isInvalidated,
     ).toBe(true);
-    expect(queryClient.getQueryState(sandboxQueryKeys.runs(false))?.isInvalidated).toBeFalsy();
+    expect(queryClient.getQueryState(sandboxQueryKeys.presets('all', false))?.isInvalidated).toBe(
+      false,
+    );
   });
 
   it('re-checks replay coverage after a token universe mutation', async () => {

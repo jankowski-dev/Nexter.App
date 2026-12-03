@@ -1,15 +1,11 @@
 import { ApiError, apiFetch, apiPatch, apiPost } from '@/lib/api';
 import { notifyUnauthorized } from '@/lib/auth-events';
 import { sandboxReplayReportFileName } from './sandbox-replay-helpers';
-import { sandboxReportFileName } from './sandbox-report-helpers';
 import {
   errorEnvelopeSchema,
   sandboxCoverageResponseSchema,
-  sandboxEquityResponseSchema,
-  sandboxEventsResponseSchema,
-  sandboxIntentsResponseSchema,
-  sandboxOverviewSchema,
-  sandboxPositionsResponseSchema,
+  sandboxPresetListResponseSchema,
+  sandboxPresetSchema,
   sandboxReplayChartResponseSchema,
   sandboxReplayCreateRequestSchema,
   sandboxReplayDecisionsResponseSchema,
@@ -17,27 +13,19 @@ import {
   sandboxReplayListResponseSchema,
   sandboxReplayPreflightRequestSchema,
   sandboxReplayPreflightResponseSchema,
-  sandboxPresetListResponseSchema,
-  sandboxPresetSchema,
   sandboxReplayReportResponseSchema,
-  sandboxReportResponseSchema,
-  sandboxRunCreateRequestSchema,
-  sandboxRunDetailSchema,
-  sandboxRunSchema,
-  sandboxRunsResponseSchema,
   sandboxStatusSchema,
   sandboxTokenCandidatesResponseSchema,
   sandboxTokenCreateRequestSchema,
   sandboxTokenRefreshResponseSchema,
   sandboxTokenSchema,
   sandboxTokensResponseSchema,
-  sandboxTradesResponseSchema,
   type SandboxCoverageResponse,
-  type SandboxEquityResponse,
-  type SandboxEventsResponse,
-  type SandboxIntentsResponse,
-  type SandboxOverview,
-  type SandboxPositionsResponse,
+  type SandboxPreset,
+  type SandboxPresetCreateRequest,
+  type SandboxPresetListQuery,
+  type SandboxPresetListResponse,
+  type SandboxPresetUpdateRequest,
   type SandboxReplayChartResponse,
   type SandboxReplayCreateRequest,
   type SandboxReplayDecisionsQuery,
@@ -49,18 +37,6 @@ import {
   type SandboxReplayReportResponse,
   type SandboxReplayStatus,
   type SandboxReplayUpdateRequest,
-  type SandboxPreset,
-  type SandboxPresetCreateRequest,
-  type SandboxPresetListQuery,
-  type SandboxPresetListResponse,
-  type SandboxPresetUpdateRequest,
-  type SandboxReportResponse,
-  type SandboxRun,
-  type SandboxRunCreateRequest,
-  type SandboxRunDetail,
-  type SandboxRunStartRequest,
-  type SandboxRunUpdateRequest,
-  type SandboxRunsResponse,
   type SandboxStatus,
   type SandboxToken,
   type SandboxTokenCandidatesResponse,
@@ -68,31 +44,15 @@ import {
   type SandboxTokenRefreshResponse,
   type SandboxTokensResponse,
   type SandboxTokenUpdateRequest,
-  type SandboxTradesResponse,
 } from '@nexter/contracts';
 
-/** React Query keys for the sandbox section; one prefix invalidates the page. */
+/** React Query keys for the factory sandbox; one prefix invalidates the page. */
 export const sandboxQueryKeys = {
   all: ['sandbox'] as const,
   status: ['sandbox', 'status'] as const,
   tokens: ['sandbox', 'tokens'] as const,
   tokenCandidates: ['sandbox', 'token-candidates'] as const,
   coverage: ['sandbox', 'coverage'] as const,
-  overview: ['sandbox', 'overview'] as const,
-  runsRoot: ['sandbox', 'runs'] as const,
-  runs: (includeArchived: boolean) => ['sandbox', 'runs', includeArchived] as const,
-  run: (runId: string) => ['sandbox', 'run', runId] as const,
-  positions: (runId: string) => ['sandbox', 'positions', runId] as const,
-  trades: (runId: string, limit: number, offset: number) =>
-    ['sandbox', 'trades', runId, limit, offset] as const,
-  intents: (runId: string, limit: number, offset: number) =>
-    ['sandbox', 'intents', runId, limit, offset] as const,
-  events: (runId: string, limit: number) => ['sandbox', 'events', runId, limit] as const,
-  eventTail: (runId: string, limit: number, afterSeq: number | null) =>
-    ['sandbox', 'events-tail', runId, limit, afterSeq] as const,
-  equity: (runId: string, limit: number, offset: number) =>
-    ['sandbox', 'equity', runId, limit, offset] as const,
-  report: (runId: string) => ['sandbox', 'report', runId] as const,
   /** Prefix shared by every replay query (list, detail, report, preflight). */
   replayRoot: ['sandbox', 'replay'] as const,
   replays: (
@@ -190,150 +150,6 @@ export function refreshSandboxToken(tokenId: string): Promise<SandboxTokenRefres
   );
 }
 
-export function fetchSandboxRuns(includeArchived = false): Promise<SandboxRunsResponse> {
-  return apiFetch(
-    `/api/v1/sandbox/runs?includeArchived=${includeArchived ? 'true' : 'false'}&limit=100`,
-    {},
-    sandboxRunsResponseSchema,
-  );
-}
-
-export function fetchSandboxRun(runId: string): Promise<SandboxRunDetail> {
-  return apiFetch(`/api/v1/sandbox/runs/${runId}`, {}, sandboxRunDetailSchema);
-}
-
-export function fetchSandboxOverview(): Promise<SandboxOverview> {
-  return apiFetch('/api/v1/sandbox/overview', {}, sandboxOverviewSchema);
-}
-
-export function fetchSandboxPositions(runId: string): Promise<SandboxPositionsResponse> {
-  return apiFetch(`/api/v1/sandbox/runs/${runId}/positions`, {}, sandboxPositionsResponseSchema);
-}
-
-export function fetchSandboxTrades(
-  runId: string,
-  limit = 50,
-  offset = 0,
-): Promise<SandboxTradesResponse> {
-  return apiFetch(
-    `/api/v1/sandbox/runs/${runId}/trades?limit=${limit}&offset=${offset}`,
-    {},
-    sandboxTradesResponseSchema,
-  );
-}
-
-export function fetchSandboxIntents(
-  runId: string,
-  limit = 50,
-  offset = 0,
-): Promise<SandboxIntentsResponse> {
-  return apiFetch(
-    `/api/v1/sandbox/runs/${runId}/intents?limit=${limit}&offset=${offset}`,
-    {},
-    sandboxIntentsResponseSchema,
-  );
-}
-
-export function fetchSandboxEvents(
-  runId: string,
-  options: { afterSeq?: number; limit?: number } = {},
-): Promise<SandboxEventsResponse> {
-  const limit = options.limit ?? 200;
-  const afterSeq = options.afterSeq === undefined ? '' : `&afterSeq=${options.afterSeq}`;
-  return apiFetch(
-    `/api/v1/sandbox/runs/${runId}/events?limit=${limit}${afterSeq}`,
-    {},
-    sandboxEventsResponseSchema,
-  );
-}
-
-export function fetchSandboxEquity(
-  runId: string,
-  limit = 500,
-  offset = 0,
-): Promise<SandboxEquityResponse> {
-  const safeLimit = Math.min(2_000, Math.max(1, Math.trunc(limit)));
-  return apiFetch(
-    `/api/v1/sandbox/runs/${runId}/equity?limit=${safeLimit}&offset=${offset}`,
-    {},
-    sandboxEquityResponseSchema,
-  );
-}
-
-export function fetchSandboxReport(runId: string): Promise<SandboxReportResponse> {
-  return apiFetch(`/api/v1/sandbox/runs/${runId}/report.json`, {}, sandboxReportResponseSchema);
-}
-
-/** Raw Markdown report body; used by the downloadable artifact. */
-export async function fetchSandboxReportMarkdown(runId: string): Promise<string> {
-  const response = await fetch(`/api/v1/sandbox/runs/${runId}/report.md`, {
-    credentials: 'include',
-    headers: { Accept: 'text/markdown' },
-  });
-
-  if (!response.ok) {
-    throw await sandboxDownloadError(response);
-  }
-
-  return response.text();
-}
-
-async function sandboxDownloadError(response: Response): Promise<ApiError> {
-  let payload: unknown = null;
-  try {
-    payload = (await response.json()) as unknown;
-  } catch {
-    payload = null;
-  }
-
-  const parsed = errorEnvelopeSchema.safeParse(payload);
-  if (parsed.success) {
-    if (response.status === 401) notifyUnauthorized();
-    return new ApiError(
-      parsed.data.error.code,
-      parsed.data.error.message,
-      parsed.data.error.requestId,
-      parsed.data.error.details,
-    );
-  }
-
-  if (response.status === 401) notifyUnauthorized();
-  return new ApiError('HTTP_ERROR', `Не удалось скачать отчёт (HTTP ${response.status})`);
-}
-
-function triggerSandboxDownload(content: Blob, fileName: string): void {
-  if (typeof document === 'undefined' || typeof URL.createObjectURL !== 'function') return;
-  const url = URL.createObjectURL(content);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
-}
-
-/**
- * Downloads the deterministic JSON report. The fetched response is already
- * schema-parsed, so the artifact cannot drift from the read API contract.
- */
-export async function downloadSandboxReportJson(runId: string): Promise<void> {
-  const response = await fetchSandboxReport(runId);
-  triggerSandboxDownload(
-    new Blob([`${JSON.stringify(response, null, 2)}\n`], { type: 'application/json' }),
-    sandboxReportFileName(runId, 'json'),
-  );
-}
-
-/** Downloads the Markdown report generated by the API. */
-export async function downloadSandboxReportMarkdown(runId: string): Promise<void> {
-  const markdown = await fetchSandboxReportMarkdown(runId);
-  triggerSandboxDownload(
-    new Blob([markdown], { type: 'text/markdown;charset=utf-8' }),
-    sandboxReportFileName(runId, 'md'),
-  );
-}
-
 export interface SandboxReplayListOptions {
   status?: SandboxReplayStatus;
   includeArchived?: boolean;
@@ -428,6 +244,41 @@ export function fetchSandboxReplayDecisions(
   );
 }
 
+async function sandboxDownloadError(response: Response): Promise<ApiError> {
+  let payload: unknown = null;
+  try {
+    payload = (await response.json()) as unknown;
+  } catch {
+    payload = null;
+  }
+
+  const parsed = errorEnvelopeSchema.safeParse(payload);
+  if (parsed.success) {
+    if (response.status === 401) notifyUnauthorized();
+    return new ApiError(
+      parsed.data.error.code,
+      parsed.data.error.message,
+      parsed.data.error.requestId,
+      parsed.data.error.details,
+    );
+  }
+
+  if (response.status === 401) notifyUnauthorized();
+  return new ApiError('HTTP_ERROR', `Не удалось скачать отчёт (HTTP ${response.status})`);
+}
+
+function triggerSandboxDownload(content: Blob, fileName: string): void {
+  if (typeof document === 'undefined' || typeof URL.createObjectURL !== 'function') return;
+  const url = URL.createObjectURL(content);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 /** Downloads the deterministic replay report as JSON or the detailed PDF. */
 export async function downloadSandboxReplayReport(
   replayId: string,
@@ -448,72 +299,4 @@ export async function downloadSandboxReplayReport(
   });
   if (!response.ok) throw await sandboxDownloadError(response);
   triggerSandboxDownload(await response.blob(), sandboxReplayReportFileName(replayId, 'pdf'));
-}
-
-/** Queues a sell intent for one position; fills on the next closed 1h bar. */
-export function closeSandboxTrade(runId: string, tokenId: string): Promise<SandboxRun> {
-  return apiPost(
-    `/api/v1/sandbox/runs/${runId}/close/${encodeURIComponent(tokenId)}`,
-    {},
-    sandboxRunSchema,
-  );
-}
-
-export function createSandboxRun(body: SandboxRunCreateRequest): Promise<SandboxRun> {
-  return apiPost(
-    '/api/v1/sandbox/runs',
-    sandboxRunCreateRequestSchema.parse(body),
-    sandboxRunSchema,
-  );
-}
-
-export function updateSandboxRun(
-  runId: string,
-  body: SandboxRunUpdateRequest,
-): Promise<SandboxRun> {
-  return apiPatch(`/api/v1/sandbox/runs/${runId}`, body, sandboxRunSchema);
-}
-
-export function startSandboxRun(
-  runId: string,
-  body: SandboxRunStartRequest = {},
-): Promise<SandboxRun> {
-  return apiPost(`/api/v1/sandbox/runs/${runId}/start`, body, sandboxRunSchema);
-}
-
-export function pauseSandboxRun(runId: string): Promise<SandboxRun> {
-  return apiPost(`/api/v1/sandbox/runs/${runId}/pause`, {}, sandboxRunSchema);
-}
-
-export function resumeSandboxRun(runId: string): Promise<SandboxRun> {
-  return apiPost(`/api/v1/sandbox/runs/${runId}/resume`, {}, sandboxRunSchema);
-}
-
-export function stopSandboxRun(runId: string): Promise<SandboxRun> {
-  return apiPost(`/api/v1/sandbox/runs/${runId}/stop`, {}, sandboxRunSchema);
-}
-
-export function archiveSandboxRun(runId: string): Promise<SandboxRun> {
-  return apiPost(`/api/v1/sandbox/runs/${runId}/archive`, {}, sandboxRunSchema);
-}
-
-export type SandboxLifecycleAction = 'start' | 'pause' | 'resume' | 'stop' | 'archive';
-
-export function runSandboxLifecycle(
-  runId: string,
-  action: SandboxLifecycleAction,
-  body: SandboxRunStartRequest = {},
-): Promise<SandboxRun> {
-  switch (action) {
-    case 'start':
-      return startSandboxRun(runId, body);
-    case 'pause':
-      return pauseSandboxRun(runId);
-    case 'resume':
-      return resumeSandboxRun(runId);
-    case 'stop':
-      return stopSandboxRun(runId);
-    case 'archive':
-      return archiveSandboxRun(runId);
-  }
 }

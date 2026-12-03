@@ -40,6 +40,13 @@ test('creates a strategy preset and configures one strategy for a replay', async
 
   await page.goto('/sandbox#strategies');
   await expect(page.getByRole('heading', { name: 'Стратегии', exact: true })).toBeVisible();
+  const sandboxTabs = page.getByRole('tablist', { name: 'Разделы песочницы' });
+  await expect(sandboxTabs.getByRole('tab')).toHaveCount(2);
+  await expect(sandboxTabs.getByRole('tab', { name: 'Стратегии' })).toBeVisible();
+  await expect(sandboxTabs.getByRole('tab', { name: 'Прогон' })).toBeVisible();
+  for (const legacyTab of ['Обзор', 'Запуски', 'Журнал', 'Отчёты']) {
+    await expect(sandboxTabs.getByRole('tab', { name: legacyTab })).toHaveCount(0);
+  }
 
   await page.getByRole('button', { name: 'Новый пресет' }).click();
   const presetDrawer = page.getByRole('dialog').filter({ hasText: 'Новый пресет' });

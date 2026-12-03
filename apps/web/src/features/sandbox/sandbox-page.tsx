@@ -4,32 +4,17 @@ import { EmptyState, ErrorState, LoadingRows } from '@/components/ui/states';
 import { PageHeader } from '@/components/ui/page-header';
 import { TabGroup } from '@/components/ui/list-toolbar';
 import { toRussianError } from '@/lib/error-messages';
-import { SandboxDashboard } from './sandbox-dashboard';
-import { SandboxJournal } from './sandbox-journal';
 import { SandboxReplayTab } from './sandbox-replay-tab';
-import { SandboxReports } from './sandbox-reports';
 import { SandboxStrategiesTab } from './sandbox-strategies-tab';
-import { SandboxRunsTab } from './sandbox-runs-tab';
-import { useSandboxOverview, useSandboxRuns, useSandboxStatus } from './sandbox-hooks';
-import {
-  sandboxDefaultRunId,
-  sandboxMergeRuns,
-  sandboxRunIdFromSearch,
-  sandboxUrlForSelection,
-} from './sandbox-selection';
-import { sandboxTabFromHash, sandboxTabs, type SandboxTab } from './sandbox-tabs';
-import { useEffect, useMemo, useState } from 'react';
+import { useSandboxStatus } from './sandbox-hooks';
+import { sandboxHashForTab, sandboxTabFromHash, sandboxTabs, type SandboxTab } from './sandbox-tabs';
+import { useEffect, useState } from 'react';
 
 export function SandboxPage({ embedded = false }: { embedded?: boolean }) {
   const status = useSandboxStatus();
   const enabled = status.data?.enabled === true;
-  const overview = useSandboxOverview(enabled);
-  const runsQuery = useSandboxRuns(true, enabled);
   const [tab, setTab] = useState<SandboxTab>(() =>
     sandboxTabFromHash(typeof window === 'undefined' ? undefined : window.location.hash),
-  );
-  const [selectedRunId, setSelectedRunId] = useState<string | null>(() =>
-    typeof window === 'undefined' ? null : sandboxRunIdFromSearch(window.location.search),
   );
 
   useEffect(() => {
@@ -40,38 +25,16 @@ export function SandboxPage({ embedded = false }: { embedded?: boolean }) {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  const allRuns = useMemo(
-    () => sandboxMergeRuns(overview.data?.activeRuns ?? [], runsQuery.data?.runs ?? []),
-    [overview.data?.activeRuns, runsQuery.data?.runs],
-  );
-  // No `?run=` means the dashboard/журнал/отчёты open the first active run.
-  const effectiveRunId = selectedRunId ?? sandboxDefaultRunId(allRuns);
-
   function changeTab(next: SandboxTab): void {
     setTab(next);
-    window.history.replaceState(null, '', sandboxUrlForSelection(next, effectiveRunId));
+    window.history.replaceState(null, '', sandboxHashForTab(next));
   }
 
-  function selectRun(runId: string): void {
-    setSelectedRunId(runId);
-    window.history.replaceState(null, '', sandboxUrlForSelection(tab, runId));
-  }
-
-  function openRun(runId: string): void {
-    setSelectedRunId(runId);
-    setTab('overview');
-    window.history.replaceState(null, '', sandboxUrlForSelection('overview', runId));
-  }
-
-  const modeBadge = (
-    <Badge tone="info">
-      {tab === 'replay' ? 'historical-paper' : 'live-paper'} · виртуальные деньги
-    </Badge>
-  );
+  const modeBadge = <Badge tone="info">historical-paper · виртуальные деньги</Badge>;
   const header = embedded ? null : (
     <PageHeader
       title="Песочница"
-      subtitle="Автономный paper-режим на реальных рыночных данных 1h: виртуальные деньги, без кошелька, подписи и реальных ордеров."
+      subtitle="Один пресет стратегии — один исторический paper-прогон. Виртуальные деньги, без кошелька, подписи и реальных ордеров."
       actions={modeBadge}
     />
   );
@@ -97,13 +60,13 @@ export function SandboxPage({ embedded = false }: { embedded?: boolean }) {
     );
   }
 
-  if (!status.data?.enabled) {
+  if (!enabled) {
     return (
       <div className="space-y-6">
         {header}
         <EmptyState
           title="Песочница выключена"
-          description="Функция отключена на сервере (SANDBOX_ENABLED=false). Запуски, прогоны, журнал и отчёты не удаляются: включите флаг, чтобы вернуться."
+          description="Функция отключена на сервере (SANDBOX_ENABLED=false). Пресеты и прогоны не удаляются: включите флаг, чтобы вернуться."
         />
         <div>
           <Button variant="secondary" onClick={() => void status.refetch()}>
@@ -113,14 +76,6 @@ export function SandboxPage({ embedded = false }: { embedded?: boolean }) {
       </div>
     );
   }
-
-  const sharedProps = {
-    runs: allRuns,
-    selectedRunId: effectiveRunId,
-    onSelectRun: selectRun,
-    onChangeTab: changeTab,
-    selectionPending: overview.isPending || runsQuery.isPending,
-  };
 
   return (
     <div className="space-y-6">
@@ -134,14 +89,8 @@ export function SandboxPage({ embedded = false }: { embedded?: boolean }) {
         />
         {embedded ? modeBadge : null}
       </div>
-      {tab === 'overview' ? (
-        <SandboxDashboard {...sharedProps} selectedRunId={effectiveRunId} />
-      ) : null}
-      {tab === 'runs' ? <SandboxRunsTab onOpenRun={openRun} /> : null}
       {tab === 'strategies' ? <SandboxStrategiesTab /> : null}
       {tab === 'replay' ? <SandboxReplayTab /> : null}
-      {tab === 'journal' ? <SandboxJournal {...sharedProps} /> : null}
-      {tab === 'reports' ? <SandboxReports {...sharedProps} /> : null}
     </div>
   );
 }
