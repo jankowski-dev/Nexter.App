@@ -6,6 +6,8 @@ import { TIMEFRAME_MS } from '../timeframes';
 import type { Candle } from '../types';
 import { DEFAULT_PAPER_SETTINGS } from './defaults';
 import { PaperRunner } from './paper-runner';
+import { runPaperFromCandles } from './run-paper';
+import type { RunPaperFromCandlesInput } from './types';
 
 const HOUR = TIMEFRAME_MS['1h'] as number;
 const START = Date.UTC(2026, 0, 1);
@@ -110,5 +112,24 @@ describe('PaperRunner strategy provider', () => {
     });
 
     expect(result.intents.filter((intent) => intent.side === 'buy')).toHaveLength(0);
+  });
+});
+
+describe('provider-only replay boundary', () => {
+  it('rejects a replay without a strategy provider at runtime', async () => {
+    const input = {
+      runId: 'required-provider',
+      seed: 7,
+      configVersion: 'config-v1',
+      dataSnapshotId: 'snapshot-v1',
+      tokenIds: ['token'],
+      candles: candles([1, 1.01]),
+      settings: DEFAULT_SETTINGS,
+      paper: DEFAULT_PAPER_SETTINGS,
+    } as RunPaperFromCandlesInput;
+
+    await expect(runPaperFromCandles(input)).rejects.toMatchObject({
+      code: 'PAPER_STRATEGY_PROVIDER_REQUIRED',
+    });
   });
 });

@@ -100,7 +100,7 @@ export async function runPaperFromCandles(
     candles: input.candles,
     settings: input.settings,
     paper: input.paper,
-    ...(input.strategyProvider === undefined ? {} : { strategyProvider: input.strategyProvider }),
+    strategyProvider: input.strategyProvider,
     ...(input.initialCapitalUsd === undefined
       ? {}
       : { initialCapitalUsd: input.initialCapitalUsd }),

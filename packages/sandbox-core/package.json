@@ -10,9 +10,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run",
-    "replay": "tsx src/cli/main.ts",
-    "paper": "tsx src/cli/paper-main.ts"
+    "test": "vitest run"
   },
   "dependencies": {
     "decimal.js": "10.6.0",

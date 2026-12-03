@@ -1,7 +1,6 @@
 import Decimal from 'decimal.js';
 import { SimulationClock } from '../clock';
 import { ClockedMarketView } from '../data/market-view';
-import { DecisionEngine } from '../decision/decision-engine';
 import { Reason } from '../decision/reason-codes';
 import type { ReasonCode } from '../decision/reason-codes';
 import type {
@@ -9,13 +8,7 @@ import type {
   StrategyProviderContext,
 } from '../decision/strategy-provider';
 import { change24hPct } from '../decision/strategy-provider';
-import type {
-  EngineState,
-  OrderIntent,
-  PortfolioSnapshot,
-  SandboxDecisionSettings,
-  TokenRuntimeState,
-} from '../decision/types';
+import type { OrderIntent, PortfolioSnapshot, SandboxDecisionSettings } from '../decision/types';
 import type { EventLog } from '../events/event-log';
 import { candleCloseTime, TIMEFRAME_MS } from '../timeframes';
 import type { Candle, Timestamp } from '../types';
@@ -58,6 +51,11 @@ const ZERO_USD = '0.00';
 const ZERO_UNITS = '0.00000000';
 const ZERO_PRICE = '0.00000000';
 
+/** Returns the larger of two decimal USD strings. */
+export function maxUsd(left: string, right: string): string {
+  return new Decimal(left).greaterThanOrEqualTo(right) ? left : right;
+}
+
 /** Sell reasons that arm the post-stop cooldown policy (design §5.5). */
 const STOP_SELL_REASONS: ReadonlySet<ReasonCode> = new Set<ReasonCode>([
   Reason.TREND_PULLBACK_STOP,
@@ -71,6 +69,7 @@ export type PaperRunErrorCode =
   | 'PAPER_NO_MARK'
   | 'PAPER_MIXED_TIMEFRAMES'
   | 'PAPER_BAD_SETTINGS'
+  | 'PAPER_STRATEGY_PROVIDER_REQUIRED'
   | 'PAPER_EVALUATE_FROM_OUT_OF_RANGE';
 
 /** Typed run-level failure: bad configuration, no data or no mark for a position. */
@@ -182,43 +181,6 @@ function validateRunSettings(input: PaperRunInput): RunSettings {
     );
   }
   return { timeframe: settings.timeframe, step, initialCapitalUsd };
-}
-
-/**
- * Returns a new state with the active host cooldowns overlaid and expired
- * deadlines cleared; never mutates the input. A deadline at or before `now` is
- * removed from the token state, so `result.state` never carries a stale
- * cooldown.
- */
-export function applyCooldowns(
-  state: EngineState,
-  cooldowns: ReadonlyMap<string, Timestamp>,
-  now: Timestamp,
-): EngineState {
-  const tokens: Record<string, TokenRuntimeState> = { ...state.tokens };
-  let changed = false;
-  for (const tokenId of Object.keys(tokens)) {
-    const token = tokens[tokenId];
-    if (token === undefined) continue;
-    const until = token.cooldownUntil;
-    if (until !== null && until <= now && !cooldowns.has(tokenId)) {
-      tokens[tokenId] = { ...token, cooldownUntil: null };
-      changed = true;
-    }
-  }
-  for (const [tokenId, until] of cooldowns) {
-    if (until <= now) continue;
-    const token = tokens[tokenId];
-    if (token === undefined) continue;
-    if (token.cooldownUntil !== null && token.cooldownUntil >= until) continue;
-    tokens[tokenId] = { ...token, cooldownUntil: until };
-    changed = true;
-  }
-  return changed ? { tokens } : state;
-}
-
-export function maxUsd(left: string, right: string): string {
-  return new Decimal(left).greaterThanOrEqualTo(right) ? left : right;
 }
 
 /**
@@ -500,12 +462,9 @@ export class PaperRunner {
     const clock = new SimulationClock(firstClose - step);
     const market = new ClockedMarketView(candles, clock, dataSnapshotId);
     const logger = new PaperLogger(this.log, { runId, seed, configVersion, dataSnapshotId });
-    const engine = new DecisionEngine(this.log);
-
     let ledger = createLedger(initialCapitalUsd);
-
-    let state: EngineState = input.initialState ?? { tokens: {} };
     const cooldowns = new Map<string, Timestamp>();
+
     const pending: PendingIntent[] = [];
     const intents: IntentRecord[] = [];
     const observations: EquityObservation[] = [];
@@ -710,40 +669,28 @@ export class PaperRunner {
         peakEquityUsd,
         positions: marked.positions,
       };
-      let decisionIntents: readonly OrderIntent[];
-      if (input.strategyProvider) {
-        const result = providerDecisions({
-          provider: input.strategyProvider,
-          runId,
-          tokenIds,
-          market,
-          timeframe,
-          ledger,
-          settings,
-          portfolio,
-          closeTime,
-          states: providerStates,
-          buyCounts: providerBuyCounts,
-        });
-        providerStates = result.states;
-        providerBuyCounts = result.buyCounts;
-        decisionIntents = result.intents;
-      } else {
-        const decision = await engine.decide({
-          runId,
-          seed,
-          configVersion,
-          dataSnapshotId,
-          clockTime: closeTime,
-          tokenIds,
-          market,
-          portfolio,
-          state: applyCooldowns(state, cooldowns, closeTime),
-          settings,
-        });
-        state = applyCooldowns(decision.state, cooldowns, closeTime);
-        decisionIntents = decision.intents;
+      if (!input.strategyProvider) {
+        throw new PaperRunError(
+          'PAPER_STRATEGY_PROVIDER_REQUIRED',
+          'Historical paper runs require a strategy provider',
+        );
       }
+      const providerResult = providerDecisions({
+        provider: input.strategyProvider,
+        runId,
+        tokenIds,
+        market,
+        timeframe,
+        ledger,
+        settings,
+        portfolio,
+        closeTime,
+        states: providerStates,
+        buyCounts: providerBuyCounts,
+      });
+      providerStates = providerResult.states;
+      providerBuyCounts = providerResult.buyCounts;
+      const decisionIntents = providerResult.intents;
 
       // 4. Queue the next-bar intents; a second pending intent for the same
       //    token and side cannot execute and is rejected as a duplicate.
@@ -847,7 +794,6 @@ export class PaperRunner {
       configVersion,
       dataSnapshotId,
       ledger,
-      state,
       intents,
       equityCurve,
       eventCount: this.log.events().length,

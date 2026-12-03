@@ -441,8 +441,7 @@ export interface PaperRunInput {
   readonly candles: readonly Candle[];
   readonly settings: SandboxDecisionSettings;
   readonly paper: PaperRunSettings;
-  readonly strategyProvider?: StrategyDecisionProvider;
-  readonly initialState?: EngineState;
+  readonly strategyProvider: StrategyDecisionProvider;
   readonly initialCapitalUsd?: string;
   readonly evaluateFrom?: Timestamp;
 }
@@ -458,7 +457,6 @@ export interface PaperRunResult {
   readonly configVersion: string;
   readonly dataSnapshotId: string;
   readonly ledger: PaperLedgerState;
-  readonly state: EngineState;
   readonly intents: readonly IntentRecord[];
   readonly equityCurve: readonly EquityPoint[];
   readonly eventCount: number;
@@ -484,7 +482,7 @@ export interface RunPaperFromCandlesInput {
   readonly candles: readonly Candle[];
   readonly settings: SandboxDecisionSettings;
   readonly paper: PaperRunSettings;
-  readonly strategyProvider?: StrategyDecisionProvider;
+  readonly strategyProvider: StrategyDecisionProvider;
   readonly initialCapitalUsd?: string;
   readonly evaluateFrom?: Timestamp;
 }
