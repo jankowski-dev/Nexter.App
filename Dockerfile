@@ -10,6 +10,7 @@ COPY packages/config/package.json packages/config/package.json
 COPY packages/contracts/package.json packages/contracts/package.json
 COPY packages/db/package.json packages/db/package.json
 COPY packages/sandbox-core/package.json packages/sandbox-core/package.json
+COPY packages/strategies/package.json packages/strategies/package.json
 COPY packages/ui/package.json packages/ui/package.json
 RUN pnpm install --frozen-lockfile
 
