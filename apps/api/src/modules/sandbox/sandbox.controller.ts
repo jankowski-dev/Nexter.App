@@ -21,6 +21,10 @@ import {
   sandboxEquityQuerySchema,
   sandboxEventsQuerySchema,
   sandboxPageQuerySchema,
+  sandboxPresetCreateRequestSchema,
+  sandboxPresetListQuerySchema,
+  sandboxPresetPromoteRequestSchema,
+  sandboxPresetUpdateRequestSchema,
   sandboxReplayCreateRequestSchema,
   sandboxReplayDecisionsQuerySchema,
   sandboxReplayListQuerySchema,
@@ -41,6 +45,12 @@ import {
   type SandboxOverview,
   type SandboxPageQuery,
   type SandboxPositionsResponse,
+  type SandboxPreset,
+  type SandboxPresetCreateRequest,
+  type SandboxPresetListQuery,
+  type SandboxPresetListResponse,
+  type SandboxPresetPromoteRequest,
+  type SandboxPresetUpdateRequest,
   type SandboxReplayChartResponse,
   type SandboxReplayCreateRequest,
   type SandboxReplayDecisionsQuery,
@@ -72,6 +82,7 @@ import { ZodValidationPipe } from '../../shared/validation/zod-validation.pipe';
 import { CurrentAuth } from '../auth/current-auth.decorator';
 import type { AuthContext } from '../auth/auth.types';
 import { SandboxEnabledGuard } from './sandbox-enabled.guard';
+import { SandboxPresetsService } from './sandbox-presets.service';
 import { SandboxReadService } from './sandbox-read.service';
 import { SandboxReplayChartService } from './sandbox-replay-chart.service';
 import { SandboxReplayPdfService } from './sandbox-replay-pdf.service';
@@ -90,6 +101,7 @@ export class SandboxController {
     private readonly runs: SandboxRunService,
     private readonly read: SandboxReadService,
     private readonly replay: SandboxReplayService,
+    private readonly presets: SandboxPresetsService,
     private readonly replayReports: SandboxReplayReportService,
     private readonly replayPdf: SandboxReplayPdfService,
     private readonly chartService: SandboxReplayChartService,
@@ -170,6 +182,72 @@ export class SandboxController {
   @Header('Cache-Control', 'no-store')
   overview(@CurrentAuth() auth: AuthContext): Promise<SandboxOverview> {
     return this.read.overview(auth.user.id);
+  }
+
+  @Get('presets')
+  @UseGuards(SandboxEnabledGuard)
+  listPresets(
+    @CurrentAuth() auth: AuthContext,
+    @Query(new ZodValidationPipe(sandboxPresetListQuerySchema)) query: SandboxPresetListQuery,
+  ): Promise<SandboxPresetListResponse> {
+    return this.presets.list(auth.user.id, query);
+  }
+
+  @Post('presets')
+  @UseGuards(SandboxEnabledGuard)
+  createPreset(
+    @CurrentAuth() auth: AuthContext,
+    @Body(new ZodValidationPipe(sandboxPresetCreateRequestSchema))
+    body: SandboxPresetCreateRequest,
+    @Req() request: FastifyRequest,
+  ): Promise<SandboxPreset> {
+    return this.presets.create(auth.user.id, body, {
+      ip: request.ip,
+      userAgent: request.headers['user-agent'],
+    });
+  }
+
+  @Patch('presets/:id')
+  @UseGuards(SandboxEnabledGuard)
+  updatePreset(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ZodValidationPipe(sandboxPresetUpdateRequestSchema))
+    body: SandboxPresetUpdateRequest,
+    @Req() request: FastifyRequest,
+  ): Promise<SandboxPreset> {
+    return this.presets.update(auth.user.id, id, body, {
+      ip: request.ip,
+      userAgent: request.headers['user-agent'],
+    });
+  }
+
+  @Post('presets/:id/promote')
+  @UseGuards(SandboxEnabledGuard)
+  promotePreset(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ZodValidationPipe(sandboxPresetPromoteRequestSchema))
+    body: SandboxPresetPromoteRequest,
+    @Req() request: FastifyRequest,
+  ): Promise<SandboxPreset> {
+    return this.presets.promote(auth.user.id, id, body.sourceRunId, {
+      ip: request.ip,
+      userAgent: request.headers['user-agent'],
+    });
+  }
+
+  @Post('presets/:id/archive')
+  @UseGuards(SandboxEnabledGuard)
+  archivePreset(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Req() request: FastifyRequest,
+  ): Promise<SandboxPreset> {
+    return this.presets.archive(auth.user.id, id, {
+      ip: request.ip,
+      userAgent: request.headers['user-agent'],
+    });
   }
 
   @Post('replays/preflight')

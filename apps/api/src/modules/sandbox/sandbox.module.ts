@@ -4,6 +4,7 @@ import { MarketDataCoreModule } from '../market-data/market-data-core.module';
 import { SandboxController } from './sandbox.controller';
 import { SandboxDataService } from './sandbox-data.service';
 import { SandboxEnabledGuard } from './sandbox-enabled.guard';
+import { SandboxPresetsService } from './sandbox-presets.service';
 import { SandboxReadService } from './sandbox-read.service';
 import { SandboxReportService } from './sandbox-report.service';
 import { SANDBOX_REPLAY_EXECUTOR, WorkerThreadReplayExecutor } from './sandbox-replay.executor';
@@ -32,6 +33,7 @@ import { SANDBOX_ENABLED } from './sandbox.types';
     SandboxReportService,
     SandboxReplayRepository,
     SandboxReplayService,
+    SandboxPresetsService,
     SandboxReplayReportService,
     SandboxReplayChartService,
     SandboxReplayPdfService,
@@ -53,6 +55,7 @@ import { SANDBOX_ENABLED } from './sandbox.types';
     SandboxReportService,
     SandboxReplayRepository,
     SandboxReplayService,
+    SandboxPresetsService,
     SandboxReplayReportService,
     SandboxReplayChartService,
   ],

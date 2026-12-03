@@ -22,6 +22,7 @@ import {
   sandboxReplayDetailSchema,
   sandboxReplayListResponseSchema,
   sandboxReplayPreflightResponseSchema,
+  sandboxPresetSchema,
   sandboxReplayReportResponseSchema,
   sandboxRunReportSchema,
   type SandboxReplayDetail,
@@ -1170,6 +1171,108 @@ describe('Sandbox historical replay (e2e)', () => {
           ).body,
         ).total,
       ).toBe(0);
+    } finally {
+      await restoreSingleton();
+    }
+  });
+
+  it.runIf(canRun)('manages strategy presets with owner scope and audit', async () => {
+    const cookies = await setupOwner(app);
+
+    try {
+      const created = await api(app, cookies, 'post', '/api/v1/sandbox/presets')
+        .send({ name: 'Momentum test', strategyKey: 'momentum_breakout' })
+        .expect(201);
+      const preset = sandboxPresetSchema.parse(created.body);
+      expect(preset).toMatchObject({
+        name: 'Momentum test',
+        strategyKey: 'momentum_breakout',
+        strategyVersion: 1,
+        status: 'draft',
+        sourceRunId: null,
+        promotedAt: null,
+      });
+      expect(preset.params).toMatchObject({ fastPeriod: 5, slowPeriod: 20 });
+
+      const promotedWithoutRun = await api(
+        app,
+        cookies,
+        'post',
+        `/api/v1/sandbox/presets/${preset.id}/promote`,
+      )
+        .send({})
+        .expect(400);
+      expect(promotedWithoutRun.body).toMatchObject({ error: { code: 'PRESET_NOT_TESTED' } });
+
+      const updated = await api(app, cookies, 'patch', `/api/v1/sandbox/presets/${preset.id}`)
+        .send({ name: 'Momentum renamed', params: { fastPeriod: 8 } })
+        .expect(200);
+      expect(updated.body).toMatchObject({
+        name: 'Momentum renamed',
+        params: { fastPeriod: 8 },
+        status: 'draft',
+      });
+
+      if (!db) throw new Error('test database is not configured');
+      const owner = await ownerId();
+      const [completedRun] = await db
+        .insert(sandboxReplays)
+        .values({
+          userId: owner,
+          name: 'Preset acceptance run',
+          status: 'completed',
+          tokenKeys: ['bsc:0x0000000000000000000000000000000000000001'],
+          periodDays: 30,
+          fromTime: new Date('2026-01-01T00:00:00.000Z'),
+          toTime: new Date('2026-01-31T00:00:00.000Z'),
+          initialCapitalUsd: '1000',
+          settings: {},
+          paper: {},
+          presetId: preset.id,
+          finishedAt: new Date(),
+        })
+        .returning();
+      const promoted = await api(
+        app,
+        cookies,
+        'post',
+        `/api/v1/sandbox/presets/${preset.id}/promote`,
+      )
+        .send({})
+        .expect(201);
+      expect(promoted.body).toMatchObject({
+        status: 'promoted',
+        sourceRunId: completedRun?.id,
+      });
+
+      const list = await api(app, cookies, 'get', '/api/v1/sandbox/presets').expect(200);
+      expect(list.body.presets).toHaveLength(1);
+
+      const archived = await api(
+        app,
+        cookies,
+        'post',
+        `/api/v1/sandbox/presets/${preset.id}/archive`,
+      ).expect(201);
+      expect(archived.body.status).toBe('archived');
+
+      const defaultList = await api(app, cookies, 'get', '/api/v1/sandbox/presets').expect(200);
+      expect(defaultList.body.presets).toHaveLength(0);
+      const all = await api(
+        app,
+        cookies,
+        'get',
+        '/api/v1/sandbox/presets?includeArchived=true',
+      ).expect(200);
+      expect(all.body.presets).toHaveLength(1);
+
+      const audit = await api(
+        app,
+        cookies,
+        'get',
+        '/api/v1/audit-log?action=sandbox.preset_created',
+      ).expect(200);
+      expect(audit.body.data.length).toBeGreaterThanOrEqual(1);
     } finally {
       await restoreSingleton();
     }
