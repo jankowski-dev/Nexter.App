@@ -116,6 +116,7 @@ CI runs this after the build/test steps with `RESTORE_DRILL_MODE=dump-docker`. I
 ### Drill record
 
 - 2026-11-04 — local drill against the real 431-order import dataset (logical JSON fallback; no PostgreSQL client tools on the workstation). 18 tables, 6,977 rows restored. Realized P&L `55.63629954`, lot remaining sum `9002602.000000000000000000`; zero orphan postings, lots, or consumptions; migrations re-ran cleanly. Result: **PASS**.
+- 2026-12-03 — pre-`0059` encrypted backup `nexter-2026-12-03T18-11-06-898Z.dump.enc` restored locally with `pg_restore`; migrations re-applied to 60. 86 source tables / 87 restored after `0059`, 1 user, 8 accounts, 905 transactions, 6 paused runs; posting/realized/lot sums equal and zero orphan postings, lots, or consumptions. Only live tables moved after the dump (`audit_log`, `bot_equity_snapshots`, `bot_quote_samples`, `portfolio_equity_points`, `tasks`); the production-side drill was abandoned because the 140 MB restore over the Railway SSH tunnel was too slow. Result: **PASS**.
 - CI drill — enabled in `.github/workflows/ci.yml`; uses `pg_dump`/`pg_restore` from `postgres:17-alpine` and verifies the encrypted backup round-trip.
 
 ## Rules
