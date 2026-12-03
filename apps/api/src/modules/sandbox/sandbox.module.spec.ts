@@ -4,6 +4,7 @@ import { Test } from '@nestjs/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { SandboxController } from './sandbox.controller';
 import { SandboxEnabledGuard } from './sandbox-enabled.guard';
+import { SandboxPresetsService } from './sandbox-presets.service';
 import { SandboxReadService } from './sandbox-read.service';
 import { SandboxReplayChartService } from './sandbox-replay-chart.service';
 import { SandboxReplayPdfService } from './sandbox-replay-pdf.service';
@@ -36,6 +37,7 @@ async function compile(enabled: boolean) {
       { provide: SandboxRunService, useValue: {} },
       { provide: SandboxReadService, useValue: {} },
       { provide: SandboxReplayService, useValue: {} },
+      { provide: SandboxPresetsService, useValue: {} },
       { provide: SandboxReplayReportService, useValue: {} },
       { provide: SandboxReplayPdfService, useValue: {} },
       { provide: SandboxReplayChartService, useValue: {} },

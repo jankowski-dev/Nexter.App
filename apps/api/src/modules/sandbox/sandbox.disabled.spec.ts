@@ -5,6 +5,7 @@ import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { SandboxController } from './sandbox.controller';
 import { SandboxEnabledGuard } from './sandbox-enabled.guard';
+import { SandboxPresetsService } from './sandbox-presets.service';
 import { SandboxReadService } from './sandbox-read.service';
 import { SandboxReplayChartService } from './sandbox-replay-chart.service';
 import { SandboxReplayPdfService } from './sandbox-replay-pdf.service';
@@ -35,6 +36,7 @@ describe('Sandbox module with SANDBOX_ENABLED=0', () => {
         { provide: SandboxRunService, useValue: {} },
         { provide: SandboxReadService, useValue: {} },
         { provide: SandboxReplayService, useValue: {} },
+        { provide: SandboxPresetsService, useValue: {} },
         { provide: SandboxReplayReportService, useValue: {} },
         { provide: SandboxReplayPdfService, useValue: {} },
         { provide: SandboxReplayChartService, useValue: {} },
@@ -58,8 +60,8 @@ describe('Sandbox module with SANDBOX_ENABLED=0', () => {
   it('guards every route except status and gates the runner behind the flag', () => {
     const controller = sandboxSource('sandbox.controller.ts');
     const guarded = controller.match(/@UseGuards\(SandboxEnabledGuard\)/g) ?? [];
-    // 34 data/read/replay/report routes; only `GET /status` stays reachable when off.
-    expect(guarded).toHaveLength(34);
+    // 40 data/read/replay/preset/report routes; only `GET /status` stays reachable when off.
+    expect(guarded).toHaveLength(40);
     expect(controller).toContain("@Get('status')");
 
     const runner = sandboxSource('sandbox-runner.service.ts');

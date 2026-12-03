@@ -265,24 +265,29 @@ describe('worker thread smoke', () => {
   it('runs a tiny one-token replay in a real worker thread', async () => {
     const requireFromApi = createRequire(path.join(process.cwd(), 'package.json'));
     const coreEntry = requireFromApi.resolve('@nexter/sandbox-core');
-    const sourcePath = path.join(
-      process.cwd(),
-      'src',
-      'modules',
-      'sandbox',
-      'sandbox-replay.worker.ts',
-    );
-    const source = readFileSync(sourcePath, 'utf8');
-    const { code } = await transform(source, {
-      jsc: { parser: { syntax: 'typescript' }, target: 'es2022' },
-      module: { type: 'commonjs' },
-    });
-    const rewritten = code.replace(
-      /require\((['"])@nexter\/sandbox-core\1\)/g,
-      `require(${JSON.stringify(coreEntry)})`,
+    const strategiesEntry = requireFromApi.resolve('@nexter/strategies');
+    const transformModule = async (file: string): Promise<string> => {
+      const sourcePath = path.join(process.cwd(), 'src', 'modules', 'sandbox', file);
+      const { code } = await transform(readFileSync(sourcePath, 'utf8'), {
+        jsc: { parser: { syntax: 'typescript' }, target: 'es2022' },
+        module: { type: 'commonjs' },
+      });
+      return code
+        .replace(
+          /require\((['"])@nexter\/sandbox-core\1\)/g,
+          `require(${JSON.stringify(coreEntry)})`,
+        )
+        .replace(
+          /require\((['"])@nexter\/strategies\1\)/g,
+          `require(${JSON.stringify(strategiesEntry)})`,
+        );
+    };
+    writeFileSync(
+      path.join(workerDir, 'strategy-provider.adapter.js'),
+      await transformModule('strategy-provider.adapter.ts'),
     );
     const workerPath = path.join(workerDir, 'sandbox-replay.worker.js');
-    writeFileSync(workerPath, rewritten);
+    writeFileSync(workerPath, await transformModule('sandbox-replay.worker.ts'));
 
     const input = replayInput();
     const executor = new WorkerThreadReplayExecutor({ workerPath, timeoutMs: 30_000 });
