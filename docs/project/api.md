@@ -289,32 +289,21 @@ Owner-only paper sandbox; feature flag `SANDBOX_ENABLED`. It never touches the r
 | PATCH | `/sandbox/tokens/:id`              | включить/отключить или обновить метаданные          |
 | POST  | `/sandbox/tokens/:id/refresh`      | загрузить историю 1h                                |
 | GET   | `/sandbox/coverage`                | покрытие и свежесть свечей                          |
-| GET   | `/sandbox/overview`                | сводка живых запусков                               |
-| GET   | `/sandbox/runs`                    | список живых запусков                               |
-| POST  | `/sandbox/runs`                    | создать черновик запуска                            |
-| PATCH | `/sandbox/runs/:id`                | изменить черновик                                   |
-| POST  | `/sandbox/runs/:id/start`          | запустить paper-цикл                                |
-| POST  | `/sandbox/runs/:id/pause`          | пауза                                               |
-| POST  | `/sandbox/runs/:id/resume`         | продолжить                                          |
-| POST  | `/sandbox/runs/:id/stop`           | остановить                                          |
-| POST  | `/sandbox/runs/:id/archive`        | архив                                               |
-| POST  | `/sandbox/runs/:id/close/:tokenId` | закрыть позицию токена                              |
-| GET   | `/sandbox/runs/:id/positions`      | позиции                                             |
-| GET   | `/sandbox/runs/:id/trades`         | сделки                                              |
-| GET   | `/sandbox/runs/:id/intents`        | журнал интентов                                     |
-| GET   | `/sandbox/runs/:id/events`         | журнал событий                                      |
-| GET   | `/sandbox/runs/:id/equity`         | кривая капитала                                     |
-| GET   | `/sandbox/runs/:id/report.json`    | JSON-отчёт живого запуска                           |
-| GET   | `/sandbox/runs/:id/report.md`      | Markdown-отчёт живого запуска                       |
+| GET   | `/sandbox/presets`                 | пресеты стратегий                                   |
+| POST  | `/sandbox/presets`                 | создать пресет                                      |
+| PATCH | `/sandbox/presets/:id`             | изменить пресет                                     |
+| POST  | `/sandbox/presets/:id/promote`     | продвинуть пресет после завершённого прогона        |
+| POST  | `/sandbox/presets/:id/archive`     | архивировать пресет                                 |
 | POST  | `/sandbox/replays/preflight`       | проверка покрытия исторического окна                |
 | POST  | `/sandbox/replays`                 | создать исторический прогон (202, воркер)           |
-| GET   | `/sandbox/replays`                 | история прогонов                                    |
+| GET   | `/sandbox/replays`                 | история factory-прогонов                            |
 | GET   | `/sandbox/replays/:id`             | детали прогона                                      |
 | GET   | `/sandbox/replays/:id/report.json` | JSON-отчёт с `identity` (хеши, seed)                |
 | GET   | `/sandbox/replays/:id/report.pdf`  | PDF-отчёт со всеми журналами и identity             |
 | GET   | `/sandbox/replays/:id/chart`       | свечи окна оценки и маркеры действий                |
 | GET   | `/sandbox/replays/:id/decisions`   | полный журнал решений (on-demand, постранично)      |
 | POST  | `/sandbox/replays/:id/cancel`      | отменить прогон в очереди                           |
+| PATCH | `/sandbox/replays/:id`             | название, favorite, verdict, notes                  |
 | POST  | `/sandbox/replays/:id/archive`     | архив                                               |
 
-Новые токены песочницы добавляются только из группы `Избранное` по паре chain+contract; отсутствующий/неподдерживаемый контракт блокируется на сервере (`SANDBOX_TOKEN_NOT_IN_FAVORITES`, `SANDBOX_TOKEN_NOT_ELIGIBLE`). Исторический прогон исполняется на сохранённом gzip-снимке свечей; `chart` и `decisions` не меняют отчёт и его хеши. Markdown для исторических прогонов удалён — остаются PDF и JSON. См. ADR 0085, 0089 и `runbooks/sandbox.md`.
+Новые токены песочницы добавляются только из группы `Избранное` по паре chain+contract; отсутствующий/неподдерживаемый контракт блокируется на сервере (`SANDBOX_TOKEN_NOT_IN_FAVORITES`, `SANDBOX_TOKEN_NOT_ELIGIBLE`). Один прогон проверяет одну стратегию; `strategyKey` обязателен. Исторический прогон исполняется на сохранённом gzip-снимке свечей; `chart` и `decisions` не меняют отчёт и его хеши. Markdown для исторических прогонов удалён — остаются PDF и JSON. Live-маршруты `/overview` и `/runs` удалены (ADR 0098). См. ADR 0085, 0089, 0098 и `runbooks/sandbox.md`.

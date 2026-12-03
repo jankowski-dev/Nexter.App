@@ -248,21 +248,24 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  Owner[Owner] --> SandboxUI[Песочница]
+  Owner[Owner] --> SandboxUI[Песочница: Стратегии / Прогон]
   SandboxUI --> SandboxAPI[/api/v1/sandbox/]
-  SandboxAPI --> Core[@nexter/sandbox-core]
-  Core --> Run[sandbox_runs]
+  SandboxAPI --> Presets[strategy_presets]
+  SandboxAPI --> ReplayWorker[@nexter/sandbox-replay-worker]
+  ReplayWorker --> Core[@nexter/sandbox-core]
   Core --> Replay[sandbox_replays]
   Replay --> Snapshot[gzip candle snapshot]
   Replay --> Report[RunReport + hash]
   Report --> PDF[PDF/JSON]
   Report --> Chart[chart/decisions on demand]
   Candles[sandbox_candles] --> Core
+  Tokens[sandbox_tokens] --> Core
 ```
 
-- `@nexter/sandbox-core` — отдельный пакет без импортов из `apps/*`, старого AI и trading-bots.
-- Живые прогоны идут под advisory lock `nexter:sandbox-runner`; исторические — под `nexter:sandbox-replay-worker`, в worker thread, с сохранённым gzip-снимком свечей.
+- `@nexter/sandbox-core` — отдельный пакет без импортов из `apps/*`, старого AI и trading-bots. Он исполняет только provider-стратегию; regime/ranker/allocator удалены вместе со старым live-путём (ADR 0098).
+- Исторические прогоны идут под advisory lock `nexter:sandbox-replay-worker`, в worker thread, с сохранённым gzip-снимком свечей.
+- Один прогон проверяет ровно одну стратегию; параметры замораживаются в `sandbox_replays`, пресет хранится отдельно.
 - Исторический прогон детерминирован: отчёт, хеши и seed сохраняются; `chart`/`decisions` только читают снимок и не меняют отчёт.
 - Страница прогона: график действий → PDF/JSON → метрики → стратегии/токены → журналы (20 строк + `Ещё`). Хеши и технические заметки доступны в PDF/JSON.
-- Новые токены добавляются только из `Избранного` по chain+contract (ADR 0089); существующие токены Stage 3 не меняются.
+- Новые токены добавляются только из `Избранного` по chain+contract (ADR 0089).
 - Real money, wallets, keys и signing в песочнице отсутствуют.

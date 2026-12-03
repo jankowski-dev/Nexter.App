@@ -12,7 +12,7 @@ Current product areas:
 - portfolio, watchlist/token base, reports and statistics;
 - personal finance in BYN with USD/EUR/CNY accounts and NBRB FX rates, tasks, notes, habits, encrypted vault;
 - paper trading robots (`Крипта → Роботы`);
-- independent paper `Песочница`: live runs, historical replays, PDF/JSON reports, action chart and full decision journal;
+- independent paper `Песочница`: strategy presets, one-strategy historical replays, PDF/JSON reports, action chart and full decision journal;
 - DeepSeek settings used by notes/audio; Viber integration lives in the separate `Nexter.Bot` repo.
 
 Removed (ADR 0090): `ИИ-торговля` module/UI/contracts/API/tab and the bot backtest module/UI/API/contracts/`backtestDefault*` settings. Do not reintroduce them. `ai_*` and `bot_backtest_runs` tables and AI-origin bot columns remain dormant; do not drop them without a separate approved destructive migration and backup.
@@ -61,16 +61,16 @@ Removed (ADR 0090): `ИИ-торговля` module/UI/contracts/API/tab and the 
 - Paper only: no real money, wallets, private keys, signing, swaps or exchange execution.
 - Do not change sandbox decision/risk rules, Stage 3 runs or existing report hashes in UX/doc work.
 - `@nexter/sandbox-core` is independent: no imports from `apps/*`, `@nexter/ai-trading`, `trading-bots` or old AI search code.
-- Live runner uses advisory lock `nexter:sandbox-runner`; replay worker uses `nexter:sandbox-replay-worker`, runs in a worker thread and persists a gzip candle snapshot.
-- Historical replay artifacts are PDF + JSON. `report.md` for historical replays is removed; live-run Markdown remains.
+- Replay worker uses advisory lock `nexter:sandbox-replay-worker`, runs in a worker thread and persists a gzip candle snapshot. The live runner and its `nexter:sandbox-runner` lock were removed by ADR 0098.
+- Historical replay artifacts are PDF + JSON. `report.md` is removed for replays, and live-run Markdown was removed with the live sandbox (ADR 0098).
 - `GET /sandbox/replays/:id/chart` returns evaluation-window candles plus action markers; `GET …/decisions` re-runs the persisted snapshot on demand and caches in memory. Both are read-only and must not mutate the replay/report.
-- New sandbox tokens come only from the default `Избранное` watchlist group via chain+contract. The server re-resolves candidates and rejects arbitrary/ineligible keys (`SANDBOX_TOKEN_NOT_IN_FAVORITES`, `SANDBOX_TOKEN_NOT_ELIGIBLE`). Existing Stage 3 tokens are untouched.
+- New sandbox tokens come only from the default `Избранное` watchlist group via chain+contract. The server re-resolves candidates and rejects arbitrary/ineligible keys (`SANDBOX_TOKEN_NOT_IN_FAVORITES`, `SANDBOX_TOKEN_NOT_ELIGIBLE`). Stage 3 data is removed by the destructive cleanup (ADR 0098); it is not a product path.
 - `Прогон` page order: header/subtitle → action chart → PDF/JSON + summary → metrics → strategy/token blocks (full-width, horizontal scroll) → journals (20 rows + `Ещё`). Hashes/seed/technical notes belong in PDF/JSON, not the page.
 
 ## Trading robots / strategies
 
 - Robots are paper-only; `bot_*` tables are isolated from the real ledger.
-- Strategies are a read-only code registry in `apps/api/src/modules/trading-bots/strategies`; params are Zod-validated and stored per bot.
+- Strategies are a read-only code registry in `packages/strategies`; params are Zod-validated and stored per bot.
 - The strategy reference is `Настройки → Стратегии` (read-only, no test buttons). The Crypto `Стратегии` tab is removed.
 - Bot runner ticks every 60 seconds under `nexter:bot-runner`; quotes come only from `market_quotes`.
 - Bot creation no longer accepts `aiCandidateId` and never writes `ai_*` tables. Historical `origin='ai'` bots remain readable.

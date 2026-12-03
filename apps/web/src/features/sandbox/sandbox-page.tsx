@@ -7,7 +7,12 @@ import { toRussianError } from '@/lib/error-messages';
 import { SandboxReplayTab } from './sandbox-replay-tab';
 import { SandboxStrategiesTab } from './sandbox-strategies-tab';
 import { useSandboxStatus } from './sandbox-hooks';
-import { sandboxHashForTab, sandboxTabFromHash, sandboxTabs, type SandboxTab } from './sandbox-tabs';
+import {
+  sandboxHashForTab,
+  sandboxTabFromHash,
+  sandboxTabs,
+  type SandboxTab,
+} from './sandbox-tabs';
 import { useEffect, useState } from 'react';
 
 export function SandboxPage({ embedded = false }: { embedded?: boolean }) {
