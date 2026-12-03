@@ -4,6 +4,7 @@ import { Drawer } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { useConfirm } from '@/lib/confirm';
+import { fetchBotStrategies } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
 import { useAutoDismissNotice } from '@/lib/use-auto-dismiss-notice';
 import {
@@ -31,6 +32,8 @@ import {
   sandboxReplayPreflightSummary,
   type SandboxReplayStatusFilter,
 } from './sandbox-replay-helpers';
+import { StrategyParamInputs } from '../testing/strategy-param-inputs';
+import { formToParams, paramsToForm } from '../testing/strategy-params';
 import { SandboxReplayDetail } from './sandbox-replay-detail';
 import { SandboxReplayList } from './sandbox-replay-list';
 import { SandboxTokensDrawer } from './sandbox-tokens-drawer';
@@ -39,8 +42,10 @@ import {
   sandboxSettingFields,
   type SandboxSettingKey,
 } from './sandbox-run-form';
-import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
 import type {
+  BotStrategyTemplate,
   SandboxReplayDetail as SandboxReplayDetailData,
   SandboxReplayPeriod,
   SandboxReplaySummary,
@@ -101,6 +106,11 @@ function SettingField({
 export function SandboxReplayTab() {
   const confirm = useConfirm();
   const tokens = useSandboxTokens(true);
+  const strategies = useQuery({
+    queryKey: ['trading-bot-strategies'],
+    queryFn: fetchBotStrategies,
+    staleTime: 5 * 60_000,
+  });
   const [values, setValues] = useState<SandboxReplayFormValues>(sandboxReplayFormDefaults);
   const [errors, setErrors] = useState<string[]>([]);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -113,6 +123,18 @@ export function SandboxReplayTab() {
   const [notice, setNotice] = useState<string | null>(null);
 
   useAutoDismissNotice(notice, () => setNotice(null), 8000);
+
+  const templates: BotStrategyTemplate[] = strategies.data?.data ?? [];
+  const selectedTemplate =
+    templates.find((template) => template.key === values.strategyKey) ?? null;
+
+  useEffect(() => {
+    if (!selectedTemplate) return;
+    setValues((current) => {
+      if (Object.keys(current.strategyParams).length > 0) return current;
+      return { ...current, strategyParams: paramsToForm(selectedTemplate.defaultParams) };
+    });
+  }, [selectedTemplate]);
 
   const preflightPayload = sandboxReplayPreflightPayload(values, true);
   const preflight = useSandboxReplayPreflight(preflightPayload);
@@ -139,6 +161,7 @@ export function SandboxReplayTab() {
   });
   const createDisabled =
     createReplay.isPending ||
+    !selectedTemplate ||
     preflightPayload === null ||
     preflight.isPending ||
     preflight.isError ||
@@ -154,6 +177,15 @@ export function SandboxReplayTab() {
     value: SandboxReplayFormValues[K],
   ): void {
     setValues((current) => ({ ...current, [key]: value }));
+  }
+
+  function selectStrategy(key: string): void {
+    const template = templates.find((item) => item.key === key);
+    setValues((current) => ({
+      ...current,
+      strategyKey: key,
+      strategyParams: template ? paramsToForm(template.defaultParams) : {},
+    }));
   }
 
   function toggleToken(tokenKey: string): void {
@@ -173,6 +205,19 @@ export function SandboxReplayTab() {
     setNotice(null);
     if (validationErrors.length > 0 || summary.blocked || preflightPayload === null) return;
 
+    if (!selectedTemplate) {
+      setErrors(['Выберите стратегию прогона.']);
+      return;
+    }
+
+    let strategyParams: Record<string, unknown>;
+    try {
+      strategyParams = formToParams(selectedTemplate.paramFields, values.strategyParams);
+    } catch (error) {
+      setErrors([error instanceof Error ? error.message : 'Проверьте параметры стратегии.']);
+      return;
+    }
+
     let allowPartial = false;
     if (summary.requiresConfirmation) {
       const accepted = await confirm({
@@ -185,7 +230,7 @@ export function SandboxReplayTab() {
 
     try {
       const created = await createReplay.mutateAsync(
-        sandboxReplayCreatePayload(values, { allowPartial }),
+        sandboxReplayCreatePayload(values, { allowPartial, strategyParams }),
       );
       setNotice('Прогон поставлен в очередь. Отчёт появится после завершения.');
       setSelectedReplayId(created.id);
@@ -318,6 +363,49 @@ export function SandboxReplayTab() {
               Окно оценки; свечи до него используются только как прогрев.
             </span>
           </label>
+        </div>
+
+        <div className="mt-5 rounded-xl border border-zinc-200 bg-zinc-50/60 p-4">
+          <label className="block text-sm text-zinc-600">
+            Стратегия
+            <Select
+              className="mt-1"
+              aria-label="Стратегия прогона"
+              value={values.strategyKey}
+              disabled={templates.length === 0}
+              onChange={(event) => selectStrategy(event.target.value)}
+            >
+              {templates.map((template) => (
+                <option key={template.key} value={template.key}>
+                  {template.name}
+                </option>
+              ))}
+            </Select>
+            <span className="mt-1 block text-[11px] text-zinc-500">
+              Один прогон проверяет одну стратегию. Режимы и автопереключение не используются.
+            </span>
+          </label>
+          {strategies.isPending ? (
+            <p className="mt-3 text-xs text-zinc-500">Загружаю стратегии…</p>
+          ) : strategies.isError ? (
+            <p className="mt-3 text-sm text-red-700">
+              {toRussianError(strategies.error, 'Не удалось загрузить стратегии')}
+            </p>
+          ) : selectedTemplate ? (
+            <div className="mt-4">
+              <h3 className="mb-2 text-sm font-medium text-zinc-700">Параметры стратегии</h3>
+              <StrategyParamInputs
+                template={selectedTemplate}
+                values={values.strategyParams}
+                onChange={(key, value) =>
+                  setValues((current) => ({
+                    ...current,
+                    strategyParams: { ...current.strategyParams, [key]: value },
+                  }))
+                }
+              />
+            </div>
+          ) : null}
         </div>
 
         <div className="mt-5">
@@ -469,6 +557,8 @@ export function SandboxReplayTab() {
                     setValues((current) => ({
                       ...resetSandboxRunSettings(current),
                       periodDays: current.periodDays,
+                      strategyKey: current.strategyKey,
+                      strategyParams: current.strategyParams,
                     }))
                   }
                 >

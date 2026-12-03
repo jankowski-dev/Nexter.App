@@ -22,10 +22,17 @@ import type {
  */
 export interface SandboxReplayFormValues extends SandboxRunFormValues {
   periodDays: SandboxReplayPeriod;
+  strategyKey: string;
+  strategyParams: Record<string, string>;
 }
 
 export function sandboxReplayFormDefaults(): SandboxReplayFormValues {
-  return { ...sandboxRunFormDefaults(), periodDays: 180 };
+  return {
+    ...sandboxRunFormDefaults(),
+    periodDays: 180,
+    strategyKey: 'momentum_breakout',
+    strategyParams: {},
+  };
 }
 
 /** Adds/removes one token and never grows the selection past three. */
@@ -46,6 +53,9 @@ export function validateSandboxReplayForm(values: SandboxReplayFormValues): stri
   }
   if (!(SANDBOX_REPLAY_PERIODS as readonly number[]).includes(values.periodDays)) {
     errors.push('Период прогона: 30, 90 или 180 дней.');
+  }
+  if (values.strategyKey.trim().length === 0) {
+    errors.push('Выберите стратегию прогона.');
   }
 
   return errors;
@@ -74,13 +84,15 @@ export function sandboxReplayPreflightPayload(
 /** Create payload; an untouched settings block is omitted for the server defaults. */
 export function sandboxReplayCreatePayload(
   values: SandboxReplayFormValues,
-  options: { allowPartial?: boolean } = {},
+  options: { allowPartial?: boolean; strategyParams?: Record<string, unknown> } = {},
 ): SandboxReplayCreateRequest {
   const base: SandboxReplayCreateRequest = {
     name: values.name.trim(),
     tokenKeys: [...values.tokenKeys],
     periodDays: values.periodDays,
     initialCapitalUsd: new Decimal(values.initialCapitalUsd.trim()).toFixed(2),
+    strategyKey: values.strategyKey.trim(),
+    strategyParams: options.strategyParams ?? {},
     allowPartial: options.allowPartial ?? false,
   };
 

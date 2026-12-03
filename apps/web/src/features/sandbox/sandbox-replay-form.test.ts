@@ -29,6 +29,8 @@ describe('sandbox replay form', () => {
     expect(defaults.initialCapitalUsd).toBe('1000');
     expect(defaults.tokenKeys).toEqual([]);
     expect(defaults.name).toBe('');
+    expect(defaults.strategyKey).toBe('momentum_breakout');
+    expect(defaults.strategyParams).toEqual({});
     expect(defaults.feeBps).toBe('25');
     expect(defaults.slippageBps).toBe('10');
   });
@@ -90,11 +92,21 @@ describe('sandbox replay form', () => {
       tokenKeys: [sandboxTokenId],
       periodDays: 180,
       initialCapitalUsd: '1000.00',
+      strategyKey: 'momentum_breakout',
+      strategyParams: {},
       allowPartial: false,
     });
 
     const partial = sandboxReplayCreatePayload(values(), { allowPartial: true });
     expect(partial.allowPartial).toBe(true);
+  });
+
+  it('passes parsed strategy params into the create request', () => {
+    const payload = sandboxReplayCreatePayload(values(), {
+      strategyParams: { fastPeriod: 8, slowPeriod: 30 },
+    });
+    expect(payload.strategyKey).toBe('momentum_breakout');
+    expect(payload.strategyParams).toEqual({ fastPeriod: 8, slowPeriod: 30 });
   });
 
   it('sends advanced settings only when they differ from the frozen defaults', () => {

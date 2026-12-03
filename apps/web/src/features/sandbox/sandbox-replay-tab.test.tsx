@@ -1,6 +1,11 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query';
+import {
+  QueryClient,
+  QueryClientProvider,
+  type UseMutationResult,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 import type {
   SandboxReplayCreateRequest,
   SandboxReplayDetail,
@@ -112,10 +117,13 @@ function mutation<TVariables>(): UseMutationResult<
 }
 
 function renderTab(): string {
+  const queryClient = new QueryClient();
   return renderToStaticMarkup(
-    <ConfirmProvider>
-      <SandboxReplayTab />
-    </ConfirmProvider>,
+    <QueryClientProvider client={queryClient}>
+      <ConfirmProvider>
+        <SandboxReplayTab />
+      </ConfirmProvider>
+    </QueryClientProvider>,
   );
 }
 
