@@ -1,12 +1,12 @@
 import { SANDBOX_REPLAY_MAX_TOKENS, SANDBOX_REPLAY_PERIODS } from './sandbox-replay-helpers';
 import {
-  sandboxPaperFromForm,
-  sandboxRunFormDefaults,
-  sandboxRunSettingsMatchDefaults,
-  sandboxSettingsFromForm,
-  validateSandboxRunForm,
-  type SandboxRunFormValues,
-} from './sandbox-run-form';
+  sandboxReplayPaperFromForm,
+  sandboxReplaySettingsDefaults,
+  sandboxReplaySettingsFromForm,
+  sandboxReplaySettingsMatchDefaults,
+  validateSandboxReplaySettings,
+  type SandboxReplaySettingsValues,
+} from './sandbox-replay-settings';
 import { Decimal } from 'decimal.js';
 import type {
   SandboxReplayCreateRequest,
@@ -20,7 +20,7 @@ import type {
  * The Stage 1B/1C fields and their builders are reused verbatim so a replay and
  * a live run freeze the same settings; only `periodDays` is replay-specific.
  */
-export interface SandboxReplayFormValues extends SandboxRunFormValues {
+export interface SandboxReplayFormValues extends SandboxReplaySettingsValues {
   periodDays: SandboxReplayPeriod;
   strategyKey: string;
   strategyParams: Record<string, string>;
@@ -28,7 +28,7 @@ export interface SandboxReplayFormValues extends SandboxRunFormValues {
 
 export function sandboxReplayFormDefaults(): SandboxReplayFormValues {
   return {
-    ...sandboxRunFormDefaults(),
+    ...sandboxReplaySettingsDefaults(),
     periodDays: 180,
     strategyKey: 'momentum_breakout',
     strategyParams: {},
@@ -46,7 +46,7 @@ export function sandboxReplayToggleToken(tokenKeys: readonly string[], tokenKey:
 
 /** Russian validation messages; empty when the form can be submitted. */
 export function validateSandboxReplayForm(values: SandboxReplayFormValues): string[] {
-  const errors = validateSandboxRunForm(values);
+  const errors = validateSandboxReplaySettings(values);
 
   if (values.tokenKeys.length > SANDBOX_REPLAY_MAX_TOKENS) {
     errors.push(`Для прогона выберите не больше ${SANDBOX_REPLAY_MAX_TOKENS} токенов.`);
@@ -96,11 +96,11 @@ export function sandboxReplayCreatePayload(
     allowPartial: options.allowPartial ?? false,
   };
 
-  if (sandboxRunSettingsMatchDefaults(values)) return base;
+  if (sandboxReplaySettingsMatchDefaults(values)) return base;
 
   return {
     ...base,
-    settings: sandboxSettingsFromForm(values),
-    paper: sandboxPaperFromForm(values),
+    settings: sandboxReplaySettingsFromForm(values),
+    paper: sandboxReplayPaperFromForm(values),
   };
 }

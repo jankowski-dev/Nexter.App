@@ -39,10 +39,10 @@ import { SandboxReplayDetail } from './sandbox-replay-detail';
 import { SandboxReplayList } from './sandbox-replay-list';
 import { SandboxTokensDrawer } from './sandbox-tokens-drawer';
 import {
-  resetSandboxRunSettings,
-  sandboxSettingFields,
+  resetSandboxReplaySettings,
+  sandboxReplaySettingFields,
   type SandboxSettingKey,
-} from './sandbox-run-form';
+} from './sandbox-replay-settings';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import type {
@@ -559,7 +559,7 @@ export function SandboxReplayTab() {
                   variant="ghost"
                   onClick={() =>
                     setValues((current) => ({
-                      ...resetSandboxRunSettings(current),
+                      ...resetSandboxReplaySettings(current),
                       periodDays: current.periodDays,
                       strategyKey: current.strategyKey,
                       strategyParams: current.strategyParams,
@@ -570,7 +570,7 @@ export function SandboxReplayTab() {
                 </Button>
               </div>
               <div className="mt-2 grid gap-3 sm:grid-cols-2">
-                {sandboxSettingFields.map((field) => (
+                {sandboxReplaySettingFields.map((field) => (
                   <SettingField
                     key={field.key}
                     label={field.label}
