@@ -41,6 +41,10 @@ export interface SandboxReplayCreateInput {
   seed: number;
   settings: Record<string, unknown>;
   paper: Record<string, unknown>;
+  strategyKey?: string | null;
+  strategyVersion?: number | null;
+  strategyParams?: Record<string, unknown> | null;
+  presetId?: string | null;
   queuedAt: Date;
 }
 
@@ -58,6 +62,12 @@ export interface SandboxReplaySummaryRecord {
   readonly returnPct: string | null;
   readonly maxDrawdownPct: string | null;
   readonly reportHash: string | null;
+  readonly strategyKey: string | null;
+  readonly strategyVersion: number | null;
+  readonly presetId: string | null;
+  readonly verdict: string;
+  readonly favorite: boolean;
+  readonly notes: string | null;
   readonly error: string | null;
   readonly queuedAt: Date;
   readonly startedAt: Date | null;
@@ -72,6 +82,13 @@ export interface SandboxReplayDetailRecord extends SandboxReplaySummaryRecord {
   readonly settings: Record<string, unknown>;
   readonly paper: Record<string, unknown>;
   readonly seed: number;
+  readonly strategyKey: string | null;
+  readonly strategyVersion: number | null;
+  readonly strategyParams: Record<string, unknown> | null;
+  readonly presetId: string | null;
+  readonly verdict: string;
+  readonly favorite: boolean;
+  readonly notes: string | null;
   readonly eventCount: number | null;
   readonly eventHash: string | null;
   readonly dataSnapshotId: string | null;
@@ -141,6 +158,12 @@ const summarySelection = {
   initialCapitalUsd: sandboxReplays.initialCapitalUsd,
   ...reportMetrics,
   reportHash: sandboxReplays.reportHash,
+  strategyKey: sandboxReplays.strategyKey,
+  strategyVersion: sandboxReplays.strategyVersion,
+  presetId: sandboxReplays.presetId,
+  verdict: sandboxReplays.verdict,
+  favorite: sandboxReplays.favorite,
+  notes: sandboxReplays.notes,
   error: sandboxReplays.error,
   queuedAt: sandboxReplays.queuedAt,
   startedAt: sandboxReplays.startedAt,
@@ -155,6 +178,13 @@ const detailSelection = {
   settings: sandboxReplays.settings,
   paper: sandboxReplays.paper,
   seed: sandboxReplays.seed,
+  strategyKey: sandboxReplays.strategyKey,
+  strategyVersion: sandboxReplays.strategyVersion,
+  strategyParams: sandboxReplays.strategyParams,
+  presetId: sandboxReplays.presetId,
+  verdict: sandboxReplays.verdict,
+  favorite: sandboxReplays.favorite,
+  notes: sandboxReplays.notes,
   eventCount: sandboxReplays.eventCount,
   eventHash: sandboxReplays.eventHash,
   dataSnapshotId: sandboxReplays.dataSnapshotId,
@@ -200,6 +230,10 @@ export class SandboxReplayRepository {
         seed: input.seed,
         settings: input.settings,
         paper: input.paper,
+        ...(input.strategyKey === undefined ? {} : { strategyKey: input.strategyKey }),
+        ...(input.strategyVersion === undefined ? {} : { strategyVersion: input.strategyVersion }),
+        ...(input.strategyParams === undefined ? {} : { strategyParams: input.strategyParams }),
+        ...(input.presetId === undefined ? {} : { presetId: input.presetId }),
         queuedAt: input.queuedAt,
       })
       .returning();
@@ -522,6 +556,12 @@ function summaryFromRow(row: {
   returnPct: string | null;
   maxDrawdownPct: string | null;
   reportHash: string | null;
+  strategyKey: string | null;
+  strategyVersion: number | null;
+  presetId: string | null;
+  verdict: string;
+  favorite: boolean;
+  notes: string | null;
   error: string | null;
   queuedAt: Date;
   startedAt: Date | null;
@@ -543,6 +583,12 @@ function summaryFromRow(row: {
     returnPct: row.returnPct,
     maxDrawdownPct: row.maxDrawdownPct,
     reportHash: row.reportHash,
+    strategyKey: row.strategyKey,
+    strategyVersion: row.strategyVersion,
+    presetId: row.presetId,
+    verdict: row.verdict,
+    favorite: row.favorite,
+    notes: row.notes,
     error: row.error,
     queuedAt: row.queuedAt,
     startedAt: row.startedAt,
@@ -576,6 +622,13 @@ function detailFromRow(row: {
   settings: Record<string, unknown>;
   paper: Record<string, unknown>;
   seed: number;
+  strategyKey: string | null;
+  strategyVersion: number | null;
+  strategyParams: Record<string, unknown> | null;
+  presetId: string | null;
+  verdict: string;
+  favorite: boolean;
+  notes: string | null;
   eventCount: number | null;
   eventHash: string | null;
   dataSnapshotId: string | null;
@@ -586,6 +639,13 @@ function detailFromRow(row: {
     settings: row.settings,
     paper: row.paper,
     seed: row.seed,
+    strategyKey: row.strategyKey,
+    strategyVersion: row.strategyVersion,
+    strategyParams: row.strategyParams,
+    presetId: row.presetId,
+    verdict: row.verdict,
+    favorite: row.favorite,
+    notes: row.notes,
     eventCount: row.eventCount,
     eventHash: row.eventHash,
     dataSnapshotId: row.dataSnapshotId,
@@ -633,6 +693,13 @@ function detailFromRecord(row: SandboxReplayRecord): SandboxReplayDetailRecord {
     settings: row.settings,
     paper: row.paper,
     seed: row.seed,
+    strategyKey: row.strategyKey ?? null,
+    strategyVersion: row.strategyVersion ?? null,
+    strategyParams: row.strategyParams ?? null,
+    presetId: row.presetId ?? null,
+    verdict: row.verdict,
+    favorite: row.favorite,
+    notes: row.notes ?? null,
     eventCount: row.eventCount ?? null,
     eventHash: row.eventHash ?? null,
     dataSnapshotId: row.dataSnapshotId ?? null,

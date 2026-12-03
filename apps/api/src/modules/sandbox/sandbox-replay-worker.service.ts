@@ -355,6 +355,15 @@ export class SandboxReplayWorkerService implements OnApplicationBootstrap, OnApp
       paper,
       initialCapitalUsd: record.initialCapitalUsd,
       evaluateFrom: record.fromTime.getTime(),
+      ...(record.strategyKey && record.strategyVersion && record.strategyParams
+        ? {
+            strategy: {
+              key: record.strategyKey,
+              version: record.strategyVersion,
+              params: record.strategyParams,
+            },
+          }
+        : {}),
     };
   }
 }

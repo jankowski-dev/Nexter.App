@@ -1,6 +1,7 @@
 import { parentPort } from 'node:worker_threads';
 import { runPaperFromCandles, type RunReport } from '@nexter/sandbox-core';
 import type { ReplayExecutionInput } from './sandbox-replay.executor';
+import { createStrategyProvider } from './strategy-provider.adapter';
 
 /**
  * Worker-thread entrypoint for one historical replay.
@@ -15,7 +16,11 @@ import type { ReplayExecutionInput } from './sandbox-replay.executor';
  * only turns one JSON-safe input into one deterministic report.
  */
 export async function runReplayJob(input: ReplayExecutionInput): Promise<RunReport> {
-  const { report } = await runPaperFromCandles(input);
+  const strategyProvider = input.strategy ? createStrategyProvider(input.strategy) : undefined;
+  const { report } = await runPaperFromCandles({
+    ...input,
+    ...(strategyProvider ? { strategyProvider } : {}),
+  });
   return report;
 }
 

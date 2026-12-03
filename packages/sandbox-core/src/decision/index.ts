@@ -11,3 +11,4 @@ export * from './risk-manager';
 export * from './token-state';
 export * from './decision-logger';
 export * from './decision-engine';
+export * from './strategy-provider';

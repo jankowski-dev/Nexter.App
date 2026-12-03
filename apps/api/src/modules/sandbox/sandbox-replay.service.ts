@@ -20,6 +20,7 @@ import {
   type SandboxReplaySummary,
 } from '@nexter/contracts';
 import { DEFAULT_PAPER_SETTINGS, DEFAULT_SETTINGS } from '@nexter/sandbox-core';
+import { strategyByKey } from '@nexter/strategies';
 import { AuditService } from '../../shared/audit/audit.service';
 import {
   replayWindow,
@@ -112,6 +113,34 @@ export class SandboxReplayService {
     const paper = (input.paper ?? DEFAULT_PAPER_SETTINGS) as unknown as Record<string, unknown>;
     const seed = input.seed ?? SANDBOX_REPLAY_DEFAULT_SEED;
 
+    let strategyKey: string | undefined;
+    let strategyVersion: number | undefined;
+    let strategyParams: Record<string, unknown> | undefined;
+    if (input.strategyKey !== undefined) {
+      const definition = strategyByKey.get(input.strategyKey);
+      if (!definition) {
+        throw new BadRequestException({
+          code: 'VALIDATION_ERROR',
+          message: `Unknown sandbox strategy "${input.strategyKey}"`,
+        });
+      }
+      try {
+        strategyParams = definition.parseParams(input.strategyParams ?? {});
+      } catch {
+        throw new BadRequestException({
+          code: 'VALIDATION_ERROR',
+          message: 'Invalid strategy parameters',
+        });
+      }
+      strategyKey = definition.key;
+      strategyVersion = definition.version;
+    } else if (input.presetId !== undefined) {
+      throw new BadRequestException({
+        code: 'VALIDATION_ERROR',
+        message: 'presetId requires strategyKey',
+      });
+    }
+
     const record = await this.replays.createReplay({
       userId,
       name: input.name,
@@ -123,6 +152,10 @@ export class SandboxReplayService {
       seed,
       settings,
       paper,
+      ...(strategyKey === undefined ? {} : { strategyKey }),
+      ...(strategyVersion === undefined ? {} : { strategyVersion }),
+      ...(strategyParams === undefined ? {} : { strategyParams }),
+      ...(input.presetId === undefined ? {} : { presetId: input.presetId }),
       queuedAt: now,
     });
 
@@ -143,6 +176,9 @@ export class SandboxReplayService {
         coverageStatus: window.status,
         allowPartial: input.allowPartial,
         evaluationBars: window.evaluationBars,
+        ...(strategyKey === undefined ? {} : { strategyKey }),
+        ...(strategyVersion === undefined ? {} : { strategyVersion }),
+        ...(input.presetId === undefined ? {} : { presetId: input.presetId }),
       },
       ip: meta.ip,
       userAgent: meta.userAgent,
@@ -413,6 +449,12 @@ export function toReplaySummary(record: SandboxReplaySummaryRecord): SandboxRepl
     returnPct: record.returnPct,
     maxDrawdownPct: record.maxDrawdownPct,
     reportHash: record.reportHash,
+    strategyKey: record.strategyKey,
+    strategyVersion: record.strategyVersion,
+    presetId: record.presetId,
+    verdict: record.verdict as SandboxReplayDetail['verdict'],
+    favorite: record.favorite,
+    notes: record.notes,
     error: record.error,
     queuedAt: record.queuedAt.toISOString(),
     startedAt: record.startedAt ? record.startedAt.toISOString() : null,
@@ -441,6 +483,7 @@ export function toReplayDetail(record: SandboxReplayDetailRecord): SandboxReplay
     ...toReplaySummary(record),
     settings: settings.data,
     paper: paper.data,
+    strategyParams: record.strategyParams,
     seed: record.seed,
     eventCount: record.eventCount,
     eventHash: record.eventHash,

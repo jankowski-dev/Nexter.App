@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { Worker } from 'node:worker_threads';
+import { createStrategyProvider, type ReplayStrategyConfig } from './strategy-provider.adapter';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import {
   sandboxDecisionSettingsSchema,
@@ -58,6 +59,8 @@ export interface ReplayExecutionInput {
   readonly initialCapitalUsd: string;
   /** First evaluation candle **open**; prefix candles are lookback history. */
   readonly evaluateFrom: number;
+  /** Frozen single-strategy config; absent for legacy regime replays. */
+  readonly strategy?: ReplayStrategyConfig;
 }
 
 export interface ReplayExecutor {
@@ -67,7 +70,11 @@ export interface ReplayExecutor {
 /** Executes the replay on the caller's event loop; used by tests/dev. */
 export class InlineReplayExecutor implements ReplayExecutor {
   async run(input: ReplayExecutionInput): Promise<RunReport> {
-    const { report } = await runPaperFromCandles(input);
+    const strategyProvider = input.strategy ? createStrategyProvider(input.strategy) : undefined;
+    const { report } = await runPaperFromCandles({
+      ...input,
+      ...(strategyProvider ? { strategyProvider } : {}),
+    });
     return report;
   }
 }

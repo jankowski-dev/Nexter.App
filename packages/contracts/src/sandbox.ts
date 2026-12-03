@@ -995,6 +995,9 @@ export const sandboxReplayStatusSchema = z.enum([
 ]);
 export type SandboxReplayStatus = z.infer<typeof sandboxReplayStatusSchema>;
 
+export const sandboxReplayVerdictSchema = z.enum(['none', 'promising', 'rejected', 'promoted']);
+export type SandboxReplayVerdict = z.infer<typeof sandboxReplayVerdictSchema>;
+
 export const sandboxReplayPeriodSchema = z.union([z.literal(30), z.literal(90), z.literal(180)]);
 export type SandboxReplayPeriod = z.infer<typeof sandboxReplayPeriodSchema>;
 
@@ -1007,6 +1010,9 @@ export const sandboxReplayCreateRequestSchema = z
     seed: z.number().int().min(0).max(2_147_483_647).optional(),
     settings: sandboxDecisionSettingsSchema.optional(),
     paper: sandboxPaperSettingsSchema.optional(),
+    strategyKey: z.string().trim().min(1).max(80).optional(),
+    strategyParams: z.record(z.string(), z.unknown()).optional(),
+    presetId: z.uuid().optional(),
     allowPartial: z.boolean().optional().default(false),
   })
   .strict()
@@ -1080,6 +1086,12 @@ export const sandboxReplaySummarySchema = z.object({
     .string()
     .regex(/^[0-9a-f]{64}$/)
     .nullable(),
+  strategyKey: z.string().nullable(),
+  strategyVersion: z.number().int().positive().nullable(),
+  presetId: z.uuid().nullable(),
+  verdict: sandboxReplayVerdictSchema,
+  favorite: z.boolean(),
+  notes: z.string().nullable(),
   error: z.string().nullable(),
   queuedAt: z.iso.datetime(),
   startedAt: z.iso.datetime().nullable(),
@@ -1093,6 +1105,7 @@ export type SandboxReplaySummary = z.infer<typeof sandboxReplaySummarySchema>;
 export const sandboxReplayDetailSchema = sandboxReplaySummarySchema.extend({
   settings: sandboxDecisionSettingsSchema,
   paper: sandboxPaperSettingsSchema,
+  strategyParams: z.record(z.string(), z.unknown()).nullable(),
   seed: z.number().int(),
   eventCount: z.number().int().nullable(),
   eventHash: z
