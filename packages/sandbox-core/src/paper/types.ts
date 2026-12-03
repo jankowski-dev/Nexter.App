@@ -1,10 +1,5 @@
 import type { ReasonCode } from '../decision/reason-codes';
-import type {
-  EngineState,
-  PortfolioPosition,
-  SandboxDecisionSettings,
-  StrategyKey,
-} from '../decision/types';
+import type { PortfolioPosition, SandboxDecisionSettings, StrategyKey } from '../decision/types';
 import type { SandboxEvent } from '../events/event-types';
 import type { StrategyDecisionProvider } from '../decision/strategy-provider';
 import type { Candle, Timestamp } from '../types';
