@@ -54,7 +54,7 @@ describe('legacy AI removal', () => {
   });
 });
 
-describe('sandbox isolation (stage 2 and 2.1)', () => {
+describe('sandbox factory isolation', () => {
   it('keeps the sandbox module free of old AI and trading-bot imports', () => {
     for (const { file, source } of sandboxSources) {
       expect(source, file).not.toMatch(/from '[^']*ai-trading/);
@@ -91,14 +91,6 @@ describe('sandbox isolation (stage 2 and 2.1)', () => {
 
   it('keeps sandbox contracts independent of old AI contracts', () => {
     expect(contractsSource).not.toMatch(/ai-trading|trading-bots|market_candles|\bai_/);
-  });
-
-  it('uses one advisory lock for the live runner and releases it', () => {
-    const runner = sandboxSources.find((entry) => entry.file === 'sandbox-runner.service.ts');
-    expect(runner).toBeDefined();
-    expect(runner?.source).toContain('pg_try_advisory_lock');
-    expect(runner?.source).toContain("'nexter:sandbox-runner'");
-    expect(runner?.source).toContain('pg_advisory_unlock');
   });
 
   it('uses a separate, released advisory lock for the historical replay worker', () => {

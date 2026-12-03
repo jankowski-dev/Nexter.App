@@ -18,9 +18,6 @@ import {
 import { ApiTags } from '@nestjs/swagger';
 import {
   sandboxCoverageQuerySchema,
-  sandboxEquityQuerySchema,
-  sandboxEventsQuerySchema,
-  sandboxPageQuerySchema,
   sandboxPresetCreateRequestSchema,
   sandboxPresetListQuerySchema,
   sandboxPresetPromoteRequestSchema,
@@ -30,22 +27,10 @@ import {
   sandboxReplayListQuerySchema,
   sandboxReplayPreflightRequestSchema,
   sandboxReplayUpdateRequestSchema,
-  sandboxRunCreateRequestSchema,
-  sandboxRunStartRequestSchema,
-  sandboxRunUpdateRequestSchema,
-  sandboxRunsQuerySchema,
   sandboxTokenCreateRequestSchema,
   sandboxTokenUpdateRequestSchema,
   type SandboxCoverageQuery,
   type SandboxCoverageResponse,
-  type SandboxEquityQuery,
-  type SandboxEquityResponse,
-  type SandboxEventsQuery,
-  type SandboxEventsResponse,
-  type SandboxIntentsResponse,
-  type SandboxOverview,
-  type SandboxPageQuery,
-  type SandboxPositionsResponse,
   type SandboxPreset,
   type SandboxPresetCreateRequest,
   type SandboxPresetListQuery,
@@ -63,21 +48,12 @@ import {
   type SandboxReplayPreflightResponse,
   type SandboxReplayReportResponse,
   type SandboxReplayUpdateRequest,
-  type SandboxReportResponse,
-  type SandboxRun,
-  type SandboxRunCreateRequest,
-  type SandboxRunDetail,
-  type SandboxRunStartRequest,
-  type SandboxRunsQuery,
-  type SandboxRunsResponse,
-  type SandboxRunUpdateRequest,
   type SandboxToken,
   type SandboxTokenCandidatesResponse,
   type SandboxTokenCreateRequest,
   type SandboxTokenRefreshResponse,
   type SandboxTokensResponse,
   type SandboxTokenUpdateRequest,
-  type SandboxTradesResponse,
 } from '@nexter/contracts';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { ZodValidationPipe } from '../../shared/validation/zod-validation.pipe';
@@ -85,12 +61,10 @@ import { CurrentAuth } from '../auth/current-auth.decorator';
 import type { AuthContext } from '../auth/auth.types';
 import { SandboxEnabledGuard } from './sandbox-enabled.guard';
 import { SandboxPresetsService } from './sandbox-presets.service';
-import { SandboxReadService } from './sandbox-read.service';
 import { SandboxReplayChartService } from './sandbox-replay-chart.service';
 import { SandboxReplayPdfService } from './sandbox-replay-pdf.service';
 import { SandboxReplayReportService } from './sandbox-replay-report.service';
 import { SandboxReplayService } from './sandbox-replay.service';
-import { SandboxRunService } from './sandbox-run.service';
 import { SandboxTokensService } from './sandbox-tokens.service';
 import { SANDBOX_ENABLED, SANDBOX_VERSION, type SandboxStatus } from './sandbox.types';
 
@@ -100,8 +74,6 @@ export class SandboxController {
   constructor(
     @Inject(SANDBOX_ENABLED) private readonly enabled: boolean,
     private readonly tokens: SandboxTokensService,
-    private readonly runs: SandboxRunService,
-    private readonly read: SandboxReadService,
     private readonly replay: SandboxReplayService,
     private readonly presets: SandboxPresetsService,
     private readonly replayReports: SandboxReplayReportService,
@@ -177,13 +149,6 @@ export class SandboxController {
     @Query(new ZodValidationPipe(sandboxCoverageQuerySchema)) query: SandboxCoverageQuery,
   ): Promise<SandboxCoverageResponse> {
     return this.tokens.coverage(auth.user.id, query.tokenKey);
-  }
-
-  @Get('overview')
-  @UseGuards(SandboxEnabledGuard)
-  @Header('Cache-Control', 'no-store')
-  overview(@CurrentAuth() auth: AuthContext): Promise<SandboxOverview> {
-    return this.read.overview(auth.user.id);
   }
 
   @Get('presets')
@@ -388,193 +353,6 @@ export class SandboxController {
     @Req() request: FastifyRequest,
   ): Promise<SandboxReplayDetail> {
     return this.replay.archive(auth.user.id, id, auditMeta(request));
-  }
-
-  @Get('runs')
-  @UseGuards(SandboxEnabledGuard)
-  @Header('Cache-Control', 'no-store')
-  listRuns(
-    @CurrentAuth() auth: AuthContext,
-    @Query(new ZodValidationPipe(sandboxRunsQuerySchema)) query: SandboxRunsQuery,
-  ): Promise<SandboxRunsResponse> {
-    return this.read.listRuns(auth.user.id, query);
-  }
-
-  @Get('runs/:id')
-  @UseGuards(SandboxEnabledGuard)
-  @Header('Cache-Control', 'no-store')
-  getRun(
-    @CurrentAuth() auth: AuthContext,
-    @Param('id', new ParseUUIDPipe()) id: string,
-  ): Promise<SandboxRunDetail> {
-    return this.read.getRun(auth.user.id, id);
-  }
-
-  @Get('runs/:id/positions')
-  @UseGuards(SandboxEnabledGuard)
-  @Header('Cache-Control', 'no-store')
-  positions(
-    @CurrentAuth() auth: AuthContext,
-    @Param('id', new ParseUUIDPipe()) id: string,
-  ): Promise<SandboxPositionsResponse> {
-    return this.read.positions(auth.user.id, id);
-  }
-
-  @Get('runs/:id/trades')
-  @UseGuards(SandboxEnabledGuard)
-  @Header('Cache-Control', 'no-store')
-  trades(
-    @CurrentAuth() auth: AuthContext,
-    @Param('id', new ParseUUIDPipe()) id: string,
-    @Query(new ZodValidationPipe(sandboxPageQuerySchema)) query: SandboxPageQuery,
-  ): Promise<SandboxTradesResponse> {
-    return this.read.trades(auth.user.id, id, query);
-  }
-
-  @Get('runs/:id/intents')
-  @UseGuards(SandboxEnabledGuard)
-  @Header('Cache-Control', 'no-store')
-  intents(
-    @CurrentAuth() auth: AuthContext,
-    @Param('id', new ParseUUIDPipe()) id: string,
-    @Query(new ZodValidationPipe(sandboxPageQuerySchema)) query: SandboxPageQuery,
-  ): Promise<SandboxIntentsResponse> {
-    return this.read.intents(auth.user.id, id, query);
-  }
-
-  @Get('runs/:id/events')
-  @UseGuards(SandboxEnabledGuard)
-  @Header('Cache-Control', 'no-store')
-  events(
-    @CurrentAuth() auth: AuthContext,
-    @Param('id', new ParseUUIDPipe()) id: string,
-    @Query(new ZodValidationPipe(sandboxEventsQuerySchema)) query: SandboxEventsQuery,
-  ): Promise<SandboxEventsResponse> {
-    return this.read.events(auth.user.id, id, query);
-  }
-
-  @Get('runs/:id/equity')
-  @UseGuards(SandboxEnabledGuard)
-  @Header('Cache-Control', 'no-store')
-  equity(
-    @CurrentAuth() auth: AuthContext,
-    @Param('id', new ParseUUIDPipe()) id: string,
-    @Query(new ZodValidationPipe(sandboxEquityQuerySchema)) query: SandboxEquityQuery,
-  ): Promise<SandboxEquityResponse> {
-    return this.read.equity(auth.user.id, id, query);
-  }
-
-  @Get('runs/:id/report.json')
-  @UseGuards(SandboxEnabledGuard)
-  @Header('Cache-Control', 'no-store')
-  reportJson(
-    @CurrentAuth() auth: AuthContext,
-    @Param('id', new ParseUUIDPipe()) id: string,
-  ): Promise<SandboxReportResponse> {
-    return this.read.report(auth.user.id, id);
-  }
-
-  @Get('runs/:id/report.md')
-  @UseGuards(SandboxEnabledGuard)
-  @Header('Cache-Control', 'no-store')
-  async reportMarkdown(
-    @CurrentAuth() auth: AuthContext,
-    @Param('id', new ParseUUIDPipe()) id: string,
-    @Res({ passthrough: true }) reply: FastifyReply,
-  ): Promise<string> {
-    const markdown = await this.read.reportMarkdown(auth.user.id, id);
-    // See the replay route: keep the JSON error type when the read throws.
-    reply.header('Content-Type', 'text/markdown; charset=utf-8');
-    return markdown;
-  }
-
-  @Post('runs')
-  @UseGuards(SandboxEnabledGuard)
-  createRun(
-    @CurrentAuth() auth: AuthContext,
-    @Body(new ZodValidationPipe(sandboxRunCreateRequestSchema)) body: SandboxRunCreateRequest,
-    @Req() request: FastifyRequest,
-  ): Promise<SandboxRun> {
-    return this.runs.create(auth.user.id, body, auditMeta(request));
-  }
-
-  @Patch('runs/:id')
-  @UseGuards(SandboxEnabledGuard)
-  updateRun(
-    @CurrentAuth() auth: AuthContext,
-    @Param('id', new ParseUUIDPipe()) id: string,
-    @Body(new ZodValidationPipe(sandboxRunUpdateRequestSchema)) body: SandboxRunUpdateRequest,
-    @Req() request: FastifyRequest,
-  ): Promise<SandboxRun> {
-    return this.runs.updateDraft(auth.user.id, id, body, auditMeta(request));
-  }
-
-  @Post('runs/:id/start')
-  @HttpCode(HttpStatus.OK)
-  @UseGuards(SandboxEnabledGuard)
-  startRun(
-    @CurrentAuth() auth: AuthContext,
-    @Param('id', new ParseUUIDPipe()) id: string,
-    @Body(new ZodValidationPipe(sandboxRunStartRequestSchema)) body: SandboxRunStartRequest,
-    @Req() request: FastifyRequest,
-  ): Promise<SandboxRun> {
-    return this.runs.start(auth.user.id, id, body, auditMeta(request));
-  }
-
-  @Post('runs/:id/pause')
-  @HttpCode(HttpStatus.OK)
-  @UseGuards(SandboxEnabledGuard)
-  pauseRun(
-    @CurrentAuth() auth: AuthContext,
-    @Param('id', new ParseUUIDPipe()) id: string,
-    @Req() request: FastifyRequest,
-  ): Promise<SandboxRun> {
-    return this.runs.pause(auth.user.id, id, auditMeta(request));
-  }
-
-  @Post('runs/:id/resume')
-  @HttpCode(HttpStatus.OK)
-  @UseGuards(SandboxEnabledGuard)
-  resumeRun(
-    @CurrentAuth() auth: AuthContext,
-    @Param('id', new ParseUUIDPipe()) id: string,
-    @Req() request: FastifyRequest,
-  ): Promise<SandboxRun> {
-    return this.runs.resume(auth.user.id, id, auditMeta(request));
-  }
-
-  @Post('runs/:id/stop')
-  @HttpCode(HttpStatus.OK)
-  @UseGuards(SandboxEnabledGuard)
-  stopRun(
-    @CurrentAuth() auth: AuthContext,
-    @Param('id', new ParseUUIDPipe()) id: string,
-    @Req() request: FastifyRequest,
-  ): Promise<SandboxRun> {
-    return this.runs.stop(auth.user.id, id, auditMeta(request));
-  }
-
-  @Post('runs/:id/archive')
-  @HttpCode(HttpStatus.OK)
-  @UseGuards(SandboxEnabledGuard)
-  archiveRun(
-    @CurrentAuth() auth: AuthContext,
-    @Param('id', new ParseUUIDPipe()) id: string,
-    @Req() request: FastifyRequest,
-  ): Promise<SandboxRun> {
-    return this.runs.archive(auth.user.id, id, auditMeta(request));
-  }
-
-  @Post('runs/:id/close/:tokenId')
-  @HttpCode(HttpStatus.OK)
-  @UseGuards(SandboxEnabledGuard)
-  closeTrade(
-    @CurrentAuth() auth: AuthContext,
-    @Param('id', new ParseUUIDPipe()) id: string,
-    @Param('tokenId') tokenId: string,
-    @Req() request: FastifyRequest,
-  ): Promise<SandboxRun> {
-    return this.runs.requestClose(auth.user.id, id, tokenId, auditMeta(request));
   }
 }
 

@@ -125,9 +125,6 @@ describe.runIf(canRun)('Sandbox feature flag off (e2e)', () => {
     const tokens = await agent.get('/api/v1/sandbox/tokens').expect(404);
     expect(tokens.body).toMatchObject({ error: { code: 'SANDBOX_DISABLED' } });
 
-    const overview = await agent.get('/api/v1/sandbox/overview').expect(404);
-    expect(overview.body).toMatchObject({ error: { code: 'SANDBOX_DISABLED' } });
-
     // The Stage 2.1 historical replay API is hidden by the same flag.
     const replays = await agent.get('/api/v1/sandbox/replays').expect(404);
     expect(replays.body).toMatchObject({ error: { code: 'SANDBOX_DISABLED' } });

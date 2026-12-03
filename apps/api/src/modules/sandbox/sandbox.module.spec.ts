@@ -1,16 +1,13 @@
 import { NotFoundException } from '@nestjs/common';
-import { HEADERS_METADATA } from '@nestjs/common/constants';
 import { Test } from '@nestjs/testing';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { SandboxController } from './sandbox.controller';
 import { SandboxEnabledGuard } from './sandbox-enabled.guard';
 import { SandboxPresetsService } from './sandbox-presets.service';
-import { SandboxReadService } from './sandbox-read.service';
 import { SandboxReplayChartService } from './sandbox-replay-chart.service';
 import { SandboxReplayPdfService } from './sandbox-replay-pdf.service';
 import { SandboxReplayReportService } from './sandbox-replay-report.service';
 import { SandboxReplayService } from './sandbox-replay.service';
-import { SandboxRunService } from './sandbox-run.service';
 import { SandboxTokensService } from './sandbox-tokens.service';
 import { SANDBOX_ENABLED, SANDBOX_VERSION, type SandboxStatus } from './sandbox.types';
 
@@ -22,20 +19,12 @@ const tokens = {
   coverage: async () => ({ tokens: [] }),
 };
 
-let uuidSeq = 0;
-function uuid(): string {
-  uuidSeq += 1;
-  return `11111111-1111-4111-8111-${String(uuidSeq).padStart(12, '0')}`;
-}
-
 async function compile(enabled: boolean) {
   return Test.createTestingModule({
     controllers: [SandboxController],
     providers: [
       { provide: SANDBOX_ENABLED, useValue: enabled },
       { provide: SandboxTokensService, useValue: tokens },
-      { provide: SandboxRunService, useValue: {} },
-      { provide: SandboxReadService, useValue: {} },
       { provide: SandboxReplayService, useValue: {} },
       { provide: SandboxPresetsService, useValue: {} },
       { provide: SandboxReplayReportService, useValue: {} },
@@ -47,7 +36,7 @@ async function compile(enabled: boolean) {
 }
 
 describe('SandboxController', () => {
-  it('boots the sandbox controller with the token service', async () => {
+  it('boots the factory sandbox controller', async () => {
     const moduleRef = await compile(true);
 
     try {
@@ -79,74 +68,6 @@ describe('SandboxController', () => {
     } finally {
       await moduleRef.close();
     }
-  });
-
-  it('serves the live Markdown report route no-store without a static content type', () => {
-    const headersOf = (method: keyof SandboxController) =>
-      (Reflect.getMetadata(HEADERS_METADATA, SandboxController.prototype[method]) ?? []) as Array<{
-        name: string;
-        value: string;
-      }>;
-
-    expect(headersOf('reportMarkdown')).toContainEqual({
-      name: 'Cache-Control',
-      value: 'no-store',
-    });
-    expect(headersOf('reportMarkdown').some((header) => header.name === 'Content-Type')).toBe(
-      false,
-    );
-  });
-
-  it('sets the live Markdown content type only after a successful report read', async () => {
-    const read = { reportMarkdown: vi.fn(async () => '# Live paper run report\n') };
-    const controller = new SandboxController(
-      true,
-      {} as never,
-      {} as never,
-      read as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-    );
-    const auth = { user: { id: '22222222-2222-4222-8222-222222222222' } } as never;
-    const liveReply = { header: vi.fn() };
-
-    await expect(controller.reportMarkdown(auth, uuid(), liveReply as never)).resolves.toContain(
-      '# Live paper run report',
-    );
-    expect(liveReply.header).toHaveBeenCalledWith('Content-Type', 'text/markdown; charset=utf-8');
-  });
-
-  it('keeps the JSON error path on the live Markdown route when the read fails', async () => {
-    const runMissing = new NotFoundException({
-      code: 'SANDBOX_RUN_NOT_FOUND',
-      message: 'Sandbox run not found',
-    });
-    const read = {
-      reportMarkdown: vi.fn(async () => {
-        throw runMissing;
-      }),
-    };
-    const controller = new SandboxController(
-      true,
-      {} as never,
-      {} as never,
-      read as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-    );
-    const auth = { user: { id: '22222222-2222-4222-8222-222222222222' } } as never;
-    const liveReply = { header: vi.fn() };
-
-    await expect(controller.reportMarkdown(auth, uuid(), liveReply as never)).rejects.toBe(
-      runMissing,
-    );
-    expect(liveReply.header).not.toHaveBeenCalled();
   });
 });
 

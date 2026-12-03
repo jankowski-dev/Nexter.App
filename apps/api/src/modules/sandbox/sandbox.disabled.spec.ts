@@ -6,12 +6,10 @@ import { describe, expect, it } from 'vitest';
 import { SandboxController } from './sandbox.controller';
 import { SandboxEnabledGuard } from './sandbox-enabled.guard';
 import { SandboxPresetsService } from './sandbox-presets.service';
-import { SandboxReadService } from './sandbox-read.service';
 import { SandboxReplayChartService } from './sandbox-replay-chart.service';
 import { SandboxReplayPdfService } from './sandbox-replay-pdf.service';
 import { SandboxReplayReportService } from './sandbox-replay-report.service';
 import { SandboxReplayService } from './sandbox-replay.service';
-import { SandboxRunService } from './sandbox-run.service';
 import { SandboxTokensService } from './sandbox-tokens.service';
 import { SANDBOX_ENABLED } from './sandbox.types';
 
@@ -33,8 +31,6 @@ describe('Sandbox module with SANDBOX_ENABLED=0', () => {
       providers: [
         { provide: SANDBOX_ENABLED, useValue: false },
         { provide: SandboxTokensService, useValue: {} },
-        { provide: SandboxRunService, useValue: {} },
-        { provide: SandboxReadService, useValue: {} },
         { provide: SandboxReplayService, useValue: {} },
         { provide: SandboxPresetsService, useValue: {} },
         { provide: SandboxReplayReportService, useValue: {} },
@@ -60,14 +56,24 @@ describe('Sandbox module with SANDBOX_ENABLED=0', () => {
   it('guards every route except status and gates the runner behind the flag', () => {
     const controller = sandboxSource('sandbox.controller.ts');
     const guarded = controller.match(/@UseGuards\(SandboxEnabledGuard\)/g) ?? [];
-    // 40 data/read/replay/preset/report routes; only `GET /status` stays reachable when off.
-    expect(guarded).toHaveLength(40);
+    // 22 token/preset/replay routes; only `GET /status` stays reachable when off.
+    expect(guarded).toHaveLength(22);
     expect(controller).toContain("@Get('status')");
-
-    const runner = sandboxSource('sandbox-runner.service.ts');
-    expect(runner).toContain("if (env.NODE_ENV === 'test' || !this.enabled) return;");
 
     const replayWorker = sandboxSource('sandbox-replay-worker.service.ts');
     expect(replayWorker).toContain("if (env.NODE_ENV === 'test' || !this.enabled) return;");
+  });
+
+  it('has no live run or overview routes left', () => {
+    const controller = sandboxSource('sandbox.controller.ts');
+    expect(controller).not.toContain("@Get('overview')");
+    expect(controller).not.toContain("@Get('runs')");
+    expect(controller).not.toContain("@Get('runs/:id')");
+    expect(controller).not.toContain("@Post('runs')");
+    expect(controller).not.toContain("@Patch('runs/:id')");
+    for (const action of ['start', 'pause', 'resume', 'stop', 'archive']) {
+      expect(controller).not.toContain(`@Post('runs/:id/${action}')`);
+    }
+    expect(controller).not.toContain("@Post('runs/:id/close/:tokenId')");
   });
 });
