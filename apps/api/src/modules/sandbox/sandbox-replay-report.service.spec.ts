@@ -68,6 +68,11 @@ async function buildStoredReport(): Promise<SandboxRunReport> {
     paper,
     initialCapitalUsd: '1000.00',
     evaluateFrom: FROM,
+    strategyProvider: {
+      key: 'momentum_breakout',
+      version: 1,
+      evaluate: () => ({ action: 'hold', reason: 'test hold' }),
+    },
   });
 
   // The JSONB round-trip the worker performs before the row is stored.
