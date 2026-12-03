@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { ZodError } from 'zod';
 import {
   sandboxReplays,
@@ -324,9 +324,16 @@ export class SandboxPresetsService {
       .where(
         and(
           eq(sandboxReplays.userId, userId),
-          eq(sandboxReplays.presetId, preset.id),
           eq(sandboxReplays.status, 'completed'),
           isNull(sandboxReplays.archivedAt),
+          or(
+            eq(sandboxReplays.presetId, preset.id),
+            and(
+              eq(sandboxReplays.strategyKey, preset.strategyKey),
+              eq(sandboxReplays.strategyVersion, preset.strategyVersion),
+              sql`${sandboxReplays.strategyParams} = ${JSON.stringify(preset.params)}::jsonb`,
+            ),
+          ),
         ),
       )
       .orderBy(desc(sandboxReplays.finishedAt))

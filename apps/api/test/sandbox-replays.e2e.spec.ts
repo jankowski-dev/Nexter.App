@@ -1228,7 +1228,9 @@ describe('Sandbox historical replay (e2e)', () => {
           initialCapitalUsd: '1000',
           settings: {},
           paper: {},
-          presetId: preset.id,
+          strategyKey: 'momentum_breakout',
+          strategyVersion: 1,
+          strategyParams: updated.body.params as Record<string, unknown>,
           finishedAt: new Date(),
         })
         .returning();
