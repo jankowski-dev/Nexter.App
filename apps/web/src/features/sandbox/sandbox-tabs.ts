@@ -1,7 +1,7 @@
 import type { NavIconName } from '@/components/nav-icon';
 import type { SandboxCoverage, SandboxRunStatus } from '@nexter/contracts';
 
-export type SandboxTab = 'overview' | 'runs' | 'replay' | 'journal' | 'reports';
+export type SandboxTab = 'overview' | 'runs' | 'strategies' | 'replay' | 'journal' | 'reports';
 
 export const sandboxTabs: ReadonlyArray<{
   value: SandboxTab;
@@ -10,6 +10,7 @@ export const sandboxTabs: ReadonlyArray<{
 }> = [
   { value: 'overview', label: 'Обзор', icon: 'dashboard' },
   { value: 'runs', label: 'Запуски', icon: 'sandbox' },
+  { value: 'strategies', label: 'Стратегии', icon: 'statistics' },
   { value: 'replay', label: 'Прогон', icon: 'statistics' },
   { value: 'journal', label: 'Журнал', icon: 'notes' },
   { value: 'reports', label: 'Отчёты', icon: 'statistics' },
@@ -26,6 +27,8 @@ export function sandboxTabFromHash(hash: string | undefined): SandboxTab {
   switch (hash) {
     case '#runs':
       return 'runs';
+    case '#strategies':
+      return 'strategies';
     case '#replay':
       return 'replay';
     case '#journal':

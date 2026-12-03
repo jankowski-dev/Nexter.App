@@ -8,6 +8,7 @@ import { SandboxDashboard } from './sandbox-dashboard';
 import { SandboxJournal } from './sandbox-journal';
 import { SandboxReplayTab } from './sandbox-replay-tab';
 import { SandboxReports } from './sandbox-reports';
+import { SandboxStrategiesTab } from './sandbox-strategies-tab';
 import { SandboxRunsTab } from './sandbox-runs-tab';
 import { useSandboxOverview, useSandboxRuns, useSandboxStatus } from './sandbox-hooks';
 import {
@@ -137,6 +138,7 @@ export function SandboxPage({ embedded = false }: { embedded?: boolean }) {
         <SandboxDashboard {...sharedProps} selectedRunId={effectiveRunId} />
       ) : null}
       {tab === 'runs' ? <SandboxRunsTab onOpenRun={openRun} /> : null}
+      {tab === 'strategies' ? <SandboxStrategiesTab /> : null}
       {tab === 'replay' ? <SandboxReplayTab /> : null}
       {tab === 'journal' ? <SandboxJournal {...sharedProps} /> : null}
       {tab === 'reports' ? <SandboxReports {...sharedProps} /> : null}

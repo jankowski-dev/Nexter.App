@@ -2,7 +2,12 @@ import {
   archiveSandboxReplay,
   cancelSandboxReplay,
   closeSandboxTrade,
+  archiveSandboxPreset,
+  createSandboxPreset,
   createSandboxReplay,
+  fetchSandboxPresets,
+  promoteSandboxPreset,
+  updateSandboxPreset,
   createSandboxRun,
   createSandboxToken,
   fetchSandboxCoverage,
@@ -35,6 +40,9 @@ import {
 import { sandboxTailEventsAfterSeq } from './sandbox-dashboard-helpers';
 import type {
   SandboxEventsResponse,
+  SandboxPresetCreateRequest,
+  SandboxPresetListQuery,
+  SandboxPresetUpdateRequest,
   SandboxReplayCreateRequest,
   SandboxReplayPreflightRequest,
   SandboxReplayStatus,
@@ -296,6 +304,60 @@ export function useSandboxReport(runId: string | null, enabled = true) {
     enabled: runId !== null && enabled,
     refetchOnWindowFocus: false,
     retry: false,
+  });
+}
+
+export function useSandboxPresets(
+  query: SandboxPresetListQuery = { includeArchived: false },
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: sandboxQueryKeys.presets(query.status ?? 'all', query.includeArchived ?? false),
+    queryFn: () => fetchSandboxPresets(query),
+    enabled,
+    staleTime: 15_000,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** Invalidates the preset list after any preset mutation. */
+function invalidateSandboxPresets(queryClient: QueryClient): Promise<void> {
+  return queryClient
+    .invalidateQueries({ queryKey: sandboxQueryKeys.presetsRoot })
+    .then(() => undefined);
+}
+
+export function useCreateSandboxPreset() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: SandboxPresetCreateRequest) => createSandboxPreset(body),
+    onSuccess: () => invalidateSandboxPresets(queryClient),
+  });
+}
+
+export function useUpdateSandboxPreset() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: SandboxPresetUpdateRequest }) =>
+      updateSandboxPreset(id, body),
+    onSuccess: () => invalidateSandboxPresets(queryClient),
+  });
+}
+
+export function usePromoteSandboxPreset() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, sourceRunId }: { id: string; sourceRunId?: string }) =>
+      promoteSandboxPreset(id, sourceRunId),
+    onSuccess: () => invalidateSandboxPresets(queryClient),
+  });
+}
+
+export function useArchiveSandboxPreset() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => archiveSandboxPreset(id),
+    onSuccess: () => invalidateSandboxPresets(queryClient),
   });
 }
 

@@ -14,10 +14,11 @@ describe('sandbox navigation and tabs', () => {
     expect(SANDBOX_PATH).toBe('/sandbox');
   });
 
-  it('lists the five owner sections in order', () => {
+  it('lists the six owner sections in order', () => {
     expect(sandboxTabs.map((tab) => tab.label)).toEqual([
       'Обзор',
       'Запуски',
+      'Стратегии',
       'Прогон',
       'Журнал',
       'Отчёты',
@@ -29,6 +30,7 @@ describe('sandbox navigation and tabs', () => {
     expect(sandboxTabFromHash('')).toBe('overview');
     expect(sandboxTabFromHash('#unknown')).toBe('overview');
     expect(sandboxTabFromHash('#runs')).toBe('runs');
+    expect(sandboxTabFromHash('#strategies')).toBe('strategies');
     expect(sandboxTabFromHash('#replay')).toBe('replay');
     for (const tab of sandboxTabs) {
       expect(sandboxTabFromHash(sandboxHashForTab(tab.value))).toBe(tab.value);

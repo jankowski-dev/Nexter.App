@@ -17,6 +17,8 @@ import {
   sandboxReplayListResponseSchema,
   sandboxReplayPreflightRequestSchema,
   sandboxReplayPreflightResponseSchema,
+  sandboxPresetListResponseSchema,
+  sandboxPresetSchema,
   sandboxReplayReportResponseSchema,
   sandboxReportResponseSchema,
   sandboxRunCreateRequestSchema,
@@ -46,6 +48,11 @@ import {
   type SandboxReplayPreflightResponse,
   type SandboxReplayReportResponse,
   type SandboxReplayStatus,
+  type SandboxPreset,
+  type SandboxPresetCreateRequest,
+  type SandboxPresetListQuery,
+  type SandboxPresetListResponse,
+  type SandboxPresetUpdateRequest,
   type SandboxReportResponse,
   type SandboxRun,
   type SandboxRunCreateRequest,
@@ -100,7 +107,48 @@ export const sandboxQueryKeys = {
     ['sandbox', 'replay', replayId, 'decisions', tokenId ?? 'all'] as const,
   replayPreflight: (tokenKeys: readonly string[], periodDays: number, allowPartial: boolean) =>
     ['sandbox', 'replay', 'preflight', tokenKeys.join('|'), periodDays, allowPartial] as const,
+  presetsRoot: ['sandbox', 'presets'] as const,
+  presets: (status: string, includeArchived: boolean) =>
+    ['sandbox', 'presets', status, includeArchived] as const,
 };
+
+export function fetchSandboxPresets(
+  query: SandboxPresetListQuery = { includeArchived: false },
+): Promise<SandboxPresetListResponse> {
+  const params = new URLSearchParams();
+  if (query.status) params.set('status', query.status);
+  if (query.strategyKey) params.set('strategyKey', query.strategyKey);
+  if (query.includeArchived) params.set('includeArchived', 'true');
+  const suffix = params.toString();
+  return apiFetch(
+    `/api/v1/sandbox/presets${suffix ? `?${suffix}` : ''}`,
+    {},
+    sandboxPresetListResponseSchema,
+  );
+}
+
+export function createSandboxPreset(body: SandboxPresetCreateRequest): Promise<SandboxPreset> {
+  return apiPost('/api/v1/sandbox/presets', body, sandboxPresetSchema);
+}
+
+export function updateSandboxPreset(
+  id: string,
+  body: SandboxPresetUpdateRequest,
+): Promise<SandboxPreset> {
+  return apiPatch(`/api/v1/sandbox/presets/${id}`, body, sandboxPresetSchema);
+}
+
+export function promoteSandboxPreset(id: string, sourceRunId?: string): Promise<SandboxPreset> {
+  return apiPost(
+    `/api/v1/sandbox/presets/${id}/promote`,
+    sourceRunId ? { sourceRunId } : {},
+    sandboxPresetSchema,
+  );
+}
+
+export function archiveSandboxPreset(id: string): Promise<SandboxPreset> {
+  return apiPost(`/api/v1/sandbox/presets/${id}/archive`, {}, sandboxPresetSchema);
+}
 
 export function fetchSandboxStatus(): Promise<SandboxStatus> {
   return apiFetch('/api/v1/sandbox/status', {}, sandboxStatusSchema);
