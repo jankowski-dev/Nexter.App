@@ -86,6 +86,8 @@ describe('sandbox replay api', () => {
       tokenKeys: [sandboxTokenId],
       periodDays: 90,
       initialCapitalUsd: '1000.00',
+      strategyKey: 'momentum_breakout',
+      strategyParams: {},
       allowPartial: true,
     });
 

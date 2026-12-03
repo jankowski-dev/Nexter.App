@@ -596,7 +596,7 @@ export const sandboxReplayCreateRequestSchema = z
     seed: z.number().int().min(0).max(2_147_483_647).optional(),
     settings: sandboxDecisionSettingsSchema.optional(),
     paper: sandboxPaperSettingsSchema.optional(),
-    strategyKey: z.string().trim().min(1).max(80).optional(),
+    strategyKey: z.string().trim().min(1).max(80),
     strategyParams: z.record(z.string(), z.unknown()).optional(),
     presetId: z.uuid().optional(),
     allowPartial: z.boolean().optional().default(false),

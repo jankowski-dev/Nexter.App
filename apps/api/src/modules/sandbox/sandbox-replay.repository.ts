@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, gte, inArray, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
 import {
   sandboxCandles,
   sandboxReplays,
@@ -246,7 +246,7 @@ export class SandboxReplayRepository {
     userId: string,
     options: SandboxReplayListOptions = {},
   ): Promise<SandboxReplaySummaryRecord[]> {
-    const conditions = [eq(sandboxReplays.userId, userId)];
+    const conditions = [eq(sandboxReplays.userId, userId), isNotNull(sandboxReplays.strategyKey)];
     if (!options.includeArchived) conditions.push(isNull(sandboxReplays.archivedAt));
     if (options.status !== undefined) conditions.push(eq(sandboxReplays.status, options.status));
 
@@ -265,7 +265,7 @@ export class SandboxReplayRepository {
     userId: string,
     options: { status?: SandboxReplayStatus; includeArchived?: boolean } = {},
   ): Promise<number> {
-    const conditions = [eq(sandboxReplays.userId, userId)];
+    const conditions = [eq(sandboxReplays.userId, userId), isNotNull(sandboxReplays.strategyKey)];
     if (!options.includeArchived) conditions.push(isNull(sandboxReplays.archivedAt));
     if (options.status !== undefined) conditions.push(eq(sandboxReplays.status, options.status));
 

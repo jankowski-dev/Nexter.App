@@ -344,6 +344,13 @@ export class SandboxReplayWorkerService implements OnApplicationBootstrap, OnApp
       ...paper,
     };
 
+    if (!record.strategyKey || !record.strategyVersion || !record.strategyParams) {
+      throw new ReplayExecutionError(
+        'SANDBOX_REPLAY_STRATEGY_MISSING',
+        `Replay ${record.id} has no frozen strategy`,
+      );
+    }
+
     return {
       runId: record.id,
       seed: record.seed,
@@ -355,15 +362,11 @@ export class SandboxReplayWorkerService implements OnApplicationBootstrap, OnApp
       paper,
       initialCapitalUsd: record.initialCapitalUsd,
       evaluateFrom: record.fromTime.getTime(),
-      ...(record.strategyKey && record.strategyVersion && record.strategyParams
-        ? {
-            strategy: {
-              key: record.strategyKey,
-              version: record.strategyVersion,
-              params: record.strategyParams,
-            },
-          }
-        : {}),
+      strategy: {
+        key: record.strategyKey,
+        version: record.strategyVersion,
+        params: record.strategyParams,
+      },
     };
   }
 }

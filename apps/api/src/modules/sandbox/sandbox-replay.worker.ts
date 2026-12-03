@@ -16,10 +16,9 @@ import { createStrategyProvider } from './strategy-provider.adapter';
  * only turns one JSON-safe input into one deterministic report.
  */
 export async function runReplayJob(input: ReplayExecutionInput): Promise<RunReport> {
-  const strategyProvider = input.strategy ? createStrategyProvider(input.strategy) : undefined;
   const { report } = await runPaperFromCandles({
     ...input,
-    ...(strategyProvider ? { strategyProvider } : {}),
+    strategyProvider: createStrategyProvider(input.strategy),
   });
   return report;
 }

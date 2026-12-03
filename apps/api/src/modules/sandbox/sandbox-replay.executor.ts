@@ -23,6 +23,7 @@ export const SANDBOX_REPLAY_EXECUTOR = Symbol('SANDBOX_REPLAY_EXECUTOR');
 
 export type ReplayExecutionErrorCode =
   | 'REPLAY_DATA_INSUFFICIENT'
+  | 'SANDBOX_REPLAY_STRATEGY_MISSING'
   | 'REPLAY_STATE_INVALID'
   | 'REPLAY_SNAPSHOT_INVALID'
   | 'REPLAY_WORKER_FAILED'
@@ -59,8 +60,8 @@ export interface ReplayExecutionInput {
   readonly initialCapitalUsd: string;
   /** First evaluation candle **open**; prefix candles are lookback history. */
   readonly evaluateFrom: number;
-  /** Frozen single-strategy config; absent for legacy regime replays. */
-  readonly strategy?: ReplayStrategyConfig;
+  /** Frozen single-strategy config for this replay. */
+  readonly strategy: ReplayStrategyConfig;
 }
 
 export interface ReplayExecutor {
@@ -70,10 +71,10 @@ export interface ReplayExecutor {
 /** Executes the replay on the caller's event loop; used by tests/dev. */
 export class InlineReplayExecutor implements ReplayExecutor {
   async run(input: ReplayExecutionInput): Promise<RunReport> {
-    const strategyProvider = input.strategy ? createStrategyProvider(input.strategy) : undefined;
+    const strategyProvider = createStrategyProvider(input.strategy);
     const { report } = await runPaperFromCandles({
       ...input,
-      ...(strategyProvider ? { strategyProvider } : {}),
+      strategyProvider,
     });
     return report;
   }

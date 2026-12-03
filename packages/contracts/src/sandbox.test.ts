@@ -274,18 +274,36 @@ describe('sandbox historical replay contracts', () => {
     expect(sandboxReplayPeriodSchema.safeParse('30').success).toBe(false);
   });
 
+  it('requires a strategy for every replay create request', () => {
+    const base = {
+      name: 'Прогон',
+      tokenKeys: [bscKey],
+      periodDays: 30,
+      initialCapitalUsd: '1000.00',
+    };
+    expect(sandboxReplayCreateRequestSchema.safeParse(base).success).toBe(false);
+    expect(
+      sandboxReplayCreateRequestSchema.parse({
+        ...base,
+        strategyKey: 'momentum_breakout',
+      }).strategyKey,
+    ).toBe('momentum_breakout');
+  });
+
   it('validates the create request and defaults allowPartial', () => {
     const parsed = sandboxReplayCreateRequestSchema.parse({
       name: 'Первый прогон',
       tokenKeys: [bscKey],
       periodDays: 90,
       initialCapitalUsd: '1000.00',
+      strategyKey: 'momentum_breakout',
     });
     expect(parsed).toEqual({
       name: 'Первый прогон',
       tokenKeys: [bscKey],
       periodDays: 90,
       initialCapitalUsd: '1000.00',
+      strategyKey: 'momentum_breakout',
       allowPartial: false,
     });
 
@@ -353,6 +371,7 @@ describe('sandbox historical replay contracts', () => {
         tokenKeys: [bscKey],
         periodDays: 30,
         initialCapitalUsd: '1000.00',
+        strategyKey: 'momentum_breakout',
         seed: 2_147_483_647,
       }).success,
     ).toBe(true);

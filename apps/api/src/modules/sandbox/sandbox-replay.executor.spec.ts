@@ -75,6 +75,7 @@ function replayInput(overrides: Partial<ReplayExecutionInput> = {}): ReplayExecu
     paper,
     initialCapitalUsd: '1000.00',
     evaluateFrom: series[EVALUATE_INDEX]?.openTime as number,
+    strategy: { key: 'momentum_breakout', version: 1, params: {} },
     ...overrides,
   };
 }

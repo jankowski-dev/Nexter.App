@@ -114,33 +114,24 @@ export class SandboxReplayService {
     const paper = (input.paper ?? DEFAULT_PAPER_SETTINGS) as unknown as Record<string, unknown>;
     const seed = input.seed ?? SANDBOX_REPLAY_DEFAULT_SEED;
 
-    let strategyKey: string | undefined;
-    let strategyVersion: number | undefined;
-    let strategyParams: Record<string, unknown> | undefined;
-    if (input.strategyKey !== undefined) {
-      const definition = strategyByKey.get(input.strategyKey);
-      if (!definition) {
-        throw new BadRequestException({
-          code: 'VALIDATION_ERROR',
-          message: `Unknown sandbox strategy "${input.strategyKey}"`,
-        });
-      }
-      try {
-        strategyParams = definition.parseParams(input.strategyParams ?? {});
-      } catch {
-        throw new BadRequestException({
-          code: 'VALIDATION_ERROR',
-          message: 'Invalid strategy parameters',
-        });
-      }
-      strategyKey = definition.key;
-      strategyVersion = definition.version;
-    } else if (input.presetId !== undefined) {
+    const definition = strategyByKey.get(input.strategyKey);
+    if (!definition) {
       throw new BadRequestException({
         code: 'VALIDATION_ERROR',
-        message: 'presetId requires strategyKey',
+        message: `Unknown sandbox strategy "${input.strategyKey}"`,
       });
     }
+    let strategyParams: Record<string, unknown>;
+    try {
+      strategyParams = definition.parseParams(input.strategyParams ?? {});
+    } catch {
+      throw new BadRequestException({
+        code: 'VALIDATION_ERROR',
+        message: 'Invalid strategy parameters',
+      });
+    }
+    const strategyKey = definition.key;
+    const strategyVersion = definition.version;
 
     const record = await this.replays.createReplay({
       userId,
@@ -153,9 +144,9 @@ export class SandboxReplayService {
       seed,
       settings,
       paper,
-      ...(strategyKey === undefined ? {} : { strategyKey }),
-      ...(strategyVersion === undefined ? {} : { strategyVersion }),
-      ...(strategyParams === undefined ? {} : { strategyParams }),
+      strategyKey,
+      strategyVersion,
+      strategyParams,
       ...(input.presetId === undefined ? {} : { presetId: input.presetId }),
       queuedAt: now,
     });
@@ -177,8 +168,8 @@ export class SandboxReplayService {
         coverageStatus: window.status,
         allowPartial: input.allowPartial,
         evaluationBars: window.evaluationBars,
-        ...(strategyKey === undefined ? {} : { strategyKey }),
-        ...(strategyVersion === undefined ? {} : { strategyVersion }),
+        strategyKey,
+        strategyVersion,
         ...(input.presetId === undefined ? {} : { presetId: input.presetId }),
       },
       ip: meta.ip,

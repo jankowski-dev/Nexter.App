@@ -39,6 +39,7 @@ import {
 } from '@nexter/sandbox-core';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module';
+import { createStrategyProvider } from '../src/modules/sandbox/strategy-provider.adapter';
 import {
   decodeReplaySnapshot,
   InlineReplayExecutor,
@@ -235,6 +236,8 @@ function replayBody(overrides: Record<string, unknown> = {}): Record<string, unk
     seed: 7,
     settings: REPLAY_SETTINGS,
     paper: DEFAULT_PAPER_SETTINGS,
+    strategyKey: 'momentum_breakout',
+    strategyParams: {},
     ...overrides,
   };
 }
@@ -540,6 +543,14 @@ describe('Sandbox historical replay (e2e)', () => {
         error: { code: 'SANDBOX_REPLAY_WINDOW_TOO_SHORT' },
       });
 
+      const { strategyKey: _strategyKey, ...withoutStrategy } = replayBody();
+      const missingStrategy = await api(app, cookies, 'post', '/api/v1/sandbox/replays')
+        .send(withoutStrategy)
+        .expect(400);
+      expect(missingStrategy.body).toMatchObject({
+        error: { code: 'VALIDATION_ERROR' },
+      });
+
       // --- Create queued ----------------------------------------------------
       const created = await createReplay(cookies);
       expect(created).toMatchObject({
@@ -668,12 +679,10 @@ describe('Sandbox historical replay (e2e)', () => {
       expect(report.intentJournal.length).toBeGreaterThan(0);
       expect(report.intentJournal.some((intent) => intent.status === 'filled')).toBe(true);
       expect(report.positions).toHaveLength(0);
-      expect(report.counterfactuals.length).toBeGreaterThan(0);
-      const dropped = report.counterfactuals.find(
-        (record) => record.reasonCode === 'ALLOC_MAX_POSITIONS',
+      expect(Array.isArray(report.counterfactuals)).toBe(true);
+      expect(report.counterfactuals.every((record) => record.usedForDecisions === false)).toBe(
+        true,
       );
-      expect(dropped).toBeDefined();
-      expect(dropped).toMatchObject({ hindsight: true, usedForDecisions: false });
       expect(report.reconciliationOk).toBe(true);
       expect(report.reconciliationChecks.length).toBeGreaterThan(0);
 
@@ -770,6 +779,9 @@ describe('Sandbox historical replay (e2e)', () => {
           seed: sandboxReplays.seed,
           settings: sandboxReplays.settings,
           paper: sandboxReplays.paper,
+          strategyKey: sandboxReplays.strategyKey,
+          strategyVersion: sandboxReplays.strategyVersion,
+          strategyParams: sandboxReplays.strategyParams,
           initialCapitalUsd: sandboxReplays.initialCapitalUsd,
           fromTime: sandboxReplays.fromTime,
           toTime: sandboxReplays.toTime,
@@ -795,6 +807,9 @@ describe('Sandbox historical replay (e2e)', () => {
       expect(openTimes.every((openTime) => openTime < TO_TIME)).toBe(true);
 
       const storedReport = sandboxRunReportSchema.parse(stored.report);
+      if (!stored.strategyKey || !stored.strategyVersion || !stored.strategyParams) {
+        throw new Error('completed replay is missing its frozen strategy');
+      }
       const tokenIds = [...TOKENS].sort();
       const config: PaperRunConfig = {
         runId: completed.id,
@@ -815,6 +830,11 @@ describe('Sandbox historical replay (e2e)', () => {
         paper: toCorePaperSettings(stored.paper),
         initialCapitalUsd: stored.initialCapitalUsd,
         evaluateFrom: stored.fromTime.getTime(),
+        strategyProvider: createStrategyProvider({
+          key: stored.strategyKey,
+          version: stored.strategyVersion,
+          params: stored.strategyParams,
+        }),
       });
 
       // The same snapshot/config/seed/evaluateFrom reproduce the exact report.
@@ -917,6 +937,9 @@ describe('Sandbox historical replay (e2e)', () => {
         seed: 7,
         settings: REPLAY_SETTINGS as unknown as Record<string, unknown>,
         paper: DEFAULT_PAPER_SETTINGS as unknown as Record<string, unknown>,
+        strategyKey: 'momentum_breakout',
+        strategyVersion: 1,
+        strategyParams: {},
         queuedAt: new Date(),
       });
       await runReplayWorker();
@@ -1142,6 +1165,9 @@ describe('Sandbox historical replay (e2e)', () => {
         seed: 7,
         settings: REPLAY_SETTINGS as unknown as Record<string, unknown>,
         paper: DEFAULT_PAPER_SETTINGS as unknown as Record<string, unknown>,
+        strategyKey: 'momentum_breakout',
+        strategyVersion: 1,
+        strategyParams: {},
         queuedAt: new Date(),
       });
 
@@ -1174,6 +1200,29 @@ describe('Sandbox historical replay (e2e)', () => {
     } finally {
       await restoreSingleton();
     }
+  });
+
+  it.runIf(canRun)('hides legacy strategy-less replays from the factory journal', async () => {
+    const cookies = await setupOwner(app);
+    const { replays: replayRepository } = requireRepositories();
+    const legacy = await replayRepository.createReplay({
+      userId: await ownerId(),
+      name: 'Legacy replay',
+      tokenKeys: [TOKEN_A],
+      periodDays: PERIOD_DAYS,
+      fromTime: new Date(FROM_TIME),
+      toTime: new Date(TO_TIME),
+      initialCapitalUsd: '1000.00',
+      seed: 7,
+      settings: REPLAY_SETTINGS as unknown as Record<string, unknown>,
+      paper: DEFAULT_PAPER_SETTINGS as unknown as Record<string, unknown>,
+      queuedAt: new Date(),
+    });
+
+    const response = await api(app, cookies, 'get', `/api/v1/sandbox/replays?limit=50`).expect(200);
+    const list = sandboxReplayListResponseSchema.parse(response.body);
+    expect(list.replays.map((replay) => replay.id)).not.toContain(legacy.id);
+    expect(list.total).toBe(0);
   });
 
   it.runIf(canRun)('manages strategy presets with owner scope and audit', async () => {
