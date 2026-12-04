@@ -28,6 +28,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { TradeGroupSummary } from '@nexter/contracts';
 import { TradesPanel } from '../trades/trades-panel';
 import { SwapRecoveryPanel } from '../trade/swap-recovery-panel';
+import { SwapReviewPanel } from '../trade/swap-review-panel';
 import { TokenTradeDrawer } from '../trade/token-trade-drawer';
 import { useWatchlistLogos } from '../watchlist/use-watchlist-logos';
 import { AssetDrawer } from './asset-drawer';
@@ -416,6 +417,7 @@ export function PortfolioPage() {
       {tab === 'sandbox' ? <SandboxPage embedded /> : null}
       {tab === 'orders' ? (
         <>
+          <SwapReviewPanel />
           <SwapRecoveryPanel />
           <TradesPanel mode="journal" onOpenGroup={openTradeGroup} logos={watchlistLogos} />
         </>

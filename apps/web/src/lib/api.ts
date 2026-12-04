@@ -828,9 +828,19 @@ export async function fetchSwapOrder(orderId: string): Promise<SwapOrderDetail> 
 }
 
 export async function fetchSwapOrders(
-  params: { status?: string; limit?: number } = {},
+  params: { status?: string; reconciliationState?: string; limit?: number } = {},
 ): Promise<SwapOrdersResponse> {
   return apiFetch(`/api/v1/swap/orders${queryString(params)}`, {}, swapOrdersResponseSchema);
+}
+
+export async function resolveSwapOrder(
+  orderId: string,
+  body:
+    | { action: 'confirm'; txHash: string }
+    | { action: 'reject' }
+    | { action: 'manual'; transactionId: string },
+): Promise<SwapOrderDetail> {
+  return apiPost(`/api/v1/swap/orders/${orderId}/resolve`, body, swapOrderDetailSchema);
 }
 
 export async function buildSwapApproval(orderId: string): Promise<ApprovalBuildResponse> {
