@@ -15,10 +15,10 @@ import type {
 } from '@nexter/contracts';
 
 /**
- * Replay setup form: the live-run identity plus a period preset.
+ * Replay setup form: the replay identity plus a period preset.
  *
- * The Stage 1B/1C fields and their builders are reused verbatim so a replay and
- * a live run freeze the same settings; only `periodDays` is replay-specific.
+ * The risk/paper fields and their builders live in the replay-owned settings
+ * module; only `periodDays` and the frozen strategy are replay-specific.
  */
 export interface SandboxReplayFormValues extends SandboxReplaySettingsValues {
   periodDays: SandboxReplayPeriod;

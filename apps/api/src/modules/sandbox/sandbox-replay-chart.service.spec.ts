@@ -264,6 +264,25 @@ describe('SandboxReplayChartService', () => {
     expect(runner).toHaveBeenCalledTimes(1);
   });
 
+  it('rejects a stored replay without a frozen strategy', async () => {
+    const record = {
+      ...replayRecord(),
+      strategyKey: null,
+      strategyVersion: null,
+      strategyParams: null,
+    };
+    const { service } = chartService(undefined, record);
+
+    await expect(
+      service.getDecisions('user-1', '00000000-0000-4000-8000-000000000001', {
+        limit: 10,
+        offset: 0,
+      }),
+    ).rejects.toMatchObject({
+      response: { code: 'SANDBOX_REPLAY_STRATEGY_MISSING' },
+    });
+  });
+
   it('forwards the frozen strategy provider to factory decisions', async () => {
     const record = {
       ...replayRecord(),

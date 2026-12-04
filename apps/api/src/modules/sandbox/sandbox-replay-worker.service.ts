@@ -59,7 +59,7 @@ function sanitizeReplayError(error: unknown): string {
  * a rolling deploy cannot steal a replay another instance is still executing.
  *
  * The CPU-heavy run is delegated to a worker thread by default; the API event
- * loop and the live paper runner stay responsive. Only `sandbox_candles` is
+ * loop stays responsive. Only `sandbox_candles` is
  * read — there is no provider call and no old AI/candle-store access.
  */
 @Injectable()

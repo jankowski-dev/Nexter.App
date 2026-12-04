@@ -1,38 +1,7 @@
-import type { MarketView } from '../data/market-view';
 import type { Timestamp } from '../types';
 import type { ReasonCode } from './reason-codes';
 
-export type Regime =
-  'TREND_UP' | 'TREND_DOWN' | 'RANGE' | 'CRASH' | 'RECOVERY' | 'ILLIQUID' | 'UNKNOWN';
-
 export type StrategyKey = string;
-export type TokenPhase = 'SLEEPING' | 'ARMED' | 'IN_POSITION' | 'COOLDOWN' | 'BLOCKED';
-export type SignalAction = 'buy' | 'sell' | 'hold';
-export type IntentSide = 'buy' | 'sell';
-
-export interface RegimeFeatures {
-  readonly bars: number;
-  readonly lastClose: string | null;
-  readonly fastSma: string | null;
-  readonly slowSma: string | null;
-  readonly longSma: string | null;
-  readonly atrPct: string | null;
-  readonly recentHigh: string | null;
-  readonly recentLow: string | null;
-  readonly avgVolumeUsd: string | null;
-  readonly drawdownPct: string | null;
-  readonly staleBars: number;
-}
-
-export interface RegimeState {
-  readonly regime: Regime;
-  readonly reasonCode: ReasonCode;
-  readonly candidate: Regime | null;
-  readonly candidateBars: number;
-  readonly since: Timestamp;
-  readonly rulesVersion: string;
-  readonly features: RegimeFeatures;
-}
 
 export interface PortfolioPosition {
   readonly tokenId: string;
@@ -55,22 +24,10 @@ export interface PortfolioSnapshot {
   readonly positions: readonly PortfolioPosition[];
 }
 
-export interface TokenRuntimeState {
-  readonly tokenId: string;
-  readonly regime: RegimeState;
-  readonly phase: TokenPhase;
-  readonly cooldownUntil: Timestamp | null;
-  readonly strategyState: Readonly<Record<string, unknown>>;
-}
-
-export interface EngineState {
-  readonly tokens: Readonly<Record<string, TokenRuntimeState>>;
-}
-
 export interface OrderIntent {
   readonly intentId: string;
   readonly tokenId: string;
-  readonly side: IntentSide;
+  readonly side: 'buy' | 'sell';
   readonly strategyKey: StrategyKey;
   readonly strategyVersion: number;
   readonly reasonCode: ReasonCode;
@@ -80,34 +37,6 @@ export interface OrderIntent {
   readonly takeProfitPct: string | null;
   readonly decisionPriceUsd: string;
   readonly clockTime: Timestamp;
-}
-
-export interface TokenStateView {
-  readonly tokenId: string;
-  readonly phase: TokenPhase;
-  readonly reasonCode: ReasonCode;
-}
-
-export interface DecisionInput {
-  readonly runId: string;
-  readonly seed: number;
-  readonly configVersion: string;
-  readonly dataSnapshotId: string;
-  readonly clockTime: Timestamp;
-  readonly tokenIds: readonly string[];
-  readonly market: MarketView;
-  readonly portfolio: PortfolioSnapshot;
-  readonly state: EngineState;
-  readonly settings: SandboxDecisionSettings;
-}
-
-export interface DecisionResult {
-  readonly clockTime: Timestamp;
-  readonly intents: readonly OrderIntent[];
-  readonly tokenViews: readonly TokenStateView[];
-  readonly state: EngineState;
-  readonly eventCount: number;
-  readonly eventHash: string;
 }
 
 export interface TrendPullbackParams {

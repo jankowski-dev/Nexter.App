@@ -26,7 +26,7 @@ interface SandboxReplayReportSource {
  * deterministic `RunReport` JSONB together with its hashes and the exact input
  * candle snapshot. This service only validates that stored artifact against its
  * row identity and wraps/renders it; it performs no writes and uses no wall
- * clock, so the JSON/Markdown are byte-stable for an unchanged row.
+ * clock, so the JSON and PDF artifacts are byte-stable for an unchanged row.
  */
 @Injectable()
 export class SandboxReplayReportService {

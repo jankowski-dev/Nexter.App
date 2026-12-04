@@ -304,7 +304,7 @@ export const sandboxDecisionSettingsSchema = z
 export type SandboxDecisionSettings = z.infer<typeof sandboxDecisionSettingsSchema>;
 
 /**
- * Frozen run configuration persisted in `sandbox_runs.settings`.
+ * Frozen replay configuration persisted in `sandbox_replays.settings`.
  *
  * `tokenKeys` is the universe snapshot and `settings`/`paper` are the Stage
  * 1B/1C defaults frozen at start; no owner edit is allowed while running.

@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DECISION_ENGINE_VERSION,
   DEFAULT_REGIME_SETTINGS,
   DEFAULT_SETTINGS,
   DEFAULT_STRATEGY_SETTINGS,
-  EMPTY_ENGINE_STATE,
-  REGIME_RULES_VERSION,
   settingsVersion,
 } from './defaults';
 import type { SandboxDecisionSettings } from './types';
@@ -66,12 +63,6 @@ describe('approved sandbox defaults', () => {
       rangeReversion: { lookback: 72, bandAtrMult: 1.5, stopAtrMult: 2 },
       recovery: { fastPeriod: 24, confirmBars: 3, stopPct: 3, riskWeight: 0.5 },
     });
-  });
-
-  it('exposes the engine and rules versions and an empty state', () => {
-    expect(DECISION_ENGINE_VERSION).toBe('decision-engine-v1');
-    expect(REGIME_RULES_VERSION).toBe('regime-rules-v1');
-    expect(EMPTY_ENGINE_STATE).toEqual({ tokens: {} });
   });
 });
 

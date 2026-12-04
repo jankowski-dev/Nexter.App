@@ -32,13 +32,13 @@ import type {
 /**
  * Deterministic host loop for one paper run.
  *
- * The runner groups the supplied candles into bar closes, calls the Stage 1B
- * `DecisionEngine` once per bar, and fills the intents it returns at the next
- * bar open. A decision at close `T` never fills at `T`'s close: the fill uses
- * the candle that opens at `T`, so the price is already known when the bar
- * starts.
+ * The runner groups the supplied candles into bar closes, calls the supplied
+ * single-strategy provider once per bar, and fills the intents it returns at
+ * the next bar open. A decision at close `T` never fills at `T`'s close: the
+ * fill uses the candle that opens at `T`, so the price is already known when
+ * the bar starts.
  *
- * The host owns the ledger, the `EngineState`, the equity curve and the intent
+ * The host owns the ledger, the provider state, the equity curve and the intent
  * journal. It never mutates its inputs, reads the wall clock, uses randomness
  * or locale-dependent formatting. Money stays in decimal strings with two
  * decimals; prices and token amounts have eight.

@@ -34,7 +34,7 @@ export function StrategiesSettingsPage() {
 
 /**
  * Read-only strategy reference. The registry is code-defined; parameters are
- * configured per robot and per sandbox run, never edited here.
+ * configured per robot and per sandbox preset, never edited here.
  */
 export function StrategiesSettingsView({ templates }: { templates: BotStrategyTemplate[] }) {
   const [selected, setSelected] = useState<BotStrategyTemplate | null>(null);

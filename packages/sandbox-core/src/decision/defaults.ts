@@ -1,13 +1,5 @@
 import { sha256Hex, stableStringify } from '../util/hash';
-import type {
-  EngineState,
-  RegimeSettings,
-  SandboxDecisionSettings,
-  StrategySettings,
-} from './types';
-
-export const DECISION_ENGINE_VERSION = 'decision-engine-v1';
-export const REGIME_RULES_VERSION = 'regime-rules-v1';
+import type { RegimeSettings, SandboxDecisionSettings, StrategySettings } from './types';
 
 export const DEFAULT_STRATEGY_SETTINGS: StrategySettings = {
   trendPullback: {
@@ -59,5 +51,3 @@ export const DEFAULT_SETTINGS: SandboxDecisionSettings = {
 export function settingsVersion(settings: SandboxDecisionSettings): string {
   return sha256Hex(stableStringify(settings));
 }
-
-export const EMPTY_ENGINE_STATE: EngineState = { tokens: {} };

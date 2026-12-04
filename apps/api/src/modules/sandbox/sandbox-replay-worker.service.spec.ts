@@ -331,6 +331,26 @@ describe('SandboxReplayWorkerService execution', () => {
     expect(h.client.release).toHaveBeenCalled();
   });
 
+  it('fails closed when a queued row has no frozen strategy', async () => {
+    const h = harness({
+      record: replayRecord({
+        strategyKey: null,
+        strategyVersion: null,
+        strategyParams: null,
+      }),
+    });
+
+    await h.service.runOnce(NOW);
+
+    expect(h.executor.run).not.toHaveBeenCalled();
+    expect(h.repository.markReplayFailed).toHaveBeenCalledWith(
+      REPLAY,
+      `Replay ${REPLAY} has no frozen strategy`,
+      expect.any(Date),
+    );
+    expect(h.getRecord()?.status).toBe('failed');
+  });
+
   it('marks the replay failed with a sanitized message when the executor throws', async () => {
     const h = harness();
     h.executor.run.mockRejectedValueOnce(new Error('engine exploded'));

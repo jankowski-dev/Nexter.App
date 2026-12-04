@@ -102,7 +102,7 @@ function SettingField({
 
 /**
  * `Прогон`: a bounded historical paper replay over the owner's stored 1h
- * candles. It is independent of `Запуски` and never mutates a live run.
+ * candles. It never mutates another replay or creates real orders.
  */
 export function SandboxReplayTab() {
   const confirm = useConfirm();
@@ -630,7 +630,7 @@ export function SandboxReplayTab() {
           <div>
             <h2 className="text-base font-semibold text-zinc-900">История прогонов</h2>
             <p className="text-xs text-zinc-500">
-              Прогоны не меняют живые запуски и не создают реальных ордеров.
+              Прогоны не меняют другие прогоны и не создают реальных ордеров.
             </p>
           </div>
         </div>

@@ -1,3 +1,4 @@
+-- Verified production counts from the 2026-12-03 pre-drop backup: 6 legacy replays, 6 live runs.
 INSERT INTO "audit_log" ("user_id", "action", "entity_type", "entity_id", "before", "after")
 SELECT "id", 'sandbox.legacy_cleanup', 'sandbox', NULL,
   '{"legacyReplays":6,"liveRuns":6}'::jsonb,
