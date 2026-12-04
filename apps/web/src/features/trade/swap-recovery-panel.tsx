@@ -53,6 +53,8 @@ export function SwapRecoveryPanel() {
       order.status !== 'EXPIRED',
   );
 
+  if (orders.length === 0) return null;
+
   return (
     <Card className="mb-4 border-amber-200 bg-amber-50/60">
       <div className="space-y-3 p-4">
@@ -63,37 +65,33 @@ export function SwapRecoveryPanel() {
           </p>
         </div>
 
-        {orders.length === 0 ? (
-          <p className="text-sm text-zinc-500">Сейчас нет операций в обработке.</p>
-        ) : (
-          <div className="space-y-2">
-            {orders.map((order) => (
-              <div
-                key={order.id}
-                className="rounded-lg border border-amber-200 bg-white/70 p-3 text-sm"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <p className="font-medium text-zinc-900">
-                      {formatTokenAmount(order.amountIn, 8)} {order.tokenIn.symbol} →{' '}
-                      {formatTokenAmount(order.amountOut, 8)} {order.tokenOut.symbol}
-                    </p>
-                    <p className="text-xs text-zinc-500">
-                      {formatDate(order.createdAt)}
-                      {order.amountInUsd ? ` · ${formatUsd(order.amountInUsd)}` : ''}
-                    </p>
-                  </div>
-                  <span className="rounded-full bg-amber-100 px-2 py-1 text-xs font-medium text-amber-800">
-                    {humanStatus(order)}
-                  </span>
+        <div className="space-y-2">
+          {orders.map((order) => (
+            <div
+              key={order.id}
+              className="rounded-lg border border-amber-200 bg-white/70 p-3 text-sm"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <p className="font-medium text-zinc-900">
+                    {formatTokenAmount(order.amountIn, 8)} {order.tokenIn.symbol} →{' '}
+                    {formatTokenAmount(order.amountOut, 8)} {order.tokenOut.symbol}
+                  </p>
+                  <p className="text-xs text-zinc-500">
+                    {formatDate(order.createdAt)}
+                    {order.amountInUsd ? ` · ${formatUsd(order.amountInUsd)}` : ''}
+                  </p>
                 </div>
-                {order.reconciliationError ? (
-                  <p className="mt-1 text-xs text-zinc-500">{order.reconciliationError}</p>
-                ) : null}
+                <span className="rounded-full bg-amber-100 px-2 py-1 text-xs font-medium text-amber-800">
+                  {humanStatus(order)}
+                </span>
               </div>
-            ))}
-          </div>
-        )}
+              {order.reconciliationError ? (
+                <p className="mt-1 text-xs text-zinc-500">{order.reconciliationError}</p>
+              ) : null}
+            </div>
+          ))}
+        </div>
       </div>
     </Card>
   );

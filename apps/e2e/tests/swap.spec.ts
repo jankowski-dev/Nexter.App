@@ -236,6 +236,6 @@ test('buy drawer preview and manual operations UI', async ({ page }) => {
   await expect(page.getByTestId('token-block-LINK')).toHaveCount(0);
 
   await page.goto('/portfolio#orders');
-  await expect(page.getByText('Операции в обработке')).toBeVisible();
+  await expect(page.getByText('Операции в обработке')).toHaveCount(0);
   await expect(page.getByPlaceholder('0x…')).toHaveCount(0);
 });
