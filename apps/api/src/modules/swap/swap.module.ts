@@ -12,6 +12,7 @@ import { SwapController } from './swap.controller';
 import { SwapService } from './swap.service';
 import { SwapTrackingService } from './swap-tracking.service';
 import { SwapReconcilerService } from './swap-reconciler.service';
+import { SwapAccountingRepairService } from './swap-accounting-repair.service';
 
 @Module({
   imports: [AccountingModule, SettingsModule, ReconciliationModule, NotificationsModule],
@@ -22,6 +23,7 @@ import { SwapReconcilerService } from './swap-reconciler.service';
     ApprovalService,
     SwapTrackingService,
     SwapReconcilerService,
+    SwapAccountingRepairService,
     ExternalApiCallService,
     {
       provide: KyberSwapClient,

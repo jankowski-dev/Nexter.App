@@ -3,6 +3,7 @@ import {
   createDb,
   indexedTransactions,
   indexedTransfers,
+  swapAccountingRepairs,
   swapEvents,
   swapOrderEvidence,
   swapOrders,
@@ -11,6 +12,7 @@ import {
   watchedAddresses,
 } from '@nexter/db';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { SwapAccountingRepairService } from '../src/modules/swap/swap-accounting-repair.service';
 import { SwapReconcilerService } from '../src/modules/swap/swap-reconciler.service';
 import type { NotificationsService } from '../src/modules/notifications/notifications.service';
 import { WatchedAddressesService } from '../src/modules/reconciliation/watched-addresses.service';
@@ -32,6 +34,7 @@ class EvidenceTrackingService extends SwapTrackingService {
 }
 
 const wallet = '0x4444444444444444444444444444444444444444';
+const other = '0x5555555555555555555555555555555555555555';
 const router = '0x6131b5fae19ea4f9d964eac0408e4408b66337b5';
 const unknownRouter = '0x9999999999999999999999999999999999999999';
 const tokenIn = '0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d';
@@ -42,6 +45,7 @@ describe.runIf(canRun)('swap intent reconciler', () => {
   const created = createDb(process.env.DATABASE_URL ?? '');
   const auditCalls: string[] = [];
   const notifications: Array<{ type: string; payload: Record<string, unknown> }> = [];
+  const repairDeposits: Array<Record<string, unknown>> = [];
   let userId: string;
   let ledgerTransactionId: string;
   let orderId: string;
@@ -113,6 +117,7 @@ describe.runIf(canRun)('swap intent reconciler', () => {
     env.SWAP_RECONCILER_NOT_FOUND_SECONDS_BSC = 60;
     env.SWAP_ROUTER_ALLOWLIST = router;
     env.SWAP_BSC_CONFIRMATIONS = 3;
+    env.SWAP_REPAIR_ENABLED = true;
     env.RECONCILIATION_INDEX_INTERVAL_SECONDS = 5;
 
     const [existing] = await created.db.select().from(users).limit(1);
@@ -164,6 +169,7 @@ describe.runIf(canRun)('swap intent reconciler', () => {
     confirmCalls = 0;
     notifications.length = 0;
     auditCalls.length = 0;
+    repairDeposits.length = 0;
     receiptStatus = true;
     blockHash = `0x${'b'.repeat(64)}`;
     indexedBlockHash = `0x${'b'.repeat(64)}`;
@@ -241,6 +247,41 @@ describe.runIf(canRun)('swap intent reconciler', () => {
       status: true,
     });
   });
+
+  function makeRepairService(
+    trackingImpl: SwapTrackingService,
+    cashEquivalent = true,
+  ): SwapAccountingRepairService {
+    return new SwapAccountingRepairService(
+      created.db,
+      created.pool,
+      rpc,
+      trackingImpl,
+      {
+        walletsForChain: async () => [{ id: '00000000-0000-4000-8000-000000000010' }],
+        requireWalletForChain: async () => ({
+          id: '00000000-0000-4000-8000-000000000010',
+        }),
+      } as unknown as AccountsService,
+      {
+        ensureForSwapToken: async () => ({
+          id: '00000000-0000-4000-8000-000000000011',
+          isCashEquivalent: cashEquivalent,
+        }),
+      } as unknown as AssetsService,
+      {
+        createManual: async (
+          _userId: string,
+          input: Record<string, unknown>,
+        ): Promise<{ transaction: { id: string; tradeGroupId: string | null } }> => {
+          repairDeposits.push(input);
+          return { transaction: { id: ledgerTransactionId, tradeGroupId: null } };
+        },
+      } as unknown as LedgerService,
+      notificationService,
+      audit,
+    );
+  }
 
   afterAll(async () => {
     await created.db.delete(swapOrders).where(eq(swapOrders.userId, userId));
@@ -406,5 +447,197 @@ describe.runIf(canRun)('swap intent reconciler', () => {
     expect(row.reconciliationState).toBe('ACTION_REQUIRED');
     expect(row.reconciliationError).toBe('reorg_after_accounting');
     expect(confirmCalls).toBe(0);
+  }, 30_000);
+
+  it('repairs a negative USDC balance from a missing on-chain inflow', async () => {
+    const inflowHash = `0x${'e'.repeat(64)}`;
+    await created.db
+      .update(swapOrders)
+      .set({
+        status: 'CONFIRMED',
+        errors: ['SWAP_ACCOUNTING_NEGATIVE_BALANCE'],
+        reconciliationState: 'REPAIRING',
+        updatedAt: new Date(),
+      })
+      .where(eq(swapOrders.id, orderId));
+    await created.db.insert(indexedTransfers).values({
+      chain: 'bsc',
+      eventKey: `bsc:${inflowHash}:0`,
+      txHash: inflowHash,
+      logIndex: 0,
+      blockNumber: 990,
+      fromAddress: other,
+      toAddress: wallet,
+      assetAddress: tokenIn,
+      amount: '63979386024386490174',
+    });
+
+    const repairTracking = {
+      accountConfirmedOrder: async () => {
+        if (repairDeposits.length === 0) return;
+        await created.db
+          .update(swapOrders)
+          .set({
+            accountingTransactionId: ledgerTransactionId,
+            reconciliationState: 'DONE',
+            updatedAt: new Date(),
+          })
+          .where(eq(swapOrders.id, orderId));
+      },
+    } as unknown as SwapTrackingService;
+
+    await makeRepairService(repairTracking).tick();
+
+    const [row] = await created.db
+      .select()
+      .from(swapOrders)
+      .where(eq(swapOrders.id, orderId))
+      .limit(1);
+
+    expect(row.accountingTransactionId).toBe(ledgerTransactionId);
+    expect(row.reconciliationState).toBe('DONE');
+    expect(repairDeposits).toHaveLength(1);
+    expect(repairDeposits[0]).toMatchObject({
+      type: 'deposit',
+      amount: '63.979386024386490174',
+    });
+
+    await created.db.delete(indexedTransfers).where(eq(indexedTransfers.txHash, inflowHash));
+  }, 30_000);
+
+  it('escalates a non-cash missing inflow instead of inventing a basis', async () => {
+    const inflowHash = `0x${'f'.repeat(64)}`;
+    await created.db
+      .update(swapOrders)
+      .set({
+        status: 'CONFIRMED',
+        errors: ['SWAP_ACCOUNTING_NEGATIVE_BALANCE'],
+        reconciliationState: 'REPAIRING',
+        updatedAt: new Date(),
+      })
+      .where(eq(swapOrders.id, orderId));
+    await created.db.insert(indexedTransfers).values({
+      chain: 'bsc',
+      eventKey: `bsc:${inflowHash}:0`,
+      txHash: inflowHash,
+      logIndex: 0,
+      blockNumber: 990,
+      fromAddress: other,
+      toAddress: wallet,
+      assetAddress: tokenIn,
+      amount: '1000000000000000000',
+    });
+
+    const noopTracking = {
+      accountConfirmedOrder: async () => undefined,
+    } as unknown as SwapTrackingService;
+
+    await makeRepairService(noopTracking, false).tick();
+
+    const [row] = await created.db
+      .select()
+      .from(swapOrders)
+      .where(eq(swapOrders.id, orderId))
+      .limit(1);
+
+    expect(row.reconciliationState).toBe('ACTION_REQUIRED');
+    expect(repairDeposits).toHaveLength(0);
+
+    await created.db.delete(indexedTransfers).where(eq(indexedTransfers.txHash, inflowHash));
+  }, 30_000);
+
+  it('blocks on another order and reopens it when the blocker is accounted', async () => {
+    const inflowHash = `0x${'1'.repeat(64)}`;
+    await created.db
+      .update(swapOrders)
+      .set({
+        status: 'CONFIRMED',
+        errors: ['SWAP_ACCOUNTING_NEGATIVE_BALANCE'],
+        reconciliationState: 'REPAIRING',
+        updatedAt: new Date(),
+      })
+      .where(eq(swapOrders.id, orderId));
+    await created.db.insert(indexedTransfers).values({
+      chain: 'bsc',
+      eventKey: `bsc:${inflowHash}:0`,
+      txHash: inflowHash,
+      logIndex: 0,
+      blockNumber: 990,
+      fromAddress: other,
+      toAddress: wallet,
+      assetAddress: tokenIn,
+      amount: '1000000000000000000',
+    });
+    const [blocker] = await created.db
+      .insert(swapOrders)
+      .values({
+        userId,
+        chain: 'bsc',
+        walletAddress: wallet,
+        tokenIn,
+        tokenOut,
+        tokenInSymbol: 'USDC',
+        tokenOutSymbol: 'BASED',
+        amountIn: '1.000000000000000000',
+        amountOut: '2.000000000000000000',
+        minOut: '1.900000000000000000',
+        slippageBps: 50,
+        routeSummary: {},
+        quoteExpiresAt: new Date(Date.now() + 60_000),
+        txHash: inflowHash,
+        status: 'CONFIRMED',
+        reconciliationState: 'PENDING',
+      })
+      .returning();
+
+    const repairTracking = {
+      accountConfirmedOrder: async () => {
+        if (repairDeposits.length === 0) return;
+        await created.db
+          .update(swapOrders)
+          .set({
+            accountingTransactionId: ledgerTransactionId,
+            reconciliationState: 'DONE',
+            updatedAt: new Date(),
+          })
+          .where(eq(swapOrders.id, orderId));
+      },
+    } as unknown as SwapTrackingService;
+    const repairs = makeRepairService(repairTracking);
+
+    await repairs.tick();
+
+    const [blocked] = await created.db
+      .select()
+      .from(swapAccountingRepairs)
+      .where(eq(swapAccountingRepairs.orderId, orderId))
+      .limit(1);
+    expect(blocked.status).toBe('BLOCKED');
+    expect(blocked.blockedByOrderId).toBe(blocker.id);
+
+    await created.db
+      .update(swapOrders)
+      .set({
+        accountingTransactionId: ledgerTransactionId,
+        reconciliationState: 'DONE',
+        updatedAt: new Date(),
+      })
+      .where(eq(swapOrders.id, blocker.id));
+    await created.db
+      .update(swapAccountingRepairs)
+      .set({ nextAttemptAt: new Date(Date.now() - 1000) })
+      .where(eq(swapAccountingRepairs.orderId, orderId));
+
+    await repairs.tick();
+
+    const [done] = await created.db
+      .select()
+      .from(swapOrders)
+      .where(eq(swapOrders.id, orderId))
+      .limit(1);
+    expect(done.reconciliationState).toBe('DONE');
+    expect(repairDeposits).toHaveLength(1);
+
+    await created.db.delete(indexedTransfers).where(eq(indexedTransfers.txHash, inflowHash));
   }, 30_000);
 });
