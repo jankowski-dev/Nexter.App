@@ -18,6 +18,20 @@ export const swapStatusSchema = z.enum([
   'CANCELLED',
 ]);
 
+export const swapReconciliationStateSchema = z.enum([
+  'PENDING',
+  'MATCHED',
+  'ACCOUNTING',
+  'DONE',
+  'NOT_FOUND',
+  'CHAIN_UNKNOWN',
+  'REPAIRING',
+  'ACTION_REQUIRED',
+  'MANUALLY_SETTLED',
+  'LEGACY',
+  'FAILED',
+]);
+
 export const swapChainCodeSchema = z.enum(['bsc', 'ethereum']);
 
 export const swapTokenSchema = z.object({
@@ -134,8 +148,13 @@ export const swapOrderSummarySchema = z.object({
   gasUsd: z.string().nullable(),
   routeId: z.string().nullable(),
   status: swapStatusSchema,
+  reconciliationState: swapReconciliationStateSchema,
+  reconciliationCheckedAt: z.iso.datetime().nullable(),
+  reconciliationError: z.string().nullable(),
+  matchedBy: z.enum(['wallet', 'watcher', 'manual']).nullable(),
   quoteExpiresAt: z.iso.datetime(),
   builtAt: z.iso.datetime().nullable(),
+  builtBlockNumber: z.number().int().nullable(),
   deadline: z.number().int().nullable(),
   submittedAt: z.iso.datetime().nullable(),
   confirmedAt: z.iso.datetime().nullable(),
@@ -173,6 +192,7 @@ export const swapOrdersQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
   cursor: z.string().min(1).optional(),
   status: swapStatusSchema.optional(),
+  reconciliationState: swapReconciliationStateSchema.optional(),
 });
 
 export const swapOrdersResponseSchema = z.object({
@@ -188,6 +208,18 @@ export const swapBuildRequestSchema = z.object({
 export const swapSubmitRequestSchema = z.object({
   txHash: z.string().regex(/^0x[0-9a-fA-F]{64}$/),
 });
+
+export const swapResolveRequestSchema = z.discriminatedUnion('action', [
+  z.object({
+    action: z.literal('confirm'),
+    txHash: z.string().regex(/^0x[0-9a-fA-F]{64}$/),
+  }),
+  z.object({ action: z.literal('reject') }),
+  z.object({
+    action: z.literal('manual'),
+    transactionId: z.uuid(),
+  }),
+]);
 
 export const tokenApprovalSchema = z.object({
   id: z.uuid(),
@@ -260,6 +292,7 @@ export const swapBuildResponseSchema = swapOrderDetailSchema.extend({
 });
 
 export type SwapStatus = z.infer<typeof swapStatusSchema>;
+export type SwapReconciliationState = z.infer<typeof swapReconciliationStateSchema>;
 export type SwapChainCode = z.infer<typeof swapChainCodeSchema>;
 export type SwapToken = z.infer<typeof swapTokenSchema>;
 export type SwapChainConfig = z.infer<typeof swapChainConfigSchema>;
@@ -275,6 +308,7 @@ export type SwapPreview = z.infer<typeof swapPreviewSchema>;
 export type SwapOrdersResponse = z.infer<typeof swapOrdersResponseSchema>;
 export type SwapBuildRequest = z.infer<typeof swapBuildRequestSchema>;
 export type SwapSubmitRequest = z.infer<typeof swapSubmitRequestSchema>;
+export type SwapResolveRequest = z.infer<typeof swapResolveRequestSchema>;
 export type TokenApproval = z.infer<typeof tokenApprovalSchema>;
 export type ApprovalBuildRequest = z.infer<typeof approvalBuildRequestSchema>;
 export type ApprovalSubmittedRequest = z.infer<typeof approvalSubmittedRequestSchema>;

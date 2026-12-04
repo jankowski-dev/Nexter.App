@@ -324,6 +324,9 @@ export const watchedAddresses = pgTable(
     label: text('label'),
     enabled: boolean('enabled').notNull().default(true),
     lastIndexedBlock: integer('last_indexed_block'),
+    lastIndexedAt: timestamp('last_indexed_at', { withTimezone: true }),
+    lastIndexedBlockHash: text('last_indexed_block_hash'),
+    lastIndexError: text('last_index_error'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -358,6 +361,30 @@ export const indexedTransfers = pgTable(
     index('indexed_transfers_chain_block_idx').on(table.chain, table.blockNumber),
     index('indexed_transfers_from_idx').on(table.chain, table.fromAddress),
     index('indexed_transfers_to_idx').on(table.chain, table.toAddress),
+  ],
+);
+
+export const indexedTransactions = pgTable(
+  'indexed_transactions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    chain: text('chain').notNull(),
+    txHash: text('tx_hash').notNull(),
+    blockNumber: integer('block_number').notNull(),
+    blockHash: text('block_hash'),
+    fromAddress: text('from_address').notNull(),
+    toAddress: text('to_address'),
+    value: numeric('value', { precision: 78, scale: 0 }).notNull().default('0'),
+    input: text('input'),
+    status: boolean('status'),
+    gasUsed: numeric('gas_used', { precision: 78, scale: 0 }),
+    effectiveGasPrice: numeric('effective_gas_price', { precision: 78, scale: 0 }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('indexed_transactions_chain_tx_unique').on(table.chain, table.txHash),
+    index('indexed_transactions_chain_block_idx').on(table.chain, table.blockNumber),
+    index('indexed_transactions_from_idx').on(table.chain, table.fromAddress),
   ],
 );
 
@@ -818,6 +845,19 @@ export type SwapStatus =
   | 'EXPIRED'
   | 'CANCELLED';
 
+export type SwapReconciliationState =
+  | 'PENDING'
+  | 'MATCHED'
+  | 'ACCOUNTING'
+  | 'DONE'
+  | 'NOT_FOUND'
+  | 'CHAIN_UNKNOWN'
+  | 'REPAIRING'
+  | 'ACTION_REQUIRED'
+  | 'MANUALLY_SETTLED'
+  | 'LEGACY'
+  | 'FAILED';
+
 export const swapOrders = pgTable(
   'swap_orders',
   {
@@ -872,7 +912,20 @@ export const swapOrders = pgTable(
       .default(sql`'[]'::jsonb`),
     quoteExpiresAt: timestamp('quote_expires_at', { withTimezone: true }).notNull(),
     builtAt: timestamp('built_at', { withTimezone: true }),
+    builtBlockNumber: integer('built_block_number'),
     cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
+    reconciliationState: text('reconciliation_state')
+      .$type<SwapReconciliationState>()
+      .notNull()
+      .default('PENDING'),
+    reconciliationCheckedAt: timestamp('reconciliation_checked_at', { withTimezone: true }),
+    reconciliationError: text('reconciliation_error'),
+    matchedBy: text('matched_by').$type<'wallet' | 'watcher' | 'manual'>(),
+    reconciliationAttempts: integer('reconciliation_attempts').notNull().default(0),
+    manuallySettledAt: timestamp('manually_settled_at', { withTimezone: true }),
+    manualTransactionId: uuid('manual_transaction_id').references(() => transactions.id, {
+      onDelete: 'set null',
+    }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -882,6 +935,51 @@ export const swapOrders = pgTable(
     uniqueIndex('swap_orders_tx_hash_unique')
       .on(table.txHash)
       .where(sql`${table.txHash} is not null`),
+  ],
+);
+
+export const swapOrderEvidence = pgTable(
+  'swap_order_evidence',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => swapOrders.id, { onDelete: 'cascade' }),
+    txHash: text('tx_hash').notNull(),
+    transferIds: jsonb('transfer_ids').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    matchType: text('match_type').notNull(),
+    confidence: numeric('confidence', { precision: 5, scale: 2 }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('swap_order_evidence_order_tx_unique').on(table.orderId, table.txHash),
+    index('swap_order_evidence_order_idx').on(table.orderId),
+  ],
+);
+
+export const swapAccountingRepairs = pgTable(
+  'swap_accounting_repairs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    orderId: uuid('order_id')
+      .notNull()
+      .unique()
+      .references(() => swapOrders.id, { onDelete: 'cascade' }),
+    status: text('status').notNull().default('PENDING'),
+    attempts: integer('attempts').notNull().default(0),
+    nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    lastError: text('last_error'),
+    lastAttemptAt: timestamp('last_attempt_at', { withTimezone: true }),
+    blockedByOrderId: uuid('blocked_by_order_id').references(() => swapOrders.id, {
+      onDelete: 'set null',
+    }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('swap_accounting_repairs_due_idx').on(table.status, table.nextAttemptAt),
   ],
 );
 

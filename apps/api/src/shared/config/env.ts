@@ -104,6 +104,35 @@ export const envSchema = z.object({
   SWAP_BSC_EXECUTOR_ALLOWLIST: z.preprocess(emptyToUndefined, z.string().optional()),
   SWAP_ETHEREUM_EXECUTOR_ALLOWLIST: z.preprocess(emptyToUndefined, z.string().optional()),
   SWAP_SELECTOR_ALLOWLIST: z.preprocess(emptyToUndefined, z.string().optional()),
+  SWAP_RECONCILER_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+  SWAP_RECONCILER_DRY_RUN: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
+  SWAP_REPAIR_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+  SWAP_RECONCILER_INTERVAL_SECONDS: z.coerce.number().int().min(5).max(300).default(5),
+  SWAP_RECONCILER_STALE_SECONDS_BSC: z.coerce.number().int().min(60).max(86_400).default(300),
+  SWAP_RECONCILER_STALE_SECONDS_ETH: z.coerce.number().int().min(60).max(86_400).default(900),
+  SWAP_RECONCILER_NOT_FOUND_SECONDS_BSC: z.coerce
+    .number()
+    .int()
+    .min(60)
+    .max(86_400)
+    .default(600),
+  SWAP_RECONCILER_NOT_FOUND_SECONDS_ETH: z.coerce
+    .number()
+    .int()
+    .min(60)
+    .max(86_400)
+    .default(1800),
+  BSC_LOGS_RPC_URL: z.preprocess(emptyToUndefined, z.url().optional()),
+  ETHEREUM_LOGS_RPC_URL: z.preprocess(emptyToUndefined, z.url().optional()),
   SANDBOX_ENABLED: z
     .enum(['true', 'false', '1', '0'])
     .default('true')
@@ -112,9 +141,10 @@ export const envSchema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((value) => value === 'true'),
-  RECONCILIATION_INDEX_INTERVAL_SECONDS: z.coerce.number().int().min(15).max(3600).default(60),
+  RECONCILIATION_INDEX_INTERVAL_SECONDS: z.coerce.number().int().min(5).max(3600).default(5),
   RECONCILIATION_LOOKBACK_BLOCKS: z.coerce.number().int().min(1).max(50_000).default(100),
   RECONCILIATION_MAX_BLOCKS_PER_TICK: z.coerce.number().int().min(1).max(500).default(50),
+  RECONCILIATION_REORG_REWIND_BLOCKS: z.coerce.number().int().min(1).max(100).default(10),
   RECONCILIATION_STALE_RUN_SECONDS: z.coerce.number().int().min(60).max(86_400).default(3600),
   PORTFOLIO_SNAPSHOTS_ENABLED: z
     .enum(['true', 'false'])
