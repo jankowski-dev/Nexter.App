@@ -426,7 +426,7 @@ export class SwapReconcilerService implements OnApplicationBootstrap, OnApplicat
     title: string,
     txHash?: string,
   ): Promise<void> {
-    await this.notifications.create({
+    await this.notifications.createOnce({
       userId: order.userId,
       type,
       title,

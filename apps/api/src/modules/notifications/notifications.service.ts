@@ -104,6 +104,28 @@ export class NotificationsService {
     return toNotification(created);
   }
 
+  async createOnce(input: CreateNotificationInput): Promise<Notification> {
+    const key = input.payload?.key;
+
+    if (typeof key === 'string' && key.length > 0) {
+      const [existing] = await this.db
+        .select()
+        .from(notifications)
+        .where(
+          and(
+            eq(notifications.userId, input.userId),
+            eq(notifications.type, input.type),
+            sql`${notifications.payload}->>'key' = ${key}`,
+          ),
+        )
+        .limit(1);
+
+      if (existing) return toNotification(existing);
+    }
+
+    return this.create(input);
+  }
+
   private async unreadCountValue(userId: string): Promise<number> {
     const [row] = await this.db
       .select({ count: sql<number>`count(*)::int` })

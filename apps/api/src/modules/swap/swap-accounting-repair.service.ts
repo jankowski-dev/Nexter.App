@@ -408,7 +408,7 @@ export class SwapAccountingRepairService
         .where(eq(swapOrders.id, order.id));
     });
 
-    await this.notifications.create({
+    await this.notifications.createOnce({
       userId: order.userId,
       type: 'swap.accounted',
       title: 'Сделка учтена',
@@ -435,7 +435,7 @@ export class SwapAccountingRepairService
         .where(eq(swapOrders.id, order.id));
     });
 
-    await this.notifications.create({
+    await this.notifications.createOnce({
       userId: order.userId,
       type: 'swap.action_required',
       title: 'Сделка исполнена, но учёт требует проверки',

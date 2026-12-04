@@ -3,6 +3,7 @@ import {
   createDb,
   indexedTransactions,
   indexedTransfers,
+  notifications as notificationsTable,
   swapAccountingRepairs,
   swapEvents,
   swapOrderEvidence,
@@ -16,7 +17,7 @@ import { SwapAccountingRepairService } from '../src/modules/swap/swap-accounting
 import { SwapReconcilerService } from '../src/modules/swap/swap-reconciler.service';
 import { SwapService } from '../src/modules/swap/swap.service';
 import type { AuthContext } from '../src/modules/auth/auth.types';
-import type { NotificationsService } from '../src/modules/notifications/notifications.service';
+import { NotificationsService } from '../src/modules/notifications/notifications.service';
 import { WatchedAddressesService } from '../src/modules/reconciliation/watched-addresses.service';
 import type { AuditService } from '../src/shared/audit/audit.service';
 import { env } from '../src/shared/config/env';
@@ -87,6 +88,10 @@ describe.runIf(canRun)('swap intent reconciler', () => {
 
   const notificationService = {
     create: async (input: { type: string; payload: Record<string, unknown> }) => {
+      notifications.push(input);
+      return input;
+    },
+    createOnce: async (input: { type: string; payload: Record<string, unknown> }) => {
       notifications.push(input);
       return input;
     },
@@ -176,6 +181,7 @@ describe.runIf(canRun)('swap intent reconciler', () => {
     blockHash = `0x${'b'.repeat(64)}`;
     indexedBlockHash = `0x${'b'.repeat(64)}`;
 
+    await created.db.delete(notificationsTable).where(eq(notificationsTable.userId, userId));
     await created.db.delete(swapOrders).where(eq(swapOrders.userId, userId));
     await created.db.delete(indexedTransfers).where(eq(indexedTransfers.txHash, landedHash));
     await created.db.delete(indexedTransactions).where(eq(indexedTransactions.txHash, landedHash));
@@ -746,5 +752,40 @@ describe.runIf(canRun)('swap intent reconciler', () => {
       .limit(1);
     expect(row.status).toBe('CONFIRMED');
     expect(row.reconciliationState).toBe('ACCOUNTING');
+  }, 30_000);
+
+  it('creates one notification per stable key and exposes reconciliation status', async () => {
+    const service = new NotificationsService(created.db);
+    const input = {
+      userId,
+      type: 'swap.accounted',
+      title: 'Сделка учтена',
+      body: 'USDC → BASED',
+      href: '/portfolio',
+      payload: { key: `${orderId}:swap.accounted` },
+    };
+
+    const first = await service.createOnce(input);
+    const second = await service.createOnce(input);
+    expect(second.id).toBe(first.id);
+
+    const rows = await created.db
+      .select()
+      .from(notificationsTable)
+      .where(
+        and(
+          eq(notificationsTable.userId, userId),
+          eq(notificationsTable.type, 'swap.accounted'),
+        ),
+      );
+    expect(rows).toHaveLength(1);
+
+    const swapService = makeSwapService({
+      accountConfirmedOrder: async () => undefined,
+    } as unknown as SwapTrackingService);
+    const detail = await swapService.get(userId, orderId);
+    expect(detail.reconciliationState).toBe('PENDING');
+    expect(detail.reconciliationCheckedAt).toBeNull();
+    expect(detail.matchedBy).toBeNull();
   }, 30_000);
 });

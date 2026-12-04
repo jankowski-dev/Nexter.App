@@ -1940,6 +1940,9 @@ export class SwapService {
     const conditions = [eq(swapOrders.userId, userId)];
 
     if (query.status) conditions.push(eq(swapOrders.status, query.status));
+    if (query.reconciliationState) {
+      conditions.push(eq(swapOrders.reconciliationState, query.reconciliationState));
+    }
     conditions.push(
       or(ne(swapOrders.status, 'QUOTED'), gt(swapOrders.quoteExpiresAt, new Date()))!,
     );
