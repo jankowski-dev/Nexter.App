@@ -68,7 +68,7 @@ Implement the server-side intent reconciler described in
   `3136533` (reconciler/evidence), `3f522b6` (repair), `ea3068f` (resolve),
   `a621b59` (status/notifications), `da9d7e6` (no-hash drawer), `a35a52b` (panels).
 - Tests: `swap-match.spec.ts` 6/6; `reconciliation.e2e.spec.ts` 3/3;
-  `swap-reconciler.e2e.spec.ts` 19/19; existing swap e2e 54/54; web 316/316; Playwright swap
+  `swap-reconciler.e2e.spec.ts` 20/20; existing swap e2e 54/54; web 316/316; Playwright swap
   1/1.
 - Independent review follow-up: dry-run is mutation-free; `NOT_FOUND` requires the indexer
   watermark to cover the current tip plus fresh coverage/no pending nonce and is limited to the

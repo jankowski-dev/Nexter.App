@@ -56,6 +56,7 @@ describe.runIf(canRun)('swap intent reconciler', () => {
   let reconciler: SwapReconcilerService;
   let confirmCalls = 0;
   let receiptStatus = true;
+  let pendingNonce = 7;
   let blockHash = `0x${'b'.repeat(64)}`;
   let indexedBlockHash = `0x${'b'.repeat(64)}`;
 
@@ -63,7 +64,11 @@ describe.runIf(canRun)('swap intent reconciler', () => {
     configured: true,
     configuredFor: () => true,
     getBlockNumber: async () => 1000,
-    getTransactionCount: async () => 7,
+    getTransactionCount: async (
+      _chain: string,
+      _owner: string,
+      tag: 'latest' | 'pending' = 'latest',
+    ) => (tag === 'pending' ? pendingNonce : 7),
     getTransactionReceipt: async (): Promise<RpcReceipt> => ({
       status: receiptStatus,
       blockNumber: 995,
@@ -177,6 +182,7 @@ describe.runIf(canRun)('swap intent reconciler', () => {
     auditCalls.length = 0;
     repairDeposits.length = 0;
     receiptStatus = true;
+    pendingNonce = 7;
     env.SWAP_RECONCILER_DRY_RUN = false;
     blockHash = `0x${'b'.repeat(64)}`;
     indexedBlockHash = `0x${'b'.repeat(64)}`;
@@ -398,6 +404,26 @@ describe.runIf(canRun)('swap intent reconciler', () => {
       .update(watchedAddresses)
       .set({ lastIndexedAt: new Date(Date.now() - 10 * 60_000) })
       .where(and(eq(watchedAddresses.userId, userId), eq(watchedAddresses.address, wallet)));
+
+    await reconciler.tick();
+
+    const [row] = await created.db
+      .select()
+      .from(swapOrders)
+      .where(eq(swapOrders.id, orderId))
+      .limit(1);
+    expect(row.reconciliationState).toBe('CHAIN_UNKNOWN');
+    expect(confirmCalls).toBe(0);
+  }, 30_000);
+
+  it('keeps CHAIN_UNKNOWN while the wallet has a pending transaction', async () => {
+    await created.db.delete(indexedTransfers).where(eq(indexedTransfers.txHash, landedHash));
+    await created.db.delete(indexedTransactions).where(eq(indexedTransactions.txHash, landedHash));
+    await created.db
+      .update(swapOrders)
+      .set({ builtAt: new Date(Date.now() - 10 * 60_000) })
+      .where(eq(swapOrders.id, orderId));
+    pendingNonce = 8;
 
     await reconciler.tick();
 
