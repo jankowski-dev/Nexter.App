@@ -56,6 +56,10 @@ const cleanupMigrationSql = readRepoFile('packages/db/drizzle/0060_wise_flatman.
   /\s+/g,
   ' ',
 );
+const swapPnlRepairSql = readRepoFile('packages/db/drizzle/0061_repair_swap_proceeds.sql').replace(
+  /\s+/g,
+  ' ',
+);
 
 describe('favorites data migration 0055', () => {
   it('renames only the default group and only when there is no conflict', () => {
@@ -146,9 +150,9 @@ describe('sandbox historical replay migration 0053', () => {
   });
 
   it('keeps the migration journal and snapshot chain consistent', () => {
-    expect(journal.entries).toHaveLength(61);
+    expect(journal.entries).toHaveLength(62);
     const last = journal.entries.at(-1);
-    expect(last).toMatchObject({ idx: 60, tag: '0060_wise_flatman' });
+    expect(last).toMatchObject({ idx: 61, tag: '0061_repair_swap_proceeds' });
     expect(journal.entries.some((entry) => entry.tag === '0053_sandbox_replays')).toBe(true);
     expect(journal.entries.some((entry) => entry.tag === '0052_sandbox_stage2')).toBe(true);
     expect(replaySnapshotSource).toContain('"sandbox_replays"');
@@ -187,6 +191,16 @@ describe('sandbox live cleanup migration 0060', () => {
       expect(cleanupMigrationSql).not.toContain(`DROP TABLE "${kept}"`);
     }
     expect(cleanupMigrationSql).not.toMatch(/CASCADE/i);
+  });
+});
+
+describe('swap P&L repair migration 0061', () => {
+  it('repairs swap proceeds from the positive output postings', () => {
+    expect(swapPnlRepairSql).toContain("t.subtype = 'swap'");
+    expect(swapPnlRepairSql).toContain('positive_usd - old_proceeds_usd - fees_usd');
+    expect(swapPnlRepairSql).toContain('UPDATE lot_consumptions');
+    expect(swapPnlRepairSql).toContain('realized_pnl_usd = round');
+    expect(swapPnlRepairSql).toContain('accounting.swap_proceeds_repaired');
   });
 });
 
