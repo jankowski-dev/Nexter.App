@@ -11,6 +11,7 @@ import { and, asc, eq, inArray, isNotNull, isNull, lt, lte, ne, or, sql } from '
 import {
   swapEvents,
   swapOrderCloseGroups,
+  swapOrderEvidence,
   swapOrders,
   tokenApprovals,
   type Database,
@@ -28,6 +29,7 @@ import { EvmRpcService, type RpcReceipt, type RpcTransaction } from './evm-rpc.s
 import { KYBER_ROUTER_ABI } from './kyber-calldata';
 import { normalizeUsd } from './swap-step-up';
 import { getSwapToken, isCashEquivalentSymbol, nativeTokenForChain } from './token-registry';
+import type { MatchEvidence } from './swap-match';
 
 const ACTIVE_STATUSES = ['SUBMITTED', 'PENDING'] as const;
 const TRACKER_LOCK_KEY = '5712345678901234';
@@ -1212,6 +1214,152 @@ export class SwapTrackingService implements OnApplicationBootstrap, OnApplicatio
     });
   }
 
+  async accountConfirmedOrder(orderId: string): Promise<void> {
+    const [order] = await this.db
+      .select()
+      .from(swapOrders)
+      .where(eq(swapOrders.id, orderId))
+      .limit(1);
+
+    if (!order) return;
+    await this.account(order);
+  }
+
+  async confirmFromEvidence(
+    orderId: string,
+    evidence: MatchEvidence,
+  ): Promise<SwapOrder | null> {
+    const [order] = await this.db
+      .select()
+      .from(swapOrders)
+      .where(eq(swapOrders.id, orderId))
+      .limit(1);
+
+    if (!order || order.accountingTransactionId) return null;
+
+    const allowedStatuses = [
+      'AWAITING_SIGNATURE',
+      'CANCELLED',
+      'FAILED',
+      'REPLACED',
+      'SUBMITTED',
+      'PENDING',
+    ] as const;
+
+    if (!allowedStatuses.includes(order.status as (typeof allowedStatuses)[number])) return null;
+
+    const latest = await this.rpc.getBlockNumber(order.chain);
+    const receipt = await this.rpc.getTransactionReceipt(order.chain, evidence.txHash);
+
+    if (latest === null || !receipt || !receipt.status) return null;
+
+    const confirmations = Math.max(0, latest - receipt.blockNumber + 1);
+
+    if (confirmations < confirmationsForChain(order.chain)) return null;
+
+    const block = await this.rpc.getBlock(order.chain, receipt.blockNumber);
+    const confirmedAt = block ? new Date(block.timestamp * 1000) : new Date();
+    const { feeWei, feeUsd } = this.networkFee(order, receipt);
+    const fee = feeWei !== '0' && feeUsd ? { networkFeeWei: feeWei, networkFeeUsd: feeUsd } : {};
+
+    let updated: SwapOrder | null = null;
+
+    try {
+      updated = await this.db.transaction(async (dbtx) => {
+        const [row] = await dbtx
+          .update(swapOrders)
+          .set({
+            status: 'CONFIRMED',
+            txHash: evidence.txHash.toLowerCase(),
+            blockNumber: receipt.blockNumber,
+            confirmations,
+            confirmedAt,
+            executedAmountIn: evidence.executedAmountIn,
+            executedAmountOut: evidence.executedAmountOut,
+            ...fee,
+            errors: [],
+            reconciliationState: 'ACCOUNTING',
+            reconciliationCheckedAt: new Date(),
+            matchedBy: 'watcher',
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(swapOrders.id, order.id),
+              eq(swapOrders.userId, order.userId),
+              isNull(swapOrders.accountingTransactionId),
+              inArray(swapOrders.status, [...allowedStatuses]),
+            ),
+          )
+          .returning();
+
+        if (!row) return null;
+
+        await dbtx
+          .insert(swapOrderEvidence)
+          .values({
+            orderId: order.id,
+            txHash: evidence.txHash.toLowerCase(),
+            transferIds: evidence.transferIds,
+            matchType: evidence.matchType,
+            confidence: '100.00',
+          })
+          .onConflictDoNothing({
+            target: [swapOrderEvidence.orderId, swapOrderEvidence.txHash],
+          });
+
+        await dbtx.insert(swapEvents).values({
+          orderId: order.id,
+          type: 'confirmed',
+          payload: {
+            txHash: evidence.txHash,
+            blockNumber: receipt.blockNumber,
+            confirmations,
+            executedAmountIn: evidence.executedAmountIn,
+            executedAmountOut: evidence.executedAmountOut,
+            networkFeeWei: fee.networkFeeWei ?? null,
+            networkFeeUsd: fee.networkFeeUsd ?? null,
+            source: 'intent_reconciler',
+            matchType: evidence.matchType,
+          },
+        });
+
+        await this.audit.log(
+          {
+            userId: order.userId,
+            action: 'swap.order_reconciled',
+            entityType: 'swap_order',
+            entityId: order.id,
+            before: { status: order.status, txHash: order.txHash },
+            after: {
+              status: 'CONFIRMED',
+              txHash: evidence.txHash,
+              blockNumber: receipt.blockNumber,
+              executedAmountIn: evidence.executedAmountIn,
+              executedAmountOut: evidence.executedAmountOut,
+              source: 'intent_reconciler',
+            },
+          },
+          { executor: dbtx, strict: true },
+        );
+
+        return row;
+      });
+    } catch (error) {
+      this.logger.warn(
+        `Swap ${order.id} evidence confirmation failed: ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      );
+      return null;
+    }
+
+    if (!updated) return null;
+
+    await this.accountConfirmedOrder(updated.id);
+    return updated;
+  }
+
   private async account(order: SwapOrder): Promise<void> {
     if (order.accountingTransactionId) return;
 
@@ -1472,6 +1620,8 @@ export class SwapTrackingService implements OnApplicationBootstrap, OnApplicatio
           accountingTransactionId: result.transaction.id,
           tradeGroupId: result.transaction.tradeGroupId,
           errors: order.errors.filter((code) => !code.startsWith('SWAP_ACCOUNTING_')),
+          reconciliationState: 'DONE',
+          reconciliationError: null,
           updatedAt: new Date(),
         })
         .where(

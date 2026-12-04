@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AccountingModule } from '../accounting/accounting.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 import { ReconciliationModule } from '../reconciliation/reconciliation.module';
 import { ApprovalService } from './approval.service';
 import { EvmRpcService } from './evm-rpc.service';
@@ -10,15 +11,17 @@ import { SwapTokenRegistryService } from './swap-token-registry.service';
 import { SwapController } from './swap.controller';
 import { SwapService } from './swap.service';
 import { SwapTrackingService } from './swap-tracking.service';
+import { SwapReconcilerService } from './swap-reconciler.service';
 
 @Module({
-  imports: [AccountingModule, SettingsModule, ReconciliationModule],
+  imports: [AccountingModule, SettingsModule, ReconciliationModule, NotificationsModule],
   controllers: [SwapController],
   providers: [
     SwapService,
     SwapTokenRegistryService,
     ApprovalService,
     SwapTrackingService,
+    SwapReconcilerService,
     ExternalApiCallService,
     {
       provide: KyberSwapClient,

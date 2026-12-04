@@ -321,10 +321,14 @@ export class EvmRpcService {
     return hexToNumber(await this.call(chain, 'eth_blockNumber', []));
   }
 
-  async getTransactionCount(chain: string, owner: string): Promise<number | null> {
+  async getTransactionCount(
+    chain: string,
+    owner: string,
+    blockTag: 'latest' | 'pending' = 'latest',
+  ): Promise<number | null> {
     if (!this.configuredFor(chain)) return null;
     await this.assertChain(chain);
-    return hexToNumber(await this.call(chain, 'eth_getTransactionCount', [owner, 'latest']));
+    return hexToNumber(await this.call(chain, 'eth_getTransactionCount', [owner, blockTag]));
   }
 
   async getGasPrice(chain: string): Promise<string | null> {
