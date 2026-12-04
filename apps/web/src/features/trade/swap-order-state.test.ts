@@ -5,6 +5,8 @@ const accountingId = '11111111-1111-4111-8111-111111111111';
 
 describe('swap order external updates', () => {
   it('polls while the wallet is stalled so a hash from another tab can settle it', () => {
+    expect(shouldPollSwapOrder('signing', 'order-1')).toBe(true);
+    expect(shouldPollSwapOrder('approval', 'order-1')).toBe(true);
     expect(shouldPollSwapOrder('wallet_stalled', 'order-1')).toBe(true);
     expect(shouldPollSwapOrder('submitting', 'order-1')).toBe(true);
     expect(shouldPollSwapOrder('confirming', 'order-1')).toBe(true);
@@ -21,6 +23,9 @@ describe('swap order external updates', () => {
     ).toBe('confirming');
     expect(
       nextPhaseFromOrder('submitting', { status: 'SUBMITTED', accountingTransactionId: null }),
+    ).toBe('confirming');
+    expect(
+      nextPhaseFromOrder('signing', { status: 'PENDING', accountingTransactionId: null }),
     ).toBe('confirming');
   });
 

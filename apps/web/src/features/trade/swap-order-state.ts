@@ -24,7 +24,10 @@ export function shouldPollSwapOrder(
   phase: SwapExecutionPhase,
   orderId: string | null | undefined,
 ): boolean {
-  return Boolean(orderId) && ['wallet_stalled', 'submitting', 'confirming'].includes(phase);
+  return (
+    Boolean(orderId) &&
+    ['signing', 'approval', 'wallet_stalled', 'submitting', 'confirming'].includes(phase)
+  );
 }
 
 /**

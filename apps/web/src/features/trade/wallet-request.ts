@@ -1,4 +1,4 @@
-export const WALLET_RESPONSE_TIMEOUT_MS = 90_000;
+export const WALLET_RESPONSE_TIMEOUT_MS = 45_000;
 
 export type WalletHashOutcome =
   { status: 'hash'; hash: string } | { status: 'error'; error: unknown };

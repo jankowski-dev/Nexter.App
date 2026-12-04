@@ -366,6 +366,7 @@ export function TokenTradeDrawer({
     enabled: shouldPollSwapOrder(phase, order?.id),
     refetchInterval: (query) => {
       if (phase === 'wallet_stalled') return 4_000;
+      if (phase === 'signing' || phase === 'approval') return 3_000;
       const status = query.state.data?.status;
       if (status === 'SUBMITTED' || status === 'PENDING') return 3_000;
       if (status === 'CONFIRMED' && !query.state.data?.accountingTransactionId) return 3_000;
@@ -588,7 +589,15 @@ export function TokenTradeDrawer({
         const recovered = await recoverSwap(order.id);
         if (!mountedRef.current) return;
         setOrder(recovered);
-        if (recovered.txHash) setTxHash(recovered.txHash);
+        if (recovered.txHash) {
+          setTxHash(recovered.txHash);
+          // The wallet RPC may never return the hash after broadcasting. Settle
+          // the original wait with the on-chain hash so the execution path does
+          // not stay suspended behind the "waiting for wallet" UI.
+          if (phase === 'signing' || (phase === 'wallet_stalled' && stalledKind === 'swap')) {
+            walletRequestRef.current?.submitManualHash(recovered.txHash);
+          }
+        }
         if (['SUBMITTED', 'PENDING', 'CONFIRMED'].includes(recovered.status)) {
           recoveredRef.current = true;
           setPhase('confirming');
@@ -612,22 +621,21 @@ export function TokenTradeDrawer({
         if (mountedRef.current) setRecovering(false);
       }
     },
-    [order?.id],
+    [order?.id, phase, stalledKind],
   );
 
   useEffect(() => {
-    const active = phase === 'wallet_stalled' ? stalledKind === 'swap' : phase === 'signing';
+    const active = phase === 'signing' || (phase === 'wallet_stalled' && stalledKind === 'swap');
     if (!active || !order?.id) return;
     let cancelled = false;
-    const first = window.setTimeout(
-      () => {
-        if (!cancelled) void recoverOnChain(false);
-      },
-      phase === 'signing' ? 15_000 : 5_000,
-    );
+    // The wallet can broadcast before its RPC response arrives. Check the chain
+    // quickly so a confirmed transaction never leaves the wallet-wait UI up.
+    const first = window.setTimeout(() => {
+      if (!cancelled) void recoverOnChain(false);
+    }, 2_000);
     const interval = window.setInterval(() => {
       if (!cancelled) void recoverOnChain(false);
-    }, 45_000);
+    }, 4_000);
     return () => {
       cancelled = true;
       window.clearTimeout(first);
@@ -804,6 +812,12 @@ export function TokenTradeDrawer({
 
       cancelWaitRef.current = false;
       if (!mountedRef.current) return;
+      if (recoveredRef.current) {
+        // Recovery already adopted the on-chain transaction; do not submit a
+        // second time from a late wallet response.
+        setPhase('confirming');
+        return;
+      }
       broadcastHash = hash;
       setTxHash(hash);
       setPhase('submitting');
