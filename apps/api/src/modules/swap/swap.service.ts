@@ -41,6 +41,7 @@ import type {
 import type { AuthContext } from '../auth/auth.types';
 import { AccountsService } from '../accounting/accounts.service';
 import { AssetsService } from '../accounting/assets.service';
+import { PricingService } from '../accounting/pricing.service';
 import { AuditService } from '../../shared/audit/audit.service';
 import { env, executionEnabledForChain } from '../../shared/config/env';
 import { DB } from '../../shared/db/db.module';
@@ -143,6 +144,18 @@ function usdToPriceImpactBps(
   }
 }
 
+/**
+ * Some Kyber routes omit `priceImpact`. Comparing the provider's input/output
+ * USD values is not a price-impact signal when the provider values the output
+ * token with a stale price, so fall back to our own market quote.
+ */
+function quoteImpactBps(inputUsd: Decimal, outputUsd: Decimal): number | null {
+  if (inputUsd.lte(0) || outputUsd.lt(0)) return null;
+  const difference = inputUsd.minus(outputUsd);
+  if (difference.lte(0)) return 0;
+  return Math.min(100_000, difference.div(inputUsd).mul(10_000).toDecimalPlaces(0).toNumber());
+}
+
 function normalizeAddress(value: string): string {
   return value.toLowerCase();
 }
@@ -178,6 +191,7 @@ export class SwapService {
     private readonly audit: AuditService,
     private readonly accounts: AccountsService,
     private readonly assets: AssetsService,
+    private readonly pricing: PricingService,
     private readonly intents: TradeIntentService,
     private readonly settings: SettingsService,
     private readonly watched: WatchedAddressesService,
@@ -190,6 +204,45 @@ export class SwapService {
    * SWAP_ACCOUNTING_NO_FUNDED_ACCOUNT because the USDC/BNB input was already
    * spent. A funded wallet found here is frozen onto the order.
    */
+  private async marketPriceImpactBps(
+    chain: SwapChainCode,
+    tokenIn: SwapToken,
+    tokenOut: SwapToken,
+    amountIn: string,
+    amountOut: string,
+    amountInUsd: string,
+    amountOutUsd: string | null,
+  ): Promise<number | null> {
+    const [inAsset, outAsset] = await Promise.all([
+      this.assets.findForSwapToken(chain, tokenIn),
+      this.assets.findForSwapToken(chain, tokenOut),
+    ]);
+    const assetIds = [inAsset?.id, outAsset?.id].filter((id): id is string => Boolean(id));
+    const prices = await this.pricing.latestForAssets(assetIds);
+    const inputUsd = decimal(amountInUsd);
+
+    if (!isCashEquivalentSymbol(tokenOut.symbol) && outAsset) {
+      const price = prices.get(outAsset.id)?.priceUsd;
+      if (price) {
+        return quoteImpactBps(inputUsd, decimal(amountOut).mul(price));
+      }
+    }
+
+    if (!isCashEquivalentSymbol(tokenIn.symbol) && inAsset) {
+      const price = prices.get(inAsset.id)?.priceUsd;
+      const outputUsd = isCashEquivalentSymbol(tokenOut.symbol)
+        ? decimal(amountOut)
+        : amountOutUsd
+          ? decimal(amountOutUsd)
+          : null;
+      if (price && outputUsd) {
+        return quoteImpactBps(decimal(amountIn).mul(price), outputUsd);
+      }
+    }
+
+    return null;
+  }
+
   private async fundedWalletForSwap(
     userId: string,
     chain: SwapChainCode,
@@ -480,13 +533,19 @@ export class SwapService {
     }
 
     const providerImpactBps = fractionToPriceImpactBps(route.priceImpact);
-    const usdImpactBps = usdToPriceImpactBps(amountInUsd, amountOutUsd);
+    const marketImpactBps = await this.marketPriceImpactBps(
+      input.chain,
+      tokenIn,
+      tokenOut,
+      input.amountIn,
+      fromBaseUnits(amountOutBase, tokenOut.decimals),
+      amountInUsd,
+      amountOutUsd,
+    );
     const priceImpactBps =
-      providerImpactBps === null
-        ? usdImpactBps
-        : usdImpactBps === null
-          ? providerImpactBps
-          : Math.max(providerImpactBps, usdImpactBps);
+      providerImpactBps !== null && marketImpactBps !== null
+        ? Math.max(providerImpactBps, marketImpactBps)
+        : (providerImpactBps ?? marketImpactBps ?? usdToPriceImpactBps(amountInUsd, amountOutUsd));
 
     if (priceImpactBps === null) {
       throw new BadRequestException({
@@ -688,13 +747,19 @@ export class SwapService {
     }
 
     const providerImpactBps = fractionToPriceImpactBps(route.priceImpact);
-    const usdImpactBps = usdToPriceImpactBps(amountInUsd, amountOutUsd);
+    const marketImpactBps = await this.marketPriceImpactBps(
+      input.chain,
+      tokenIn,
+      tokenOut,
+      input.amountIn,
+      fromBaseUnits(amountOutBase, tokenOut.decimals),
+      amountInUsd,
+      amountOutUsd,
+    );
     const priceImpactBps =
-      providerImpactBps === null
-        ? usdImpactBps
-        : usdImpactBps === null
-          ? providerImpactBps
-          : Math.max(providerImpactBps, usdImpactBps);
+      providerImpactBps !== null && marketImpactBps !== null
+        ? Math.max(providerImpactBps, marketImpactBps)
+        : (providerImpactBps ?? marketImpactBps ?? usdToPriceImpactBps(amountInUsd, amountOutUsd));
 
     if (priceImpactBps === null) {
       throw new BadRequestException({

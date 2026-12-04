@@ -57,6 +57,14 @@ export function openTasksForToday(tasks: Task[], now: Date = new Date()): Task[]
   return tasks.filter((task) => task.status === 'open' && isTaskInTodaySet(task, now));
 }
 
+/**
+ * The dashboard list and the aquarium must use the same set, otherwise a
+ * completed task is counted by the aquarium but is invisible in the list.
+ */
+export function dashboardTasksForToday(tasks: Task[], now: Date = new Date()): Task[] {
+  return tasks.filter((task) => isTaskInTodaySet(task, now));
+}
+
 export function aquariumBand(percent: number): AquariumBand {
   if (percent <= 0) return 'empty';
   if (percent <= 33) return 'rose';

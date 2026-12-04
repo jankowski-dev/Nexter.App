@@ -238,6 +238,8 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await page.goto('/portfolio');
   await page.getByRole('tab', { name: 'Ордера' }).click();
   await expect(page.getByText('Активные сделки')).toBeVisible();
+  await expect(page.getByLabel('Поиск по активу')).toHaveCount(0);
+  await expect(page.getByText('Нажмите на блок')).toHaveCount(0);
   await page.getByRole('button', { name: 'Открыть сделку BASED' }).first().click();
   const tradeDrawer = page.getByRole('dialog');
   await expect(tradeDrawer.getByRole('heading', { name: 'Закрытие ордера · BASED' })).toBeVisible();

@@ -3,7 +3,6 @@ import { NavIcon } from '@/components/nav-icon';
 import { StatCard } from '@/components/ui/stat-card';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { PageHeader } from '@/components/ui/page-header';
-import { Switch } from '@/components/ui/switch';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { TokenIcon } from '@/components/token-icon';
 import {
@@ -34,7 +33,7 @@ import { TokenTradeDrawer } from '../trade/token-trade-drawer';
 import { useWatchlistLogos } from '../watchlist/use-watchlist-logos';
 import { AssetDrawer } from './asset-drawer';
 import { PortfolioEquityCard } from './portfolio-equity-chart';
-import { useRuntimeSettings, useSettings, useUpdateSettings } from '../settings/use-settings';
+import { useRuntimeSettings } from '../settings/use-settings';
 import { TestingPage } from '../testing/testing-page';
 import { SandboxPage } from '../sandbox/sandbox-page';
 import { OperationsPage } from '../operations/operations-page';
@@ -70,43 +69,6 @@ function PortfolioMetric({
           {subvalue}
         </div>
       ) : null}
-    </div>
-  );
-}
-
-function CapitalAlertToggle() {
-  const settings = useSettings();
-  const update = useUpdateSettings();
-  const enabled = settings.data?.viberCapitalChangeEnabled ?? false;
-  const master = settings.data?.viberNotificationsEnabled ?? false;
-
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-3 py-2">
-      <div className="min-w-0">
-        <div className="text-sm font-medium text-zinc-900">Оповещения о капитале</div>
-        <div className="text-xs text-zinc-500">
-          Viber при изменении капитала на ±5% за 5 минут. Ведущий актив указывается в сообщении.
-        </div>
-        {!master ? (
-          <div className="text-xs text-amber-700">
-            Сначала включите главный переключатель Viber в настройках.
-          </div>
-        ) : null}
-        {update.isError ? (
-          <div className="text-xs text-red-700">
-            {toRussianError(update.error, 'Не удалось сохранить настройку')}
-          </div>
-        ) : null}
-      </div>
-      <div className="flex items-center gap-2">
-        <span className="text-xs text-zinc-500">{enabled ? 'Включено' : 'Выключено'}</span>
-        <Switch
-          label="Оповещения Viber об изменении капитала"
-          checked={enabled}
-          disabled={!master || update.isPending || settings.isPending}
-          onChange={(checked) => update.mutate({ viberCapitalChangeEnabled: checked })}
-        />
-      </div>
     </div>
   );
 }
@@ -212,8 +174,6 @@ export function PortfolioPage() {
   return (
     <div className="space-y-6">
       <PageHeader title={activeTabLabel} />
-
-      {tab === 'overview' ? <CapitalAlertToggle /> : null}
 
       <SegmentedControl
         value={tab}

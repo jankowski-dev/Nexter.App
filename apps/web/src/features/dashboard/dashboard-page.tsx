@@ -34,7 +34,7 @@ import { TaskDialog } from '../tasks/task-dialog';
 import { NoteDrawer } from '../notes/note-drawer';
 import { useRuntimeSettings } from '../settings/use-settings';
 import { DashboardSectionTitle } from './dashboard-section-title';
-import { endOfTodayIso, findUsdRate, openTasksForToday, taskProgress } from './dashboard-utils';
+import { dashboardTasksForToday, findUsdRate, taskProgress } from './dashboard-utils';
 import { TaskAquarium } from './task-aquarium';
 import { CapitalCard, FinanceCard } from './dashboard-metrics';
 import { NotesCard, NotificationsCard } from './dashboard-feed';
@@ -105,7 +105,7 @@ export function DashboardPage() {
   });
   const tasks = useQuery({
     queryKey: ['dashboard-tasks'],
-    queryFn: () => fetchTasks({ to: endOfTodayIso(), limit: 500 }),
+    queryFn: () => fetchTasks({ limit: 500 }),
     refetchInterval: dashboardPoll * 3,
   });
   const habits = useQuery({
@@ -240,7 +240,7 @@ export function DashboardPage() {
 
   const taskRows = tasks.data?.data ?? [];
   const progress = taskProgress(taskRows);
-  const openTasks = openTasksForToday(taskRows);
+  const todayTasks = dashboardTasksForToday(taskRows);
   const usdRate = findUsdRate(rates.data?.rates);
   const selectedIds = new Set(dashboardAccounts.data?.accountIds ?? []);
   const selectedAccounts = (accounts.data?.accounts ?? []).filter(
@@ -250,9 +250,9 @@ export function DashboardPage() {
   const visibleHabits = habitRows.filter((habit) =>
     showArchivedHabits ? Boolean(habit.archivedAt) : !habit.archivedAt,
   );
-  const shownTasks = tasksExpanded ? openTasks : openTasks.slice(0, 5);
+  const shownTasks = tasksExpanded ? todayTasks : todayTasks.slice(0, 5);
   const shownHabits = habitsExpanded ? visibleHabits : visibleHabits.slice(0, 5);
-  const hiddenTasks = Math.max(0, openTasks.length - 5);
+  const hiddenTasks = Math.max(0, todayTasks.length - 5);
   const hiddenHabits = Math.max(0, visibleHabits.length - 5);
   const anyExpanded = tasksExpanded || habitsExpanded;
 
@@ -429,7 +429,7 @@ export function DashboardPage() {
                       Повторить
                     </Button>
                   </div>
-                ) : openTasks.length === 0 ? (
+                ) : todayTasks.length === 0 ? (
                   <p className="rounded-xl border border-dashed border-zinc-200 p-4 text-sm text-zinc-500">
                     На сегодня задач нет.
                   </p>

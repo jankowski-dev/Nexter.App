@@ -9,6 +9,7 @@ import {
   findUsdRate,
   isTaskInTodaySet,
   noteExcerpt,
+  dashboardTasksForToday,
   openTasksForToday,
   startOfToday,
   sumSelectedAccountsByn,
@@ -201,6 +202,23 @@ describe('openTasksForToday', () => {
   it('returns an empty array when nothing is open today', () => {
     const tasks = [task({ id: 'done', status: 'done', dueAt: TODAY, completedAt: TODAY })];
     expect(openTasksForToday(tasks, NOW)).toEqual([]);
+  });
+});
+
+describe('dashboardTasksForToday', () => {
+  it('keeps done tasks so the aquarium count is visible in the dashboard list', () => {
+    const tasks = [
+      task({ id: 'open', status: 'open', dueAt: TODAY }),
+      task({ id: 'done', status: 'done', dueAt: TODAY, completedAt: TODAY }),
+      task({ id: 'done-tomorrow', status: 'done', dueAt: TOMORROW, completedAt: TODAY }),
+      task({ id: 'old-done', status: 'done', dueAt: YESTERDAY, completedAt: YESTERDAY }),
+      task({ id: 'tomorrow', status: 'open', dueAt: TOMORROW }),
+    ];
+    expect(dashboardTasksForToday(tasks, NOW).map((item) => item.id)).toEqual([
+      'open',
+      'done',
+      'done-tomorrow',
+    ]);
   });
 });
 

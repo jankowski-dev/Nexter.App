@@ -11,6 +11,7 @@ import {
   createDb,
   indexedTransfers,
   lots,
+  marketQuotes,
   postings,
   swapEvents,
   swapOrderCloseGroups,
@@ -1652,6 +1653,27 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
     quoteAmountOutUsd = '0.99';
     const fallback = await quote().expect(201);
     expect(fallback.body.priceImpactBps).toBe(100);
+
+    const assetsService = app.get(AssetsService);
+    const outToken = getSwapToken('bsc', tokenOut);
+    expect(outToken).toBeDefined();
+    const outAsset = await assetsService.ensureForSwapToken('bsc', outToken!);
+    await db.insert(marketQuotes).values({
+      assetId: outAsset.id,
+      priceUsd: '0.49500000',
+      change24hPct: null,
+      change7dPct: null,
+      change30dPct: null,
+      change1yPct: null,
+      marketCapUsd: null,
+      source: 'test',
+      liquidityUsd: '100000.00',
+      fetchedAt: new Date(),
+      changedAt: new Date(),
+    });
+    quoteAmountOutUsd = '0.80';
+    const market = await quote().expect(201);
+    expect(market.body.priceImpactBps).toBe(100);
 
     quoteAmountInUsd = null;
     quoteAmountOutUsd = null;

@@ -63,7 +63,7 @@ export function TaskAquarium({ total, done, percent, className }: TaskAquariumPr
           {percent}%
         </span>
         <span className="pb-0.5 text-xs font-medium text-zinc-500">
-          {total === 0 ? 'Задач не было' : `Выполнено ${done} из ${total}`}
+          {total === 0 ? 'Задач не было' : `Выполнено ${done} из ${total} за сегодня`}
         </span>
       </div>
 

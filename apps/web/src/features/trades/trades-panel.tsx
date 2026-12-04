@@ -1,15 +1,12 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
-import { DatePicker } from '@/components/ui/date-picker';
-import { Input } from '@/components/ui/input';
+import { Card, CardTitle } from '@/components/ui/card';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { Select } from '@/components/ui/select';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { LiveValue } from '@/components/ui/live-value';
 import { PriceFreshness } from '@/components/ui/price-freshness';
 import { TokenIcon } from '@/components/token-icon';
-import { fetchAssets, fetchTradeGroups } from '@/lib/api';
+import { fetchTradeGroups } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
 import {
   formatDate,
@@ -21,8 +18,8 @@ import {
   pnlTone,
 } from '@/lib/format';
 import { Decimal } from 'decimal.js';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { useDeferredValue, useState } from 'react';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import type { TradeGroupSummary, TradeGroupView } from '@nexter/contracts';
 
 const viewLabels: Record<TradeGroupView, string> = {
@@ -170,19 +167,9 @@ export function TradesPanel({
 }) {
   const activeMode = mode === 'active';
   const [view, setView] = useState<TradeGroupView>('active');
-  const [assetId, setAssetId] = useState('');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  const [search, setSearch] = useState('');
-  const deferredSearch = useDeferredValue(search);
   const filters = {
     view: activeMode ? ('active' as const) : view,
-    assetId: activeMode ? undefined : assetId || undefined,
-    from: activeMode ? undefined : from ? new Date(`${from}T00:00:00`).toISOString() : undefined,
-    to: activeMode ? undefined : to ? new Date(`${to}T23:59:59.999`).toISOString() : undefined,
-    search: activeMode ? undefined : deferredSearch || undefined,
   };
-  const assets = useQuery({ queryKey: ['assets'], queryFn: fetchAssets, enabled: !activeMode });
 
   const groups = useInfiniteQuery({
     queryKey: ['trade-groups', mode, filters],
@@ -202,43 +189,16 @@ export function TradesPanel({
   return (
     <div className="space-y-4">
       {!activeMode ? (
-        <>
-          <SegmentedControl
-            value={view}
-            onChange={setView}
-            ariaLabel="Вид сделок"
-            role="tablist"
-            options={(Object.keys(viewLabels) as TradeGroupView[]).map((value) => ({
-              value,
-              label: viewLabels[value],
-            }))}
-          />
-
-          <Card>
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-              <Input
-                placeholder="Поиск по активу"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                aria-label="Поиск по активу"
-              />
-              <Select
-                value={assetId}
-                onChange={(event) => setAssetId(event.target.value)}
-                aria-label="Актив"
-              >
-                <option value="">Все активы</option>
-                {assets.data?.assets.map((asset) => (
-                  <option key={asset.id} value={asset.id}>
-                    {asset.symbol} · {asset.chainCode}
-                  </option>
-                ))}
-              </Select>
-              <DatePicker label="С даты" value={from} onChange={setFrom} />
-              <DatePicker label="По дату" value={to} onChange={setTo} />
-            </div>
-          </Card>
-        </>
+        <SegmentedControl
+          value={view}
+          onChange={setView}
+          ariaLabel="Вид сделок"
+          role="tablist"
+          options={(Object.keys(viewLabels) as TradeGroupView[]).map((value) => ({
+            value,
+            label: viewLabels[value],
+          }))}
+        />
       ) : null}
 
       {groups.isPending ? <LoadingRows rows={5} /> : null}
@@ -253,26 +213,10 @@ export function TradesPanel({
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle>{activeMode ? 'Активные сделки' : `${viewLabels[view]} сделки`}</CardTitle>
-            {activeMode ? (
-              <span className="text-xs text-zinc-500">
-                {groupRows.length} {pluralizeRu(groupRows.length, 'сделка', 'сделки', 'сделок')}
-              </span>
-            ) : null}
+            <span className="text-xs text-zinc-500">
+              {groupRows.length} {pluralizeRu(groupRows.length, 'сделка', 'сделки', 'сделок')}
+            </span>
           </div>
-          <CardDescription>
-            {groupRows.length === 0
-              ? 'Сделок нет.'
-              : activeMode
-                ? 'Открытые сделки в портфеле. Нажмите на блок, чтобы открыть карточку актива.'
-                : `${groupRows.length} ${pluralizeRu(
-                    groupRows.length,
-                    'сделка',
-                    'сделки',
-                    'сделок',
-                  )}. Нажмите на блок, чтобы открыть сделку.${
-                    groups.hasNextPage ? ' Ниже можно загрузить ещё.' : ''
-                  }`}
-          </CardDescription>
           {groupRows.length > 0 ? (
             <div className="mt-4 space-y-2">
               {groupRows.map((group) => (

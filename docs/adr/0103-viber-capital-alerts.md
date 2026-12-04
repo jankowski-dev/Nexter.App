@@ -36,7 +36,8 @@ next 5-minute window still moves by at least 5% (for example, 7% instead of 5%).
 - Flags: `VIBER_CAPITAL_ALERTS_ENABLED` (default `true`),
   `VIBER_CAPITAL_ALERTS_DRY_RUN` (default `false`), and
   `VIBER_CAPITAL_ALERTS_INTERVAL_SECONDS` (default `300`).
-- UI: Settings → ViberBot → События and a compact toggle in Crypto → Overview.
+- UI: Settings → ViberBot → События. The Crypto → Overview shortcut was
+  removed by owner request on 2026-12-05; Settings is the only toggle.
 
 ## Consequences
 

@@ -273,6 +273,7 @@ describe.runIf(canRun)('swap intent reconciler', () => {
       {} as never,
       {} as never,
       {} as never,
+      {} as never,
       trackingImpl,
     );
   }
