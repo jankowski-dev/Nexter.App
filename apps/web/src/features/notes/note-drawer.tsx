@@ -17,7 +17,7 @@ import { formatDate } from '@/lib/format';
 import { compressTaskImage } from '@/lib/image';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { useSaveFlash } from '@/lib/use-save-flash';
+import { SaveStatusIcon } from '@/components/ui/save-status';
 import { useRuntimeSettings } from '../settings/use-settings';
 import type { Note, NoteAudio, NoteImage } from '@nexter/contracts';
 import { NoteImageViewer } from './note-image-viewer';
@@ -117,7 +117,6 @@ export function NoteDrawer({
   const [createdAt, setCreatedAt] = useState<string | null>(note?.createdAt ?? null);
   const [updatedAt, setUpdatedAt] = useState<string | null>(note?.updatedAt ?? null);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
-  const showSaving = useSaveFlash(saveState);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(startWithDelete && Boolean(note));
   const [deleting, setDeleting] = useState(false);
@@ -368,6 +367,7 @@ export function NoteDrawer({
         onClose={() => void attemptClose()}
         title={mode === 'edit' ? 'Изменить заметку' : 'Заметка'}
         titleIcon={mode === 'edit' ? <PencilIcon /> : <NotebookIcon />}
+        titleAccessory={<SaveStatusIcon state={saveState} />}
         description={
           mode === 'view'
             ? `Создана ${formatDate(createdAt)} · обновлена ${formatDate(updatedAt)}`
@@ -389,16 +389,6 @@ export function NoteDrawer({
                 <TrashIcon />
                 Удалить
               </Button>
-              <span role="status" className="text-xs">
-                {saveState === 'error' ? (
-                  <span className="text-red-700">Ошибка сохранения</span>
-                ) : showSaving ? (
-                  <span className="inline-flex items-center gap-1.5 text-emerald-700">
-                    <span className="h-3 w-3 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
-                    Сохранение…
-                  </span>
-                ) : null}
-              </span>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2">
               <Button

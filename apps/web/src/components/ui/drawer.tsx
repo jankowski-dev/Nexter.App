@@ -8,6 +8,7 @@ export function Drawer({
   onClose,
   title,
   titleIcon,
+  titleAccessory,
   description,
   children,
   footer,
@@ -22,6 +23,7 @@ export function Drawer({
   onClose: () => void;
   title: string;
   titleIcon?: ReactNode;
+  titleAccessory?: ReactNode;
   description?: string;
   children: ReactNode;
   footer?: ReactNode;
@@ -112,6 +114,9 @@ export function Drawer({
             <h2 className="flex items-center gap-2 text-lg font-semibold text-zinc-900">
               {titleIcon}
               {title}
+              {titleAccessory ? (
+                <span className="ml-1 inline-flex shrink-0">{titleAccessory}</span>
+              ) : null}
             </h2>
             {description ? <p className="mt-1 text-sm text-zinc-500">{description}</p> : null}
           </div>

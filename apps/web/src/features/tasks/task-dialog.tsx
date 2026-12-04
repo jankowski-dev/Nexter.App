@@ -28,7 +28,7 @@ import { toRussianError } from '@/lib/error-messages';
 import { formatDate } from '@/lib/format';
 import { compressTaskImage } from '@/lib/image';
 import { formatTaskDue, localDateKey } from '@/lib/tasks';
-import { useSaveFlash } from '@/lib/use-save-flash';
+import { SaveStatusIcon } from '@/components/ui/save-status';
 import { useRuntimeSettings } from '../settings/use-settings';
 import { useEffect, useRef, useState } from 'react';
 import type { Task, TaskCreateRequest, TaskImage, TaskStatus } from '@nexter/contracts';
@@ -127,7 +127,6 @@ export function TaskDialog({
   const [updatedAt, setUpdatedAt] = useState<string | null>(task?.updatedAt ?? null);
   const [images, setImages] = useState<TaskImage[]>(task?.images ?? []);
   const [saveState, setSaveState] = useState<SaveState>('idle');
-  const showSaving = useSaveFlash(saveState);
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -441,6 +440,7 @@ export function TaskDialog({
         onClose={() => void attemptClose()}
         title={mode === 'edit' ? (persisted ? 'Изменить задачу' : 'Новая задача') : 'Задача'}
         titleIcon={mode === 'edit' ? <PencilIcon /> : <ClipboardIcon />}
+        titleAccessory={<SaveStatusIcon state={saveState} />}
         description={
           mode === 'view'
             ? `Создана ${formatDate(createdAt)} · обновлена ${formatDate(updatedAt)}`
@@ -458,16 +458,6 @@ export function TaskDialog({
                   Удалить
                 </Button>
               ) : null}
-              <span role="status" className="text-xs">
-                {saveState === 'error' ? (
-                  <span className="text-red-700">Ошибка сохранения</span>
-                ) : showSaving ? (
-                  <span className="inline-flex items-center gap-1.5 text-emerald-700">
-                    <span className="h-3 w-3 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
-                    Сохранение…
-                  </span>
-                ) : null}
-              </span>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2">
               {persisted ? (
