@@ -558,6 +558,46 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
     expect(routeCalls).toBe(1);
   }, 60_000);
 
+  it('watches the build wallet and stores the built block', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+
+    const quoted = await agent
+      .post('/api/v1/swap/quote')
+      .set('x-csrf-token', owner.csrf)
+      .send({
+        chain: 'bsc',
+        tokenIn,
+        tokenOut,
+        amountIn: '1',
+        slippageBps: 50,
+        walletAddress: wallet,
+      })
+      .expect(201);
+
+    const built = await agent
+      .post('/api/v1/swap/build')
+      .set('x-csrf-token', owner.csrf)
+      .send({ orderId: quoted.body.id, walletAddress: wallet })
+      .expect(201);
+
+    expect(built.body.builtBlockNumber).toBe(latestBlock);
+
+    const watched = await db
+      .select()
+      .from(watchedAddresses)
+      .where(
+        and(
+          eq(watchedAddresses.userId, owner.userId),
+          eq(watchedAddresses.chain, 'bsc'),
+          eq(watchedAddresses.address, wallet.toLowerCase()),
+        ),
+      );
+
+    expect(watched).toHaveLength(1);
+    expect(watched[0].enabled).toBe(true);
+  }, 30_000);
+
   it('freezes the funded wallet onto a quote without an explicit account', async () => {
     const agent = request.agent(app.getHttpServer());
     const owner = await setupOwner(agent);

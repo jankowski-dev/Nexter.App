@@ -56,6 +56,7 @@ import { assertStepUp, normalizeUsd } from './swap-step-up';
 import { KyberApiError, KyberSwapClient, type KyberRouteResult } from './kyber-swap.client';
 import { SwapProviderCooldown } from './swap-provider-cooldown';
 import { TradeIntentService } from '../accounting/trade-intent.service';
+import { WatchedAddressesService } from '../reconciliation/watched-addresses.service';
 import { SettingsService, type RuntimeSettings } from '../settings/settings.service';
 import {
   SWAP_CHAINS,
@@ -173,6 +174,7 @@ export class SwapService {
     private readonly assets: AssetsService,
     private readonly intents: TradeIntentService,
     private readonly settings: SettingsService,
+    private readonly watched: WatchedAddressesService,
   ) {}
 
   /**
@@ -867,6 +869,17 @@ export class SwapService {
     }
 
     const wallet = normalizeAddress(input.walletAddress);
+    const builtBlockNumber = await this.rpc.getBlockNumber(order.chain);
+
+    if (builtBlockNumber === null) {
+      await this.recordBuildFailure(order, 'SWAP_RPC_UNAVAILABLE', meta);
+      throw new ServiceUnavailableException({
+        code: 'SWAP_PROVIDER_UNAVAILABLE',
+        message: 'RPC is unavailable',
+      });
+    }
+
+    await this.watched.ensure(userId, order.chain, wallet, 'KyberSwap wallet');
     const deadline = Math.floor(Date.now() / 1000) + env.SWAP_BUILD_DEADLINE_SECONDS;
 
     let built;
@@ -1238,6 +1251,7 @@ export class SwapService {
           status: builtStatus,
           errors: [],
           builtAt: new Date(),
+          builtBlockNumber,
           updatedAt: new Date(),
         })
         .where(
@@ -2299,8 +2313,13 @@ export class SwapService {
       gasUsd: order.gasUsd,
       routeId: order.routeId,
       status: order.status,
+      reconciliationState: order.reconciliationState,
+      reconciliationCheckedAt: order.reconciliationCheckedAt?.toISOString() ?? null,
+      reconciliationError: order.reconciliationError,
+      matchedBy: order.matchedBy,
       quoteExpiresAt: order.quoteExpiresAt.toISOString(),
       builtAt: order.builtAt?.toISOString() ?? null,
+      builtBlockNumber: order.builtBlockNumber,
       deadline: order.deadline,
       submittedAt: order.submittedAt?.toISOString() ?? null,
       confirmedAt: order.confirmedAt?.toISOString() ?? null,

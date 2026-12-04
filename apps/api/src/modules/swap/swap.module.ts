@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AccountingModule } from '../accounting/accounting.module';
+import { ReconciliationModule } from '../reconciliation/reconciliation.module';
 import { ApprovalService } from './approval.service';
 import { EvmRpcService } from './evm-rpc.service';
 import { ExternalApiCallService } from './external-api-call.service';
@@ -11,7 +12,7 @@ import { SwapService } from './swap.service';
 import { SwapTrackingService } from './swap-tracking.service';
 
 @Module({
-  imports: [AccountingModule, SettingsModule],
+  imports: [AccountingModule, SettingsModule, ReconciliationModule],
   controllers: [SwapController],
   providers: [
     SwapService,
