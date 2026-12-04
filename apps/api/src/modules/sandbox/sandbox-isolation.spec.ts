@@ -132,3 +132,45 @@ describe('sandbox factory isolation', () => {
     expect(importPaths.every((path) => !path.includes('ai-trading'))).toBe(true);
   });
 });
+
+describe('sandbox cleanup documentation and tooling surface', () => {
+  const currentDocs = [
+    'docs/project/data-model.md',
+    'docs/project/agent-guide.md',
+    'docs/project/operations.md',
+    'docs/project/README.md',
+    'docs/runbooks/operations.md',
+    'docs/runbooks/sandbox-stage-3.md',
+  ] as const;
+
+  it('does not describe dropped tables, live routes or the live runner in current docs', () => {
+    for (const file of currentDocs) {
+      const source = readFileSync(resolve(root, file), 'utf8');
+      expect(source, file).not.toMatch(
+        /sandbox_runs|sandbox_run_tokens|sandbox_events|sandbox_positions|sandbox_trades|sandbox_ledger_entries|sandbox_equity_points|sandbox_intents|sandbox_reports|nexter:sandbox-runner|\/sandbox\/overview|\/sandbox\/runs/,
+      );
+    }
+  });
+
+  it('keeps the live-smoke workflow on the surviving data-provider spec only', () => {
+    const workflow = readFileSync(
+      resolve(root, '.github/workflows/sandbox-live-smoke.yml'),
+      'utf8',
+    );
+    expect(workflow).toContain('sandbox-data-smoke.e2e.spec.ts');
+    expect(workflow).not.toContain('sandbox-live-tick-smoke.e2e.spec.ts');
+    const dataSmoke = readFileSync(
+      resolve(root, 'apps/api/test/sandbox-data-smoke.e2e.spec.ts'),
+      'utf8',
+    );
+    expect(dataSmoke).not.toContain('sandbox-live-smoke.e2e.spec.ts');
+  });
+
+  it('does not ship the broken diagnostics CLI', () => {
+    expect(existsSync(resolve(root, 'apps/api/scripts/replay-diagnostics.mjs'))).toBe(false);
+    const packageJson = JSON.parse(
+      readFileSync(resolve(root, 'apps/api/package.json'), 'utf8'),
+    ) as { scripts?: Record<string, string> };
+    expect(packageJson.scripts?.diagnostics).toBeUndefined();
+  });
+});

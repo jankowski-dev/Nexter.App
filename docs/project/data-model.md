@@ -147,19 +147,11 @@
 
 ## 12. Песочница
 
-| Таблица                  | Назначение                                                                                                   |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `sandbox_tokens`         | Вселенная токенов песочницы; новые строки только из `Избранного` (chain+contract), существующие не удаляются |
-| `sandbox_candles`        | Сохранённые 1h-свечи для живых и исторических прогонов                                                       |
-| `sandbox_runs`           | Живой paper-запуск: frozen config/settings, seed, status, equity/return/drawdown, snapshots                  |
-| `sandbox_run_tokens`     | Токены запуска                                                                                               |
-| `sandbox_events`         | Append-only hash-chained журнал событий (SELECT/INSERT only)                                                 |
-| `sandbox_positions`      | Открытые paper-позиции запуска                                                                               |
-| `sandbox_trades`         | Закрытые paper-сделки                                                                                        |
-| `sandbox_ledger_entries` | Точные центовые записи paper-ledger                                                                          |
-| `sandbox_equity_points`  | Кривая капитала                                                                                              |
-| `sandbox_intents`        | Журнал интентов: requested/filled/rejected/expired, причина, защита                                          |
-| `sandbox_reports`        | Отчёты живых запусков (исторические отчёты живут в `sandbox_replays.report`)                                 |
-| `sandbox_replays`        | Исторический прогон: frozen settings/paper/seed, report JSONB, hashes, gzip candle snapshot, status/archive  |
+| Таблица            | Назначение                                                                                                                  |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `sandbox_tokens`   | Вселенная токенов песочницы; новые строки только из `Избранного` (chain+contract), существующие не удаляются                |
+| `sandbox_candles`  | Сохранённые 1h-свечи для исторических прогонов                                                                              |
+| `sandbox_replays`  | Исторический прогон: frozen strategy/params/settings/paper/seed, report JSONB, hashes, gzip candle snapshot, status/archive |
+| `strategy_presets` | Пресеты стратегий: key/version/params, status, source run, promotion timestamp                                              |
 
-Песочница не связана с `ai_*`, `market_candles`, `trading_bots` или реальным ledger. `sandbox_events` append-only, DELETE не выдан. Новые токены валидируются по группе `Избранное`; миграция `0055` переименовывает default-группу, не меняя существующие строки. Подробности — `docs/runbooks/sandbox.md`.
+Песочница не связана с `ai_*`, `market_candles`, `trading_bots` или реальным ledger. Старые live-таблицы удалены миграцией `0060` по ADR 0098. Новые токены валидируются по группе `Избранное`; миграция `0055` переименовывает default-группу, не меняя существующие строки. Подробности — `docs/runbooks/sandbox.md`.

@@ -186,12 +186,12 @@ Browser → Fastify/Nest guards → controller (Zod pipe) → service → Drizzl
 ## 16. Sandbox (see `runbooks/sandbox.md`)
 
 - `@nexter/sandbox-core` is independent of `apps/*`, AI and trading-bots. Paper-only: no wallets/keys/signing/real ledger.
-- Live runs: `sandbox_runs`/`sandbox_events` under advisory lock `nexter:sandbox-runner`.
-- Historical replay: `POST /sandbox/replays` queues a worker (`nexter:sandbox-replay-worker`) that freezes config/settings/seed and a gzip candle snapshot; the report hash must reproduce.
-- Replay artifacts are PDF + JSON. `report.md` for historical replays is removed; live run Markdown remains.
-- `chart`/`decisions` are read-only projections: chart uses the evaluation-window candles and report intent/trade/counterfactual rows; decisions re-run the persisted snapshot on demand and cache in memory. Never mutate the replay row/report from these reads.
-- New sandbox tokens come only from the default `Избранное` group via chain+contract; server rejects arbitrary keys and ineligible candidates. Existing Stage 3 tokens are untouched.
-- Never stop/start/re-run the five Stage 3 production runs without explicit owner approval.
+- The product has two surfaces: `Стратегии` (presets/promotion) and `Прогон` (one-strategy historical replays). The old live runner, live controls and live read/report routes are removed by ADR 0098.
+- `POST /sandbox/replays` requires `strategyKey` and queues a worker (`nexter:sandbox-replay-worker`) that freezes strategy/config/settings/seed and a gzip candle snapshot; the report hash must reproduce.
+- Replay artifacts are PDF + JSON. `report.md` and live-run Markdown were removed.
+- `chart`/`decisions` are read-only projections: chart uses the evaluation-window candles and report rows; decisions re-run the frozen strategy provider on demand and cache in memory. Never mutate the replay row/report from these reads.
+- New sandbox tokens come only from the default `Избранное` group via chain+contract; server rejects arbitrary keys and ineligible candidates.
+- Stage 3 live data was removed by ADR 0098. Do not recreate, resume or reference the old live sandbox.
 
 ## 17. Definition of Done
 

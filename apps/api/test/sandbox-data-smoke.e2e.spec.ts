@@ -19,7 +19,7 @@ import { GeckoTerminalClient } from '../src/modules/market-data/geckoterminal.cl
  * workflow and the temporary one-off Stage 2 CI step run it explicitly.
  *
  *   cd apps/api
- *   NODE_ENV=development SANDBOX_LIVE_SMOKE=1 npx vitest run test/sandbox-live-smoke.e2e.spec.ts
+ *   NODE_ENV=development SANDBOX_LIVE_SMOKE=1 npx vitest run test/sandbox-data-smoke.e2e.spec.ts
  *
  * The market-data clients deliberately return no candles under `NODE_ENV=test`,
  * so this suite must run with a non-test environment. Without
@@ -89,7 +89,7 @@ class FakeCandleRepository {
   }
 }
 
-describe.runIf(liveEnabled)('sandbox live provider smoke', () => {
+describe.runIf(liveEnabled)('sandbox data-provider smoke', () => {
   it('fetches and normalizes 180 days of real 1h data and reports truthful coverage', async () => {
     const repository = new FakeCandleRepository();
     const data = new SandboxDataService(
@@ -141,7 +141,7 @@ describe.runIf(liveEnabled)('sandbox live provider smoke', () => {
 
     if (btcUnavailable) {
       console.warn(
-        `[sandbox-live-smoke] Binance unavailable from this network ` +
+        `[sandbox-data-smoke] Binance unavailable from this network ` +
           `(fetched ${btc.fetched}, source ${String(btc.source)}); skipping BTC assertions`,
       );
     } else {
@@ -191,7 +191,7 @@ describe.runIf(liveEnabled)('sandbox live provider smoke', () => {
 
     // Observed evidence for the Stage 2 report (CAKE is always strict).
     console.info(
-      `[sandbox-live-smoke] gecko ${cake.fetched} rows -> ${cakeCoverage.status} ` +
+      `[sandbox-data-smoke] gecko ${cake.fetched} rows -> ${cakeCoverage.status} ` +
         `(${cakeCoverage.available}/${cakeCoverage.required}, gaps ${cakeCoverage.gaps}, ` +
         `stale ${cakeCoverage.stale}, synthetic ${cakeCoverage.synthetic}); ` +
         btcEvidence,
