@@ -76,8 +76,14 @@ Implement the server-side intent reconciler described in
   unaccounted inflow and are single-shot; manual/reject resolution refuses an already-accounted
   order and takes the accounting advisory lock; the drawer applies `waiting_network`,
   `accounting`, `not_found` and `action_required`.
-- Production deployment is pending. Do not claim the reconciler is live until migration `0063`
-  is applied, the indexer shows fresh coverage and the flags are enabled.
+- Deployed as `2edcfad` / `d8260276-875f-4c73-a426-65e7e8c6115d`; migration `0063` applied
+  (64 migrations, 112 existing orders `LEGACY`). Flags remain off/dry-run, so the reconciler is
+  not auto-confirming or auto-accounting yet. `/health`/`/ready` 200.
+- Post-deploy encrypted backup `nexter-2026-12-04T18-23-07-502Z.dump.enc` (dump SHA-256
+  `53e40e46d8a6d21762d9bf7a637f70b2f93496169334cd27b89a21269b6452f4`, encrypted
+  `16358ea94e46cd0d3bd046a332e58e8b760f6429eaad0798ad0c210578c6c043`) was taken after the
+  additive migration because the push auto-deployed before the rollout gate. There is no
+  pre-migration backup; rollback is flags-off plus the additive `0063` drop script or a restore.
 
 ## Rollback
 
