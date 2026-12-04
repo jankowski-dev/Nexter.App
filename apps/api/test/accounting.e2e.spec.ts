@@ -879,6 +879,56 @@ describe.runIf(canRun)('Accounting e2e', () => {
     expect(after.body.group.status).toBe('partial');
   }, 30_000);
 
+  it('uses the received swap value for a partial close P&L', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const assets = await getAssets(agent);
+    const usdc = assets.find((asset) => asset.chainCode === 'bsc' && asset.symbol === 'USDC');
+    const link = assets.find((asset) => asset.chainCode === 'bsc' && asset.symbol === 'LINK');
+    const wallet = (await getAccounts(agent)).find((account) => account.name === 'Tangem BSC');
+    expect(usdc).toBeDefined();
+    expect(link).toBeDefined();
+    expect(wallet).toBeDefined();
+
+    await create(agent, owner.csrf, {
+      type: 'deposit',
+      accountId: wallet?.id,
+      assetId: usdc?.id,
+      amount: '1000',
+      usdValue: '1000',
+    });
+    const buy = await create(agent, owner.csrf, {
+      type: 'buy',
+      accountId: wallet?.id,
+      assetId: link?.id,
+      amount: '10',
+      quoteAssetId: usdc?.id,
+      quoteAmount: '10',
+    });
+    const groupId = buy.body.transaction.tradeGroupId as string;
+
+    await create(agent, owner.csrf, {
+      type: 'swap',
+      accountId: wallet?.id,
+      assetInId: link?.id,
+      amountIn: '5',
+      assetOutId: usdc?.id,
+      amountOut: '4',
+      usdValueIn: '5',
+      usdValueOut: '4',
+      closeGroupIds: [groupId],
+    });
+
+    const detail = await agent.get(`/api/v1/trade-groups/${groupId}`).expect(200);
+    expect(detail.body.group).toMatchObject({
+      status: 'partial',
+      buyUsd: '10.00000000',
+      sellUsd: '4.00000000',
+      realizedPnlUsd: '-1.00000000',
+      remainingCostBasisUsd: '5.00000000',
+    });
+  }, 30_000);
+
   it('rejects a transaction that would make a wallet balance negative', async () => {
     const agent = request.agent(app.getHttpServer());
     const owner = await setupOwner(agent);

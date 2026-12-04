@@ -593,7 +593,10 @@ export class LedgerService {
               kind: 'consume',
               asset: tokenIn,
               amount: amountIn,
-              proceedsUsd: inUsd,
+              // A swap disposes tokenIn for the value actually received in
+              // tokenOut, not the pre-swap input valuation. Using inUsd here
+              // overstates the proceeds whenever price/fee makes them differ.
+              proceedsUsd: outUsd,
               feeUsd: new Decimal(0),
               realize: true,
               groupIds: input.closeGroupIds,
