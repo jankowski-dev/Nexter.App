@@ -147,14 +147,18 @@ export function TokenTradeDrawer({
   token,
   initialMode = 'buy',
   tradeGroupId: initialTradeGroupId = null,
+  tradeGroupIds: initialTradeGroupIds,
   marketPriceUsd = null,
+  placement = 'right',
   onClose,
   onCompleted,
 }: {
   token: Asset;
   initialMode?: Mode;
   tradeGroupId?: string | null;
+  tradeGroupIds?: string[];
   marketPriceUsd?: string | null;
+  placement?: 'right' | 'beside';
   onClose: () => void;
   onCompleted?: () => void;
 }) {
@@ -188,8 +192,16 @@ export function TokenTradeDrawer({
   const [quoteSymbol, setQuoteSymbol] = useState('USDC');
   const [amount, setAmount] = useState('');
   const [slippageBps, setSlippageBps] = useState<number | null>(null);
-  const [tradeGroupId, setTradeGroupId] = useState<string | null>(initialTradeGroupId);
-  const [trade, setTrade] = useState<TradeGroupDetail | null>(null);
+  const requestedGroupIds =
+    initialTradeGroupIds && initialTradeGroupIds.length > 0
+      ? initialTradeGroupIds
+      : initialTradeGroupId
+        ? [initialTradeGroupId]
+        : [];
+  const requestedGroupKey = requestedGroupIds.join(',');
+  const [tradeGroupIds, setTradeGroupIds] = useState<string[]>(requestedGroupIds);
+  const [trades, setTrades] = useState<TradeGroupDetail[]>([]);
+  const trade = trades[0] ?? null;
   const [order, setOrder] = useState<SwapOrderDetail | null>(null);
   const [, setBuild] = useState<SwapBuildResponse | null>(null);
   const [txHash, setTxHash] = useState<string | null>(null);
@@ -258,8 +270,11 @@ export function TokenTradeDrawer({
   const allowlistRequired = config.data?.walletAllowlistConfigured ?? false;
   const previewAmount = useDebouncedValue(amount, 800);
   const previewSettled = amount === previewAmount;
+  const isMultiClose = trades.length > 1;
   const remainingForSell =
-    mode === 'sell' && trade ? new Decimal(trade.group.remainingAmount) : null;
+    mode === 'sell' && trades.length > 0
+      ? trades.reduce((total, item) => total.plus(item.group.remainingAmount), new Decimal(0))
+      : null;
   const enteredAmount = isPositiveDecimal(amount) ? new Decimal(amount) : null;
   const sellExceedsRemaining = Boolean(
     remainingForSell && enteredAmount && enteredAmount.gt(remainingForSell),
@@ -347,6 +362,7 @@ export function TokenTradeDrawer({
   const canWriteOffDust = Boolean(
     mode !== 'buy' &&
     trade &&
+    trades.length === 1 &&
     (trade.group.status === 'open' || trade.group.status === 'partial') &&
     isDustRemainder(
       trade.group.remainingAmount,
@@ -395,10 +411,11 @@ export function TokenTradeDrawer({
       if (handledOrderRef.current === current.id) return;
       handledOrderRef.current = current.id;
       setPhase('success');
-      const groupId = current.tradeGroupId ?? tradeGroupId;
-      if (groupId) {
-        setTradeGroupId(groupId);
-        void loadTrade(groupId);
+      if (mode === 'buy' && current.tradeGroupId) {
+        setTradeGroupIds([current.tradeGroupId]);
+        void loadTrades([current.tradeGroupId]);
+      } else if (mode === 'sell' && tradeGroupIds.length > 0) {
+        void loadTrades(tradeGroupIds);
       }
       void queryClient.invalidateQueries({ queryKey: ['positions'] });
       void queryClient.invalidateQueries({ queryKey: ['portfolio-token-summaries'] });
@@ -437,11 +454,15 @@ export function TokenTradeDrawer({
       setPhase('idle');
       setError(`Своп ${current.status === 'FAILED' ? 'не выполнен' : 'отменён'}.`);
     }
-  }, [liveOrder.data, phase, queryClient, tradeGroupId]);
+  }, [liveOrder.data, phase, queryClient, mode, tradeGroupIds]);
 
   useEffect(() => {
-    if (initialTradeGroupId) void loadTrade(initialTradeGroupId);
-  }, [initialTradeGroupId]);
+    const ids = requestedGroupKey ? requestedGroupKey.split(',') : [];
+    if (ids.length > 0) {
+      setTradeGroupIds(ids);
+      void loadTrades(ids);
+    }
+  }, [requestedGroupKey]);
 
   useEffect(() => {
     setDustDone(false);
@@ -455,26 +476,46 @@ export function TokenTradeDrawer({
   }, [mode, trade, amount]);
 
   useEffect(() => {
-    if (!tradeGroupId) return;
+    if (tradeGroupIds.length === 0) return;
     const timer = window.setInterval(() => {
-      void fetchTradeGroup(tradeGroupId).then((detail) => {
-        if (mountedRef.current) setTrade(detail);
-      });
+      void Promise.all(tradeGroupIds.map((id) => fetchTradeGroup(id)))
+        .then((details) => {
+          if (mountedRef.current) setTrades(details);
+        })
+        .catch(() => undefined);
     }, 15_000);
     return () => window.clearInterval(timer);
-  }, [tradeGroupId]);
+  }, [tradeGroupIds]);
 
   useEffect(() => {
     if (!config.isPending && !onchainConfigured) setChannel('manual');
   }, [config.isPending, onchainConfigured]);
 
-  async function loadTrade(groupId: string): Promise<void> {
+  useEffect(() => {
+    if (isMultiClose) setChannel('onchain');
+  }, [isMultiClose]);
+
+  function replaceTrade(detail: TradeGroupDetail): void {
+    setTrades((current) => {
+      if (current.length === 0) return [detail];
+      if (!current.some((item) => item.group.id === detail.group.id)) return current;
+      return current.map((item) => (item.group.id === detail.group.id ? detail : item));
+    });
+  }
+
+  async function loadTrades(groupIds: string[]): Promise<void> {
     try {
-      const detail = await fetchTradeGroup(groupId);
+      const details = await Promise.all(groupIds.map((id) => fetchTradeGroup(id)));
       if (!mountedRef.current) return;
-      setTrade(detail);
+      setTrades(details);
       setMode('sell');
-      setAmount(normalizeDecimalInput(detail.group.remainingAmount, tokenAmountDigits(token)));
+      const total = details.reduce(
+        (sum, detail) => sum.plus(detail.group.remainingAmount),
+        new Decimal(0),
+      );
+      setAmount(
+        normalizeDecimalInput(total.toFixed(tokenAmountDigits(token)), tokenAmountDigits(token)),
+      );
     } catch (err) {
       if (mountedRef.current) {
         setError(toRussianError(err, 'Не удалось загрузить данные сделки'));
@@ -663,7 +704,7 @@ export function TokenTradeDrawer({
     try {
       const updated = await writeOffTradeGroupDust(trade.group.id);
       if (!mountedRef.current) return;
-      setTrade(updated);
+      replaceTrade(updated);
       setDustDone(true);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['trade-groups'] }),
@@ -699,7 +740,7 @@ export function TokenTradeDrawer({
       setError(protectionError);
       return;
     }
-    if (mode === 'sell' && !tradeGroupId) {
+    if (mode === 'sell' && tradeGroupIds.length === 0) {
       setError('Не выбрана сделка для продажи.');
       return;
     }
@@ -724,7 +765,7 @@ export function TokenTradeDrawer({
         amountIn: amount,
         slippageBps: slippageBps ?? config.data.defaultSlippageBps,
         walletAddress: wallet.address,
-        ...(mode === 'sell' && tradeGroupId ? { closeGroupIds: [tradeGroupId] } : {}),
+        ...(mode === 'sell' && tradeGroupIds.length > 0 ? { closeGroupIds: tradeGroupIds } : {}),
         ...(mode === 'buy'
           ? {
               stopLossPct: stopLoss.value,
@@ -924,9 +965,13 @@ export function TokenTradeDrawer({
   const showPreview = !sellExceedsRemaining && !previewStale;
   const amountOut = showPreview ? previewData?.amountOut : undefined;
   const minimumOut = showPreview ? previewData?.minOut : undefined;
+  const closeCostBasisUsd = trades.reduce(
+    (total, item) => total.plus(item.group.remainingCostBasisUsd),
+    new Decimal(0),
+  );
   const sellCostBasis =
-    remainingForSell && enteredAmount && remainingForSell.gt(0) && trade
-      ? new Decimal(trade.group.remainingCostBasisUsd).mul(enteredAmount).div(remainingForSell)
+    remainingForSell && enteredAmount && remainingForSell.gt(0) && trades.length > 0
+      ? closeCostBasisUsd.mul(enteredAmount).div(remainingForSell)
       : null;
   const sellProceedsUsd = showPreview
     ? previewData
@@ -947,7 +992,7 @@ export function TokenTradeDrawer({
     isPositiveDecimal(amount) &&
     !sellExceedsRemaining &&
     !protectionError &&
-    (mode === 'buy' || Boolean(tradeGroupId)) &&
+    (mode === 'buy' || tradeGroupIds.length > 0) &&
     !executing &&
     !pendingSubmit;
 
@@ -1033,13 +1078,14 @@ export function TokenTradeDrawer({
         title={
           delayed
             ? `Отложенная покупка · ${assetSymbol}`
-            : `${isBuy ? 'Создание ордера' : 'Закрытие ордера'} · ${assetSymbol}`
+            : `${isBuy ? 'Создание ордера' : isMultiClose ? `Закрытие ${trades.length} ордеров` : 'Закрытие ордера'} · ${assetSymbol}`
         }
         titleIcon={
           <TokenIcon logoUrl={token.logoUrl} symbol={token.symbol} className="h-7 w-7 text-xs" />
         }
         description={`${token.name} · ${token.chainCode.toUpperCase()}`}
         size="third"
+        placement={placement}
         footer={
           delayed ? (
             <div className="flex w-full flex-wrap items-center justify-end gap-2">
@@ -1115,8 +1161,12 @@ export function TokenTradeDrawer({
         <div className="space-y-5">
           {trade ? (
             <>
-              <TradeSummary trade={trade} currentPrice={effectiveMarketPrice} />
-              {dustDone ? (
+              {isMultiClose ? (
+                <MultiTradeSummary trades={trades} currentPrice={effectiveMarketPrice} />
+              ) : (
+                <TradeSummary trade={trade} currentPrice={effectiveMarketPrice} />
+              )}
+              {isMultiClose ? null : dustDone ? (
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
                   Остаток списан, сделка закрыта.
                 </div>
@@ -1138,11 +1188,13 @@ export function TokenTradeDrawer({
                   </Button>
                 </div>
               ) : null}
-              <ProtectionEditor
-                trade={trade}
-                currentPrice={effectiveMarketPrice}
-                onUpdated={setTrade}
-              />
+              {isMultiClose ? null : (
+                <ProtectionEditor
+                  trade={trade}
+                  currentPrice={effectiveMarketPrice}
+                  onUpdated={replaceTrade}
+                />
+              )}
             </>
           ) : mode === 'sell' ? (
             <div className="h-24 animate-pulse rounded-xl bg-zinc-100" />
@@ -1273,7 +1325,7 @@ export function TokenTradeDrawer({
             </div>
           ) : null}
 
-          {delayed ? null : (
+          {delayed || isMultiClose ? null : (
             <TradeChannelTabs
               value={channel}
               onChange={setChannel}
@@ -1293,10 +1345,20 @@ export function TokenTradeDrawer({
                   value={amount}
                   onChange={(event) => setAmount(event.target.value)}
                   placeholder="0.00"
-                  disabled={executing}
+                  disabled={executing || isMultiClose}
                   aria-invalid={sellExceedsRemaining}
+                  title={
+                    isMultiClose
+                      ? 'При массовом закрытии продаётся весь остаток выбранных ордеров'
+                      : undefined
+                  }
                 />
-                {!isBuy && remainingForSell ? (
+                {isMultiClose ? (
+                  <p className="mt-1 text-[11px] text-zinc-500">
+                    Закрываются все выбранные ордера целиком — количество изменить нельзя.
+                  </p>
+                ) : null}
+                {!isBuy && remainingForSell && !isMultiClose ? (
                   <div className="mt-1 flex flex-wrap gap-1">
                     {[10, 25, 50, 100].map((pct) => (
                       <button
@@ -1321,7 +1383,8 @@ export function TokenTradeDrawer({
                 {sellExceedsRemaining && trade ? (
                   <p className="mt-1 text-xs text-red-700">
                     Нельзя продать больше остатка:{' '}
-                    {formatTokenAmountCompact(trade.group.remainingAmount, 8)} {assetSymbol}.
+                    {formatTokenAmountCompact(remainingForSell?.toString() ?? '0', 8)} {assetSymbol}
+                    .
                   </p>
                 ) : null}
               </label>
@@ -1440,8 +1503,8 @@ export function TokenTradeDrawer({
                     ? minimumOut
                       ? `${formatTokenAmountCompact(minimumOut, 8)} ${assetSymbol}`
                       : '—'
-                    : trade
-                      ? `${formatTokenAmountCompact(trade.group.remainingAmount, 8)} ${assetSymbol}`
+                    : remainingForSell
+                      ? `${formatTokenAmountCompact(remainingForSell.toString(), 8)} ${assetSymbol}`
                       : '—'}
                 </div>
               </div>
@@ -1612,18 +1675,20 @@ export function TokenTradeDrawer({
             {phase === 'success' ? (
               <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
                 {mode === 'buy' ? 'Покупка учтена.' : 'Продажа учтена.'}{' '}
-                {trade
-                  ? trade.group.status === 'closed'
-                    ? 'Позиция закрыта.'
-                    : `Остаток: ${formatTokenAmountCompact(trade.group.remainingAmount, 8)} ${assetSymbol}.`
-                  : 'Операция записана в журнал.'}
+                {isMultiClose
+                  ? 'Выбранные ордера закрыты.'
+                  : trade
+                    ? trade.group.status === 'closed'
+                      ? 'Позиция закрыта.'
+                      : `Остаток: ${formatTokenAmountCompact(trade.group.remainingAmount, 8)} ${assetSymbol}.`
+                    : 'Операция записана в журнал.'}
               </div>
             ) : null}
           </div>
 
           <div className={!delayed && channel === 'manual' ? '' : 'hidden'}>
             <ManualOrderForm
-              key={`${mode}-${token.id}-${tradeGroupId ?? 'new'}`}
+              key={`${mode}-${token.id}-${tradeGroupIds.join('-') || 'new'}`}
               token={token}
               side={mode}
               trade={trade}
@@ -2047,6 +2112,146 @@ function TradeSummary({
         <span>
           Открыта {formatDate(group.openedAt)} · {group.holdingDays} дн. в сделке
         </span>
+      </div>
+    </div>
+  );
+}
+
+function MultiTradeSummary({
+  trades,
+  currentPrice,
+}: {
+  trades: TradeGroupDetail[];
+  currentPrice: string | null | undefined;
+}) {
+  const sum = (pick: (trade: TradeGroupDetail) => string): Decimal =>
+    trades.reduce((total, trade) => total.plus(pick(trade) || '0'), new Decimal(0));
+  const group = trades[0].group;
+  const remaining = sum((trade) => trade.group.remainingAmount);
+  const remainingCost = sum((trade) => trade.group.remainingCostBasisUsd);
+  const buyUsd = sum((trade) => trade.group.buyUsd);
+  const realized = sum((trade) => trade.group.realizedPnlUsd);
+  const hasUnrealized = trades.every((trade) => trade.group.unrealizedPnlUsd !== null);
+  const unrealized = hasUnrealized ? sum((trade) => trade.group.unrealizedPnlUsd as string) : null;
+  const totalPnl = unrealized === null ? null : realized.plus(unrealized);
+  const returnPct = totalPnl && buyUsd.gt(0) ? totalPnl.div(buyUsd).mul(100).toFixed(2) : null;
+  const originalAmount = trades.reduce(
+    (total, trade) =>
+      total.plus(trade.lots.reduce((lots, lot) => lots.plus(lot.amount), new Decimal(0))),
+    new Decimal(0),
+  );
+  const buyPrice = originalAmount.gt(0) ? buyUsd.div(originalAmount) : null;
+  const pnlValue = totalPnl ? Number(totalPnl) : 0;
+  const surface =
+    pnlValue > 0
+      ? 'tone-surface tone-surface-emerald border-emerald-200'
+      : pnlValue < 0
+        ? 'tone-surface tone-surface-rose border-rose-200'
+        : 'border-zinc-200 bg-zinc-50';
+
+  return (
+    <div className={`rounded-2xl border p-3.5 ${surface}`}>
+      <div className="mb-2 text-[10px] font-medium uppercase tracking-wide text-zinc-500">
+        Выбранные ордера · {trades.length}
+      </div>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <TokenIcon
+            logoUrl={group.asset.logoUrl}
+            symbol={group.asset.symbol}
+            className="h-10 w-10 text-[10px]"
+          />
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="truncate text-base font-semibold text-zinc-900">
+                {group.asset.symbol}
+              </span>
+              <Badge tone="info">Выбрано: {trades.length}</Badge>
+            </div>
+            <div className="truncate text-[11px] text-zinc-500">
+              {group.asset.name} · {group.asset.chainCode.toUpperCase()}
+            </div>
+          </div>
+        </div>
+        <div className="text-right">
+          <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
+            Суммарный результат
+          </div>
+          <div
+            className={`font-mono text-2xl font-semibold tracking-tight ${pnlTone(totalPnl?.toString())}`}
+          >
+            {totalPnl ? formatSignedUsdTight(totalPnl.toFixed(2)) : '—'}
+          </div>
+          <div className={`text-[11px] font-medium ${pnlTone(returnPct)}`}>
+            {returnPct ? formatPct(returnPct) : '—'}
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
+        <div>
+          <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
+            Куплено по
+          </div>
+          <div className="mt-0.5 font-mono text-[14px] font-semibold tabular-nums text-zinc-900">
+            {buyPrice ? formatPrice(buyPrice.toFixed(12)) : '—'}
+          </div>
+        </div>
+        <div>
+          <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
+            Сейчас
+          </div>
+          <div className="mt-0.5 font-mono text-[14px] font-semibold tabular-nums text-zinc-900">
+            {formatPrice(currentPrice)}
+          </div>
+        </div>
+        <div className="min-w-0">
+          <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
+            Остаток
+          </div>
+          <div className="mt-0.5 break-words font-mono text-[14px] font-semibold tabular-nums text-zinc-900">
+            {formatTokenAmountCompact(remaining.toString(), 8)} {group.asset.symbol}
+          </div>
+        </div>
+        <div className="min-w-0">
+          <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
+            Вложено в остаток
+          </div>
+          <div className="mt-0.5 break-words font-mono text-[14px] font-semibold tabular-nums text-zinc-900">
+            {formatUsdTight(remainingCost.toFixed(2))}
+          </div>
+          <div className="mt-0.5 text-[10px] text-zinc-500">
+            всего {formatUsdTight(buyUsd.toFixed(2))}
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-2 space-y-1 rounded-lg border border-white/60 bg-white/50 p-2 text-[11px]">
+        {trades.map((trade, index) => (
+          <div key={trade.group.id} className="flex items-center justify-between gap-2">
+            <span className="min-w-0 truncate text-zinc-600">
+              Ордер #{index + 1} · {formatTokenAmountCompact(trade.group.remainingAmount, 8)}{' '}
+              {group.asset.symbol}
+            </span>
+            <span className={`shrink-0 font-mono ${pnlTone(trade.group.totalPnlUsd)}`}>
+              {formatSignedUsdTight(trade.group.totalPnlUsd)}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-zinc-500">
+        <span>
+          Реализовано{' '}
+          <span className={pnlTone(realized.toString())}>
+            {formatSignedUsdTight(realized.toFixed(2))}
+          </span>
+          {' · '}В остатке{' '}
+          <span className={pnlTone(unrealized?.toString())}>
+            {unrealized ? formatSignedUsdTight(unrealized.toFixed(2)) : '—'}
+          </span>
+        </span>
+        <span>{trades.length} сделок закроются одной продажей</span>
       </div>
     </div>
   );

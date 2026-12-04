@@ -82,6 +82,7 @@ function ViberForm({ settings }: { settings: Settings }) {
     viberNotificationsEnabled: settings.viberNotificationsEnabled,
     viberTradeClosedEnabled: settings.viberTradeClosedEnabled,
     viberBotStoppedEnabled: settings.viberBotStoppedEnabled,
+    viberCapitalChangeEnabled: settings.viberCapitalChangeEnabled,
     viberFrequency: settings.viberFrequency,
     viberDigestTime: settings.viberDigestTime,
   });
@@ -89,7 +90,7 @@ function ViberForm({ settings }: { settings: Settings }) {
   return (
     <SettingsPageShell
       title="ViberBot"
-      description="Доставка уведомлений о сделках и остановках роботов через Viber."
+      description="Доставка уведомлений о сделках, остановках роботов и изменении капитала через Viber."
     >
       {status.isError ? (
         <ErrorState
@@ -180,6 +181,14 @@ function ViberForm({ settings }: { settings: Settings }) {
           checked={values.viberBotStoppedEnabled}
           onChange={(checked) =>
             setValues((current) => ({ ...current, viberBotStoppedEnabled: checked }))
+          }
+        />
+        <ToggleField
+          label="Изменение капитала"
+          hint="Сообщение при росте или снижении капитала на 5% за 5 минут. Нужен главный переключатель Viber."
+          checked={values.viberCapitalChangeEnabled}
+          onChange={(checked) =>
+            setValues((current) => ({ ...current, viberCapitalChangeEnabled: checked }))
           }
         />
       </SettingsCard>
@@ -281,6 +290,7 @@ function ViberForm({ settings }: { settings: Settings }) {
             viberNotificationsEnabled: values.viberNotificationsEnabled,
             viberTradeClosedEnabled: values.viberTradeClosedEnabled,
             viberBotStoppedEnabled: values.viberBotStoppedEnabled,
+            viberCapitalChangeEnabled: values.viberCapitalChangeEnabled,
             viberFrequency: values.viberFrequency,
             viberDigestTime: values.viberDigestTime,
           })

@@ -116,6 +116,14 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
     usdValue: '100',
   });
   await post('/api/v1/transactions', {
+    type: 'buy',
+    accountId: wallet?.id,
+    assetId: based?.id,
+    amount: '10',
+    quoteAssetId: usdt?.id,
+    quoteAmount: '10',
+  });
+  await post('/api/v1/transactions', {
     type: 'income',
     accountId: wallet?.id,
     assetId: usdt?.id,
@@ -215,6 +223,17 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(assetDrawer.getByText('График стоимости')).toBeVisible();
   await expect(assetDrawer.getByRole('link', { name: 'Открыть полную карточку' })).toHaveCount(0);
   await expect(assetDrawer.getByRole('button', { name: 'Готово' })).toBeVisible();
+  await assetDrawer.getByRole('button', { name: 'Выбрать с ордера BASED №1' }).click();
+  await assetDrawer.getByRole('button', { name: 'Выбрать с ордера BASED №2' }).click();
+  await expect(assetDrawer.getByRole('button', { name: 'Продать · 2' })).toBeVisible();
+  await assetDrawer.getByRole('button', { name: 'Продать · 2' }).click();
+  const sellDrawer = page.getByRole('dialog').last();
+  await expect(
+    sellDrawer.getByRole('heading', { name: 'Закрытие 2 ордеров · BASED' }),
+  ).toBeVisible();
+  await expect(sellDrawer.getByText('Выбранные ордера · 2')).toBeVisible();
+  await expect(sellDrawer.getByLabel('Сколько BASED продать')).toBeDisabled();
+  await sellDrawer.getByLabel('Закрыть').click();
 
   await page.goto('/portfolio');
   await page.getByRole('tab', { name: 'Ордера' }).click();

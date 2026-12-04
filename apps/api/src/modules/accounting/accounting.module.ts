@@ -3,6 +3,7 @@ import { MarketDataCoreModule } from '../market-data/market-data-core.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { SettingsModule } from '../settings/settings.module';
 import { AccountingBootstrapService } from './accounting-bootstrap.service';
+import { CapitalAlertService } from './capital-alert.service';
 import { AccountsController } from './accounts.controller';
 import { AccountsService } from './accounts.service';
 import { AssetsController } from './assets.controller';
@@ -45,6 +46,7 @@ import { TransactionsController } from './transactions.controller';
     AccountingBootstrapService,
     AccountsService,
     AssetsService,
+    CapitalAlertService,
     ExportService,
     FifoService,
     LedgerService,

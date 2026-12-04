@@ -232,7 +232,7 @@ Swap orders now expose `reconciliationState` (`PENDING`, `CHAIN_UNKNOWN`, `MATCH
 | GET   | `/notifications/viber?limit=` | последние доставки Viber                |
 | POST  | `/notifications/viber/test`   | поставить тестовое сообщение в очередь  |
 
-Все ответы owner-scoped. Уведомления создаются сервером; отдельного пользовательского создания нет. Viber-очередь (`viber_notifications`) заполняется при закрытии сделки/остановке робота, если включены соответствующие тумблеры.
+Все ответы owner-scoped. Уведомления создаются сервером; отдельного пользовательского создания нет. Viber-очередь (`viber_notifications`) заполняется при закрытии сделки/остановке робота и при изменении капитала на ±5% за 5 минут, если включены соответствующие тумблеры и главный переключатель Viber. Состояние окна хранится в `settings.capital_alert_state`.
 
 ## 11.2. Buy/robot token groups
 
@@ -277,7 +277,7 @@ Bearer `BOT_API_TOKEN`; origin/CSRF exempt (`@SkipOrigin`). The external `jankow
 
 Стратегии — read-only code registry; отдельных CRUD-эндпоинтов стратегий больше нет. Бюджет — от $100 и кратен $100; токены должны быть активными записями Базы токенов. Running-боты не редактируются. Справочник стратегий доступен в `Настройки → Стратегии`; бэктест роботов удалён (ADR 0090). Подробности — в `trading-bots.md`.
 
-`GET /trading-bots/stats?period=today|7d|month` — owner-scoped агрегаты по закрытым sell-сделкам (`bot_trades.realized_pnl_usd`): `plUsd`, `grossProfitUsd`, `grossLossUsd`, `averageProfitFactor`, `budgetUsd`, `plPct`, `botsCount`, `closedTradesCount`, `from`/`to`. Архивные боты исключены, stopped/draft включены; PF — среднее по ботам с ненулевым gross loss (`null`, если таких нет); `plPct` — от текущего бюджета (`null` при нуле). Границы периода считаются по `settings.timezone`.
+`GET /trading-bots/stats?period=today|7d|month` — owner-scoped агрегаты по закрытым sell-сделкам (`bot_trades.realized_pnl_usd`): `plUsd = grossProfitUsd - grossLossUsd`, `profitFactor = grossProfitUsd / grossLossUsd` (`null` при нулевом убытке), `budgetUsd`, `plPct`, `botsCount`, `activeBotsCount`, `closedTradesCount`, `from`/`to`. Архивные боты исключены, stopped/draft включены; бюджет — сумма всех неархивных ботов, включая черновики. `GET /trading-bots/bots?period=` добавляет каждому боту `periodStats` с теми же period-метриками; без `period` поле `null`. `tradesCount` — только закрытые sell-сделки, покупки — в `buysCount`. Границы периода считаются по `settings.timezone` и полуинтервалу `[from, to)`.
 
 ## 14. Sandbox (`/sandbox`)
 

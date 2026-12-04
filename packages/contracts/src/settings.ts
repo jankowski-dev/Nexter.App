@@ -65,6 +65,7 @@ export const settingsInputSchema = z.object({
   viberNotificationsEnabled: z.boolean(),
   viberTradeClosedEnabled: z.boolean(),
   viberBotStoppedEnabled: z.boolean(),
+  viberCapitalChangeEnabled: z.boolean(),
   viberFrequency: z.enum(['instant', 'hourly', 'daily']),
   viberDigestTime: taskDefaultDueTimeSchema,
 
@@ -123,6 +124,7 @@ export const settingsInputDefaults = {
   viberNotificationsEnabled: true,
   viberTradeClosedEnabled: true,
   viberBotStoppedEnabled: true,
+  viberCapitalChangeEnabled: false,
   viberFrequency: 'instant' as const,
   viberDigestTime: '20:00',
   tradeDefaultStopLossPct: 10,

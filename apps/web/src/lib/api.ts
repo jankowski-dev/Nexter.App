@@ -1167,9 +1167,14 @@ export async function fetchBotStrategies(): Promise<BotStrategiesResponse> {
   return apiFetch('/api/v1/trading-bots/strategies', {}, botStrategiesResponseSchema);
 }
 
-export async function fetchTradingBots(includeArchived = false): Promise<TradingBotsResponse> {
+export async function fetchTradingBots(
+  includeArchived = false,
+  period?: BotStatsPeriod,
+): Promise<TradingBotsResponse> {
   return apiFetch(
-    `/api/v1/trading-bots/bots?includeArchived=${includeArchived ? 'true' : 'false'}`,
+    `/api/v1/trading-bots/bots?includeArchived=${includeArchived ? 'true' : 'false'}${
+      period ? `&period=${period}` : ''
+    }`,
     {},
     tradingBotsResponseSchema,
   );

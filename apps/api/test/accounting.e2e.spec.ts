@@ -929,6 +929,69 @@ describe.runIf(canRun)('Accounting e2e', () => {
     });
   }, 30_000);
 
+  it('closes several trade groups with one swap in FIFO order', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const assets = await getAssets(agent);
+    const usdc = assets.find((asset) => asset.chainCode === 'bsc' && asset.symbol === 'USDC');
+    const link = assets.find((asset) => asset.chainCode === 'bsc' && asset.symbol === 'LINK');
+    const wallet = (await getAccounts(agent)).find((account) => account.name === 'Tangem BSC');
+    expect(usdc).toBeDefined();
+    expect(link).toBeDefined();
+    expect(wallet).toBeDefined();
+
+    await create(agent, owner.csrf, {
+      type: 'deposit',
+      accountId: wallet?.id,
+      assetId: usdc?.id,
+      amount: '1000',
+      usdValue: '1000',
+    });
+    const first = await create(agent, owner.csrf, {
+      type: 'buy',
+      accountId: wallet?.id,
+      assetId: link?.id,
+      amount: '10',
+      quoteAssetId: usdc?.id,
+      quoteAmount: '10',
+    });
+    const second = await create(agent, owner.csrf, {
+      type: 'buy',
+      accountId: wallet?.id,
+      assetId: link?.id,
+      amount: '5',
+      quoteAssetId: usdc?.id,
+      quoteAmount: '10',
+    });
+    const firstGroupId = first.body.transaction.tradeGroupId as string;
+    const secondGroupId = second.body.transaction.tradeGroupId as string;
+
+    await create(agent, owner.csrf, {
+      type: 'swap',
+      accountId: wallet?.id,
+      assetInId: link?.id,
+      amountIn: '15',
+      assetOutId: usdc?.id,
+      amountOut: '12',
+      usdValueIn: '15',
+      usdValueOut: '12',
+      closeGroupIds: [firstGroupId, secondGroupId],
+    });
+
+    const firstDetail = await agent.get(`/api/v1/trade-groups/${firstGroupId}`).expect(200);
+    const secondDetail = await agent.get(`/api/v1/trade-groups/${secondGroupId}`).expect(200);
+    expect(firstDetail.body.group).toMatchObject({
+      status: 'closed',
+      sellUsd: '8.00000000',
+      realizedPnlUsd: '-2.00000000',
+    });
+    expect(secondDetail.body.group).toMatchObject({
+      status: 'closed',
+      sellUsd: '4.00000000',
+      realizedPnlUsd: '-6.00000000',
+    });
+  }, 30_000);
+
   it('rejects a transaction that would make a wallet balance negative', async () => {
     const agent = request.agent(app.getHttpServer());
     const owner = await setupOwner(agent);

@@ -75,10 +75,26 @@ export const botStatsSchema = z.object({
   profitFactor: z.string().nullable(),
   winRate: z.string().nullable(),
   tradesCount: z.number().int().nonnegative(),
+  buysCount: z.number().int().nonnegative(),
   wins: z.number().int().nonnegative(),
   losses: z.number().int().nonnegative(),
   openPositions: z.number().int().nonnegative(),
   maxDrawdownPct: z.string().nullable(),
+});
+
+export const botPeriodStatsSchema = z.object({
+  from: z.iso.datetime(),
+  to: z.iso.datetime(),
+  realizedPnlUsd: z.string(),
+  grossProfitUsd: z.string(),
+  grossLossUsd: z.string(),
+  profitFactor: z.string().nullable(),
+  winRate: z.string().nullable(),
+  realizedPct: z.string().nullable(),
+  closedTradesCount: z.number().int().nonnegative(),
+  buysCount: z.number().int().nonnegative(),
+  wins: z.number().int().nonnegative(),
+  losses: z.number().int().nonnegative(),
 });
 
 export const botStatsPeriods = ['today', '7d', 'month'] as const;
@@ -95,10 +111,11 @@ export const botAggregateStatsSchema = z.object({
   plUsd: z.string(),
   grossProfitUsd: z.string(),
   grossLossUsd: z.string(),
-  averageProfitFactor: z.string().nullable(),
+  profitFactor: z.string().nullable(),
   budgetUsd: z.string(),
   plPct: z.string().nullable(),
   botsCount: z.number().int().nonnegative(),
+  activeBotsCount: z.number().int().nonnegative(),
   closedTradesCount: z.number().int().nonnegative(),
 });
 
@@ -132,6 +149,7 @@ export const botSummarySchema = z.object({
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
   stats: botStatsSchema,
+  periodStats: botPeriodStatsSchema.nullable(),
 });
 
 export const botTokenSchema = z.object({
@@ -312,6 +330,7 @@ export const botListQuerySchema = z.object({
     .union([z.boolean(), z.enum(['true', 'false'])])
     .transform((value) => value === true || value === 'true')
     .default(false),
+  period: botStatsPeriodSchema.optional(),
 });
 
 export const botHistoryQuerySchema = z.object({

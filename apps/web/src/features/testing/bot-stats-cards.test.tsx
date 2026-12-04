@@ -11,10 +11,11 @@ const stats: BotAggregateStats = {
   plUsd: '125.50',
   grossProfitUsd: '200.00',
   grossLossUsd: '74.50',
-  averageProfitFactor: '2.68',
+  profitFactor: '2.68',
   budgetUsd: '1500.00',
   plPct: '8.37',
   botsCount: 2,
+  activeBotsCount: 1,
   closedTradesCount: 4,
 };
 
@@ -35,13 +36,13 @@ describe('BotStatsCards', () => {
     const html = render();
 
     expect(html).toContain('Статистика роботов');
-    for (const title of ['PL', 'Прибыль', 'Убыток', 'PF (средний)', 'Бюджет', 'PL %']) {
+    for (const title of ['PL', 'Прибыль', 'Убыток', 'PF', 'Бюджет', 'PL %']) {
       expect(html).toContain(title);
     }
     expect(html).toContain(formatSignedUsd(stats.plUsd));
     expect(html).toContain(formatUsd(stats.grossProfitUsd));
     expect(html).toContain(formatUsd(stats.grossLossUsd));
-    expect(html).toContain(formatRatio(stats.averageProfitFactor));
+    expect(html).toContain(formatRatio(stats.profitFactor));
     expect(html).toContain(formatUsd(stats.budgetUsd));
     expect(html).toContain(formatPct(stats.plPct));
     expect(html).toContain('Сегодня');
@@ -51,7 +52,7 @@ describe('BotStatsCards', () => {
   });
 
   it('renders dashes for null PF and PL %', () => {
-    const html = render({ averageProfitFactor: null, plPct: null });
+    const html = render({ profitFactor: null, plPct: null });
 
     expect(html.match(/—/g)).toHaveLength(2);
   });

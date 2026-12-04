@@ -20,6 +20,7 @@ import type {
   BotEquityQuery,
   BotEventsResponse,
   BotSignalsResponse,
+  BotStatsPeriod,
   BotStrategiesResponse,
   BotTelemetryQuery,
   BotTelemetryResponse,
@@ -72,9 +73,10 @@ export class TradingBotsController {
   @Get('bots')
   list(
     @CurrentAuth() auth: AuthContext,
-    @Query(new ZodValidationPipe(botListQuerySchema)) query: { includeArchived: boolean },
+    @Query(new ZodValidationPipe(botListQuerySchema))
+    query: { includeArchived: boolean; period?: BotStatsPeriod },
   ): Promise<TradingBotsResponse> {
-    return this.bots.listBots(auth.user.id, query.includeArchived);
+    return this.bots.listBots(auth.user.id, query.includeArchived, query.period);
   }
 
   @Post('bots')

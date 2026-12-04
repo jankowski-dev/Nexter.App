@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, desc, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, lt, sql } from 'drizzle-orm';
 import { ZodError } from 'zod';
 import {
   assets,
@@ -186,7 +186,11 @@ export class TradingBotsService {
     return { data: this.templates() };
   }
 
-  async listBots(userId: string, includeArchived = false): Promise<TradingBotsResponse> {
+  async listBots(
+    userId: string,
+    includeArchived = false,
+    period?: BotStatsPeriod,
+  ): Promise<TradingBotsResponse> {
     const where = includeArchived
       ? eq(tradingBots.userId, userId)
       : and(eq(tradingBots.userId, userId), isNull(tradingBots.archivedAt));
@@ -196,13 +200,71 @@ export class TradingBotsService {
       .from(tradingBots)
       .where(where)
       .orderBy(desc(tradingBots.createdAt));
-
-    const data = await Promise.all(rows.map((row) => this.toSummary(row)));
+    const window = period ? await this.resolveStatsWindow(userId, period) : null;
+    const data = await Promise.all(rows.map((row) => this.toSummary(row, window ?? undefined)));
 
     return { data };
   }
 
   async aggregateStats(userId: string, period: BotStatsPeriod): Promise<BotAggregateStats> {
+    const window = await this.resolveStatsWindow(userId, period);
+    const tradeWhere = and(
+      eq(tradingBots.userId, userId),
+      isNull(tradingBots.archivedAt),
+      eq(botTrades.side, 'sell'),
+      gte(botTrades.executedAt, window.from),
+      lt(botTrades.executedAt, window.to),
+    );
+
+    const [totalsRows, budgetRows] = await Promise.all([
+      this.db
+        .select({
+          grossProfit: sql<string>`coalesce(sum(case when ${botTrades.realizedPnlUsd} > 0 then ${botTrades.realizedPnlUsd} else 0 end), 0)::text`,
+          grossLoss: sql<string>`coalesce(sum(case when ${botTrades.realizedPnlUsd} < 0 then -1 * ${botTrades.realizedPnlUsd} else 0 end), 0)::text`,
+          closedTrades: sql<number>`count(*)::int`,
+          activeBots: sql<number>`count(distinct ${botTrades.botId})::int`,
+        })
+        .from(botTrades)
+        .innerJoin(tradingBots, eq(botTrades.botId, tradingBots.id))
+        .where(tradeWhere),
+      this.db
+        .select({
+          budget: sql<string>`coalesce(sum(${tradingBots.budgetUsd}), 0)::text`,
+          botsCount: sql<number>`count(*)::int`,
+        })
+        .from(tradingBots)
+        .where(and(eq(tradingBots.userId, userId), isNull(tradingBots.archivedAt))),
+    ]);
+
+    const totals = totalsRows[0];
+    const budgetRow = budgetRows[0];
+    if (!totals || !budgetRow) throw new Error('Failed to aggregate robot stats');
+
+    const grossProfit = decimal(totals.grossProfit);
+    const grossLoss = decimal(totals.grossLoss);
+    const pl = grossProfit.minus(grossLoss);
+    const budget = decimal(budgetRow.budget);
+
+    return {
+      period,
+      from: window.from.toISOString(),
+      to: window.to.toISOString(),
+      plUsd: usdString(pl),
+      grossProfitUsd: usdString(grossProfit),
+      grossLossUsd: usdString(grossLoss),
+      profitFactor: grossLoss.gt(0) ? grossProfit.div(grossLoss).toFixed(2) : null,
+      budgetUsd: usdString(budget),
+      plPct: budget.gt(0) ? pl.div(budget).mul(100).toFixed(2) : null,
+      botsCount: Number(budgetRow.botsCount),
+      activeBotsCount: Number(totals.activeBots),
+      closedTradesCount: Number(totals.closedTrades),
+    };
+  }
+
+  private async resolveStatsWindow(
+    userId: string,
+    period: BotStatsPeriod,
+  ): Promise<{ from: Date; to: Date }> {
     const [settingsRow] = await this.db
       .select({ timezone: settings.timezone })
       .from(settings)
@@ -221,77 +283,7 @@ export class TradingBotsService {
       { from_ts: Date | string; to_ts: Date | string } | undefined;
     if (!boundary) throw new Error('Failed to resolve robot stats period');
 
-    const fromInstant = new Date(boundary.from_ts);
-    const toInstant = new Date(boundary.to_ts);
-    const tradeWhere = and(
-      eq(tradingBots.userId, userId),
-      isNull(tradingBots.archivedAt),
-      eq(botTrades.side, 'sell'),
-      gte(botTrades.executedAt, fromInstant),
-      lte(botTrades.executedAt, toInstant),
-    );
-
-    const [totalsRows, perBotRows, budgetRows] = await Promise.all([
-      this.db
-        .select({
-          pl: sql<string>`coalesce(sum(${botTrades.realizedPnlUsd}), 0)::text`,
-          grossProfit: sql<string>`coalesce(sum(case when ${botTrades.realizedPnlUsd} > 0 then ${botTrades.realizedPnlUsd} else 0 end), 0)::text`,
-          grossLoss: sql<string>`coalesce(sum(case when ${botTrades.realizedPnlUsd} < 0 then -1 * ${botTrades.realizedPnlUsd} else 0 end), 0)::text`,
-          closedTrades: sql<number>`count(*)::int`,
-        })
-        .from(botTrades)
-        .innerJoin(tradingBots, eq(botTrades.botId, tradingBots.id))
-        .where(tradeWhere),
-      this.db
-        .select({
-          botId: botTrades.botId,
-          grossProfit: sql<string>`coalesce(sum(case when ${botTrades.realizedPnlUsd} > 0 then ${botTrades.realizedPnlUsd} else 0 end), 0)::text`,
-          grossLoss: sql<string>`coalesce(sum(case when ${botTrades.realizedPnlUsd} < 0 then -1 * ${botTrades.realizedPnlUsd} else 0 end), 0)::text`,
-        })
-        .from(botTrades)
-        .innerJoin(tradingBots, eq(botTrades.botId, tradingBots.id))
-        .where(tradeWhere)
-        .groupBy(botTrades.botId),
-      this.db
-        .select({
-          budget: sql<string>`coalesce(sum(${tradingBots.budgetUsd}), 0)::text`,
-          botsCount: sql<number>`count(*)::int`,
-        })
-        .from(tradingBots)
-        .where(and(eq(tradingBots.userId, userId), isNull(tradingBots.archivedAt))),
-    ]);
-
-    const totals = totalsRows[0];
-    const budgetRow = budgetRows[0];
-    if (!totals || !budgetRow) throw new Error('Failed to aggregate robot stats');
-
-    const ratios = perBotRows
-      .map((row) => ({ profit: decimal(row.grossProfit), loss: decimal(row.grossLoss) }))
-      .filter((row) => row.loss.gt(0))
-      .map((row) => row.profit.div(row.loss));
-    const averageProfitFactor =
-      ratios.length > 0
-        ? ratios
-            .reduce((sum, ratio) => sum.plus(ratio), new Decimal(0))
-            .div(ratios.length)
-            .toFixed(2)
-        : null;
-    const pl = decimal(totals.pl);
-    const budget = decimal(budgetRow.budget);
-
-    return {
-      period,
-      from: fromInstant.toISOString(),
-      to: toInstant.toISOString(),
-      plUsd: usdString(pl),
-      grossProfitUsd: usdString(decimal(totals.grossProfit)),
-      grossLossUsd: usdString(decimal(totals.grossLoss)),
-      averageProfitFactor,
-      budgetUsd: usdString(budget),
-      plPct: budget.gt(0) ? pl.div(budget).mul(100).toFixed(2) : null,
-      botsCount: Number(budgetRow.botsCount),
-      closedTradesCount: Number(totals.closedTrades),
-    };
+    return { from: new Date(boundary.from_ts), to: new Date(boundary.to_ts) };
   }
 
   async getBot(userId: string, id: string): Promise<BotDetailResponse> {
@@ -984,7 +976,7 @@ export class TradingBotsService {
         realizedPnl: sql<string>`coalesce(sum(case when ${botTrades.side} = 'sell' then ${botTrades.realizedPnlUsd} else 0 end), 0)::text`,
         grossProfit: sql<string>`coalesce(sum(case when ${botTrades.side} = 'sell' and ${botTrades.realizedPnlUsd} > 0 then ${botTrades.realizedPnlUsd} else 0 end), 0)::text`,
         grossLoss: sql<string>`coalesce(sum(case when ${botTrades.side} = 'sell' and ${botTrades.realizedPnlUsd} < 0 then -1 * ${botTrades.realizedPnlUsd} else 0 end), 0)::text`,
-        tradesCount: sql<number>`count(*)::int`,
+        tradesCount: sql<number>`(count(*) filter (where ${botTrades.side} = 'sell'))::int`,
         wins: sql<number>`(count(*) filter (where ${botTrades.side} = 'sell' and ${botTrades.realizedPnlUsd} > 0))::int`,
         losses: sql<number>`(count(*) filter (where ${botTrades.side} = 'sell' and ${botTrades.realizedPnlUsd} < 0))::int`,
       })
@@ -1109,10 +1101,14 @@ export class TradingBotsService {
     };
   }
 
-  private async toSummary(bot: TradingBotRecord): Promise<BotSummary> {
-    const [positions, tradeStats] = await Promise.all([
+  private async toSummary(
+    bot: TradingBotRecord,
+    window?: { from: Date; to: Date },
+  ): Promise<BotSummary> {
+    const [positions, tradeStats, periodTradeStats] = await Promise.all([
       this.loadPositions(bot.id),
       this.loadTradeStats(bot.id),
+      window ? this.loadTradeStats(bot.id, window) : Promise.resolve(null),
     ]);
 
     const positionsValue = positions.reduce(
@@ -1172,36 +1168,77 @@ export class TradingBotsService {
         profitFactor: grossLoss.gt(0) ? grossProfit.div(grossLoss).toFixed(2) : null,
         winRate: wins + losses > 0 ? ((wins / (wins + losses)) * 100).toFixed(2) : null,
         tradesCount: tradeStats.tradesCount,
+        buysCount: tradeStats.buysCount,
         wins,
         losses,
         openPositions: positions.length,
         maxDrawdownPct: decimal(bot.maxDrawdownPct).toFixed(2),
       },
+      periodStats:
+        window && periodTradeStats
+          ? {
+              from: window.from.toISOString(),
+              to: window.to.toISOString(),
+              realizedPnlUsd: usdString(periodTradeStats.realizedPnl),
+              grossProfitUsd: usdString(periodTradeStats.grossProfit),
+              grossLossUsd: usdString(periodTradeStats.grossLoss),
+              profitFactor: periodTradeStats.grossLoss.gt(0)
+                ? periodTradeStats.grossProfit.div(periodTradeStats.grossLoss).toFixed(2)
+                : null,
+              winRate:
+                periodTradeStats.wins + periodTradeStats.losses > 0
+                  ? (
+                      (periodTradeStats.wins / (periodTradeStats.wins + periodTradeStats.losses)) *
+                      100
+                    ).toFixed(2)
+                  : null,
+              realizedPct: decimal(bot.budgetUsd).gt(0)
+                ? periodTradeStats.realizedPnl.div(bot.budgetUsd).mul(100).toFixed(2)
+                : null,
+              closedTradesCount: periodTradeStats.tradesCount,
+              buysCount: periodTradeStats.buysCount,
+              wins: periodTradeStats.wins,
+              losses: periodTradeStats.losses,
+            }
+          : null,
     };
   }
 
-  private async loadTradeStats(botId: string): Promise<{
+  private async loadTradeStats(
+    botId: string,
+    window?: { from: Date; to: Date },
+  ): Promise<{
     tradesCount: number;
+    buysCount: number;
     realizedPnl: Decimal;
     wins: number;
     losses: number;
     grossProfit: Decimal;
     grossLoss: Decimal;
   }> {
+    const where = window
+      ? and(
+          eq(botTrades.botId, botId),
+          gte(botTrades.executedAt, window.from),
+          lt(botTrades.executedAt, window.to),
+        )
+      : eq(botTrades.botId, botId);
     const [row] = await this.db
       .select({
-        tradesCount: sql<number>`count(*)::int`,
-        realizedPnl: sql<string>`coalesce(sum(${botTrades.realizedPnlUsd}), 0)::text`,
+        tradesCount: sql<number>`(count(*) filter (where ${botTrades.side} = 'sell'))::int`,
+        buysCount: sql<number>`(count(*) filter (where ${botTrades.side} = 'buy'))::int`,
+        realizedPnl: sql<string>`coalesce(sum(${botTrades.realizedPnlUsd}) filter (where ${botTrades.side} = 'sell'), 0)::text`,
         wins: sql<number>`(count(*) filter (where ${botTrades.side} = 'sell' and ${botTrades.realizedPnlUsd} > 0))::int`,
         losses: sql<number>`(count(*) filter (where ${botTrades.side} = 'sell' and ${botTrades.realizedPnlUsd} < 0))::int`,
         grossProfit: sql<string>`coalesce(sum(case when ${botTrades.side} = 'sell' and ${botTrades.realizedPnlUsd} > 0 then ${botTrades.realizedPnlUsd} else 0 end), 0)::text`,
         grossLoss: sql<string>`coalesce(sum(case when ${botTrades.side} = 'sell' and ${botTrades.realizedPnlUsd} < 0 then -1 * ${botTrades.realizedPnlUsd} else 0 end), 0)::text`,
       })
       .from(botTrades)
-      .where(eq(botTrades.botId, botId));
+      .where(where);
 
     return {
       tradesCount: Number(row?.tradesCount ?? 0),
+      buysCount: Number(row?.buysCount ?? 0),
       realizedPnl: decimal(row?.realizedPnl ?? '0'),
       wins: Number(row?.wins ?? 0),
       losses: Number(row?.losses ?? 0),

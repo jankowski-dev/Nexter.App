@@ -40,6 +40,9 @@
 | `RECONCILIATION_ENABLED`                            | on-chain indexer                                 |
 | `PORTFOLIO_SNAPSHOTS_ENABLED`                       | daily snapshots + hourly equity points           |
 | `PORTFOLIO_SNAPSHOT_INTERVAL_SECONDS`               | hourly bucket capture interval                   |
+| `VIBER_CAPITAL_ALERTS_ENABLED`                      | ±5% capital alert worker (default true)          |
+| `VIBER_CAPITAL_ALERTS_DRY_RUN`                      | log alerts without enqueue (default false)       |
+| `VIBER_CAPITAL_ALERTS_INTERVAL_SECONDS`             | sampling window (default 300)                    |
 | `BOT_API_TOKEN`                                     | bearer-токен для `/api/v1/bot/*`                 |
 | `NOTIFICATION_POLL_SECONDS` (Nexter.Bot)            | Viber outbox poll, default 15                    |
 | `VIBER_TOKEN` / `VIBER_USER_ID` (Nexter.Bot)        | Viber credentials, never in the API              |

@@ -83,7 +83,7 @@ export function Drawer({
 
   return createPortal(
     <div
-      className={`fixed inset-0 ${placement === 'beside' ? 'z-[60]' : 'z-50'} bg-zinc-900/30 ${
+      className={`fixed inset-0 ${placement === 'beside' ? 'z-[60] bg-transparent' : 'z-50 bg-zinc-900/30'} ${
         visible ? 'dialog-overlay-enter' : 'dialog-overlay-exit pointer-events-none'
       }`}
       role="presentation"
@@ -106,7 +106,7 @@ export function Drawer({
           resolvedSize === 'lg' && 'w-full max-w-3xl',
           resolvedSize === 'xl' && 'w-full max-w-5xl',
           resolvedSize === 'third' && 'w-full sm:w-1/3 sm:min-w-[420px] sm:max-w-[720px]',
-          placement === 'beside' && 'sm:w-[calc(100vw-min(768px,45vw))] sm:mr-[min(768px,45vw)]',
+          placement === 'beside' && 'lg:mr-[576px] lg:w-[calc(100vw-576px)]',
         )}
       >
         <div className="flex items-start justify-between gap-4 border-b border-zinc-200 px-6 py-4">

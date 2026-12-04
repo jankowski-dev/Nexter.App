@@ -169,8 +169,13 @@ export const settings = pgTable(
     viberNotificationsEnabled: boolean('viber_notifications_enabled').notNull().default(true),
     viberTradeClosedEnabled: boolean('viber_trade_closed_enabled').notNull().default(true),
     viberBotStoppedEnabled: boolean('viber_bot_stopped_enabled').notNull().default(true),
+    viberCapitalChangeEnabled: boolean('viber_capital_change_enabled').notNull().default(false),
     viberFrequency: text('viber_frequency').notNull().default('instant'),
     viberDigestTime: text('viber_digest_time').notNull().default('20:00'),
+    capitalAlertState: jsonb('capital_alert_state')
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default({}),
     // Per-order protection and delayed-buy defaults; not a global automation feature.
     tradeDefaultStopLossPct: integer('automation_default_stop_loss_pct').notNull().default(10),
     tradeDefaultTakeProfitPct: integer('automation_default_take_profit_pct').notNull().default(20),

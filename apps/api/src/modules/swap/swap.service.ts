@@ -586,13 +586,6 @@ export class SwapService {
     const amountInBase = toBaseUnits(input.amountIn, tokenIn.decimals);
 
     if (input.closeGroupIds) {
-      if (input.closeGroupIds.length !== 1) {
-        throw new BadRequestException({
-          code: 'SWAP_CLOSE_SINGLE_GROUP_REQUIRED',
-          message: 'Only one trade group can be closed per swap',
-        });
-      }
-
       await this.validateCloseGroups(
         userId,
         input.chain,
@@ -795,12 +788,16 @@ export class SwapService {
           { executor: tx },
         );
 
+        // A multi-order close consumes the selected groups in FIFO order. For a
+        // single group keep the quoted amount so a partial close stays valid;
+        // for several groups pin each group's full remaining amount, because
+        // the bulk flow always sells everything that was selected.
         await tx.insert(swapOrderCloseGroups).values(
           closeGroups.rows.map((row) => ({
             orderId: created.id,
             tradeGroupId: row.id,
             assetId: closeGroups.assetId,
-            expectedAmount: input.amountIn,
+            expectedAmount: closeGroups.rows.length === 1 ? input.amountIn : row.remaining,
           })),
         );
       }

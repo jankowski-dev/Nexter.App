@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { Drawer } from '@/components/ui/drawer';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
+import { CheckIcon } from '@/components/ui/icons';
 import { TokenIcon } from '@/components/token-icon';
 import { fetchPortfolioAsset } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
@@ -67,12 +68,12 @@ function Metric({
 export function AssetDrawer({
   assetId,
   onClose,
-  onOpenOrder,
+  onSellOrders,
   logoFallback,
 }: {
   assetId: string | null;
   onClose: () => void;
-  onOpenOrder?: (group: TradeGroupSummary) => void;
+  onSellOrders?: (groups: TradeGroupSummary[]) => void;
   logoFallback?: string | null;
 }) {
   const detail = useQuery({
@@ -81,14 +82,38 @@ export function AssetDrawer({
     enabled: Boolean(assetId),
   });
   const [ordersLimit, setOrdersLimit] = useState(10);
+  const [selectedOrderIds, setSelectedOrderIds] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
     setOrdersLimit(10);
+    setSelectedOrderIds(new Set());
   }, [assetId]);
 
   const data = detail.data;
   const position = data?.position;
   const activeOrders = (data?.tradeGroups ?? []).filter((group) => group.status !== 'closed');
+  const selectedGroups = activeOrders.filter((group) => selectedOrderIds.has(group.id));
+
+  useEffect(() => {
+    const activeIds = new Set(
+      (detail.data?.tradeGroups ?? [])
+        .filter((group) => group.status !== 'closed')
+        .map((group) => group.id),
+    );
+    setSelectedOrderIds((current) => {
+      const next = new Set([...current].filter((id) => activeIds.has(id)));
+      return next.size === current.size ? current : next;
+    });
+  }, [detail.data]);
+
+  function toggleOrder(groupId: string): void {
+    setSelectedOrderIds((current) => {
+      const next = new Set(current);
+      if (next.has(groupId)) next.delete(groupId);
+      else next.add(groupId);
+      return next;
+    });
+  }
 
   return (
     <Drawer
@@ -110,9 +135,16 @@ export function AssetDrawer({
       }
       footer={
         data ? (
-          <Button variant="secondary" onClick={onClose}>
-            Готово
-          </Button>
+          <div className="flex w-full flex-wrap items-center justify-between gap-2">
+            <Button variant="secondary" onClick={onClose}>
+              Готово
+            </Button>
+            {selectedGroups.length > 0 && onSellOrders ? (
+              <Button onClick={() => onSellOrders(selectedGroups)}>
+                Продать · {selectedGroups.length}
+              </Button>
+            ) : null}
+          </div>
         ) : null
       }
     >
@@ -165,7 +197,7 @@ export function AssetDrawer({
             <CardDescription>
               {activeOrders.length === 0
                 ? 'Активных ордеров нет.'
-                : `${activeOrders.length} ${pluralizeRu(activeOrders.length, 'активный ордер', 'активных ордера', 'активных ордеров')} по активу.`}
+                : `${activeOrders.length} ${pluralizeRu(activeOrders.length, 'активный ордер', 'активных ордера', 'активных ордеров')} по активу. Выберите один или несколько — продажа закроет все выбранные.`}
             </CardDescription>
             {activeOrders.length === 0 ? (
               <p className="mt-3 text-sm text-zinc-600">
@@ -173,93 +205,99 @@ export function AssetDrawer({
               </p>
             ) : (
               <div className="mt-3 space-y-2">
-                {activeOrders.slice(0, ordersLimit).map((group, index) => (
-                  <div
-                    key={group.id}
-                    role={onOpenOrder ? 'button' : undefined}
-                    tabIndex={onOpenOrder ? 0 : undefined}
-                    aria-label={
-                      onOpenOrder
-                        ? `Открыть закрытие ордера ${data.asset.symbol} №${index + 1}`
-                        : undefined
-                    }
-                    title={onOpenOrder ? 'Открыть закрытие ордера' : undefined}
-                    onClick={() => onOpenOrder?.(group)}
-                    onKeyDown={(event) => {
-                      if (!onOpenOrder) return;
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault();
-                        onOpenOrder(group);
-                      }
-                    }}
-                    className={`rounded-xl border border-zinc-200 p-3 text-sm ${
-                      onOpenOrder
-                        ? 'cursor-pointer transition-colors hover:border-emerald-300 hover:bg-zinc-50/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40'
-                        : ''
-                    }`}
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <TokenIcon
-                          logoUrl={data.asset.logoUrl ?? logoFallback ?? null}
-                          symbol={data.asset.symbol}
-                          className="h-9 w-9 text-[10px]"
-                        />
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-semibold text-zinc-900">Ордер #{index + 1}</span>
-                            <Badge tone={statusTones[group.status] ?? 'neutral'}>
-                              {statusLabels[group.status] ?? group.status}
-                            </Badge>
-                            <span className="text-[11px] text-zinc-500">{group.source}</span>
+                {activeOrders.slice(0, ordersLimit).map((group, index) => {
+                  const selected = selectedOrderIds.has(group.id);
+                  return (
+                    <div
+                      key={group.id}
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={selected}
+                      aria-label={`${selected ? 'Снять выбор' : 'Выбрать'} с ордера ${data.asset.symbol} №${index + 1}`}
+                      title={selected ? 'Снять выбор' : 'Выбрать для продажи'}
+                      onClick={() => toggleOrder(group.id)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          toggleOrder(group.id);
+                        }
+                      }}
+                      className={`cursor-pointer rounded-xl border p-3 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 ${
+                        selected
+                          ? 'border-emerald-400 bg-emerald-50/50 ring-1 ring-emerald-200'
+                          : 'border-zinc-200 hover:border-emerald-300 hover:bg-zinc-50/60'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                              selected
+                                ? 'border-emerald-500 bg-emerald-500 text-white'
+                                : 'border-zinc-300 bg-white text-zinc-300'
+                            }`}
+                            aria-hidden
+                          >
+                            <CheckIcon className="h-5 w-5" />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-semibold text-zinc-900">
+                                Ордер #{index + 1}
+                              </span>
+                              <Badge tone={statusTones[group.status] ?? 'neutral'}>
+                                {statusLabels[group.status] ?? group.status}
+                              </Badge>
+                              <span className="text-[11px] text-zinc-500">{group.source}</span>
+                            </div>
+                            <div className="mt-0.5 text-xs text-zinc-500">
+                              Открыт {formatDate(group.openedAt)} · {group.holdingDays} дн.
+                            </div>
                           </div>
-                          <div className="mt-0.5 text-xs text-zinc-500">
-                            Открыт {formatDate(group.openedAt)} · {group.holdingDays} дн.
+                        </div>
+                        <div className="text-right">
+                          <div
+                            className={`font-mono text-lg font-semibold ${pnlTone(group.totalPnlUsd)}`}
+                          >
+                            {formatSignedUsdTight(group.totalPnlUsd)}
+                          </div>
+                          <div className="text-xs text-zinc-500">
+                            {group.returnPct ? `${group.returnPct}%` : '—'}
                           </div>
                         </div>
                       </div>
-                      <div className="text-right">
+                      <div className="mt-2 grid grid-cols-2 gap-2 rounded-lg border border-zinc-100 bg-zinc-50/60 p-2 text-[11px] sm:grid-cols-4">
+                        <div className="min-w-0" title="Часть вложений, которая ещё не продана">
+                          <div className="text-zinc-500">Вложено в остаток</div>
+                          <div className="break-words font-mono text-zinc-800">
+                            {formatUsdTight(group.remainingCostBasisUsd)}
+                          </div>
+                        </div>
+                        <div className="min-w-0" title="Сколько токена осталось в этом ордере">
+                          <div className="text-zinc-500">Остаток токена</div>
+                          <div className="break-all font-mono text-zinc-800">
+                            {formatTokenAmountCompact(group.remainingAmount, 8)} {data.asset.symbol}
+                          </div>
+                        </div>
+                        <div className="min-w-0" title="Сумма всех покупок по ордеру">
+                          <div className="text-zinc-500">Куплено всего</div>
+                          <div className="break-words font-mono text-zinc-800">
+                            {formatUsdTight(group.buyUsd)}
+                          </div>
+                        </div>
                         <div
-                          className={`font-mono text-lg font-semibold ${pnlTone(group.totalPnlUsd)}`}
+                          className="min-w-0"
+                          title="Сумма всех продаж по ордеру; у активного ордера может быть частичная продажа"
                         >
-                          {formatSignedUsdTight(group.totalPnlUsd)}
-                        </div>
-                        <div className="text-xs text-zinc-500">
-                          {group.returnPct ? `${group.returnPct}%` : '—'}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="mt-2 grid grid-cols-2 gap-2 rounded-lg border border-zinc-100 bg-zinc-50/60 p-2 text-[11px] sm:grid-cols-4">
-                      <div className="min-w-0" title="Часть вложений, которая ещё не продана">
-                        <div className="text-zinc-500">Вложено в остаток</div>
-                        <div className="break-words font-mono text-zinc-800">
-                          {formatUsdTight(group.remainingCostBasisUsd)}
-                        </div>
-                      </div>
-                      <div className="min-w-0" title="Сколько токена осталось в этом ордере">
-                        <div className="text-zinc-500">Остаток токена</div>
-                        <div className="break-all font-mono text-zinc-800">
-                          {formatTokenAmountCompact(group.remainingAmount, 8)} {data.asset.symbol}
-                        </div>
-                      </div>
-                      <div className="min-w-0" title="Сумма всех покупок по ордеру">
-                        <div className="text-zinc-500">Куплено всего</div>
-                        <div className="break-words font-mono text-zinc-800">
-                          {formatUsdTight(group.buyUsd)}
-                        </div>
-                      </div>
-                      <div
-                        className="min-w-0"
-                        title="Сумма всех продаж по ордеру; у активного ордера может быть частичная продажа"
-                      >
-                        <div className="text-zinc-500">Продано всего</div>
-                        <div className="break-words font-mono text-zinc-800">
-                          {Number(group.sellUsd) > 0 ? formatUsdTight(group.sellUsd) : '—'}
+                          <div className="text-zinc-500">Продано всего</div>
+                          <div className="break-words font-mono text-zinc-800">
+                            {Number(group.sellUsd) > 0 ? formatUsdTight(group.sellUsd) : '—'}
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
             {activeOrders.length > ordersLimit ? (

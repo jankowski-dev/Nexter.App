@@ -197,7 +197,8 @@ describe.runIf(canRun)('Trading bots e2e', () => {
 
     let detail = await agent.get(`/api/v1/trading-bots/bots/${botId}`).expect(200);
     expect(detail.body.positions).toHaveLength(1);
-    expect(detail.body.bot.stats.tradesCount).toBe(1);
+    expect(detail.body.bot.stats.tradesCount).toBe(0);
+    expect(detail.body.bot.stats.buysCount).toBe(1);
     expect(detail.body.bot.stats.cashUsd).not.toBe('1000.00000000');
     expect(detail.body.bot.stats.totalPnlUsd).not.toBe('0.00000000');
 
@@ -236,7 +237,8 @@ describe.runIf(canRun)('Trading bots e2e', () => {
 
     detail = await agent.get(`/api/v1/trading-bots/bots/${botId}`).expect(200);
     expect(detail.body.positions).toHaveLength(0);
-    expect(detail.body.bot.stats.tradesCount).toBe(2);
+    expect(detail.body.bot.stats.tradesCount).toBe(1);
+    expect(detail.body.bot.stats.buysCount).toBe(1);
     expect(detail.body.bot.stats.wins).toBe(1);
     expect(detail.body.bot.stats.losses).toBe(0);
     expect(detail.body.bot.stats.winRate).toBe('100.00');
@@ -393,7 +395,8 @@ describe.runIf(canRun)('Trading bots e2e', () => {
       .expect(201);
     expect(closed.body.bot.status).toBe('stopped');
     expect(closed.body.positions).toHaveLength(0);
-    expect(closed.body.bot.stats.tradesCount).toBe(2);
+    expect(closed.body.bot.stats.tradesCount).toBe(1);
+    expect(closed.body.bot.stats.buysCount).toBe(1);
     expect(closed.body.bot.stats.cashUsd).not.toBe('1000.00000000');
 
     const closeEvents = await agent
@@ -807,15 +810,64 @@ describe.runIf(canRun)('Trading bots e2e', () => {
       plUsd: '55.00000000',
       grossProfitUsd: '70.00000000',
       grossLossUsd: '15.00000000',
-      averageProfitFactor: '5.00',
+      profitFactor: '4.67',
       budgetUsd: '1500.00000000',
       plPct: '3.67',
       botsCount: 2,
+      activeBotsCount: 2,
       closedTradesCount: 4,
     });
     expect(Date.parse(today.body.from as string)).toBeLessThanOrEqual(
       Date.parse(today.body.to as string),
     );
+
+    const rows = await agent.get('/api/v1/trading-bots/bots?period=today').expect(200);
+    const periodRows = rows.body.data as Array<{
+      stats: { budgetUsd: string; tradesCount: number; buysCount: number };
+      periodStats: {
+        realizedPnlUsd: string;
+        grossProfitUsd: string;
+        grossLossUsd: string;
+        closedTradesCount: number;
+      } | null;
+    }>;
+    expect(periodRows).toHaveLength(2);
+    const sumPeriod = (pick: (row: (typeof periodRows)[number]) => string) =>
+      periodRows.reduce((total, row) => total + Number(pick(row)), 0);
+    expect(sumPeriod((row) => row.periodStats?.realizedPnlUsd ?? '0')).toBeCloseTo(55, 2);
+    expect(sumPeriod((row) => row.periodStats?.grossProfitUsd ?? '0')).toBeCloseTo(70, 2);
+    expect(sumPeriod((row) => row.periodStats?.grossLossUsd ?? '0')).toBeCloseTo(15, 2);
+    expect(
+      periodRows.reduce((total, row) => total + (row.periodStats?.closedTradesCount ?? 0), 0),
+    ).toBe(4);
+    expect(periodRows.reduce((total, row) => total + Number(row.stats.budgetUsd), 0)).toBe(1500);
+
+    await db.insert(botTrades).values({
+      botId: botA.id,
+      assetId: asset.id,
+      side: 'buy',
+      amount: '1',
+      priceUsd: '1',
+      usdValue: '1',
+      feeUsd: '0',
+      slippageUsd: '0',
+      realizedPnlUsd: '0',
+      executedAt: new Date(from.getTime() + 2),
+    });
+    const withBuy = await agent.get('/api/v1/trading-bots/bots?period=today').expect(200);
+    const botARow = (
+      withBuy.body.data as Array<{
+        id: string;
+        stats: { tradesCount: number; buysCount: number };
+        periodStats: { closedTradesCount: number; buysCount: number } | null;
+      }>
+    ).find((row) => row.id === botA.id);
+    expect(botARow?.periodStats?.closedTradesCount).toBe(2);
+    expect(botARow?.periodStats?.buysCount).toBe(1);
+    expect(botARow?.stats.tradesCount).toBe(4);
+    expect(botARow?.stats.buysCount).toBe(1);
+    const afterBuy = await stats('today');
+    expect(afterBuy.body.closedTradesCount).toBe(4);
 
     for (const period of ['7d', 'month'] as const) {
       const boundary = await stats(period);
@@ -834,10 +886,11 @@ describe.runIf(canRun)('Trading bots e2e', () => {
         plUsd: '40.00000000',
         grossProfitUsd: '40.00000000',
         grossLossUsd: '0.00000000',
-        averageProfitFactor: null,
+        profitFactor: null,
         budgetUsd: '1500.00000000',
         plPct: '2.67',
         botsCount: 2,
+        activeBotsCount: 1,
         closedTradesCount: 1,
       });
     }
@@ -849,9 +902,10 @@ describe.runIf(canRun)('Trading bots e2e', () => {
       plUsd: '0.00000000',
       grossProfitUsd: '0.00000000',
       grossLossUsd: '0.00000000',
-      averageProfitFactor: null,
+      profitFactor: null,
       plPct: null,
       botsCount: 0,
+      activeBotsCount: 0,
       closedTradesCount: 0,
     });
 

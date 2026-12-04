@@ -819,6 +819,50 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
       .expect(400);
     expect(tooLarge.body.error.code).toBe('SWAP_CLOSE_AMOUNT_MISMATCH');
 
+    await agent
+      .post('/api/v1/transactions')
+      .set('x-csrf-token', owner.csrf)
+      .send({
+        type: 'buy',
+        accountId: ledgerWallet?.id,
+        assetId: based?.id,
+        amount: '5',
+        quoteAssetId: usdc?.id,
+        quoteAmount: '10',
+      })
+      .expect(201);
+    const withSecond = await agent.get(`/api/v1/trade-groups?assetId=${based?.id}`).expect(200);
+    const secondGroup = (
+      withSecond.body.data as Array<{ id: string; remainingAmount: string }>
+    ).find((item) => item.remainingAmount.startsWith('5.'));
+    expect(secondGroup).toBeDefined();
+
+    const multi = await agent
+      .post('/api/v1/swap/quote')
+      .set('x-csrf-token', owner.csrf)
+      .send({
+        chain: 'bsc',
+        tokenIn: based?.contractAddress,
+        tokenOut: usdc?.contractAddress,
+        amountIn: '15',
+        walletAddress: wallet,
+        closeGroupIds: [group?.id, secondGroup?.id],
+      })
+      .expect(201);
+    expect(multi.body.closeGroupIds).toEqual([group?.id, secondGroup?.id]);
+    const multiRows = await db
+      .select()
+      .from(swapOrderCloseGroups)
+      .where(eq(swapOrderCloseGroups.orderId, multi.body.id));
+    expect(multiRows).toHaveLength(2);
+    const expectedByGroup = new Map(multiRows.map((row) => [row.tradeGroupId, row.expectedAmount]));
+    expect(expectedByGroup.get(group?.id as string)).toBe('10.000000000000000000');
+    expect(expectedByGroup.get(secondGroup?.id as string)).toBe('5.000000000000000000');
+    await agent
+      .post(`/api/v1/swap/orders/${multi.body.id}/cancel`)
+      .set('x-csrf-token', owner.csrf)
+      .expect(200);
+
     const changedQuote = await agent
       .post('/api/v1/swap/quote')
       .set('x-csrf-token', owner.csrf)

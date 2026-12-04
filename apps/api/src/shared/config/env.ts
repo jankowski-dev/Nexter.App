@@ -141,6 +141,15 @@ export const envSchema = z.object({
     .default('true')
     .transform((value) => value === 'true'),
   PORTFOLIO_SNAPSHOT_INTERVAL_SECONDS: z.coerce.number().int().min(60).max(86_400).default(3600),
+  VIBER_CAPITAL_ALERTS_ENABLED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
+  VIBER_CAPITAL_ALERTS_DRY_RUN: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+  VIBER_CAPITAL_ALERTS_INTERVAL_SECONDS: z.coerce.number().int().min(60).max(3600).default(300),
   KYBERSWAP_BASE_URL: z.preprocess(emptyToUndefined, z.url().optional()),
   KYBERSWAP_API_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   COINGECKO_BASE_URL: z.url().default('https://api.coingecko.com/api/v3'),

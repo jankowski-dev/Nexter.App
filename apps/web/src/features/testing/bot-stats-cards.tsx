@@ -66,7 +66,7 @@ export function BotStatsCards({
           <StatCard
             title="PL"
             value={formatSignedUsd(stats.plUsd)}
-            description="закрытые сделки за период"
+            description={`${stats.botsCount} ботов · ${stats.activeBotsCount} с закрытыми сделками`}
             icon="statistics"
             tone={toneFor(stats.plUsd)}
             size="compact"
@@ -86,8 +86,9 @@ export function BotStatsCards({
             size="compact"
           />
           <StatCard
-            title="PF (средний)"
-            value={formatRatio(stats.averageProfitFactor)}
+            title="PF"
+            value={formatRatio(stats.profitFactor)}
+            description="Прибыль / Убыток за период"
             icon="testing"
             tone="sky"
             size="compact"
@@ -95,7 +96,7 @@ export function BotStatsCards({
           <StatCard
             title="Бюджет"
             value={formatUsd(stats.budgetUsd)}
-            description="по всем ботам, включая остановленных"
+            description="все неархивные боты, включая черновики и остановленных"
             icon="wallet"
             tone="violet"
             size="compact"
@@ -103,7 +104,7 @@ export function BotStatsCards({
           <StatCard
             title="PL %"
             value={formatPct(stats.plPct)}
-            description="от бюджета роботов"
+            description="PL за период / суммарный бюджет"
             icon="statistics"
             tone={toneFor(stats.plPct)}
             size="compact"

@@ -118,12 +118,21 @@ function compareBots(a: BotSummary, b: BotSummary, sort: Sort): number {
 }
 
 function botPnlTone(bot: BotSummary): string {
-  const pnl = Number(bot.stats.totalPnlUsd);
+  const pnl = Number(bot.periodStats?.realizedPnlUsd ?? bot.stats.totalPnlUsd);
   if (!Number.isFinite(pnl) || pnl === 0) return '';
   return pnl > 0 ? 'border-emerald-200 bg-emerald-50/40' : 'border-red-200 bg-red-50/40';
 }
 
 function BotStats({ bot }: { bot: BotSummary }) {
+  const period = bot.periodStats;
+  const pnl = period?.realizedPnlUsd ?? bot.stats.totalPnlUsd;
+  const profitFactor = period ? period.profitFactor : bot.stats.profitFactor;
+  const grossProfit = period?.grossProfitUsd ?? bot.stats.grossProfitUsd;
+  const grossLoss = period?.grossLossUsd ?? bot.stats.grossLossUsd;
+  const winRate = period ? period.winRate : bot.stats.winRate;
+  const closedTrades = period?.closedTradesCount ?? bot.stats.tradesCount;
+  const scope = period ? 'за период' : 'всего';
+
   return (
     <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4 lg:grid-cols-8">
       <div>
@@ -131,34 +140,28 @@ function BotStats({ bot }: { bot: BotSummary }) {
         <div className="font-mono text-sm text-zinc-900">{formatUsd(bot.stats.equityUsd)}</div>
       </div>
       <div>
-        <div className="text-zinc-500">P&L</div>
-        <div className={`font-mono text-sm ${pnlTone(bot.stats.totalPnlUsd)}`}>
-          {formatSignedUsd(bot.stats.totalPnlUsd)}
-        </div>
+        <div className="text-zinc-500">P&L {scope}</div>
+        <div className={`font-mono text-sm ${pnlTone(pnl)}`}>{formatSignedUsd(pnl)}</div>
       </div>
       <div>
-        <div className="text-zinc-500">Профит-фактор</div>
-        <div className="font-mono text-sm text-zinc-900">{bot.stats.profitFactor ?? '—'}</div>
+        <div className="text-zinc-500">PF {scope}</div>
+        <div className="font-mono text-sm text-zinc-900">{profitFactor ?? '—'}</div>
       </div>
       <div>
-        <div className="text-zinc-500">Прибыль</div>
-        <div className="font-mono text-sm text-emerald-700">
-          {formatUsd(bot.stats.grossProfitUsd)}
-        </div>
+        <div className="text-zinc-500">Прибыль {scope}</div>
+        <div className="font-mono text-sm text-emerald-700">{formatUsd(grossProfit)}</div>
       </div>
       <div>
-        <div className="text-zinc-500">Убыток</div>
-        <div className="font-mono text-sm text-red-700">{formatUsd(bot.stats.grossLossUsd)}</div>
+        <div className="text-zinc-500">Убыток {scope}</div>
+        <div className="font-mono text-sm text-red-700">{formatUsd(grossLoss)}</div>
       </div>
       <div>
         <div className="text-zinc-500">Win rate</div>
-        <div className="font-mono text-sm text-zinc-900">
-          {bot.stats.winRate ? `${bot.stats.winRate}%` : '—'}
-        </div>
+        <div className="font-mono text-sm text-zinc-900">{winRate ? `${winRate}%` : '—'}</div>
       </div>
       <div>
-        <div className="text-zinc-500">Сделки</div>
-        <div className="font-mono text-sm text-zinc-900">{bot.stats.tradesCount}</div>
+        <div className="text-zinc-500">Сделки {scope}</div>
+        <div className="font-mono text-sm text-zinc-900">{closedTrades}</div>
       </div>
       <div>
         <div className="text-zinc-500">Позиции</div>
@@ -198,8 +201,8 @@ export function TestingPage() {
     staleTime: 5 * 60_000,
   });
   const bots = useQuery({
-    queryKey: ['trading-bots'],
-    queryFn: () => fetchTradingBots(false),
+    queryKey: ['trading-bots', statsPeriod],
+    queryFn: () => fetchTradingBots(false, statsPeriod),
     refetchInterval: 15_000,
   });
   const botStats = useQuery({

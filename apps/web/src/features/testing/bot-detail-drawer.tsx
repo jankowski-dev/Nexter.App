@@ -268,20 +268,21 @@ export function BotDetailDrawer({
               <div className="mt-1 font-mono text-xl font-semibold text-emerald-700">
                 {formatUsd(stats.grossProfitUsd)}
               </div>
-              <CardDescription>Реализованная</CardDescription>
+              <CardDescription>Реализованная за всё время</CardDescription>
             </Card>
             <Card className="tone-surface tone-surface-rose">
               <CardTitle>Убыток</CardTitle>
               <div className="mt-1 font-mono text-xl font-semibold text-red-700">
                 {formatUsd(stats.grossLossUsd)}
               </div>
-              <CardDescription>Реализованный</CardDescription>
+              <CardDescription>Реализованный за всё время</CardDescription>
             </Card>
             <Card className="tone-surface tone-surface-sky">
               <CardTitle>Сделки</CardTitle>
               <div className="mt-1 font-mono text-xl font-semibold">{stats.tradesCount}</div>
               <CardDescription>
-                {stats.wins} / {stats.losses} · открыто {stats.openPositions}
+                {stats.wins} / {stats.losses} · покупок {stats.buysCount} · открыто{' '}
+                {stats.openPositions}
               </CardDescription>
             </Card>
           </div>

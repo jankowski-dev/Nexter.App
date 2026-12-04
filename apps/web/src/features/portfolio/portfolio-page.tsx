@@ -3,6 +3,7 @@ import { NavIcon } from '@/components/nav-icon';
 import { StatCard } from '@/components/ui/stat-card';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { PageHeader } from '@/components/ui/page-header';
+import { Switch } from '@/components/ui/switch';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { TokenIcon } from '@/components/token-icon';
 import {
@@ -33,7 +34,7 @@ import { TokenTradeDrawer } from '../trade/token-trade-drawer';
 import { useWatchlistLogos } from '../watchlist/use-watchlist-logos';
 import { AssetDrawer } from './asset-drawer';
 import { PortfolioEquityCard } from './portfolio-equity-chart';
-import { useRuntimeSettings } from '../settings/use-settings';
+import { useRuntimeSettings, useSettings, useUpdateSettings } from '../settings/use-settings';
 import { TestingPage } from '../testing/testing-page';
 import { SandboxPage } from '../sandbox/sandbox-page';
 import { OperationsPage } from '../operations/operations-page';
@@ -73,6 +74,43 @@ function PortfolioMetric({
   );
 }
 
+function CapitalAlertToggle() {
+  const settings = useSettings();
+  const update = useUpdateSettings();
+  const enabled = settings.data?.viberCapitalChangeEnabled ?? false;
+  const master = settings.data?.viberNotificationsEnabled ?? false;
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-3 py-2">
+      <div className="min-w-0">
+        <div className="text-sm font-medium text-zinc-900">Оповещения о капитале</div>
+        <div className="text-xs text-zinc-500">
+          Viber при изменении капитала на ±5% за 5 минут. Ведущий актив указывается в сообщении.
+        </div>
+        {!master ? (
+          <div className="text-xs text-amber-700">
+            Сначала включите главный переключатель Viber в настройках.
+          </div>
+        ) : null}
+        {update.isError ? (
+          <div className="text-xs text-red-700">
+            {toRussianError(update.error, 'Не удалось сохранить настройку')}
+          </div>
+        ) : null}
+      </div>
+      <div className="flex items-center gap-2">
+        <span className="text-xs text-zinc-500">{enabled ? 'Включено' : 'Выключено'}</span>
+        <Switch
+          label="Оповещения Viber об изменении капитала"
+          checked={enabled}
+          disabled={!master || update.isPending || settings.isPending}
+          onChange={(checked) => update.mutate({ viberCapitalChangeEnabled: checked })}
+        />
+      </div>
+    </div>
+  );
+}
+
 export function PortfolioPage() {
   const navigate = useNavigate();
   const runtime = useRuntimeSettings();
@@ -92,7 +130,7 @@ export function PortfolioPage() {
   }, [pathname]);
 
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
-  const [sellGroup, setSellGroup] = useState<TradeGroupSummary | null>(null);
+  const [sellGroups, setSellGroups] = useState<TradeGroupSummary[] | null>(null);
   const positions = useQuery({
     queryKey: ['positions'],
     queryFn: fetchPositions,
@@ -107,7 +145,7 @@ export function PortfolioPage() {
       void navigate({ to: '/trades/$tradeId', params: { tradeId: group.id } });
       return;
     }
-    setSellGroup(group);
+    setSellGroups([group]);
   }
   const watchlistLogos = useWatchlistLogos();
   const tokenSummaries = useQuery({
@@ -167,13 +205,15 @@ export function PortfolioPage() {
   function changeTab(next: CryptoTab): void {
     setTab(next);
     setSelectedAssetId(null);
-    setSellGroup(null);
+    setSellGroups(null);
     window.history.replaceState(null, '', `/portfolio${hashForTab(next)}`);
   }
 
   return (
     <div className="space-y-6">
       <PageHeader title={activeTabLabel} />
+
+      {tab === 'overview' ? <CapitalAlertToggle /> : null}
 
       <SegmentedControl
         value={tab}
@@ -430,16 +470,17 @@ export function PortfolioPage() {
         assetId={selectedAssetId}
         logoFallback={selectedAssetId ? (watchlistLogos.get(selectedAssetId) ?? null) : null}
         onClose={() => setSelectedAssetId(null)}
-        onOpenOrder={(group) => setSellGroup(group)}
+        onSellOrders={(groups) => setSellGroups(groups)}
       />
 
-      {sellGroup ? (
+      {sellGroups && sellGroups.length > 0 ? (
         <TokenTradeDrawer
-          token={sellGroup.asset}
+          token={sellGroups[0].asset}
           initialMode="sell"
-          tradeGroupId={sellGroup.id}
-          marketPriceUsd={positionByAsset.get(sellGroup.asset.id)?.priceUsd ?? null}
-          onClose={() => setSellGroup(null)}
+          tradeGroupIds={sellGroups.map((group) => group.id)}
+          marketPriceUsd={positionByAsset.get(sellGroups[0].asset.id)?.priceUsd ?? null}
+          placement={selectedAssetId ? 'beside' : 'right'}
+          onClose={() => setSellGroups(null)}
           onCompleted={refetchPositions}
         />
       ) : null}

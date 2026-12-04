@@ -449,6 +449,13 @@
       "when": 1796391853949,
       "tag": "0063_swap_reconciler",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1796412621114,
+      "tag": "0064_capital_alerts",
+      "breakpoints": true
     }
   ]
 }
