@@ -420,6 +420,17 @@ export function TokenTradeDrawer({
       return;
     }
 
+    if (
+      next === 'waiting_network' ||
+      next === 'accounting' ||
+      next === 'not_found' ||
+      next === 'action_required'
+    ) {
+      setPhase(next);
+      setTxHash(current.txHash ?? null);
+      return;
+    }
+
     if (next === 'idle') {
       if (handledOrderRef.current === current.id) return;
       handledOrderRef.current = current.id;

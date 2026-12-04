@@ -229,7 +229,17 @@ export class OnchainIndexerService implements OnApplicationBootstrap, OnApplicat
           }
         }
 
-        if (from > latest) continue;
+        if (from > latest) {
+          await this.db
+            .update(watchedAddresses)
+            .set({
+              lastIndexedAt: new Date(),
+              lastIndexError: null,
+              updatedAt: new Date(),
+            })
+            .where(eq(watchedAddresses.id, watch.id));
+          continue;
+        }
 
         const to = Math.min(latest, from + this.maxBlocksForChain(chain) - 1);
 
@@ -481,6 +491,8 @@ export class OnchainIndexerService implements OnApplicationBootstrap, OnApplicat
 
     for (let blockNumber = fromBlock; blockNumber <= toBlock; blockNumber += 1) {
       const transactions = await this.getBlockTransactions(chain, blockNumber, blockCache);
+      const block = await this.rpc.getBlock(chain, blockNumber);
+      const blockHash = block?.hash ?? null;
 
       for (const tx of transactions) {
         if (!tx.to) continue;
@@ -496,7 +508,7 @@ export class OnchainIndexerService implements OnApplicationBootstrap, OnApplicat
           chain,
           txHash: tx.hash.toLowerCase(),
           blockNumber: tx.blockNumber ?? blockNumber,
-          blockHash: null,
+          blockHash,
           fromAddress: tx.from.toLowerCase(),
           toAddress: tx.to.toLowerCase(),
           value,

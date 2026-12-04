@@ -68,8 +68,14 @@ Implement the server-side intent reconciler described in
   `3136533` (reconciler/evidence), `3f522b6` (repair), `ea3068f` (resolve),
   `a621b59` (status/notifications), `da9d7e6` (no-hash drawer), `a35a52b` (panels).
 - Tests: `swap-match.spec.ts` 6/6; `reconciliation.e2e.spec.ts` 3/3;
-  `swap-reconciler.e2e.spec.ts` 14/14; existing swap e2e 53/53 + health 1/1; Playwright swap
+  `swap-reconciler.e2e.spec.ts` 19/19; existing swap e2e 54/54; web 316/316; Playwright swap
   1/1.
+- Independent review follow-up: dry-run is mutation-free; `NOT_FOUND` requires the indexer
+  watermark to cover the current tip plus fresh coverage/no pending nonce and is limited to the
+  24 h observation window; repair deposits are bounded to the order window, require an
+  unaccounted inflow and are single-shot; manual/reject resolution refuses an already-accounted
+  order and takes the accounting advisory lock; the drawer applies `waiting_network`,
+  `accounting`, `not_found` and `action_required`.
 - Production deployment is pending. Do not claim the reconciler is live until migration `0063`
   is applied, the indexer shows fresh coverage and the flags are enabled.
 

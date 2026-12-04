@@ -57,3 +57,12 @@ CREATE INDEX indexed_transactions_from_idx ON indexed_transactions (chain, from_
 ALTER TABLE watched_addresses ADD COLUMN last_indexed_at timestamptz;
 ALTER TABLE watched_addresses ADD COLUMN last_indexed_block_hash text;
 ALTER TABLE watched_addresses ADD COLUMN last_index_error text;
+
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'nexter_app') THEN
+    GRANT SELECT, INSERT, UPDATE ON swap_order_evidence, swap_accounting_repairs, indexed_transactions TO nexter_app;
+    REVOKE DELETE ON swap_order_evidence, swap_accounting_repairs, indexed_transactions FROM nexter_app;
+  END IF;
+END
+$$;

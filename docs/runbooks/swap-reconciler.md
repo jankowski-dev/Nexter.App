@@ -13,8 +13,10 @@ ledger accounting path.
 - `SWAP_REPAIR_ENABLED` — starts the accounting repair queue.
 - `BSC_LOGS_RPC_URL` / `ETHEREUM_LOGS_RPC_URL` — optional dedicated log endpoints.
 
-All flags default off. The BSC execution endpoint does not support `eth_getLogs`; the indexer
-falls back to block scanning and records `last_index_error` if the provider is unhealthy.
+`SWAP_RECONCILER_ENABLED` and `SWAP_REPAIR_ENABLED` default off; `SWAP_RECONCILER_DRY_RUN` defaults on.
+The indexer also requires `RECONCILIATION_ENABLED=true`. The BSC execution endpoint does not
+support `eth_getLogs`; the indexer falls back to block scanning and records `last_index_error`
+if the provider is unhealthy.
 
 ## Enable
 

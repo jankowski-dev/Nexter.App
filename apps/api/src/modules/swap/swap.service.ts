@@ -2002,7 +2002,10 @@ export class SwapService {
 
     if (input.action === 'reject') {
       await this.db.transaction(async (tx) => {
-        await tx
+        await tx.execute(
+          sql`select pg_advisory_xact_lock(hashtext(${`accounting:${auth.user.id}`})::bigint)`,
+        );
+        const [updated] = await tx
           .update(swapOrders)
           .set({
             status: 'FAILED',
@@ -2010,7 +2013,21 @@ export class SwapService {
             reconciliationError: 'rejected_by_owner',
             updatedAt: new Date(),
           })
-          .where(and(eq(swapOrders.id, order.id), eq(swapOrders.userId, auth.user.id)));
+          .where(
+            and(
+              eq(swapOrders.id, order.id),
+              eq(swapOrders.userId, auth.user.id),
+              isNull(swapOrders.accountingTransactionId),
+            ),
+          )
+          .returning({ id: swapOrders.id });
+
+        if (!updated) {
+          throw new ConflictException({
+            code: 'SWAP_RESOLVE_ACCOUNTED',
+            message: 'Swap is already accounted and cannot be rejected',
+          });
+        }
 
         await tx.insert(swapEvents).values({
           orderId: order.id,
@@ -2047,7 +2064,10 @@ export class SwapService {
       }
 
       await this.db.transaction(async (tx) => {
-        await tx
+        await tx.execute(
+          sql`select pg_advisory_xact_lock(hashtext(${`accounting:${auth.user.id}`})::bigint)`,
+        );
+        const [updated] = await tx
           .update(swapOrders)
           .set({
             status: 'CONFIRMED',
@@ -2059,7 +2079,21 @@ export class SwapService {
             reconciliationError: null,
             updatedAt: new Date(),
           })
-          .where(and(eq(swapOrders.id, order.id), eq(swapOrders.userId, auth.user.id)));
+          .where(
+            and(
+              eq(swapOrders.id, order.id),
+              eq(swapOrders.userId, auth.user.id),
+              isNull(swapOrders.accountingTransactionId),
+            ),
+          )
+          .returning({ id: swapOrders.id });
+
+        if (!updated) {
+          throw new ConflictException({
+            code: 'SWAP_RESOLVE_ACCOUNTED',
+            message: 'Swap is already accounted and cannot be linked manually',
+          });
+        }
 
         await tx.insert(swapEvents).values({
           orderId: order.id,
@@ -2116,6 +2150,15 @@ export class SwapService {
       throw new BadRequestException({
         code: 'SWAP_RESOLVE_TX_NOT_INDEXED',
         message: 'Candidate transaction is not indexed yet',
+      });
+    }
+
+    const routers = new Set(routerAllowlist(order.chain).map((item) => item.toLowerCase()));
+
+    if (!indexedTx.toAddress || !routers.has(indexedTx.toAddress.toLowerCase())) {
+      throw new BadRequestException({
+        code: 'SWAP_RESOLVE_UNKNOWN_ROUTER',
+        message: 'Candidate transaction is not from an allowed router',
       });
     }
 

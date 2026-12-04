@@ -7,7 +7,20 @@ import {
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from '@nestjs/common';
-import { and, asc, eq, inArray, isNotNull, isNull, lt, lte, ne, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  ne,
+  notInArray,
+  or,
+  sql,
+} from 'drizzle-orm';
 import {
   swapEvents,
   swapOrderCloseGroups,
@@ -179,6 +192,11 @@ export class SwapTrackingService implements OnApplicationBootstrap, OnApplicatio
           and(
             eq(swapOrders.status, 'CONFIRMED'),
             isNull(swapOrders.accountingTransactionId),
+            notInArray(swapOrders.reconciliationState, [
+              'ACTION_REQUIRED',
+              'MANUALLY_SETTLED',
+              'LEGACY',
+            ]),
             isNotNull(swapOrders.confirmedAt),
             or(
               sql`jsonb_array_length(${swapOrders.errors}) = 0`,
@@ -1002,6 +1020,8 @@ export class SwapTrackingService implements OnApplicationBootstrap, OnApplicatio
           networkFeeWei: feeWei,
           networkFeeUsd: feeUsd,
           errors: withoutTrackingAnomalies(order.errors),
+          reconciliationState: 'ACCOUNTING',
+          matchedBy: 'wallet',
           updatedAt: confirmedAt,
         })
         .where(
@@ -1360,6 +1380,23 @@ export class SwapTrackingService implements OnApplicationBootstrap, OnApplicatio
   private async account(order: SwapOrder): Promise<void> {
     if (order.accountingTransactionId) return;
 
+    const [current] = await this.db
+      .select({
+        accountingTransactionId: swapOrders.accountingTransactionId,
+        reconciliationState: swapOrders.reconciliationState,
+      })
+      .from(swapOrders)
+      .where(eq(swapOrders.id, order.id))
+      .limit(1);
+
+    if (
+      !current ||
+      current.accountingTransactionId ||
+      ['ACTION_REQUIRED', 'MANUALLY_SETTLED', 'LEGACY'].includes(current.reconciliationState)
+    ) {
+      return;
+    }
+
     if (order.status === 'CONFIRMED') {
       const latest = await this.rpc.getBlockNumber(order.chain);
       const receipt = order.txHash
@@ -1688,6 +1725,8 @@ export class SwapTrackingService implements OnApplicationBootstrap, OnApplicatio
           executedAmountOut: null,
           networkFeeWei: null,
           networkFeeUsd: null,
+          reconciliationState: failed ? 'FAILED' : 'PENDING',
+          reconciliationError: failed ? 'receipt_failed_after_confirmation' : 'reorg',
           errors: order.errors.filter((code) => !code.startsWith(RECEIPT_MISSING_CODE)),
           updatedAt: new Date(),
         })

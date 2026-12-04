@@ -219,7 +219,14 @@ export class SystemService {
 
     let indexerLagBlocks = 0;
     for (const row of indexerRows) {
-      const latest = await this.rpc.getBlockNumber(row.chain);
+      let latest: number | null = null;
+
+      try {
+        latest = await this.rpc.getBlockNumber(row.chain);
+      } catch {
+        latest = null;
+      }
+
       const indexed = row.lastIndexedBlock === null ? null : Number(row.lastIndexedBlock);
 
       if (latest !== null && indexed !== null && Number.isSafeInteger(indexed)) {

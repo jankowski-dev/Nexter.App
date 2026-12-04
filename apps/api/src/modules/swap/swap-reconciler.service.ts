@@ -5,7 +5,19 @@ import {
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from '@nestjs/common';
-import { and, asc, eq, gte, inArray, isNotNull, isNull, lt, or } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  notInArray,
+  or,
+} from 'drizzle-orm';
 import {
   indexedTransactions,
   indexedTransfers,
@@ -17,7 +29,7 @@ import {
 } from '@nexter/db';
 import type { Pool, PoolClient } from 'pg';
 import { AuditService } from '../../shared/audit/audit.service';
-import { env } from '../../shared/config/env';
+import { confirmationsForChain, env } from '../../shared/config/env';
 import { DB, DB_POOL } from '../../shared/db/db.module';
 import { NotificationsService } from '../notifications/notifications.service';
 import { WatchedAddressesService } from '../reconciliation/watched-addresses.service';
@@ -136,20 +148,28 @@ export class SwapReconcilerService implements OnApplicationBootstrap, OnApplicat
       .where(
         and(
           isNull(swapOrders.accountingTransactionId),
-          inArray(swapOrders.reconciliationState, [
-            'PENDING',
-            'CHAIN_UNKNOWN',
-            'MATCHED',
-            'NOT_FOUND',
-            'REPAIRING',
-          ]),
           or(
-            inArray(swapOrders.status, ['AWAITING_SIGNATURE', 'CANCELLED', 'FAILED', 'REPLACED']),
             and(
-              inArray(swapOrders.status, ['SUBMITTED', 'PENDING']),
+              inArray(swapOrders.reconciliationState, [
+                'PENDING',
+                'CHAIN_UNKNOWN',
+                'MATCHED',
+                'REPAIRING',
+              ]),
               or(
-                and(eq(swapOrders.chain, 'bsc'), lt(swapOrders.updatedAt, staleBsc)),
-                and(eq(swapOrders.chain, 'ethereum'), lt(swapOrders.updatedAt, staleEth)),
+                inArray(swapOrders.status, [
+                  'AWAITING_SIGNATURE',
+                  'CANCELLED',
+                  'FAILED',
+                  'REPLACED',
+                ]),
+                and(
+                  inArray(swapOrders.status, ['SUBMITTED', 'PENDING']),
+                  or(
+                    and(eq(swapOrders.chain, 'bsc'), lt(swapOrders.updatedAt, staleBsc)),
+                    and(eq(swapOrders.chain, 'ethereum'), lt(swapOrders.updatedAt, staleEth)),
+                  ),
+                ),
               ),
             ),
             and(
@@ -172,14 +192,30 @@ export class SwapReconcilerService implements OnApplicationBootstrap, OnApplicat
       return;
     }
 
+    if (env.SWAP_RECONCILER_DRY_RUN) {
+      this.logger.log(`[dry-run] swap ${order.id} skipped; no state mutation`);
+      return;
+    }
+
+    const latest = await this.latest(order.chain);
+
+    if (latest === null) {
+      await this.setState(order, 'CHAIN_UNKNOWN', 'rpc_unavailable');
+      return;
+    }
+
     const coverage = await this.watched.coverage(
       order.userId,
       order.chain,
       order.walletAddress ?? '',
     );
 
-    if (!coverage.healthy) {
-      await this.setState(order, 'CHAIN_UNKNOWN', 'indexer_not_healthy');
+    if (
+      !coverage.healthy ||
+      coverage.lastIndexedBlock === null ||
+      coverage.lastIndexedBlock < latest - 2
+    ) {
+      await this.setState(order, 'CHAIN_UNKNOWN', 'indexer_not_healthy_or_behind');
       return;
     }
 
@@ -192,13 +228,6 @@ export class SwapReconcilerService implements OnApplicationBootstrap, OnApplicat
     }
 
     const builtAt = order.builtAt ?? order.createdAt;
-    const latest = await this.latest(order.chain);
-
-    if (latest === null) {
-      await this.setState(order, 'CHAIN_UNKNOWN', 'rpc_unavailable');
-      return;
-    }
-
     const fromBlock = order.builtBlockNumber ?? Math.max(0, latest - 1000);
 
     const transfers = await this.db
@@ -208,6 +237,7 @@ export class SwapReconcilerService implements OnApplicationBootstrap, OnApplicat
         and(
           eq(indexedTransfers.chain, order.chain),
           gte(indexedTransfers.blockNumber, fromBlock),
+          lte(indexedTransfers.blockNumber, order.blockNumber ?? latest),
           or(
             eq(indexedTransfers.fromAddress, order.walletAddress.toLowerCase()),
             eq(indexedTransfers.toAddress, order.walletAddress.toLowerCase()),
@@ -217,6 +247,7 @@ export class SwapReconcilerService implements OnApplicationBootstrap, OnApplicat
       .orderBy(asc(indexedTransfers.blockNumber))
       .limit(500);
 
+    const routers = new Set(routerAllowlist(order.chain).map((item) => item.toLowerCase()));
     const byTx = new Map<string, typeof transfers>();
     for (const transfer of transfers) {
       const list = byTx.get(transfer.txHash.toLowerCase()) ?? [];
@@ -249,10 +280,17 @@ export class SwapReconcilerService implements OnApplicationBootstrap, OnApplicat
         deadline: order.deadline,
       };
       const matches: MatchEvidence[] = [];
+      let sawCandidate = false;
+      let reverted = false;
 
       for (const [txHash, txTransfers] of byTx) {
         const indexedTx = txByHash.get(txHash);
         if (!indexedTx) continue;
+
+        if (indexedTx.toAddress && routers.has(indexedTx.toAddress.toLowerCase())) {
+          sawCandidate = true;
+          if (indexedTx.status === false) reverted = true;
+        }
 
         const tx = {
           txHash,
@@ -271,17 +309,50 @@ export class SwapReconcilerService implements OnApplicationBootstrap, OnApplicat
 
         if (!evidence) continue;
 
-        const routers = new Set(routerAllowlist(order.chain).map((item) => item.toLowerCase()));
         if (!indexedTx.toAddress || !routers.has(indexedTx.toAddress.toLowerCase())) {
-          await this.setState(order, 'ACTION_REQUIRED', 'unknown_router');
+          if (await this.setState(order, 'ACTION_REQUIRED', 'unknown_router')) {
+            await this.notify(
+              order,
+              'swap.action_required',
+              'Транзакция отправлена через неизвестный роутер',
+            );
+          }
           return;
         }
 
         matches.push(evidence);
       }
 
+      if (matches.length === 0 && reverted) {
+        if (await this.setState(order, 'FAILED', 'SWAP_ONCHAIN_REVERTED')) {
+          await this.notify(
+            order,
+            'swap.failed',
+            'Транзакция отклонена сетью; средства не списаны',
+          );
+        }
+        return;
+      }
+
+      if (matches.length === 0 && sawCandidate) {
+        if (await this.setState(order, 'ACTION_REQUIRED', 'unmatched_onchain_transaction')) {
+          await this.notify(
+            order,
+            'swap.action_required',
+            'Найдена транзакция, но поток токенов не совпал',
+          );
+        }
+        return;
+      }
+
       if (matches.length > 1) {
-        await this.setState(order, 'ACTION_REQUIRED', 'ambiguous_transaction');
+        if (await this.setState(order, 'ACTION_REQUIRED', 'ambiguous_transaction')) {
+          await this.notify(
+            order,
+            'swap.action_required',
+            'Найдено несколько подходящих транзакций',
+          );
+        }
         return;
       }
 
@@ -293,14 +364,79 @@ export class SwapReconcilerService implements OnApplicationBootstrap, OnApplicat
           return;
         }
 
-        const confirmed = await this.tracking.confirmFromEvidence(order.id, matches[0]);
+        const matchedReceipt = await this.rpc.getTransactionReceipt(order.chain, matches[0].txHash);
+        const latestBlock = await this.latest(order.chain);
 
-        if (confirmed) {
-          await this.notify(order, 'swap.accounted', 'Сделка учтена', matches[0].txHash);
+        if (
+          !matchedReceipt ||
+          latestBlock === null ||
+          latestBlock - matchedReceipt.blockNumber + 1 < confirmationsForChain(order.chain)
+        ) {
+          await this.setState(order, 'MATCHED', 'awaiting_confirmations');
           return;
         }
 
-        await this.setState(order, 'MATCHED', 'awaiting_confirmations');
+        const confirmed = await this.tracking.confirmFromEvidence(order.id, matches[0]);
+
+        if (confirmed) {
+          const [latestOrder] = await this.db
+            .select({
+              accountingTransactionId: swapOrders.accountingTransactionId,
+            })
+            .from(swapOrders)
+            .where(eq(swapOrders.id, order.id))
+            .limit(1);
+
+          if (latestOrder?.accountingTransactionId) {
+            await this.notify(order, 'swap.accounted', 'Сделка учтена', matches[0].txHash);
+          }
+          return;
+        }
+
+        await this.setState(order, 'ACTION_REQUIRED', 'match_could_not_be_confirmed');
+        return;
+      }
+    }
+
+    if (byTx.size === 0) {
+      const candidateTxs = await this.db
+        .select()
+        .from(indexedTransactions)
+        .where(
+          and(
+            eq(indexedTransactions.chain, order.chain),
+            gte(indexedTransactions.blockNumber, fromBlock),
+            lte(indexedTransactions.blockNumber, order.blockNumber ?? latest),
+            or(
+              eq(indexedTransactions.fromAddress, order.walletAddress.toLowerCase()),
+              eq(indexedTransactions.toAddress, order.walletAddress.toLowerCase()),
+            ),
+          ),
+        )
+        .limit(20);
+      const routerTxs = candidateTxs.filter(
+        (tx) => tx.toAddress && routers.has(tx.toAddress.toLowerCase()),
+      );
+
+      if (routerTxs.some((tx) => tx.status === false)) {
+        if (await this.setState(order, 'FAILED', 'SWAP_ONCHAIN_REVERTED')) {
+          await this.notify(
+            order,
+            'swap.failed',
+            'Транзакция отклонена сетью; средства не списаны',
+          );
+        }
+        return;
+      }
+
+      if (routerTxs.length > 0) {
+        if (await this.setState(order, 'ACTION_REQUIRED', 'unmatched_onchain_transaction')) {
+          await this.notify(
+            order,
+            'swap.action_required',
+            'Найдена транзакция, но поток токенов не совпал',
+          );
+        }
         return;
       }
     }
@@ -344,6 +480,7 @@ export class SwapReconcilerService implements OnApplicationBootstrap, OnApplicat
   ): Promise<{ event: SwappedEvent; txHash: string; blockNumber: number } | null> {
     const { decodeEventLog } = await import('viem');
     const routers = new Set(routerAllowlist(order.chain).map((item) => item.toLowerCase()));
+    let found: { event: SwappedEvent; txHash: string; blockNumber: number } | null = null;
 
     for (const log of receipt.logs) {
       if (!routers.has(log.address.toLowerCase())) continue;
@@ -365,7 +502,7 @@ export class SwapReconcilerService implements OnApplicationBootstrap, OnApplicat
           returnAmount: bigint;
         };
 
-        return {
+        found = {
           event: {
             sender: args.sender,
             srcToken: args.srcToken,
@@ -382,7 +519,7 @@ export class SwapReconcilerService implements OnApplicationBootstrap, OnApplicat
       }
     }
 
-    return null;
+    return found;
   }
 
   private async latest(chain: string): Promise<number | null> {
@@ -393,11 +530,12 @@ export class SwapReconcilerService implements OnApplicationBootstrap, OnApplicat
     order: SwapOrder,
     state: SwapReconciliationState,
     error: string,
+    allowAccounted = false,
   ): Promise<boolean> {
     if (order.reconciliationState === state && order.reconciliationError === error) return false;
 
-    await this.db.transaction(async (tx) => {
-      await tx
+    return this.db.transaction(async (tx) => {
+      const [row] = await tx
         .update(swapOrders)
         .set({
           reconciliationState: state,
@@ -405,7 +543,18 @@ export class SwapReconcilerService implements OnApplicationBootstrap, OnApplicat
           reconciliationError: error,
           updatedAt: new Date(),
         })
-        .where(eq(swapOrders.id, order.id));
+        .where(
+          and(
+            eq(swapOrders.id, order.id),
+            allowAccounted ? undefined : isNull(swapOrders.accountingTransactionId),
+            allowAccounted
+              ? undefined
+              : notInArray(swapOrders.reconciliationState, ['DONE', 'MANUALLY_SETTLED', 'LEGACY']),
+          ),
+        )
+        .returning({ id: swapOrders.id });
+
+      if (!row) return false;
 
       await tx.insert(swapEvents).values({
         orderId: order.id,
@@ -427,9 +576,8 @@ export class SwapReconcilerService implements OnApplicationBootstrap, OnApplicat
         },
         { executor: tx, strict: true },
       );
+      return true;
     });
-
-    return true;
   }
 
   private async notify(
@@ -443,7 +591,7 @@ export class SwapReconcilerService implements OnApplicationBootstrap, OnApplicat
       type,
       title,
       body: `${order.tokenInSymbol} → ${order.tokenOutSymbol}`,
-      href: '/portfolio',
+      href: '/portfolio#orders',
       payload: {
         key: `${order.id}:${type}`,
         orderId: order.id,
@@ -488,7 +636,7 @@ export class SwapReconcilerService implements OnApplicationBootstrap, OnApplicat
 
       if (!current || current.hash.toLowerCase() === indexed.blockHash.toLowerCase()) continue;
 
-      if (await this.setState(order, 'ACTION_REQUIRED', 'reorg_after_accounting')) {
+      if (await this.setState(order, 'ACTION_REQUIRED', 'reorg_after_accounting', true)) {
         await this.notify(
           order,
           'swap.action_required',

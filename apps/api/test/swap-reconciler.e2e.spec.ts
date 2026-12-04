@@ -177,6 +177,7 @@ describe.runIf(canRun)('swap intent reconciler', () => {
     auditCalls.length = 0;
     repairDeposits.length = 0;
     receiptStatus = true;
+    env.SWAP_RECONCILER_DRY_RUN = false;
     blockHash = `0x${'b'.repeat(64)}`;
     indexedBlockHash = `0x${'b'.repeat(64)}`;
 
@@ -527,6 +528,47 @@ describe.runIf(canRun)('swap intent reconciler', () => {
     await created.db.delete(indexedTransfers).where(eq(indexedTransfers.txHash, inflowHash));
   }, 30_000);
 
+  it('does not deposit an inflow that is already in the ledger', async () => {
+    const inflowHash = `0x${'9'.repeat(64)}`;
+    await created.db
+      .update(swapOrders)
+      .set({
+        status: 'CONFIRMED',
+        errors: ['SWAP_ACCOUNTING_NEGATIVE_BALANCE'],
+        reconciliationState: 'REPAIRING',
+        updatedAt: new Date(),
+      })
+      .where(eq(swapOrders.id, orderId));
+    await created.db.insert(indexedTransfers).values({
+      chain: 'bsc',
+      eventKey: `bsc:${inflowHash}:0`,
+      txHash: inflowHash,
+      logIndex: 0,
+      blockNumber: 990,
+      fromAddress: other,
+      toAddress: wallet,
+      assetAddress: tokenIn,
+      amount: '1000000000000000000',
+    });
+    await created.db.insert(transactions).values({
+      userId,
+      type: 'deposit',
+      subtype: 'deposit',
+      source: 'onchain',
+      sourceId: inflowHash,
+      occurredAt: new Date(),
+    });
+
+    await makeRepairService({
+      accountConfirmedOrder: async () => undefined,
+    } as unknown as SwapTrackingService).tick();
+
+    expect(repairDeposits).toHaveLength(0);
+
+    await created.db.delete(indexedTransfers).where(eq(indexedTransfers.txHash, inflowHash));
+    await created.db.delete(transactions).where(eq(transactions.sourceId, inflowHash));
+  }, 30_000);
+
   it('escalates a non-cash missing inflow instead of inventing a basis', async () => {
     const inflowHash = `0x${'f'.repeat(64)}`;
     await created.db
@@ -783,5 +825,81 @@ describe.runIf(canRun)('swap intent reconciler', () => {
     expect(detail.reconciliationState).toBe('PENDING');
     expect(detail.reconciliationCheckedAt).toBeNull();
     expect(detail.matchedBy).toBeNull();
+  }, 30_000);
+
+  it('does not mutate orders or notify while dry-run is enabled', async () => {
+    env.SWAP_RECONCILER_DRY_RUN = true;
+
+    await reconciler.tick();
+
+    const [row] = await created.db
+      .select()
+      .from(swapOrders)
+      .where(eq(swapOrders.id, orderId))
+      .limit(1);
+    expect(row.status).toBe('FAILED');
+    expect(row.reconciliationState).toBe('PENDING');
+    expect(row.reconciliationCheckedAt).toBeNull();
+    expect(confirmCalls).toBe(0);
+    expect(notifications).toHaveLength(0);
+  }, 30_000);
+
+  it('keeps CHAIN_UNKNOWN when the indexer is fresh but behind the order window', async () => {
+    await created.db
+      .update(watchedAddresses)
+      .set({ lastIndexedBlock: 900, lastIndexedAt: new Date() })
+      .where(and(eq(watchedAddresses.userId, userId), eq(watchedAddresses.address, wallet)));
+
+    await reconciler.tick();
+
+    const [row] = await created.db
+      .select()
+      .from(swapOrders)
+      .where(eq(swapOrders.id, orderId))
+      .limit(1);
+    expect(row.reconciliationState).toBe('CHAIN_UNKNOWN');
+    expect(confirmCalls).toBe(0);
+  }, 30_000);
+
+  it('does not revisit a NOT_FOUND order older than the 24 h window', async () => {
+    await created.db
+      .update(swapOrders)
+      .set({
+        reconciliationState: 'NOT_FOUND',
+        reconciliationCheckedAt: new Date(Date.now() - 25 * 60 * 60 * 1000),
+      })
+      .where(eq(swapOrders.id, orderId));
+
+    await reconciler.tick();
+
+    expect(confirmCalls).toBe(0);
+  }, 30_000);
+
+  it('refuses manual settlement of an already-accounted reorg order', async () => {
+    await created.db
+      .update(swapOrders)
+      .set({
+        status: 'CONFIRMED',
+        reconciliationState: 'ACTION_REQUIRED',
+        accountingTransactionId: ledgerTransactionId,
+      })
+      .where(eq(swapOrders.id, orderId));
+
+    const service = makeSwapService({
+      accountConfirmedOrder: async () => undefined,
+    } as unknown as SwapTrackingService);
+    const auth = { user: { id: userId } } as AuthContext;
+
+    await expect(
+      service.resolve(auth, orderId, { action: 'manual', transactionId: ledgerTransactionId }, {}),
+    ).rejects.toThrow();
+
+    const [row] = await created.db
+      .select()
+      .from(swapOrders)
+      .where(eq(swapOrders.id, orderId))
+      .limit(1);
+    expect(row.reconciliationState).toBe('ACTION_REQUIRED');
+    expect(row.accountingTransactionId).toBe(ledgerTransactionId);
   }, 30_000);
 });

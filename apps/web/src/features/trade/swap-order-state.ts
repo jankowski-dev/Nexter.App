@@ -60,9 +60,6 @@ export function nextPhaseFromOrder(
     case 'ACTION_REQUIRED':
     case 'REPAIRING':
       return 'action_required';
-    case 'CHAIN_UNKNOWN':
-    case 'PENDING':
-      return 'waiting_network';
     case 'MATCHED':
     case 'ACCOUNTING':
       return 'accounting';
@@ -72,6 +69,10 @@ export function nextPhaseFromOrder(
 
   if (order.status === 'SUBMITTED' || order.status === 'PENDING' || order.status === 'CONFIRMED') {
     return phase === 'confirming' ? null : 'confirming';
+  }
+
+  if (order.reconciliationState === 'CHAIN_UNKNOWN' || order.reconciliationState === 'PENDING') {
+    return 'waiting_network';
   }
 
   if (order.status === 'FAILED' || order.status === 'CANCELLED') return 'idle';

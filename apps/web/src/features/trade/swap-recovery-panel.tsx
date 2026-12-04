@@ -46,8 +46,11 @@ export function SwapRecoveryPanel() {
     retry: false,
   });
 
-  const orders = (query.data?.data ?? []).filter((order) =>
-    PROCESSING_STATES.has(order.reconciliationState),
+  const orders = (query.data?.data ?? []).filter(
+    (order) =>
+      PROCESSING_STATES.has(order.reconciliationState) &&
+      order.status !== 'QUOTED' &&
+      order.status !== 'EXPIRED',
   );
 
   return (

@@ -30,6 +30,7 @@ export class WatchedAddressesService {
           eq(watchedAddresses.userId, userId),
           eq(watchedAddresses.chain, chain),
           eq(watchedAddresses.address, address.toLowerCase()),
+          eq(watchedAddresses.enabled, true),
         ),
       )
       .limit(1);
@@ -91,7 +92,11 @@ export class WatchedAddressesService {
       })
       .onConflictDoUpdate({
         target: [watchedAddresses.userId, watchedAddresses.chain, watchedAddresses.address],
-        set: { label, enabled: true, updatedAt: new Date() },
+        set: {
+          enabled: true,
+          updatedAt: new Date(),
+          ...(existing?.label ? {} : { label }),
+        },
       })
       .returning();
 
@@ -104,7 +109,7 @@ export class WatchedAddressesService {
         entityType: 'watched_address',
         entityId: row.id,
         before: existing ? { enabled: existing.enabled, label: existing.label } : null,
-        after: { chain, address: normalized, label, enabled: true },
+        after: { chain, address: normalized, label: row.label, enabled: true },
       },
       { strict: true },
     );

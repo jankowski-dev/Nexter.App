@@ -5,7 +5,7 @@ import {
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from '@nestjs/common';
-import { and, asc, eq, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
 import {
   indexedTransfers,
   swapAccountingRepairs,
@@ -219,6 +219,24 @@ export class SwapAccountingRepairService implements OnApplicationBootstrap, OnAp
       .set({ attempts, lastAttemptAt: new Date(), updatedAt: new Date() })
       .where(eq(swapAccountingRepairs.id, repair.id));
 
+    await this.db.transaction(async (tx) => {
+      await tx.insert(swapEvents).values({
+        orderId: order.id,
+        type: 'repair_attempt',
+        payload: { attempt: attempts, error: repair.lastError },
+      });
+      await this.audit.log(
+        {
+          userId: order.userId,
+          action: 'swap.accounting_repair_attempt',
+          entityType: 'swap_order',
+          entityId: order.id,
+          after: { attempt: attempts, error: repair.lastError },
+        },
+        { executor: tx, strict: true },
+      );
+    });
+
     await this.tracking.accountConfirmedOrder(order.id);
     const [afterAttempt] = await this.db
       .select()
@@ -237,6 +255,19 @@ export class SwapAccountingRepairService implements OnApplicationBootstrap, OnAp
 
     if (negative && attempts <= MAX_ATTEMPTS) {
       const repaired = await this.repairMissingInflow(order);
+
+      if (repaired === 'already_deposited') {
+        await this.db
+          .update(swapAccountingRepairs)
+          .set({
+            status: 'PENDING',
+            nextAttemptAt: this.nextAttempt(attempts),
+            lastError: 'deposit_already_recorded_waiting_for_accounting',
+            updatedAt: new Date(),
+          })
+          .where(eq(swapAccountingRepairs.id, repair.id));
+        return;
+      }
 
       if (repaired === 'blocked') {
         await this.db
@@ -294,10 +325,18 @@ export class SwapAccountingRepairService implements OnApplicationBootstrap, OnAp
 
   private async repairMissingInflow(
     order: SwapOrder,
-  ): Promise<'deposited' | 'blocked' | 'action_required' | 'none'> {
+  ): Promise<'deposited' | 'blocked' | 'action_required' | 'already_deposited' | 'none'> {
     const token = getSwapToken(order.chain, order.tokenIn);
 
     if (!token || token.native || !order.walletAddress) return 'none';
+
+    const [existingDeposit] = await this.db
+      .select({ id: swapEvents.id })
+      .from(swapEvents)
+      .where(and(eq(swapEvents.orderId, order.id), eq(swapEvents.type, 'repair_deposit')))
+      .limit(1);
+
+    if (existingDeposit) return 'already_deposited';
 
     const candidate = await this.db
       .select()
@@ -307,12 +346,12 @@ export class SwapAccountingRepairService implements OnApplicationBootstrap, OnAp
           eq(indexedTransfers.chain, order.chain),
           eq(indexedTransfers.toAddress, order.walletAddress.toLowerCase()),
           eq(indexedTransfers.assetAddress, token.address.toLowerCase()),
+          gte(indexedTransfers.blockNumber, order.builtBlockNumber ?? 0),
           lte(indexedTransfers.blockNumber, order.blockNumber ?? 2_147_483_647),
           sql`not exists (
-            select 1 from swap_events e
-            where e.order_id = ${order.id}
-              and e.type = 'repair_deposit'
-              and e.payload->>'txHash' = ${indexedTransfers.txHash}
+            select 1 from transactions t
+            where t.source_id = ${indexedTransfers.txHash}
+               or t.source_id = ${indexedTransfers.eventKey}
           )`,
         ),
       )
@@ -413,6 +452,22 @@ export class SwapAccountingRepairService implements OnApplicationBootstrap, OnAp
           updatedAt: new Date(),
         })
         .where(eq(swapOrders.id, order.id));
+
+      await tx.insert(swapEvents).values({
+        orderId: order.id,
+        type: 'repair_done',
+        payload: { repairId },
+      });
+      await this.audit.log(
+        {
+          userId: order.userId,
+          action: 'swap.accounting_repair_done',
+          entityType: 'swap_order',
+          entityId: order.id,
+          after: { repairId },
+        },
+        { executor: tx, strict: true },
+      );
     });
 
     await this.notifications.createOnce({
@@ -420,7 +475,7 @@ export class SwapAccountingRepairService implements OnApplicationBootstrap, OnAp
       type: 'swap.accounted',
       title: 'Сделка учтена',
       body: `${order.tokenInSymbol} → ${order.tokenOutSymbol}`,
-      href: '/portfolio',
+      href: '/portfolio#orders',
       payload: { key: `${order.id}:swap.accounted`, orderId: order.id },
     });
   }
@@ -440,6 +495,22 @@ export class SwapAccountingRepairService implements OnApplicationBootstrap, OnAp
           updatedAt: new Date(),
         })
         .where(eq(swapOrders.id, order.id));
+
+      await tx.insert(swapEvents).values({
+        orderId: order.id,
+        type: 'repair_failed',
+        payload: { repairId, error },
+      });
+      await this.audit.log(
+        {
+          userId: order.userId,
+          action: 'swap.accounting_repair_failed',
+          entityType: 'swap_order',
+          entityId: order.id,
+          after: { repairId, error },
+        },
+        { executor: tx, strict: true },
+      );
     });
 
     await this.notifications.createOnce({
@@ -447,7 +518,7 @@ export class SwapAccountingRepairService implements OnApplicationBootstrap, OnAp
       type: 'swap.action_required',
       title: 'Сделка исполнена, но учёт требует проверки',
       body: error,
-      href: '/portfolio',
+      href: '/portfolio#orders',
       payload: { key: `${order.id}:swap.action_required`, orderId: order.id },
     });
   }
