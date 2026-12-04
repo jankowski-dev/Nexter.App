@@ -299,6 +299,7 @@ describe('NotesCard', () => {
           }),
         ]}
         onOpen={() => undefined}
+        onTogglePin={() => undefined}
         onRetry={() => undefined}
       />,
     );
@@ -316,6 +317,7 @@ describe('NotesCard', () => {
       <NotesCard
         notes={[note({ id: 'note-1', title: 'Моя заметка' })]}
         onOpen={() => undefined}
+        onTogglePin={() => undefined}
         onRetry={() => undefined}
       />,
     );
@@ -325,12 +327,41 @@ describe('NotesCard', () => {
     expect(html).toContain('href="/notes"');
   });
 
+  it('shows a note icon and a pin control with the current state', () => {
+    const pinned = renderToStaticMarkup(
+      <NotesCard
+        notes={[note({ id: 'note-1', pinned: true })]}
+        onOpen={() => undefined}
+        onTogglePin={() => undefined}
+        onRetry={() => undefined}
+      />,
+    );
+    expect(pinned).toContain('data-note-icon="note-1"');
+    expect(pinned).toContain('data-note-pin="note-1"');
+    expect(pinned).toContain('aria-label="Открепить заметку"');
+
+    const unpinned = renderToStaticMarkup(
+      <NotesCard
+        notes={[note({ id: 'note-1', pinned: false })]}
+        onOpen={() => undefined}
+        onTogglePin={() => undefined}
+        onRetry={() => undefined}
+      />,
+    );
+    expect(unpinned).toContain('aria-label="Закрепить заметку"');
+  });
+
   it('limits the list to five notes', () => {
     const notes = Array.from({ length: 6 }, (_, index) =>
       note({ id: `note-${index}`, title: `Заметка ${index}` }),
     );
     const html = renderToStaticMarkup(
-      <NotesCard notes={notes} onOpen={() => undefined} onRetry={() => undefined} />,
+      <NotesCard
+        notes={notes}
+        onOpen={() => undefined}
+        onTogglePin={() => undefined}
+        onRetry={() => undefined}
+      />,
     );
 
     expect(html.match(/data-note-row=/g)).toHaveLength(5);
@@ -339,7 +370,12 @@ describe('NotesCard', () => {
 
   it('shows the empty state', () => {
     const html = renderToStaticMarkup(
-      <NotesCard notes={[]} onOpen={() => undefined} onRetry={() => undefined} />,
+      <NotesCard
+        notes={[]}
+        onOpen={() => undefined}
+        onTogglePin={() => undefined}
+        onRetry={() => undefined}
+      />,
     );
 
     expect(html).toContain('Заметок нет');
@@ -365,7 +401,13 @@ describe('card status states', () => {
 
   it('renders a loading placeholder without blanking the card', () => {
     const html = renderToStaticMarkup(
-      <NotesCard notes={[]} loading onOpen={() => undefined} onRetry={() => undefined} />,
+      <NotesCard
+        notes={[]}
+        loading
+        onOpen={() => undefined}
+        onTogglePin={() => undefined}
+        onRetry={() => undefined}
+      />,
     );
 
     expect(html).toContain('Загрузка');

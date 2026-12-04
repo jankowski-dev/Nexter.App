@@ -19,6 +19,7 @@ import {
   fetchTasks,
   refreshFinanceFxRates,
   updateHabit,
+  updateNote,
   updateTask,
 } from '@/lib/api';
 import { useConfirm } from '@/lib/confirm';
@@ -148,6 +149,15 @@ export function DashboardPage() {
     void queryClient.invalidateQueries({ queryKey: ['notes'] });
     void queryClient.invalidateQueries({ queryKey: ['dashboard-notes'] });
   };
+
+  const pinNote = useMutation({
+    mutationFn: (note: Note) => updateNote(note.id, { pinned: !note.pinned }),
+    onSuccess: () => {
+      setError(null);
+      invalidateNotes();
+    },
+    onError: (err) => setError(toRussianError(err, 'Не удалось изменить заметку')),
+  });
 
   const statusMutation = useMutation({
     mutationFn: (task: Task) =>
@@ -363,6 +373,7 @@ export function DashboardPage() {
                   : undefined
               }
               onOpen={setNoteDrawer}
+              onTogglePin={(note) => pinNote.mutate(note)}
               onRetry={() => void notes.refetch()}
             />
           </div>

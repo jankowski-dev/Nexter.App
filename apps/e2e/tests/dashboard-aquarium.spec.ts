@@ -191,6 +191,15 @@ test('dashboard finance, four-row blocks and expansion stay responsive', async (
   await rowsFit(tasksCard, main.locator('[data-task-id]'));
   await rowsFit(habitsCard, main.locator('[data-habit-id]'));
 
+  const pinnedNoteRow = notesCard
+    .locator('[data-note-row]')
+    .filter({ hasText: 'Dashboard pinned note' });
+  await expect(pinnedNoteRow.locator('[data-note-icon]')).toBeVisible();
+  await pinnedNoteRow.getByRole('button', { name: 'Открепить заметку' }).click();
+  await expect(pinnedNoteRow.getByRole('button', { name: 'Закрепить заметку' })).toBeVisible();
+  await pinnedNoteRow.getByRole('button', { name: 'Закрепить заметку' }).click();
+  await expect(pinnedNoteRow.getByRole('button', { name: 'Открепить заметку' })).toBeVisible();
+
   await tasksCard.getByRole('button', { name: 'Развернуть' }).click();
   await expect(main.locator('[data-task-id]')).toHaveCount(6);
   await tasksCard.getByRole('button', { name: 'Свернуть' }).click();

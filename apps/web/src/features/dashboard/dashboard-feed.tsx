@@ -2,6 +2,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { formatDateTime, pluralizeRu } from '@/lib/format';
+import { BookmarkIcon, NotebookIcon } from '@/components/ui/icons';
 import type { Note, Notification } from '@nexter/contracts';
 import { Link } from '@tanstack/react-router';
 import { NotificationRow } from '../notifications/notification-row';
@@ -22,6 +23,7 @@ interface NotesCardProps {
   loading?: boolean;
   error?: string;
   onOpen: (note: Note) => void;
+  onTogglePin: (note: Note) => void;
   onRetry: () => void;
 }
 
@@ -47,9 +49,6 @@ function LoadingRows() {
     </div>
   );
 }
-
-const feedRowClass =
-  'flex h-full flex-col justify-center overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50/70 px-2.5 py-1.5';
 
 export function NotificationsCard({
   notifications,
@@ -111,7 +110,7 @@ export function NotificationsCard({
   );
 }
 
-export function NotesCard({ notes, loading, error, onOpen, onRetry }: NotesCardProps) {
+export function NotesCard({ notes, loading, error, onOpen, onTogglePin, onRetry }: NotesCardProps) {
   return (
     <Card className="flex h-full flex-col">
       <DashboardSectionTitle
@@ -135,20 +134,44 @@ export function NotesCard({ notes, loading, error, onOpen, onRetry }: NotesCardP
       ) : (
         <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-5 gap-1">
           {notes.slice(0, 5).map((note) => (
-            <button
+            <div
               key={note.id}
-              type="button"
               data-note-row={note.id}
-              onClick={() => onOpen(note)}
-              className={`${feedRowClass} w-full text-left transition-colors hover:border-emerald-300`}
+              className="flex h-full items-center gap-2 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50/70 px-2.5 py-1.5 transition-colors hover:border-emerald-300"
             >
-              <span className="block truncate text-sm font-semibold text-zinc-900">
-                {note.title}
-              </span>
-              <span className="mt-0.5 block truncate text-[11px] leading-4 text-zinc-500">
-                Последнее редактирование · {formatDateTime(note.updatedAt)}
-              </span>
-            </button>
+              <button
+                type="button"
+                onClick={() => onOpen(note)}
+                className="flex min-w-0 flex-1 items-center gap-2 text-left"
+              >
+                <span
+                  data-note-icon={note.id}
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700"
+                >
+                  <NotebookIcon className="h-4 w-4" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-semibold text-zinc-900">
+                    {note.title}
+                  </span>
+                  <span className="mt-0.5 block truncate text-[11px] leading-4 text-zinc-500">
+                    Последнее редактирование · {formatDateTime(note.updatedAt)}
+                  </span>
+                </span>
+              </button>
+              <Button
+                variant="ghost"
+                data-note-pin={note.id}
+                className={`h-7 w-7 shrink-0 p-0 ${
+                  note.pinned ? 'text-emerald-700' : 'text-zinc-400 hover:text-zinc-700'
+                }`}
+                aria-label={note.pinned ? 'Открепить заметку' : 'Закрепить заметку'}
+                title={note.pinned ? 'Открепить' : 'Закрепить'}
+                onClick={() => onTogglePin(note)}
+              >
+                <BookmarkIcon filled={note.pinned} className="h-[16px] w-[16px]" />
+              </Button>
+            </div>
           ))}
         </div>
       )}
