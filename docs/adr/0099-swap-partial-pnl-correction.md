@@ -28,3 +28,4 @@ Verified production impact before repair: 19 swap disposal transactions, old tot
 - Dump SHA-256: `a606a7d8e7e9df7f1df4175d617a27c24b53d9aeb25948a76fa366d3b4f70f89`.
 - Encrypted SHA-256: `c202a5194c2dc7a6af0be54c92f9d9c41a0888a604e16234062192e371108b80`.
 - Restore check: local disposable restore passed; 1 user, 8 accounts, 908 transactions, 473 lot consumptions, 61 migrations.
+- Code fix deployed as `fb27d40` / `8747c0bc-4748-41f4-8da0-2f30a5cfa241`; repair migration `0061` deployed as `0266408` / `d8b6df65-2152-4ef4-8449-813d767654e2`, 62 migrations. Production partial POP now has proceeds `0.11166995`, realized `-0.02776633`; audit entry present.
