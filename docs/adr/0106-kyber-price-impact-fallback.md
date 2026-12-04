@@ -44,6 +44,8 @@ still returns `SWAP_PRICE_IMPACT_TOO_HIGH`.
 
 ## Evidence
 
+- Deployed as `4d4a9e5` / `9caed099-c178-4545-80b7-4f99c35297a8`; no schema
+  change.
 - Live Kyber gateway route on 2026-12-04: 10 USDC → `215,873.046 POP`,
   `amountInUsd 9.93216230`, `amountOutUsd 9.66589894`, no `priceImpact`.
 - API e2e `applies the fraction-based price impact gate and USD fallback`

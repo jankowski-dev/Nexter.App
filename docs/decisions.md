@@ -599,6 +599,8 @@ Format: date — decision — reason.
 
 ## 2026-12-05
 
+- **Batch deployed as `4d4a9e5` / `9caed099-c178-4545-80b7-4f99c35297a8`.** Production has 65 migrations, `/health`/`/ready` 200 and bundle `assets/index-Bwft2Kw-.js`; capital toggle remains off. Pre-deploy encrypted backup `nexter-2026-12-04T21-59-17-690Z.dump.enc` (dump SHA-256 `fc70c9c6b6ab138c1ee7b1b9fccc0f74bd2167ad733348fb43aeae0db2f1fe3a`, encrypted `4ccd9093416a983c3ad02ac3442fc60541dbdf47642862b6ff9069a95eccd646`). Rollback image `0dc3c2a0-3272-489f-958f-e004036a366a` (`5669830`); no migration in this batch.
+
 - **Capital toggle consolidated in Settings (2026-12-05).** The Crypto → Overview capital-alert switch is removed; Settings → ViberBot → События is the only control. The worker and `viber_capital_change_enabled` setting are unchanged.
 - **Dashboard task set matches its list (2026-12-05).** The aquarium counted completed tasks that the dashboard list hid, so a completed task due today produced `1/1` while the Tasks page showed only active tasks. The dashboard list now uses the same `dashboardTasksForToday` set as the aquarium (open including overdue plus done due/completed today), so a completed row is visible with its `Выполнена` badge and undo action. The label now says `Выполнено X из Y за сегодня` to separate today's progress from tasks due later. No API or schema change.
 - **Orders page filters removed (2026-12-05).** The `Ордера` tab no longer renders the asset search, all-assets select, from/to date pickers or the "Нажмите на блок..." description; the `Активные / Прибыльные / Убыточные / Закрытые` view tabs, count and deal cards remain.
