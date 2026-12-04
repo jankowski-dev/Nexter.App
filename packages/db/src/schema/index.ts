@@ -946,7 +946,10 @@ export const swapOrderEvidence = pgTable(
       .notNull()
       .references(() => swapOrders.id, { onDelete: 'cascade' }),
     txHash: text('tx_hash').notNull(),
-    transferIds: jsonb('transfer_ids').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    transferIds: jsonb('transfer_ids')
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
     matchType: text('match_type').notNull(),
     confidence: numeric('confidence', { precision: 5, scale: 2 }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -967,9 +970,7 @@ export const swapAccountingRepairs = pgTable(
       .references(() => swapOrders.id, { onDelete: 'cascade' }),
     status: text('status').notNull().default('PENDING'),
     attempts: integer('attempts').notNull().default(0),
-    nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true })
-      .notNull()
-      .defaultNow(),
+    nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true }).notNull().defaultNow(),
     lastError: text('last_error'),
     lastAttemptAt: timestamp('last_attempt_at', { withTimezone: true }),
     blockedByOrderId: uuid('blocked_by_order_id').references(() => swapOrders.id, {
@@ -978,9 +979,7 @@ export const swapAccountingRepairs = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [
-    index('swap_accounting_repairs_due_idx').on(table.status, table.nextAttemptAt),
-  ],
+  (table) => [index('swap_accounting_repairs_due_idx').on(table.status, table.nextAttemptAt)],
 );
 
 export const swapOrderCloseGroups = pgTable(

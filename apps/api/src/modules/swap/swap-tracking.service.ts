@@ -1225,10 +1225,7 @@ export class SwapTrackingService implements OnApplicationBootstrap, OnApplicatio
     await this.account(order);
   }
 
-  async confirmFromEvidence(
-    orderId: string,
-    evidence: MatchEvidence,
-  ): Promise<SwapOrder | null> {
+  async confirmFromEvidence(orderId: string, evidence: MatchEvidence): Promise<SwapOrder | null> {
     const [order] = await this.db
       .select()
       .from(swapOrders)

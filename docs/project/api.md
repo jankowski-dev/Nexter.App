@@ -109,9 +109,10 @@
 | POST  | `/swap/orders/:id/signing`        | AWAITING_SIGNATURE                                        |
 | POST  | `/swap/orders/:id/signing/cancel` | вернуть READY после отклонения                            |
 | POST  | `/swap/orders/:id/submitted`      | attach swap tx hash                                       |
-| POST  | `/swap/orders/:id/recover`        | найти hash в сети по build и привязать                    |
-| GET   | `/swap/orders`                    | список ордеров                                            |
+| POST  | `/swap/orders/:id/recover`        | найти hash в сети по build и привязать (internal)         |
+| GET   | `/swap/orders`                    | список ордеров; `reconciliationState` фильтр              |
 | GET   | `/swap/orders/:id`                | детали ордера                                             |
+| POST  | `/swap/orders/:id/resolve`        | `confirm` / `reject` / `manual` для `ACTION_REQUIRED`     |
 | POST  | `/swap/orders/:id/cancel`         | отменить unsigned order                                   |
 
 `POST /swap/build`, `/swap/orders/:id/ready` and `/swap/approvals/build` return a buffered, actionable `gasLimit` (decimal string): the API takes the larger of the Kyber build gas and the RPC `eth_estimateGas`, adds 20% and clamps to `[150,000, 10,000,000]`. The web wallet must pass this value as the hex `gas` field of `eth_sendTransaction`; if it is absent, the wallet keeps its own estimator. See ADR 0092.
@@ -120,7 +121,9 @@ If the wallet broadcast a transaction but did not return its hash, the owner can
 
 Preview, quote and build return `503 SWAP_RATE_LIMITED` with `details.retryAfterSeconds` after a Kyber 429; the API cools down for 15 seconds before trying the provider again. The modal does not poll preview on an idle interval and refreshes only after a settled amount or an explicit click. See ADR 0050.
 
-`POST /swap/orders/:id/recover` is the no-hash path: for a recent `AWAITING_SIGNATURE` or canceled built order it scans recent blocks for exactly one transaction with the same owner, router, calldata and value, then adopts that hash as `PENDING`. Zero matches return `SWAP_RECOVERY_NOT_FOUND`; multiple matches return `SWAP_RECOVERY_AMBIGUOUS`. It never accepts a balance change as proof and never creates a second transaction; tracking still verifies the receipt and accounting. See ADR 0095.
+`POST /swap/orders/:id/recover` is the legacy manual no-hash path: for a recent `AWAITING_SIGNATURE` or canceled built order it scans recent blocks for exactly one transaction with the same owner, router, calldata and value, then adopts that hash as `PENDING`. Zero matches return `SWAP_RECOVERY_NOT_FOUND`; multiple matches return `SWAP_RECOVERY_AMBIGUOUS`. It never accepts a balance change as proof and never creates a second transaction; tracking still verifies the receipt and accounting. See ADR 0095. The normal UI no longer uses it: the server-side intent reconciler is the primary recovery path.
+
+Swap orders now expose `reconciliationState` (`PENDING`, `CHAIN_UNKNOWN`, `MATCHED`, `ACCOUNTING`, `DONE`, `NOT_FOUND`, `REPAIRING`, `ACTION_REQUIRED`, `MANUALLY_SETTLED`, `LEGACY`, `FAILED`), `reconciliationCheckedAt`, `reconciliationError` and `matchedBy`. The reconciler matches token flow (not calldata), confirms the order and calls accounting; `GET /swap/orders?reconciliationState=ACTION_REQUIRED` feeds the owner review panel. `ACTION_REQUIRED` supports `confirm` with a candidate `txHash`, `reject`, or `manual` with a journal transaction id; `MANUALLY_SETTLED` is excluded from auto-accounting. See ADR 0101.
 
 ## 7. Imports
 

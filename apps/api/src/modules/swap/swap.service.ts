@@ -2088,7 +2088,10 @@ export class SwapService {
     const tokenOut = getSwapToken(order.chain, order.tokenOut);
 
     if (!tokenIn || !tokenOut || !order.walletAddress) {
-      throw new BadRequestException({ code: 'SWAP_RESOLVE_INVALID', message: 'Order data missing' });
+      throw new BadRequestException({
+        code: 'SWAP_RESOLVE_INVALID',
+        message: 'Order data missing',
+      });
     }
 
     if (tokenOut.native) {

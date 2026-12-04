@@ -128,13 +128,12 @@ describe.runIf(canRun)('swap intent reconciler', () => {
     env.RECONCILIATION_INDEX_INTERVAL_SECONDS = 5;
 
     const [existing] = await created.db.select().from(users).limit(1);
-    const [owner] =
-      existing
-        ? [existing]
-        : await created.db
-            .insert(users)
-            .values({ email: `reconciler-${Date.now()}@example.com`, passwordHash: 'test' })
-            .returning();
+    const [owner] = existing
+      ? [existing]
+      : await created.db
+          .insert(users)
+          .values({ email: `reconciler-${Date.now()}@example.com`, passwordHash: 'test' })
+          .returning();
     userId = owner.id;
 
     const [ledgerTx] = await created.db
@@ -773,10 +772,7 @@ describe.runIf(canRun)('swap intent reconciler', () => {
       .select()
       .from(notificationsTable)
       .where(
-        and(
-          eq(notificationsTable.userId, userId),
-          eq(notificationsTable.type, 'swap.accounted'),
-        ),
+        and(eq(notificationsTable.userId, userId), eq(notificationsTable.type, 'swap.accounted')),
       );
     expect(rows).toHaveLength(1);
 

@@ -19,6 +19,9 @@ export const systemStatusSchema = z.object({
     swapEnabled: z.boolean(),
     swapExecutionEnabled: z.boolean(),
     swapKillSwitch: z.boolean(),
+    swapReconcilerEnabled: z.boolean(),
+    swapReconcilerDryRun: z.boolean(),
+    swapRepairEnabled: z.boolean(),
     rpcConfigured: z.object({
       bsc: z.boolean(),
       ethereum: z.boolean(),
@@ -31,6 +34,7 @@ export const systemStatusSchema = z.object({
     portfolioSnapshotSeconds: z.number().int(),
     reconciliationIndexSeconds: z.number().int(),
     swapTrackSeconds: z.number().int(),
+    swapReconcilerSeconds: z.number().int(),
   }),
   quotes: z.object({
     assets: z.number().int(),

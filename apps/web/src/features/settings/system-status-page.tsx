@@ -166,7 +166,42 @@ function StatusBody({
         />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <Card>
+        <CardTitle>Сверка свопов</CardTitle>
+        <CardDescription>
+          Отставание индексера, очередь починки учёта и кошельки вне наблюдения.
+        </CardDescription>
+        <div className="mt-3 grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
+          <div>
+            <p className="text-xs text-zinc-500">Отставание индексера</p>
+            <p className="font-mono text-lg font-semibold">
+              {count(data.swapReconciler.indexerLagBlocks)} блоков
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-zinc-500">Очередь починки</p>
+            <p className="font-mono text-lg font-semibold">
+              {count(data.swapReconciler.dueRepairs)}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-zinc-500">Кошельки без наблюдения</p>
+            <p className="font-mono text-lg font-semibold">
+              {count(data.swapReconciler.unwatchedActiveWallets)}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-zinc-500">Самая старая незавершённая</p>
+            <p className="font-mono text-lg font-semibold">
+              {data.swapReconciler.oldestUnresolvedSwapAgeSeconds === null
+                ? '—'
+                : `${count(data.swapReconciler.oldestUnresolvedSwapAgeSeconds)} с`}
+            </p>
+          </div>
+        </div>
+      </Card>
+
+      <div className="gap-4 lg:grid lg:grid-cols-2">
         <Card>
           <CardTitle>Возможности</CardTitle>
           <CardDescription>Флаги окружения без адресов и секретов.</CardDescription>
@@ -178,6 +213,9 @@ function StatusBody({
             <Flag label="Swap" value={data.flags.swapEnabled} />
             <Flag label="Исполнение" value={data.flags.swapExecutionEnabled} />
             <Flag label="Kill switch" value={data.flags.swapKillSwitch} goodWhenTrue={false} />
+            <Flag label="Swap reconciler" value={data.flags.swapReconcilerEnabled} />
+            <Flag label="Reconciler dry-run" value={data.flags.swapReconcilerDryRun} />
+            <Flag label="Repair worker" value={data.flags.swapRepairEnabled} />
             <Flag label="RPC BSC" value={data.flags.rpcConfigured.bsc} />
             <Flag label="RPC Ethereum" value={data.flags.rpcConfigured.ethereum} />
           </div>
@@ -210,6 +248,10 @@ function StatusBody({
             <div className="flex justify-between gap-3">
               <span>Swap tracker</span>
               <span className="font-mono">{data.intervals.swapTrackSeconds} с</span>
+            </div>
+            <div className="flex justify-between gap-3">
+              <span>Swap reconciler</span>
+              <span className="font-mono">{data.intervals.swapReconcilerSeconds} с</span>
             </div>
           </div>
         </Card>

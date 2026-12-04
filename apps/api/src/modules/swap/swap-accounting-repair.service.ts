@@ -32,9 +32,7 @@ const MAX_ATTEMPTS = 12;
 const REPAIR_LOCK_KEY = 'nexter:swap-accounting-repair';
 
 @Injectable()
-export class SwapAccountingRepairService
-  implements OnApplicationBootstrap, OnApplicationShutdown
-{
+export class SwapAccountingRepairService implements OnApplicationBootstrap, OnApplicationShutdown {
   private readonly logger = new Logger(SwapAccountingRepairService.name);
   private readonly blockedBy = new Map<string, string>();
   private timer: NodeJS.Timeout | null = null;
@@ -55,9 +53,12 @@ export class SwapAccountingRepairService
   onApplicationBootstrap(): void {
     if (env.NODE_ENV === 'test' || !env.SWAP_REPAIR_ENABLED) return;
 
-    this.timer = setInterval(() => {
-      void this.tick();
-    }, Math.max(5, env.SWAP_RECONCILER_INTERVAL_SECONDS) * 1000);
+    this.timer = setInterval(
+      () => {
+        void this.tick();
+      },
+      Math.max(5, env.SWAP_RECONCILER_INTERVAL_SECONDS) * 1000,
+    );
     this.timer.unref();
     this.logger.log('Swap accounting repair worker started');
   }
@@ -137,7 +138,9 @@ export class SwapAccountingRepairService
       if (client) {
         if (locked) {
           try {
-            await client.query('select pg_advisory_unlock(hashtext($1)::bigint)', [REPAIR_LOCK_KEY]);
+            await client.query('select pg_advisory_unlock(hashtext($1)::bigint)', [
+              REPAIR_LOCK_KEY,
+            ]);
           } catch (error) {
             destroyConnection = true;
             this.logger.warn(
@@ -190,7 +193,9 @@ export class SwapAccountingRepairService
       .limit(50);
 
     for (const order of orders) {
-      const error = order.errors.find((item) => item.startsWith('SWAP_ACCOUNTING_')) ?? 'SWAP_ACCOUNTING_FAILED';
+      const error =
+        order.errors.find((item) => item.startsWith('SWAP_ACCOUNTING_')) ??
+        'SWAP_ACCOUNTING_FAILED';
       await this.db
         .insert(swapAccountingRepairs)
         .values({
@@ -352,7 +357,9 @@ export class SwapAccountingRepairService
       .div(new Decimal(10).pow(token.decimals))
       .toFixed(token.decimals);
     const block = await this.rpc.getBlock(order.chain, inflow.blockNumber);
-    const occurredAt = block ? new Date(block.timestamp * 1000).toISOString() : new Date().toISOString();
+    const occurredAt = block
+      ? new Date(block.timestamp * 1000).toISOString()
+      : new Date().toISOString();
 
     await this.ledger.createManual(
       order.userId,
@@ -450,5 +457,3 @@ export class SwapAccountingRepairService
     return new Date(Date.now() + seconds * 1000);
   }
 }
-
-

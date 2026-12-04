@@ -119,18 +119,8 @@ export const envSchema = z.object({
   SWAP_RECONCILER_INTERVAL_SECONDS: z.coerce.number().int().min(5).max(300).default(5),
   SWAP_RECONCILER_STALE_SECONDS_BSC: z.coerce.number().int().min(60).max(86_400).default(300),
   SWAP_RECONCILER_STALE_SECONDS_ETH: z.coerce.number().int().min(60).max(86_400).default(900),
-  SWAP_RECONCILER_NOT_FOUND_SECONDS_BSC: z.coerce
-    .number()
-    .int()
-    .min(60)
-    .max(86_400)
-    .default(600),
-  SWAP_RECONCILER_NOT_FOUND_SECONDS_ETH: z.coerce
-    .number()
-    .int()
-    .min(60)
-    .max(86_400)
-    .default(1800),
+  SWAP_RECONCILER_NOT_FOUND_SECONDS_BSC: z.coerce.number().int().min(60).max(86_400).default(600),
+  SWAP_RECONCILER_NOT_FOUND_SECONDS_ETH: z.coerce.number().int().min(60).max(86_400).default(1800),
   BSC_LOGS_RPC_URL: z.preprocess(emptyToUndefined, z.url().optional()),
   ETHEREUM_LOGS_RPC_URL: z.preprocess(emptyToUndefined, z.url().optional()),
   SANDBOX_ENABLED: z

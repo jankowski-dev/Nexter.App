@@ -102,7 +102,9 @@ export function matchTokenFlow(
           sameAddress(transfer.fromAddress, wallet) &&
           transfer.assetAddress !== null &&
           sameAddress(transfer.assetAddress, order.tokenInAddress) &&
-          new Decimal(transfer.amount).div(new Decimal(10).pow(order.tokenInDecimals)).eq(order.amountIn),
+          new Decimal(transfer.amount)
+            .div(new Decimal(10).pow(order.tokenInDecimals))
+            .eq(order.amountIn),
       ) ?? null;
 
     if (!spent) return null;
@@ -144,9 +146,7 @@ export function matchNativeOutput(
   if (!sameAddress(swapped.srcToken, order.tokenInAddress)) return null;
   if (!sameAddress(swapped.dstToken, NATIVE_ADDRESS)) return null;
 
-  const spent = new Decimal(swapped.spentAmount).div(
-    new Decimal(10).pow(order.tokenInDecimals),
-  );
+  const spent = new Decimal(swapped.spentAmount).div(new Decimal(10).pow(order.tokenInDecimals));
 
   if (!spent.eq(order.amountIn)) return null;
 

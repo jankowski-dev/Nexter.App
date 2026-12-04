@@ -592,7 +592,9 @@ export function TokenTradeDrawer({
           setPhase('confirming');
           setError(null);
         } else if (manual) {
-          setError('Транзакция пока не найдена в сети. Подождите — система проверит её автоматически.');
+          setError(
+            'Транзакция пока не найдена в сети. Подождите — система проверит её автоматически.',
+          );
         }
       } catch (err) {
         if (manual && mountedRef.current) {

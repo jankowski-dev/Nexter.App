@@ -367,7 +367,7 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
     );
     await db.execute(sql`delete from assets where symbol = 'TESTNULL'`);
     await db.execute(sql`truncate table external_api_calls restart identity cascade`);
-  });
+  }, 30_000);
 
   afterAll(async () => {
     await app.close();
@@ -3640,5 +3640,37 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
       .expect(503);
     expect(second.body.error.code).toBe('SWAP_RATE_LIMITED');
     expect(routeCalls).toBe(1);
+  }, 30_000);
+
+  it('reports indexer lag, due repairs and unwatched active wallets', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+
+    await db.insert(swapOrders).values({
+      userId: owner.userId,
+      chain: 'bsc',
+      walletAddress: wallet,
+      tokenIn,
+      tokenOut,
+      tokenInSymbol: 'USDC',
+      tokenOutSymbol: 'BASED',
+      amountIn: '1.000000000000000000',
+      amountOut: '2.000000000000000000',
+      minOut: '1.900000000000000000',
+      slippageBps: 50,
+      routeSummary: {},
+      quoteExpiresAt: new Date(Date.now() + 60_000),
+      status: 'AWAITING_SIGNATURE',
+      reconciliationState: 'PENDING',
+    });
+
+    const system = await agent.get('/api/v1/settings/system-status').expect(200);
+    expect(system.body.indexer).toEqual(expect.any(Array));
+    expect(system.body.swapReconciler).toMatchObject({
+      indexerLagBlocks: expect.any(Number),
+      dueRepairs: expect.any(Number),
+      unwatchedActiveWallets: expect.any(Number),
+      oldestUnresolvedSwapAgeSeconds: expect.any(Number),
+    });
   }, 30_000);
 });

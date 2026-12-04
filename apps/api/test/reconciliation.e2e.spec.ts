@@ -12,7 +12,11 @@ import { OnchainIndexerService } from '../src/modules/reconciliation/onchain-ind
 import { WatchedAddressesService } from '../src/modules/reconciliation/watched-addresses.service';
 import type { AuditService } from '../src/shared/audit/audit.service';
 import { env } from '../src/shared/config/env';
-import { EvmRpcService, type RpcReceipt, type RpcTransaction } from '../src/modules/swap/evm-rpc.service';
+import {
+  EvmRpcService,
+  type RpcReceipt,
+  type RpcTransaction,
+} from '../src/modules/swap/evm-rpc.service';
 
 const canRun = Boolean(process.env.NEXTER_TEST_DB === '1' && process.env.DATABASE_URL);
 
@@ -67,7 +71,7 @@ describe.runIf(canRun)('on-chain indexer provider fallback', () => {
         {
           address: token,
           topics: [transferTopic, topic(wallet), topic(recipient)],
-          data: `0x${(1_000_000n).toString(16).padStart(64, '0')}`,
+          data: `0x${1_000_000n.toString(16).padStart(64, '0')}`,
           transactionHash: txHash,
           logIndex: 1,
           blockNumber,
@@ -92,13 +96,12 @@ describe.runIf(canRun)('on-chain indexer provider fallback', () => {
     env.RECONCILIATION_MAX_BLOCKS_PER_TICK = 50;
 
     const [existing] = await created.db.select().from(users).limit(1);
-    const [owner] =
-      existing
-        ? [existing]
-        : await created.db
-            .insert(users)
-            .values({ email: `indexer-${Date.now()}@example.com`, passwordHash: 'test' })
-            .returning();
+    const [owner] = existing
+      ? [existing]
+      : await created.db
+          .insert(users)
+          .values({ email: `indexer-${Date.now()}@example.com`, passwordHash: 'test' })
+          .returning();
 
     userId = owner.id;
     await created.db

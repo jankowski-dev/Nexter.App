@@ -85,7 +85,9 @@ function ReviewRow({ order }: { order: SwapOrderSummary }) {
           <Button
             className="h-8 px-3 text-xs"
             disabled={mutation.isPending || !transactionId.trim()}
-            onClick={() => mutation.mutate({ action: 'manual', transactionId: transactionId.trim() })}
+            onClick={() =>
+              mutation.mutate({ action: 'manual', transactionId: transactionId.trim() })
+            }
           >
             Привязать операцию
           </Button>
@@ -115,8 +117,8 @@ export function SwapReviewPanel() {
         <div>
           <CardTitle>Требует проверки</CardTitle>
           <p className="mt-1 text-xs text-zinc-600">
-            Автоматика не смогла однозначно сопоставить сделку. Подтвердите кандидата, отклоните
-            или привяжите готовую операцию из журнала.
+            Автоматика не смогла однозначно сопоставить сделку. Подтвердите кандидата, отклоните или
+            привяжите готовую операцию из журнала.
           </p>
         </div>
         <div className="space-y-2">

@@ -140,20 +140,25 @@ stateDiagram-v2
   READY --> AWAITING_SIGNATURE: signing
   AWAITING_SIGNATURE --> READY: signing/cancel
   AWAITING_SIGNATURE --> SUBMITTED: submitted txHash
+  AWAITING_SIGNATURE --> CONFIRMED: reconciler нашёл token flow
   SUBMITTED --> PENDING: tracker видит tx
   PENDING --> CONFIRMED: нужные confirmations
   CONFIRMED --> ACCOUNTED: accountingTransactionId
+  CONFIRMED --> ACTION_REQUIRED: reorg / ошибка учёта
   QUOTED/BUILT/READY/APPROVAL_REQUIRED --> CANCELLED: cancel / expiry / supersede
   SUBMITTED/PENDING --> FAILED/DROPPED/REPLACED: tracker
+  AWAITING_SIGNATURE/FAILED/REPLACED --> ACTION_REQUIRED: ambiguous / unknown router
 ```
 
 - Quote/build делает KyberSwap; сервер проверяет `amountIn`, router, calldata, selectors, recipient, minOut, executor, fees, deadline.
 - `swap_order_close_groups` хранит выбранные группы и ожидаемое количество; сервер проверяет остаток и блокирует параллельные закрытия.
 - Подпись — только WalletConnect/Tangem. Сервер не видит ключей.
 - После `SUBMITTED` tracker опрашивает RPC, ждёт confirmations, проверяет receipt и создаёт accounting transactions.
+- Параллельно `OnchainIndexerService` индексирует переводы/транзакции по watch-адресам, а `SwapReconcilerService` сопоставляет token flow с открытыми интентами. Матчер не требует точного calldata: успешная транзакция от кошелька с нужным `tokenIn` и `tokenOut >= minOut` является доказательством. Native output распознаётся по событию роутера `Swapped`. См. ADR 0101.
 - Если hash подписан, но submit не удался — `submit_failed`; повторная отправка использует тот же hash (без второй подписи).
-- Если пользователь отклонил запрос, но кошелёк не вернул ошибку, UI позволяет нажать «Отменить ожидание»; подпись возвращается в READY, approval оставляется до ответа/expiry. Если hash всё же придёт, он будет отправлен на сервер.
-- Если кошелёк не вернул hash за 90 секунд, ордер не отменяется: UI показывает поле для ручного hash и ссылку на историю кошелька. `Крипта → Ордера` показывает недавние `AWAITING_SIGNATURE`-ордера и отменённые ордера с подписанной сборкой без hash для такого восстановления. Поздний ответ кошелька всё равно учитывается; повторная подпись не нужна. См. ADR 0093.
+- Если кошелёк не ответил, UI показывает «Проверяем сеть автоматически» и не просит hash. Reconciler находит транзакцию по token flow; при отсутствии покрытия или pending nonce ордер остаётся `CHAIN_UNKNOWN`, а `NOT_FOUND` выставляется только после полного покрытия окна и отсутствия pending-транзакции. Поздний ответ кошелька всё равно учитывается; повторная подпись не нужна. См. ADR 0093/0101.
+- Ошибки учёта обрабатывает `SwapAccountingRepairService`: transient RPC повторяется с backoff, missing cash-equivalent inflow может быть проведён как audited deposit, non-cash/ambiguous случаи уходят в `ACTION_REQUIRED`. Ручной hash в нормальном UI отсутствует; review-панель работает по статусу.
+- BSC execution RPC не поддерживает `eth_getLogs`; индексер автоматически переключается на сканирование блоков и пишет `last_index_error` при проблемах провайдера.
 
 ## 7. Импорт Notion
 

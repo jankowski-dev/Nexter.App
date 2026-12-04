@@ -115,7 +115,12 @@ export class OnchainIndexerService implements OnApplicationBootstrap, OnApplicat
     }
   }
 
-  async backfill(chain: string, address: string, fromBlock: number, toBlock: number): Promise<number> {
+  async backfill(
+    chain: string,
+    address: string,
+    fromBlock: number,
+    toBlock: number,
+  ): Promise<number> {
     if (fromBlock > toBlock) return 0;
 
     const tokenAddresses = await this.tokenAddressesFor(chain);
@@ -205,14 +210,8 @@ export class OnchainIndexerService implements OnApplicationBootstrap, OnApplicat
         if (watch.lastIndexedBlock !== null && watch.lastIndexedBlockHash) {
           const current = await this.rpc.getBlock(chain, watch.lastIndexedBlock);
 
-          if (
-            current &&
-            current.hash.toLowerCase() !== watch.lastIndexedBlockHash.toLowerCase()
-          ) {
-            from = Math.max(
-              0,
-              watch.lastIndexedBlock - env.RECONCILIATION_REORG_REWIND_BLOCKS + 1,
-            );
+          if (current && current.hash.toLowerCase() !== watch.lastIndexedBlockHash.toLowerCase()) {
+            from = Math.max(0, watch.lastIndexedBlock - env.RECONCILIATION_REORG_REWIND_BLOCKS + 1);
             await this.audit.log(
               {
                 userId: watch.userId,

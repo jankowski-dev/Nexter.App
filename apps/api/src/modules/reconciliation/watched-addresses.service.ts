@@ -103,9 +103,7 @@ export class WatchedAddressesService {
         action: 'reconciliation.address_upserted',
         entityType: 'watched_address',
         entityId: row.id,
-        before: existing
-          ? { enabled: existing.enabled, label: existing.label }
-          : null,
+        before: existing ? { enabled: existing.enabled, label: existing.label } : null,
         after: { chain, address: normalized, label, enabled: true },
       },
       { strict: true },

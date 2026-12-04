@@ -316,6 +316,9 @@ export class SystemService {
         swapEnabled: env.SWAP_ENABLED,
         swapExecutionEnabled: env.SWAP_EXECUTION_ENABLED,
         swapKillSwitch: env.SWAP_KILL_SWITCH,
+        swapReconcilerEnabled: env.SWAP_RECONCILER_ENABLED,
+        swapReconcilerDryRun: env.SWAP_RECONCILER_DRY_RUN,
+        swapRepairEnabled: env.SWAP_REPAIR_ENABLED,
         rpcConfigured: {
           bsc: Boolean(env.BSC_RPC_URL),
           ethereum: Boolean(env.ETHEREUM_RPC_URL),
@@ -328,6 +331,7 @@ export class SystemService {
         portfolioSnapshotSeconds: env.PORTFOLIO_SNAPSHOT_INTERVAL_SECONDS,
         reconciliationIndexSeconds: env.RECONCILIATION_INDEX_INTERVAL_SECONDS,
         swapTrackSeconds: env.SWAP_TRACK_INTERVAL_SECONDS,
+        swapReconcilerSeconds: env.SWAP_RECONCILER_INTERVAL_SECONDS,
       },
       quotes: {
         assets: assetsTotal,

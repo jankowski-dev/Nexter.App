@@ -34,7 +34,6 @@ import { routerAllowlist } from './swap-allowlists';
 import { SwapTrackingService } from './swap-tracking.service';
 import { getSwapToken } from './token-registry';
 
-
 @Injectable()
 export class SwapReconcilerService implements OnApplicationBootstrap, OnApplicationShutdown {
   private readonly logger = new Logger(SwapReconcilerService.name);
@@ -166,11 +165,18 @@ export class SwapReconcilerService implements OnApplicationBootstrap, OnApplicat
   }
 
   private async processOrder(order: SwapOrder): Promise<void> {
-    if (order.reconciliationState === 'LEGACY' || order.reconciliationState === 'MANUALLY_SETTLED') {
+    if (
+      order.reconciliationState === 'LEGACY' ||
+      order.reconciliationState === 'MANUALLY_SETTLED'
+    ) {
       return;
     }
 
-    const coverage = await this.watched.coverage(order.userId, order.chain, order.walletAddress ?? '');
+    const coverage = await this.watched.coverage(
+      order.userId,
+      order.chain,
+      order.walletAddress ?? '',
+    );
 
     if (!coverage.healthy) {
       await this.setState(order, 'CHAIN_UNKNOWN', 'indexer_not_healthy');
@@ -331,7 +337,10 @@ export class SwapReconcilerService implements OnApplicationBootstrap, OnApplicat
   private async decodeSwapped(
     order: SwapOrder,
     txHash: string,
-    receipt: { blockNumber: number; logs: Array<{ address: string; topics: string[]; data: string }> },
+    receipt: {
+      blockNumber: number;
+      logs: Array<{ address: string; topics: string[]; data: string }>;
+    },
   ): Promise<{ event: SwappedEvent; txHash: string; blockNumber: number } | null> {
     const { decodeEventLog } = await import('viem');
     const routers = new Set(routerAllowlist(order.chain).map((item) => item.toLowerCase()));
@@ -410,7 +419,10 @@ export class SwapReconcilerService implements OnApplicationBootstrap, OnApplicat
           action: 'swap.reconciliation_state',
           entityType: 'swap_order',
           entityId: order.id,
-          before: { reconciliationState: order.reconciliationState, error: order.reconciliationError },
+          before: {
+            reconciliationState: order.reconciliationState,
+            error: order.reconciliationError,
+          },
           after: { reconciliationState: state, error },
         },
         { executor: tx, strict: true },
