@@ -8,17 +8,18 @@ export type SwapExecutionPhase =
   | 'building'
   | 'approval'
   | 'signing'
-  | 'wallet_stalled'
+  | 'waiting_network'
   | 'submitting'
   | 'submit_failed'
   | 'confirming'
-  | 'success';
+  | 'accounting'
+  | 'success'
+  | 'not_found'
+  | 'action_required';
 
 /**
- * The order can be updated outside the drawer (for example, the owner pasted
- * the hash in the recovery panel on the orders page). Poll it while the drawer
- * is waiting for the wallet or for confirmation, so an external update cannot
- * leave the drawer stuck with a disabled hash form.
+ * Poll while the server may still be learning about the transaction. A lost
+ * wallet response is expected; the server reconciler is the source of truth.
  */
 export function shouldPollSwapOrder(
   phase: SwapExecutionPhase,
@@ -26,7 +27,15 @@ export function shouldPollSwapOrder(
 ): boolean {
   return (
     Boolean(orderId) &&
-    ['signing', 'approval', 'wallet_stalled', 'submitting', 'confirming'].includes(phase)
+    [
+      'signing',
+      'approval',
+      'waiting_network',
+      'submitting',
+      'confirming',
+      'accounting',
+      'not_found',
+    ].includes(phase)
   );
 }
 
@@ -36,10 +45,30 @@ export function shouldPollSwapOrder(
  */
 export function nextPhaseFromOrder(
   phase: SwapExecutionPhase,
-  order: Pick<SwapOrderDetail, 'status' | 'accountingTransactionId'>,
+  order: Pick<SwapOrderDetail, 'status' | 'accountingTransactionId'> & {
+    reconciliationState?: SwapOrderDetail['reconciliationState'] | null;
+  },
 ): SwapExecutionPhase | null {
   if (phase === 'idle' || phase === 'success') return null;
   if (isSwapSettled(order)) return 'success';
+
+  switch (order.reconciliationState) {
+    case 'DONE':
+      return isSwapSettled(order) ? 'success' : 'accounting';
+    case 'NOT_FOUND':
+      return 'not_found';
+    case 'ACTION_REQUIRED':
+    case 'REPAIRING':
+      return 'action_required';
+    case 'CHAIN_UNKNOWN':
+    case 'PENDING':
+      return 'waiting_network';
+    case 'MATCHED':
+    case 'ACCOUNTING':
+      return 'accounting';
+    default:
+      break;
+  }
 
   if (order.status === 'SUBMITTED' || order.status === 'PENDING' || order.status === 'CONFIRMED') {
     return phase === 'confirming' ? null : 'confirming';

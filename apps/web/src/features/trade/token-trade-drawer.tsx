@@ -61,7 +61,6 @@ import {
   type SwapExecutionPhase,
 } from './swap-order-state';
 import {
-  isTransactionHash,
   trackWalletRequest,
   WALLET_RESPONSE_TIMEOUT_MS,
   type TrackedWalletRequest,
@@ -196,8 +195,6 @@ export function TokenTradeDrawer({
   const [txHash, setTxHash] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>('idle');
   const [stalledKind, setStalledKind] = useState<'approval' | 'swap'>('swap');
-  const [manualHash, setManualHash] = useState('');
-  const [manualHashError, setManualHashError] = useState<string | null>(null);
   const [recovering, setRecovering] = useState(false);
   const [writingOffDust, setWritingOffDust] = useState(false);
   const [dustDone, setDustDone] = useState(false);
@@ -365,11 +362,12 @@ export function TokenTradeDrawer({
     // while stalled as well, otherwise the drawer never learns about it.
     enabled: shouldPollSwapOrder(phase, order?.id),
     refetchInterval: (query) => {
-      if (phase === 'wallet_stalled') return 4_000;
+      if (phase === 'waiting_network') return 2_000;
+      if (phase === 'not_found') return 30_000;
       if (phase === 'signing' || phase === 'approval') return 3_000;
       const status = query.state.data?.status;
       if (status === 'SUBMITTED' || status === 'PENDING') return 3_000;
-      if (status === 'CONFIRMED' && !query.state.data?.accountingTransactionId) return 3_000;
+      if (status === 'CONFIRMED' && !query.state.data?.accountingTransactionId) return 2_000;
       return false;
     },
   });
@@ -377,7 +375,18 @@ export function TokenTradeDrawer({
   useEffect(() => {
     const current = liveOrder.data;
     if (!current) return;
-    if (!['wallet_stalled', 'submitting', 'submit_failed', 'confirming'].includes(phase)) return;
+    if (
+      ![
+        'waiting_network',
+        'submitting',
+        'submit_failed',
+        'confirming',
+        'accounting',
+        'not_found',
+        'action_required',
+      ].includes(phase)
+    )
+      return;
     setOrder(current);
 
     const next = nextPhaseFromOrder(phase, current);
@@ -406,8 +415,6 @@ export function TokenTradeDrawer({
       // answered. Drop the stalled hash form and continue with confirmation.
       setPhase('confirming');
       setTxHash(current.txHash ?? null);
-      setManualHash('');
-      setManualHashError(null);
       setStalledKind('swap');
       setError(null);
       return;
@@ -545,8 +552,7 @@ export function TokenTradeDrawer({
       onStalled: () => {
         if (!mountedRef.current || recoveredRef.current) return;
         setStalledKind(kind);
-        setManualHashError(null);
-        setPhase('wallet_stalled');
+        setPhase('waiting_network');
       },
     });
     walletRequestRef.current = tracked;
@@ -558,23 +564,6 @@ export function TokenTradeDrawer({
     } finally {
       if (walletRequestRef.current === tracked) walletRequestRef.current = null;
     }
-  }
-
-  function applyManualHash(): void {
-    const hash = manualHash.trim();
-    if (!isTransactionHash(hash)) {
-      setManualHashError('Введите хеш транзакции: 0x и 64 hex-символа.');
-      return;
-    }
-    if (!walletRequestRef.current) {
-      setManualHashError('Ожидание уже завершено. Обновите страницу и проверьте ордер.');
-      return;
-    }
-
-    setManualHashError(null);
-    setManualHash('');
-    walletRequestRef.current.submitManualHash(hash);
-    setPhase(stalledKind === 'approval' ? 'approval' : 'submitting');
   }
 
   const recoverOnChain = useCallback(
@@ -594,25 +583,23 @@ export function TokenTradeDrawer({
           // The wallet RPC may never return the hash after broadcasting. Settle
           // the original wait with the on-chain hash so the execution path does
           // not stay suspended behind the "waiting for wallet" UI.
-          if (phase === 'signing' || (phase === 'wallet_stalled' && stalledKind === 'swap')) {
+          if (phase === 'signing' || (phase === 'waiting_network' && stalledKind === 'swap')) {
             walletRequestRef.current?.submitManualHash(recovered.txHash);
           }
         }
         if (['SUBMITTED', 'PENDING', 'CONFIRMED'].includes(recovered.status)) {
           recoveredRef.current = true;
           setPhase('confirming');
-          setManualHash('');
-          setManualHashError(null);
           setError(null);
         } else if (manual) {
-          setError('Транзакция пока не найдена в сети. Подождите или вставьте хеш вручную.');
+          setError('Транзакция пока не найдена в сети. Подождите — система проверит её автоматически.');
         }
       } catch (err) {
         if (manual && mountedRef.current) {
           const notFound = err instanceof ApiError && err.code === 'SWAP_RECOVERY_NOT_FOUND';
           setError(
             notFound
-              ? 'Транзакция пока не найдена в сети. Подождите или вставьте хеш вручную.'
+              ? 'Транзакция пока не найдена в сети. Подождите — система проверит её автоматически.'
               : toRussianError(err, 'Не удалось найти транзакцию в сети'),
           );
         }
@@ -625,7 +612,7 @@ export function TokenTradeDrawer({
   );
 
   useEffect(() => {
-    const active = phase === 'signing' || (phase === 'wallet_stalled' && stalledKind === 'swap');
+    const active = phase === 'signing' || (phase === 'waiting_network' && stalledKind === 'swap');
     if (!active || !order?.id) return;
     let cancelled = false;
     // The wallet can broadcast before its RPC response arrives. Check the chain
@@ -708,8 +695,6 @@ export function TokenTradeDrawer({
     cancelWaitRef.current = false;
     recoveredRef.current = false;
     walletRequestRef.current = null;
-    setManualHash('');
-    setManualHashError(null);
     setError(null);
     setPhase('quoting');
     setBuild(null);
@@ -866,15 +851,13 @@ export function TokenTradeDrawer({
     }
 
     cancelWaitRef.current = true;
-    setManualHash('');
-    setManualHashError(null);
     setPhase('idle');
     setError('Ожидание ответа кошелька отменено. Если запрос ещё висит в кошельке, отклоните его.');
 
     // A signature request has not broadcast anything yet, so it is safe to put the
     // order back to READY. An approval request may already be broadcast; leave it
     // alone and let the wallet response (or expiry/supersede) decide.
-    if (order && (phase === 'signing' || (phase === 'wallet_stalled' && stalledKind === 'swap'))) {
+    if (order && (phase === 'signing' || (phase === 'waiting_network' && stalledKind === 'swap'))) {
       await cancelSwapSigning(order.id).catch(() => undefined);
     }
   }
@@ -1101,8 +1084,8 @@ export function TokenTradeDrawer({
                             ? 'Подтверждаю approval…'
                             : phase === 'signing'
                               ? 'Подписываю…'
-                              : phase === 'wallet_stalled'
-                                ? 'Ожидаю хеш…'
+                              : phase === 'waiting_network'
+                                ? 'Проверяю сеть…'
                                 : phase === 'submitting'
                                   ? 'Отправляю…'
                                   : 'Ожидаю подтверждение…'
@@ -1529,36 +1512,13 @@ export function TokenTradeDrawer({
               </div>
             ) : null}
 
-            {phase === 'wallet_stalled' ? (
+            {phase === 'waiting_network' ? (
               <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
                 <p>
-                  {stalledKind === 'approval'
-                    ? 'Кошелёк не вернул хеш approval.'
-                    : 'Кошелёк не вернул хеш транзакции.'}{' '}
-                  Если операция уже прошла, вставьте её хеш — ордер будет учтён.
+                  Кошелёк не ответил. Проверяем сеть автоматически — можно закрыть окно. Если
+                  операция уже прошла, она попадёт в учёт без ручного хеша.
                 </p>
-                <Input
-                  value={manualHash}
-                  onChange={(event) => {
-                    setManualHash(event.target.value);
-                    setManualHashError(null);
-                  }}
-                  placeholder="0x…"
-                  className="h-9 font-mono text-xs"
-                  aria-invalid={Boolean(manualHashError)}
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-                {manualHashError ? <p className="text-xs text-red-700">{manualHashError}</p> : null}
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    variant="secondary"
-                    className="h-8 px-3 text-xs"
-                    onClick={applyManualHash}
-                    disabled={!manualHash.trim()}
-                  >
-                    Учесть хеш
-                  </Button>
                   {stalledKind === 'swap' ? (
                     <Button
                       variant="secondary"
@@ -1566,7 +1526,7 @@ export function TokenTradeDrawer({
                       onClick={() => void recoverOnChain(true)}
                       disabled={recovering}
                     >
-                      {recovering ? 'Ищу в сети…' : 'Проверить в сети'}
+                      {recovering ? 'Проверяю сеть…' : 'Проверить в сети'}
                     </Button>
                   ) : null}
                   {explorerUrl ? (
@@ -1588,8 +1548,8 @@ export function TokenTradeDrawer({
                   </Button>
                 </div>
                 <p className="text-xs text-amber-700">
-                  Не отправляйте новую транзакцию, пока не проверите историю кошелька: подпись могла
-                  уже пройти.
+                  Не отправляйте новую транзакцию, пока сеть не подтвердит, что предыдущая не
+                  прошла.
                 </p>
               </div>
             ) : phase === 'signing' || phase === 'approval' ? (
@@ -1620,6 +1580,19 @@ export function TokenTradeDrawer({
                     сети».
                   </p>
                 ) : null}
+              </div>
+            ) : null}
+
+            {phase === 'not_found' ? (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                Транзакция не найдена. Средства не списаны — можно повторить сделку.
+              </div>
+            ) : null}
+
+            {phase === 'action_required' ? (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                Сделка исполнена, но учёт требует проверки. Система уже разбирается; ручной хеш не
+                нужен.
               </div>
             ) : null}
 

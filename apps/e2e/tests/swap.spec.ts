@@ -130,8 +130,13 @@ test('buy drawer preview and manual operations UI', async ({ page }) => {
         gasUsd: '0.05000000',
         routeId: 'route-ui',
         status: 'QUOTED',
+        reconciliationState: 'PENDING',
+        reconciliationCheckedAt: null,
+        reconciliationError: null,
+        matchedBy: null,
         quoteExpiresAt: new Date(Date.now() + 15_000).toISOString(),
         builtAt: null,
+        builtBlockNumber: null,
         deadline: null,
         submittedAt: null,
         confirmedAt: null,
@@ -184,6 +189,7 @@ test('buy drawer preview and manual operations UI', async ({ page }) => {
 
   const buyDrawer = page.getByRole('dialog');
   await expect(buyDrawer.getByRole('heading', { name: 'Создание ордера · BASED' })).toBeVisible();
+  await expect(buyDrawer.getByPlaceholder('0x…')).toHaveCount(0);
   await buyDrawer.getByLabel('Сколько USDC потратить').fill('1');
   await expect(buyDrawer.getByText('Получите BASED')).toBeVisible();
   await expect(buyDrawer.getByText('2', { exact: true }).first()).toBeVisible();
