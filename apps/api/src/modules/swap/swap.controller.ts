@@ -25,6 +25,7 @@ import type {
   SwapOrderDetail,
   SwapOrdersQuery,
   SwapPreview,
+  SwapResolveRequest,
   SwapOrdersResponse,
   SwapQuoteRequest,
   SwapSubmitRequest,
@@ -38,6 +39,7 @@ import {
   swapBuildRequestSchema,
   swapOrdersQuerySchema,
   swapQuoteRequestSchema,
+  swapResolveRequestSchema,
   swapSubmitRequestSchema,
 } from '@nexter/contracts';
 import type { FastifyRequest } from 'fastify';
@@ -172,6 +174,21 @@ export class SwapController {
       ip: request.ip,
       userAgent: request.headers['user-agent'],
     });
+  }
+
+  @Post('orders/:id/resolve')
+  @HttpCode(HttpStatus.OK)
+  async resolve(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ZodValidationPipe(swapResolveRequestSchema)) body: SwapResolveRequest,
+    @Req() request: FastifyRequest,
+  ): Promise<SwapOrderDetail> {
+    await this.swaps.resolve(auth, id, body, {
+      ip: request.ip,
+      userAgent: request.headers['user-agent'],
+    });
+    return this.swaps.get(auth.user.id, id);
   }
 
   @Get('approvals')

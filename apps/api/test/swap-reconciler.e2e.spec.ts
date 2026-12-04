@@ -14,6 +14,8 @@ import {
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { SwapAccountingRepairService } from '../src/modules/swap/swap-accounting-repair.service';
 import { SwapReconcilerService } from '../src/modules/swap/swap-reconciler.service';
+import { SwapService } from '../src/modules/swap/swap.service';
+import type { AuthContext } from '../src/modules/auth/auth.types';
 import type { NotificationsService } from '../src/modules/notifications/notifications.service';
 import { WatchedAddressesService } from '../src/modules/reconciliation/watched-addresses.service';
 import type { AuditService } from '../src/shared/audit/audit.service';
@@ -247,6 +249,21 @@ describe.runIf(canRun)('swap intent reconciler', () => {
       status: true,
     });
   });
+
+  function makeSwapService(trackingImpl: SwapTrackingService): SwapService {
+    return new SwapService(
+      created.db,
+      {} as never,
+      rpc,
+      audit,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      trackingImpl,
+    );
+  }
 
   function makeRepairService(
     trackingImpl: SwapTrackingService,
@@ -639,5 +656,95 @@ describe.runIf(canRun)('swap intent reconciler', () => {
     expect(repairDeposits).toHaveLength(1);
 
     await created.db.delete(indexedTransfers).where(eq(indexedTransfers.txHash, inflowHash));
+  }, 30_000);
+
+  it('resolves an action-required order by rejecting it', async () => {
+    await created.db
+      .update(swapOrders)
+      .set({ reconciliationState: 'ACTION_REQUIRED' })
+      .where(eq(swapOrders.id, orderId));
+
+    const service = makeSwapService({
+      accountConfirmedOrder: async () => undefined,
+    } as unknown as SwapTrackingService);
+    const auth = { user: { id: userId } } as AuthContext;
+
+    await service.resolve(auth, orderId, { action: 'reject' }, {});
+
+    const [row] = await created.db
+      .select()
+      .from(swapOrders)
+      .where(eq(swapOrders.id, orderId))
+      .limit(1);
+    expect(row.status).toBe('FAILED');
+    expect(row.reconciliationState).toBe('FAILED');
+  }, 30_000);
+
+  it('links a manual transaction and marks the order manually settled', async () => {
+    await created.db
+      .update(swapOrders)
+      .set({ reconciliationState: 'ACTION_REQUIRED' })
+      .where(eq(swapOrders.id, orderId));
+
+    const service = makeSwapService({
+      accountConfirmedOrder: async () => undefined,
+    } as unknown as SwapTrackingService);
+    const auth = { user: { id: userId } } as AuthContext;
+
+    await service.resolve(
+      auth,
+      orderId,
+      { action: 'manual', transactionId: ledgerTransactionId },
+      {},
+    );
+
+    const [row] = await created.db
+      .select()
+      .from(swapOrders)
+      .where(eq(swapOrders.id, orderId))
+      .limit(1);
+    expect(row.reconciliationState).toBe('MANUALLY_SETTLED');
+    expect(row.accountingTransactionId).toBe(ledgerTransactionId);
+    expect(row.manualTransactionId).toBe(ledgerTransactionId);
+  }, 30_000);
+
+  it('confirms an action-required order from a reviewed candidate hash', async () => {
+    await created.db
+      .update(swapOrders)
+      .set({ reconciliationState: 'ACTION_REQUIRED' })
+      .where(eq(swapOrders.id, orderId));
+
+    let reviewed = 0;
+    const tracking = {
+      confirmFromEvidence: async (id: string, evidence: MatchEvidence) => {
+        reviewed += 1;
+        const [row] = await created.db
+          .update(swapOrders)
+          .set({
+            status: 'CONFIRMED',
+            txHash: evidence.txHash,
+            blockNumber: evidence.blockNumber,
+            reconciliationState: 'ACCOUNTING',
+            updatedAt: new Date(),
+          })
+          .where(eq(swapOrders.id, id))
+          .returning();
+        return row ?? null;
+      },
+      accountConfirmedOrder: async () => undefined,
+    } as unknown as SwapTrackingService;
+    const service = makeSwapService(tracking);
+    const auth = { user: { id: userId } } as AuthContext;
+
+    await service.resolve(auth, orderId, { action: 'confirm', txHash: landedHash }, {});
+
+    expect(reviewed).toBe(1);
+    const [row] = await created.db
+      .select()
+      .from(swapOrders)
+      .where(eq(swapOrders.id, orderId))
+      .limit(1);
+    expect(row.status).toBe('CONFIRMED');
+    expect(row.reconciliationState).toBe('ACCOUNTING');
   }, 30_000);
 });
