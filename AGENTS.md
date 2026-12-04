@@ -19,6 +19,8 @@ Removed (ADR 0090): `ИИ-торговля` module/UI/contracts/API/tab and the 
 
 ## Current state (2026-12-04)
 
+- Fast wallet hash recovery (2026-12-04, no migration) is deployed as `c973a8f` / `e35d4356-822d-402b-b8bc-699d6370911d`: swap signing now probes the chain after 2 s and every 4 s, polls the order during signing/approval, settles the pending WalletConnect wait with the recovered hash and skips a duplicate submit; the stall timeout is 45 s. No API, schema, ledger or security-gate change. See `docs/decisions.md`.
+
 - Swap-close partial P&L fix (2026-12-04, migration `0061`) is deployed as `0266408` / `d8b6df65-2152-4ef4-8449-813d767654e2`: swap consumption now uses the received `outUsd` as proceeds instead of the pre-swap `inUsd` (code `fb27d40`). The repair migration corrected 19 historical swap disposals (`proceeds 1390.89319278 -> 1400.70747497`) and wrote `accounting.swap_proceeds_repaired`; partial POP now shows proceeds `0.11166995` and realized `-0.02776633`. Pre-repair encrypted backup `nexter-2026-12-04T11-14-00-031Z.dump.enc` (dump SHA-256 `a606a7d8e7e9df7f1df4175d617a27c24b53d9aeb25948a76fa366d3b4f70f89`, encrypted `c202a5194c2dc7a6af0be54c92f9d9c41a0888a604e16234062192e371108b80`); restore check passed. Production has 62 migrations; `/health`/`ready` 200. See ADR 0099.
 
 - Dashboard note rows show the notebook icon and a bookmark pin/unpin action (same `updateNote` path as `Заметки`); toggling invalidates both `notes` and `dashboard-notes`. Deployed as `2e4851a` / `0f25d576-acf7-4d07-99b2-c5a3f3e7b671`, bundle `assets/index-BJzTRX7j.js`. No migration or backend change.
