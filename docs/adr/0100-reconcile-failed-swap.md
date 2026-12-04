@@ -44,3 +44,4 @@ On-chain evidence for the missing leg:
 - After repair (verified in production): POP lots `20,715,374.865316450256060743`; wallet USDC `0.130388921062249036`; wallet XNY `0`; order `c0a45b56…` accounting transaction `d241a38b-0bb2-4065-b308-1ab071fa069a`; order `684712be…` accounting transaction `d7401ba0-9b9d-4248-a426-ab1c8e416f73`.
 - The repaired XNY group `d5c06a92…` is closed; its consumption is `16,236 XNY`, cost basis `100.00000000`, proceeds `63.97938602`, realized `-36.02061398`.
 - Migration applied to production at `2026-12-04 12:29 UTC`; the tracker confirmed/accounted both orders within the same minute.
+- Deployed as `5d4a142` / `b84db9b1-920f-4715-8314-dd2aede72301`; production `/health`/`/ready` 200, bundle `assets/index-C33eqBTu.js`, 63 migrations, zero confirmed swap orders without accounting.
