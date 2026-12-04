@@ -49,6 +49,7 @@ service, however, rejected anything except one group with
 
 ## Evidence
 
+- Deployed as `5669830` / `0dc3c2a0-3272-489f-958f-e004036a366a`.
 - API e2e: a two-group quote stores both rows with per-group expected amounts;
   a manual swap over 15 LINK closes both groups in FIFO order with realized
   P&L `-2` and `-6`.

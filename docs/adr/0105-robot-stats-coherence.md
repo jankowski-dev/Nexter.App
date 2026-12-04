@@ -44,6 +44,7 @@ Keep the period scope and make it explicit and consistent:
 
 ## Evidence
 
+- Deployed as `5669830` / `0dc3c2a0-3272-489f-958f-e004036a366a`.
 - API e2e covers the roll-up, PF `4.67` for `70 / 15`, zero-loss PF `null`,
   budget/PL % denominator, buys vs closed sells, and archived exclusion.
 - Web unit test asserts the `PF` label and the null dashes.

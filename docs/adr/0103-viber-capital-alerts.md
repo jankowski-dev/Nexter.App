@@ -52,6 +52,13 @@ next 5-minute window still moves by at least 5% (for example, 7% instead of 5%).
 
 ## Evidence
 
+- Deployed as `5669830` / `0dc3c2a0-3272-489f-958f-e004036a366a`; production has 65
+  migrations and `/health`/`/ready` 200. The toggle is `false` until the owner
+  enables it.
+- Pre-deploy encrypted backup `nexter-2026-12-04T20-26-06-671Z.dump.enc` (dump
+  SHA-256 `5fc6c84a80a6c458c3dae3120d07d3a0ac71ecd772e0bd5ff01ddc325978a82c`,
+  encrypted `ac3d586a41c857a6ea6fd5eea28c5c1910f29df30d29a8c9e4bb571241175b3f`);
+  restore check passed before the migration.
 - Additive migration `packages/db/drizzle/0064_capital_alerts.sql`.
 - Unit tests: `capitalAlertCopy`, ±5% threshold, leading asset.
 - DB-backed e2e: seeds a 1000 USD baseline, sends `1070 USD (+70 USD) LINK (+7%)`
