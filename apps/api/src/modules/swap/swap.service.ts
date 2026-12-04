@@ -175,6 +175,31 @@ export class SwapService {
     private readonly settings: SettingsService,
   ) {}
 
+  /**
+   * Resolve the ledger wallet before the swap spends its input balance. The
+   * tracker used to scan balances after confirmation, so a buy could fail with
+   * SWAP_ACCOUNTING_NO_FUNDED_ACCOUNT because the USDC/BNB input was already
+   * spent. A funded wallet found here is frozen onto the order.
+   */
+  private async fundedWalletForSwap(
+    userId: string,
+    chain: SwapChainCode,
+    tokenIn: SwapToken,
+    amountIn: string,
+  ): Promise<string | null> {
+    const assetIn = await this.assets.ensureForSwapToken(chain, tokenIn, this.db, userId);
+    const required = decimal(amountIn);
+    if (required.lte(0)) return null;
+
+    const wallets = await this.accounts.walletsForChain(userId, chain);
+    for (const wallet of wallets) {
+      const balance = await this.accounts.balance(wallet.id, assetIn.id);
+      if (decimal(balance).gte(required)) return wallet.id;
+    }
+
+    return null;
+  }
+
   private limits(runtime: RuntimeSettings) {
     const maxSlippageBps = Math.min(runtime.swapMaxSlippageBps, env.SWAP_MAX_SLIPPAGE_BPS);
     return {
@@ -532,8 +557,11 @@ export class SwapService {
 
     this.assertWallet(input.walletAddress);
 
-    if (input.accountId) {
-      await this.accounts.requireWalletForChain(userId, input.accountId, input.chain);
+    let accountId: string | null = input.accountId ?? null;
+    if (accountId) {
+      await this.accounts.requireWalletForChain(userId, accountId, input.chain);
+    } else {
+      accountId = await this.fundedWalletForSwap(userId, input.chain, tokenIn, input.amountIn);
     }
 
     const runtime = await this.settings.getRuntime();
@@ -715,7 +743,7 @@ export class SwapService {
         .insert(swapOrders)
         .values({
           userId,
-          accountId: input.accountId ?? null,
+          accountId,
           chain: input.chain,
           walletAddress: input.walletAddress ? normalizeAddress(input.walletAddress) : null,
           tokenIn: normalizeAddress(tokenIn.address),

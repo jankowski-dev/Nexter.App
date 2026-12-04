@@ -558,6 +558,58 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
     expect(routeCalls).toBe(1);
   }, 60_000);
 
+  it('freezes the funded wallet onto a quote without an explicit account', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const assetsResponse = await agent.get('/api/v1/assets').expect(200);
+    const assets = assetsResponse.body.assets as Array<{
+      id: string;
+      symbol: string;
+      chainCode: string;
+      contractAddress: string | null;
+    }>;
+    const accountsResponse = await agent.get('/api/v1/accounts').expect(200);
+    const accounts = accountsResponse.body.accounts as Array<{
+      id: string;
+      name: string;
+      type: string;
+    }>;
+    const usdc = assets.find((asset) => asset.chainCode === 'bsc' && asset.symbol === 'USDC');
+    const based = assets.find((asset) => asset.chainCode === 'bsc' && asset.symbol === 'BASED');
+    const ledgerWallet = accounts.find(
+      (account) => account.name === 'Tangem BSC' && account.type === 'wallet',
+    );
+    expect(usdc).toBeDefined();
+    expect(based).toBeDefined();
+    expect(ledgerWallet).toBeDefined();
+
+    await agent
+      .post('/api/v1/transactions')
+      .set('x-csrf-token', owner.csrf)
+      .send({
+        type: 'deposit',
+        accountId: ledgerWallet?.id,
+        assetId: usdc?.id,
+        amount: '100',
+        usdValue: '100',
+      })
+      .expect(201);
+
+    const quoted = await agent
+      .post('/api/v1/swap/quote')
+      .set('x-csrf-token', owner.csrf)
+      .send({
+        chain: 'bsc',
+        tokenIn: usdc?.contractAddress,
+        tokenOut: based?.contractAddress,
+        amountIn: '1',
+        walletAddress: wallet,
+      })
+      .expect(201);
+
+    expect(quoted.body.accountId).toBe(ledgerWallet?.id);
+  }, 30_000);
+
   it('links a swap to selected close groups and fails when a group changes', async () => {
     const agent = request.agent(app.getHttpServer());
     const owner = await setupOwner(agent);

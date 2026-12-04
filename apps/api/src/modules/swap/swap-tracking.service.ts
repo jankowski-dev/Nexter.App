@@ -1363,6 +1363,13 @@ export class SwapTrackingService implements OnApplicationBootstrap, OnApplicatio
         break;
       }
 
+      if (!accountId && wallets.length === 1) {
+        // A buy has already spent the input token by the time confirmation is
+        // accounted, so the balance scan above can legitimately find nothing.
+        // With a single wallet on the chain the destination is unambiguous.
+        accountId = wallets[0]!.id;
+      }
+
       if (!accountId) {
         await this.recordAccountingFailure(order, 'SWAP_ACCOUNTING_NO_FUNDED_ACCOUNT');
         return;
