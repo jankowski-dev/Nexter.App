@@ -53,6 +53,12 @@ export const systemStatusSchema = z.object({
     failed24h: z.number().int(),
     lastActivityAt: z.iso.datetime().nullable(),
   }),
+  swapReconciler: z.object({
+    indexerLagBlocks: z.number().int().nonnegative(),
+    unwatchedActiveWallets: z.number().int().nonnegative(),
+    dueRepairs: z.number().int().nonnegative(),
+    oldestUnresolvedSwapAgeSeconds: z.number().int().nonnegative().nullable(),
+  }),
   externalApis: z.array(
     z.object({
       provider: z.string(),

@@ -5,12 +5,13 @@ import {
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from '@nestjs/common';
-import { and, eq, isNotNull } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, min } from 'drizzle-orm';
 import {
   assets,
   chains,
   indexedTransactions,
   indexedTransfers,
+  swapOrders,
   watchedAddresses,
   type Database,
   type DbExecutor,
@@ -114,6 +115,42 @@ export class OnchainIndexerService implements OnApplicationBootstrap, OnApplicat
     }
   }
 
+  async backfill(chain: string, address: string, fromBlock: number, toBlock: number): Promise<number> {
+    if (fromBlock > toBlock) return 0;
+
+    const tokenAddresses = await this.tokenAddressesFor(chain);
+    const blockCache = new Map<
+      number,
+      Awaited<ReturnType<EvmRpcService['getBlockTransactions']>>
+    >();
+
+    return this.indexRange(
+      chain,
+      address.toLowerCase(),
+      fromBlock,
+      toBlock,
+      tokenAddresses,
+      blockCache,
+    );
+  }
+
+  private async tokenAddressesFor(chain: string): Promise<string[]> {
+    const chainConfig = getSwapChain(chain);
+    const assetRows = await this.db
+      .select({ address: assets.contractAddress })
+      .from(assets)
+      .innerJoin(chains, eq(assets.chainId, chains.id))
+      .where(and(eq(chains.code, chain), isNotNull(assets.contractAddress)));
+
+    return [
+      ...new Set([
+        ...(chainConfig?.tokens.filter((token) => !token.native).map((token) => token.address) ??
+          []),
+        ...assetRows.map((row) => row.address as string),
+      ]),
+    ].map((item) => item.toLowerCase());
+  }
+
   private async indexAll(): Promise<void> {
     const watches = await this.db
       .select()
@@ -134,29 +171,64 @@ export class OnchainIndexerService implements OnApplicationBootstrap, OnApplicat
       const latest = await this.rpc.getBlockNumber(chain);
       if (latest === null) continue;
 
-      const chainConfig = getSwapChain(chain);
-      const assetRows = await this.db
-        .select({ address: assets.contractAddress })
-        .from(assets)
-        .innerJoin(chains, eq(assets.chainId, chains.id))
-        .where(and(eq(chains.code, chain), isNotNull(assets.contractAddress)));
-      const tokenAddresses = [
-        ...new Set([
-          ...(chainConfig?.tokens.filter((token) => !token.native).map((token) => token.address) ??
-            []),
-          ...assetRows.map((row) => row.address as string),
-        ]),
-      ].map((address) => address.toLowerCase());
+      const tokenAddresses = await this.tokenAddressesFor(chain);
       const blockCache = new Map<
         number,
         Awaited<ReturnType<EvmRpcService['getBlockTransactions']>>
       >();
 
       for (const watch of chainWatches) {
-        const from =
+        let from =
           watch.lastIndexedBlock === null
             ? Math.max(0, latest - env.RECONCILIATION_LOOKBACK_BLOCKS)
             : watch.lastIndexedBlock + 1;
+
+        if (watch.lastIndexedBlock === null) {
+          const [oldest] = await this.db
+            .select({ block: min(swapOrders.builtBlockNumber) })
+            .from(swapOrders)
+            .where(
+              and(
+                eq(swapOrders.userId, watch.userId),
+                eq(swapOrders.chain, chain),
+                isNull(swapOrders.accountingTransactionId),
+                inArray(swapOrders.reconciliationState, ['PENDING', 'CHAIN_UNKNOWN', 'MATCHED']),
+                isNotNull(swapOrders.builtBlockNumber),
+              ),
+            );
+
+          if (oldest?.block !== null && oldest?.block !== undefined) {
+            from = oldest.block;
+          }
+        }
+
+        if (watch.lastIndexedBlock !== null && watch.lastIndexedBlockHash) {
+          const current = await this.rpc.getBlock(chain, watch.lastIndexedBlock);
+
+          if (
+            current &&
+            current.hash.toLowerCase() !== watch.lastIndexedBlockHash.toLowerCase()
+          ) {
+            from = Math.max(
+              0,
+              watch.lastIndexedBlock - env.RECONCILIATION_REORG_REWIND_BLOCKS + 1,
+            );
+            await this.audit.log(
+              {
+                userId: watch.userId,
+                action: 'reconciliation.reorg_rewind',
+                entityType: 'watched_address',
+                entityId: watch.id,
+                before: {
+                  lastIndexedBlock: watch.lastIndexedBlock,
+                  lastIndexedBlockHash: watch.lastIndexedBlockHash,
+                },
+                after: { fromBlock: from, currentHash: current.hash },
+              },
+              { strict: true },
+            );
+          }
+        }
 
         if (from > latest) continue;
 

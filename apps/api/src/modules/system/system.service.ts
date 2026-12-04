@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNotNull, isNull, notInArray, sql } from 'drizzle-orm';
 import {
   assets,
   botEvents,
@@ -9,6 +9,7 @@ import {
   portfolioSnapshots,
   reconciliationItems,
   reconciliationRuns,
+  swapAccountingRepairs,
   swapOrders,
   tradingBots,
   watchedAddresses,
@@ -17,6 +18,7 @@ import {
 import type { SystemStatus } from '@nexter/contracts';
 import { env } from '../../shared/config/env';
 import { DB } from '../../shared/db/db.module';
+import { EvmRpcService } from '../swap/evm-rpc.service';
 
 function iso(value: string | Date | null | undefined): string | null {
   if (!value) return null;
@@ -26,7 +28,10 @@ function iso(value: string | Date | null | undefined): string | null {
 
 @Injectable()
 export class SystemService {
-  constructor(@Inject(DB) private readonly db: Database) {}
+  constructor(
+    @Inject(DB) private readonly db: Database,
+    private readonly rpc: EvmRpcService,
+  ) {}
 
   async status(userId: string): Promise<SystemStatus> {
     const started = Date.now();
@@ -173,6 +178,63 @@ export class SystemService {
       lastActivityAt: iso(swapStats?.lastActivityAt),
     };
 
+    const activeWalletRows = await this.db
+      .selectDistinct({ walletAddress: swapOrders.walletAddress })
+      .from(swapOrders)
+      .where(
+        and(
+          eq(swapOrders.userId, userId),
+          isNull(swapOrders.accountingTransactionId),
+          isNotNull(swapOrders.walletAddress),
+          notInArray(swapOrders.reconciliationState, ['DONE', 'LEGACY', 'MANUALLY_SETTLED']),
+        ),
+      );
+    const watchedRows = await this.db
+      .select({ address: watchedAddresses.address })
+      .from(watchedAddresses)
+      .where(and(eq(watchedAddresses.userId, userId), eq(watchedAddresses.enabled, true)));
+    const watchedSet = new Set(watchedRows.map((row) => row.address.toLowerCase()));
+    const unwatchedActiveWallets = activeWalletRows.filter(
+      (row) => row.walletAddress && !watchedSet.has(row.walletAddress.toLowerCase()),
+    ).length;
+
+    const [repairStats] = await this.db
+      .select({
+        due: sql<number>`(count(*) filter (where ${swapAccountingRepairs.status} in ('PENDING', 'REPAIRING') and ${swapAccountingRepairs.nextAttemptAt} <= now()))::int`,
+      })
+      .from(swapAccountingRepairs)
+      .innerJoin(swapOrders, eq(swapAccountingRepairs.orderId, swapOrders.id))
+      .where(eq(swapOrders.userId, userId));
+
+    const [oldestUnresolved] = await this.db
+      .select({ createdAt: sql<string | null>`min(${swapOrders.createdAt})::text` })
+      .from(swapOrders)
+      .where(
+        and(
+          eq(swapOrders.userId, userId),
+          isNull(swapOrders.accountingTransactionId),
+          notInArray(swapOrders.reconciliationState, ['DONE', 'LEGACY', 'MANUALLY_SETTLED']),
+        ),
+      );
+
+    let indexerLagBlocks = 0;
+    for (const row of indexerRows) {
+      const latest = await this.rpc.getBlockNumber(row.chain);
+      const indexed = row.lastIndexedBlock === null ? null : Number(row.lastIndexedBlock);
+
+      if (latest !== null && indexed !== null && Number.isSafeInteger(indexed)) {
+        indexerLagBlocks = Math.max(indexerLagBlocks, latest - indexed);
+      }
+    }
+
+    const oldestUnresolvedAt = oldestUnresolved?.createdAt
+      ? new Date(oldestUnresolved.createdAt)
+      : null;
+    const oldestUnresolvedSwapAgeSeconds =
+      oldestUnresolvedAt && !Number.isNaN(oldestUnresolvedAt.getTime())
+        ? Math.max(0, Math.floor((Date.now() - oldestUnresolvedAt.getTime()) / 1000))
+        : null;
+
     const warnings: SystemStatus['warnings'] = [];
     if (!env.MARKET_QUOTES_ENABLED) {
       warnings.push({
@@ -284,6 +346,12 @@ export class SystemService {
         lastStatus: latestReconciliation?.status ?? null,
         lastError: latestReconciliation?.error ?? null,
         issues: reconciliationIssues,
+      },
+      swapReconciler: {
+        indexerLagBlocks,
+        unwatchedActiveWallets,
+        dueRepairs: repairStats?.due ?? 0,
+        oldestUnresolvedSwapAgeSeconds,
       },
       indexer: indexerRows.map((row) => ({
         chain: row.chain,
