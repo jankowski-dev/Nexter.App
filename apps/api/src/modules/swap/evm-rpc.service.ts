@@ -435,6 +435,10 @@ export class EvmRpcService {
     if (filter.toBlock < filter.fromBlock) return [];
     await this.assertChain(chain);
 
+    const url = this.logsUrl(chain);
+
+    if (!url) return [];
+
     const payload: Record<string, unknown> = {
       fromBlock: `0x${filter.fromBlock.toString(16)}`,
       toBlock: `0x${filter.toBlock.toString(16)}`,
@@ -443,7 +447,7 @@ export class EvmRpcService {
     if (filter.address) payload.address = filter.address;
     if (filter.topics) payload.topics = filter.topics;
 
-    const result = await this.call(chain, 'eth_getLogs', [payload]);
+    const result = await this.callUrl(url, `${chain} logs`, 'eth_getLogs', [payload]);
 
     if (!Array.isArray(result)) return [];
 
@@ -592,6 +596,12 @@ export class EvmRpcService {
     };
   }
 
+  private logsUrl(chain: string): string | undefined {
+    if (chain === 'ethereum') return env.ETHEREUM_LOGS_RPC_URL ?? env.ETHEREUM_RPC_URL;
+    if (chain === 'bsc') return env.BSC_LOGS_RPC_URL ?? env.BSC_RPC_URL;
+    return undefined;
+  }
+
   private async call(chain: string, method: string, params: unknown[]): Promise<unknown> {
     const config = this.config(chain);
 
@@ -599,8 +609,17 @@ export class EvmRpcService {
       throw new Error(`${config.name} RPC is not configured`);
     }
 
+    return this.callUrl(config.url, config.name, method, params);
+  }
+
+  private async callUrl(
+    url: string,
+    name: string,
+    method: string,
+    params: unknown[],
+  ): Promise<unknown> {
     try {
-      const response = await this.fetchImpl(config.url, {
+      const response = await this.fetchImpl(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
@@ -615,7 +634,7 @@ export class EvmRpcService {
       return body.result;
     } catch (error) {
       this.logger.warn(
-        `${config.name} RPC ${method} failed: ${error instanceof Error ? error.message : 'unknown'}`,
+        `${name} RPC ${method} failed: ${error instanceof Error ? error.message : 'unknown'}`,
       );
       throw error;
     }

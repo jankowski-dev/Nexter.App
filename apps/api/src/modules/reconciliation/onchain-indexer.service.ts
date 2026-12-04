@@ -9,6 +9,7 @@ import { and, eq, isNotNull } from 'drizzle-orm';
 import {
   assets,
   chains,
+  indexedTransactions,
   indexedTransfers,
   watchedAddresses,
   type Database,
@@ -18,8 +19,15 @@ import type { Pool, PoolClient } from 'pg';
 import { AuditService } from '../../shared/audit/audit.service';
 import { env } from '../../shared/config/env';
 import { DB, DB_POOL } from '../../shared/db/db.module';
-import { EvmRpcService, type RpcLog } from '../swap/evm-rpc.service';
+import {
+  EvmRpcService,
+  type RpcLog,
+  type RpcReceipt,
+  type RpcTransaction,
+} from '../swap/evm-rpc.service';
+import { routerAllowlist } from '../swap/swap-allowlists';
 import { getSwapChain } from '../swap/token-registry';
+import { nextLogRange } from './indexer-range';
 
 const TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 const INDEXER_LOCK_KEY = '5712345678901236';
@@ -36,6 +44,7 @@ function topicAddress(topic: string | undefined): string | null {
 @Injectable()
 export class OnchainIndexerService implements OnApplicationBootstrap, OnApplicationShutdown {
   private readonly logger = new Logger(OnchainIndexerService.name);
+  private readonly logRanges = new Map<string, number>();
   private timer: NodeJS.Timeout | null = null;
   private running = false;
 
@@ -151,7 +160,7 @@ export class OnchainIndexerService implements OnApplicationBootstrap, OnApplicat
 
         if (from > latest) continue;
 
-        const to = Math.min(latest, from + env.RECONCILIATION_MAX_BLOCKS_PER_TICK - 1);
+        const to = Math.min(latest, from + this.maxBlocksForChain(chain) - 1);
 
         try {
           const indexed = await this.indexRange(
@@ -162,10 +171,17 @@ export class OnchainIndexerService implements OnApplicationBootstrap, OnApplicat
             tokenAddresses,
             blockCache,
           );
+          const tip = await this.rpc.getBlock(chain, to);
           await this.db.transaction(async (tx) => {
             await tx
               .update(watchedAddresses)
-              .set({ lastIndexedBlock: to, updatedAt: new Date() })
+              .set({
+                lastIndexedBlock: to,
+                lastIndexedAt: new Date(),
+                lastIndexedBlockHash: tip?.hash ?? null,
+                lastIndexError: null,
+                updatedAt: new Date(),
+              })
               .where(eq(watchedAddresses.id, watch.id));
 
             if (indexed > 0) {
@@ -182,14 +198,74 @@ export class OnchainIndexerService implements OnApplicationBootstrap, OnApplicat
             }
           });
         } catch (error) {
-          this.logger.warn(
-            `Indexer failed for ${chain} ${watch.address}: ${
-              error instanceof Error ? error.message : 'unknown error'
-            }`,
-          );
+          const message = error instanceof Error ? error.message : 'unknown error';
+          this.logger.warn(`Indexer failed for ${chain} ${watch.address}: ${message}`);
+          await this.db
+            .update(watchedAddresses)
+            .set({
+              lastIndexError: message.slice(0, 500),
+              lastIndexedAt: new Date(),
+              updatedAt: new Date(),
+            })
+            .where(eq(watchedAddresses.id, watch.id));
         }
       }
     }
+  }
+
+  private maxBlocksForChain(chain: string): number {
+    return chain === 'ethereum'
+      ? Math.min(9, env.RECONCILIATION_MAX_BLOCKS_PER_TICK)
+      : env.RECONCILIATION_MAX_BLOCKS_PER_TICK;
+  }
+
+  private defaultLogRange(chain: string): number {
+    return chain === 'ethereum' ? Math.min(9, env.RECONCILIATION_MAX_BLOCKS_PER_TICK) : 50;
+  }
+
+  private async getLogsWithFallback(
+    chain: string,
+    filter: { fromBlock: number; toBlock: number; address: string[]; topics: Array<string | null> },
+  ): Promise<RpcLog[] | null> {
+    let range = this.logRanges.get(chain) ?? this.defaultLogRange(chain);
+    const logs: RpcLog[] = [];
+    let cursor = filter.fromBlock;
+
+    while (cursor <= filter.toBlock) {
+      const to = Math.min(filter.toBlock, cursor + range - 1);
+      let result: RpcLog[] | null = null;
+
+      while (result === null) {
+        try {
+          result = await this.rpc.getLogs(chain, {
+            fromBlock: cursor,
+            toBlock: to,
+            address: filter.address,
+            topics: filter.topics,
+          });
+        } catch (error) {
+          const next = nextLogRange(range, error);
+
+          if (next === null) {
+            this.logger.warn(
+              `${chain} log query failed at ${cursor}-${to}: ${
+                error instanceof Error ? error.message : 'unknown error'
+              }; falling back to block scanning`,
+            );
+            return null;
+          }
+
+          range = next;
+          this.logRanges.set(chain, range);
+        }
+      }
+
+      logs.push(...result);
+      this.logRanges.set(chain, range);
+      cursor = to + 1;
+    }
+
+    return logs;
   }
 
   private async indexRange(
@@ -201,75 +277,139 @@ export class OnchainIndexerService implements OnApplicationBootstrap, OnApplicat
     blockCache: Map<number, Awaited<ReturnType<EvmRpcService['getBlockTransactions']>>>,
   ): Promise<number> {
     const padded = padTopicAddress(address);
-    const incoming =
-      tokenAddresses.length > 0
-        ? await this.rpc.getLogs(chain, {
-            fromBlock,
-            toBlock,
-            address: tokenAddresses,
-            topics: [TRANSFER_TOPIC, null, padded],
-          })
-        : [];
-    const outgoing =
-      tokenAddresses.length > 0
-        ? await this.rpc.getLogs(chain, {
-            fromBlock,
-            toBlock,
-            address: tokenAddresses,
-            topics: [TRANSFER_TOPIC, padded],
-          })
-        : [];
-    const logs = new Map<string, RpcLog>();
+    let logs: RpcLog[] | null = [];
 
-    for (const log of [...incoming, ...outgoing]) {
+    if (tokenAddresses.length > 0) {
+      const incoming = await this.getLogsWithFallback(chain, {
+        fromBlock,
+        toBlock,
+        address: tokenAddresses,
+        topics: [TRANSFER_TOPIC, null, padded],
+      });
+      const outgoing =
+        incoming === null
+          ? null
+          : await this.getLogsWithFallback(chain, {
+              fromBlock,
+              toBlock,
+              address: tokenAddresses,
+              topics: [TRANSFER_TOPIC, padded],
+            });
+
+      if (incoming === null || outgoing === null) {
+        return this.scanBlocks(chain, address, fromBlock, toBlock, tokenAddresses, blockCache);
+      }
+
+      logs = [...incoming, ...outgoing];
+    }
+
+    const unique = new Map<string, RpcLog>();
+    for (const log of logs) {
       if (!log.transactionHash || log.logIndex === undefined) continue;
-      logs.set(`${log.transactionHash.toLowerCase()}:${log.logIndex}`, log);
+      unique.set(`${log.transactionHash.toLowerCase()}:${log.logIndex}`, log);
     }
 
     let indexed = 0;
-
-    for (const log of logs.values()) {
-      if (log.topics.length < 3) continue;
-      const from = topicAddress(log.topics[1]);
-      const to = topicAddress(log.topics[2]);
-
-      if (!from || !to) continue;
-
-      if (!/^0x[0-9a-fA-F]{64}$/.test(log.data)) continue;
-
-      let amount: string;
-      try {
-        amount = BigInt(log.data).toString();
-      } catch {
-        continue;
-      }
-
-      if (amount.length > 78) continue;
-
-      const txHash = log.transactionHash!.toLowerCase();
-      const created = await this.insertTransfer(this.db, {
-        chain,
-        eventKey: `${chain}:${txHash}:${log.logIndex}`,
-        txHash,
-        logIndex: log.logIndex!,
-        blockNumber: log.blockNumber ?? fromBlock,
-        blockHash: log.blockHash ?? null,
-        fromAddress: from,
-        toAddress: to,
-        assetAddress: log.address.toLowerCase(),
-        amount,
-      });
-
-      if (created) indexed += 1;
+    for (const log of unique.values()) {
+      if (await this.insertLogTransfer(chain, log)) indexed += 1;
     }
 
-    for (let blockNumber = fromBlock; blockNumber <= toBlock; blockNumber += 1) {
-      let transactions = blockCache.get(blockNumber);
+    indexed += await this.indexTransactionsAndNative(
+      chain,
+      address,
+      fromBlock,
+      toBlock,
+      blockCache,
+      false,
+    );
 
-      if (!transactions) {
-        transactions = await this.rpc.getBlockTransactions(chain, blockNumber);
-        blockCache.set(blockNumber, transactions);
+    return indexed;
+  }
+
+  private async scanBlocks(
+    chain: string,
+    address: string,
+    fromBlock: number,
+    toBlock: number,
+    tokenAddresses: string[],
+    blockCache: Map<number, Awaited<ReturnType<EvmRpcService['getBlockTransactions']>>>,
+  ): Promise<number> {
+    const routers = new Set(routerAllowlist(chain).map((item) => item.toLowerCase()));
+    let indexed = 0;
+
+    for (let blockNumber = fromBlock; blockNumber <= toBlock; blockNumber += 1) {
+      const transactions = await this.getBlockTransactions(chain, blockNumber, blockCache);
+
+      for (const tx of transactions) {
+        const touched =
+          tx.from.toLowerCase() === address.toLowerCase() ||
+          tx.to?.toLowerCase() === address.toLowerCase();
+
+        if (!touched || !tx.to) continue;
+
+        const value = this.nativeValue(tx);
+        const fromWallet = tx.from.toLowerCase() === address.toLowerCase();
+
+        await this.insertTransaction(this.db, {
+          chain,
+          txHash: tx.hash.toLowerCase(),
+          blockNumber: tx.blockNumber ?? blockNumber,
+          blockHash: null,
+          fromAddress: tx.from.toLowerCase(),
+          toAddress: tx.to.toLowerCase(),
+          value,
+          input: tx.input,
+        });
+
+        if (value !== '0') {
+          const created = await this.insertTransfer(this.db, {
+            chain,
+            eventKey: `${chain}:${tx.hash.toLowerCase()}:native`,
+            txHash: tx.hash.toLowerCase(),
+            logIndex: -1,
+            blockNumber: tx.blockNumber ?? blockNumber,
+            blockHash: null,
+            fromAddress: tx.from.toLowerCase(),
+            toAddress: tx.to.toLowerCase(),
+            assetAddress: null,
+            amount: value,
+          });
+
+          if (created) indexed += 1;
+        }
+
+        const candidate =
+          routers.has(tx.to.toLowerCase()) || value !== '0' || (fromWallet && tx.input !== '0x');
+
+        if (!candidate) continue;
+
+        const receipt = await this.rpc.getTransactionReceipt(chain, tx.hash);
+
+        if (!receipt) continue;
+
+        await this.updateTransactionReceipt(chain, tx.hash, receipt);
+
+        for (const log of receipt.logs) {
+          if (await this.insertLogTransfer(chain, log, tokenAddresses)) indexed += 1;
+        }
       }
+    }
+
+    return indexed;
+  }
+
+  private async indexTransactionsAndNative(
+    chain: string,
+    address: string,
+    fromBlock: number,
+    toBlock: number,
+    blockCache: Map<number, Awaited<ReturnType<EvmRpcService['getBlockTransactions']>>>,
+    fetchReceipts: boolean,
+  ): Promise<number> {
+    let indexed = 0;
+
+    for (let blockNumber = fromBlock; blockNumber <= toBlock; blockNumber += 1) {
+      const transactions = await this.getBlockTransactions(chain, blockNumber, blockCache);
 
       for (const tx of transactions) {
         if (!tx.to) continue;
@@ -280,15 +420,27 @@ export class OnchainIndexerService implements OnApplicationBootstrap, OnApplicat
           continue;
         }
 
-        let amount: string;
-        try {
-          const value = BigInt(tx.value || '0x0');
-          if (value === 0n) continue;
-          amount = value.toString();
-          if (amount.length > 78) continue;
-        } catch {
-          continue;
+        const value = this.nativeValue(tx);
+        await this.insertTransaction(this.db, {
+          chain,
+          txHash: tx.hash.toLowerCase(),
+          blockNumber: tx.blockNumber ?? blockNumber,
+          blockHash: null,
+          fromAddress: tx.from.toLowerCase(),
+          toAddress: tx.to.toLowerCase(),
+          value,
+          input: tx.input,
+        });
+
+        if (fetchReceipts) {
+          const receipt = await this.rpc.getTransactionReceipt(chain, tx.hash);
+
+          if (receipt) {
+            await this.updateTransactionReceipt(chain, tx.hash, receipt);
+          }
         }
+
+        if (value === '0') continue;
 
         const created = await this.insertTransfer(this.db, {
           chain,
@@ -300,7 +452,7 @@ export class OnchainIndexerService implements OnApplicationBootstrap, OnApplicat
           fromAddress: tx.from.toLowerCase(),
           toAddress: tx.to.toLowerCase(),
           assetAddress: null,
-          amount,
+          amount: value,
         });
 
         if (created) indexed += 1;
@@ -308,6 +460,101 @@ export class OnchainIndexerService implements OnApplicationBootstrap, OnApplicat
     }
 
     return indexed;
+  }
+
+  private nativeValue(tx: RpcTransaction): string {
+    try {
+      const value = BigInt(tx.value || '0x0');
+      if (value <= 0n) return '0';
+      const amount = value.toString();
+      return amount.length > 78 ? '0' : amount;
+    } catch {
+      return '0';
+    }
+  }
+
+  private async getBlockTransactions(
+    chain: string,
+    blockNumber: number,
+    blockCache: Map<number, Awaited<ReturnType<EvmRpcService['getBlockTransactions']>>>,
+  ): Promise<Awaited<ReturnType<EvmRpcService['getBlockTransactions']>>> {
+    const cached = blockCache.get(blockNumber);
+    if (cached) return cached;
+
+    const transactions = await this.rpc.getBlockTransactions(chain, blockNumber);
+    blockCache.set(blockNumber, transactions);
+    return transactions;
+  }
+
+  private async insertLogTransfer(
+    chain: string,
+    log: RpcLog,
+    allowedAddresses?: string[],
+  ): Promise<boolean> {
+    if (log.topics.length < 3 || log.topics[0]?.toLowerCase() !== TRANSFER_TOPIC) return false;
+    if (!log.transactionHash || log.logIndex === undefined) return false;
+
+    if (allowedAddresses && !allowedAddresses.includes(log.address.toLowerCase())) return false;
+
+    const from = topicAddress(log.topics[1]);
+    const to = topicAddress(log.topics[2]);
+
+    if (!from || !to) return false;
+    if (!/^0x[0-9a-fA-F]{64}$/.test(log.data)) return false;
+
+    let amount: string;
+    try {
+      amount = BigInt(log.data).toString();
+    } catch {
+      return false;
+    }
+
+    if (amount.length > 78) return false;
+
+    const txHash = log.transactionHash.toLowerCase();
+    return this.insertTransfer(this.db, {
+      chain,
+      eventKey: `${chain}:${txHash}:${log.logIndex}`,
+      txHash,
+      logIndex: log.logIndex,
+      blockNumber: log.blockNumber ?? 0,
+      blockHash: log.blockHash ?? null,
+      fromAddress: from,
+      toAddress: to,
+      assetAddress: log.address.toLowerCase(),
+      amount,
+    });
+  }
+
+  private async insertTransaction(
+    executor: DbExecutor,
+    value: typeof indexedTransactions.$inferInsert,
+  ): Promise<void> {
+    await executor
+      .insert(indexedTransactions)
+      .values(value)
+      .onConflictDoNothing({ target: [indexedTransactions.chain, indexedTransactions.txHash] });
+  }
+
+  private async updateTransactionReceipt(
+    chain: string,
+    txHash: string,
+    receipt: RpcReceipt,
+  ): Promise<void> {
+    await this.db
+      .update(indexedTransactions)
+      .set({
+        status: receipt.status,
+        gasUsed: receipt.gasUsed,
+        effectiveGasPrice: receipt.effectiveGasPrice,
+        blockHash: receipt.blockHash,
+      })
+      .where(
+        and(
+          eq(indexedTransactions.chain, chain),
+          eq(indexedTransactions.txHash, txHash.toLowerCase()),
+        ),
+      );
   }
 
   private async insertTransfer(
