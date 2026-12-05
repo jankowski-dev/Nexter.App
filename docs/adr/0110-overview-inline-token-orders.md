@@ -16,23 +16,29 @@
 - Add `positiveOrdersCount` and `negativeOrdersCount` to
   `PortfolioTokenSummary`; the API derives them from each active order's
   `totalPnlUsd` sign (falling back to unrealized when total is unavailable).
-  The row shows a green/red proportional bar with the two counts below it and
-  no `прибыльные / убыточные` caption.
+  Profit and loss counts flank the green/red proportional bar (profit left,
+  loss right), with no caption below it.
 - The inline order list uses the existing trade groups:
   - checkbox toggles bulk selection; the footer shows `Продать · N`;
   - clicking the rest of an order row selects it, matching the checkbox;
   - the order's `Продать` button opens that single close drawer;
   - each order shows P&L with return %, current price, purchase price, its share
-    bar, invested, capital and tokens; order count is intentionally absent.
+    bar, tokens, invested and capital; order count is intentionally absent.
 - Purchase price is green when it is below the current price and red when it is
   above. The per-order share bar is green for a profitable order and red for a
-  losing one, and reports the order's share of the token's active invested
-  capital (`% всех сделок`).
+  losing one, and reports the order's percentage of the token's active invested
+  capital as a bare `X%`.
 - Token quantities use the shared `formatTokenAmountForPrice` rule: whole
   tokens at a price of $0.10 or less, two decimals above that, rounded down so
   a sell never exceeds the balance. Amounts that would round to zero keep up to
   eight decimals. The same rule is used in Overview, the trade drawer and the
-  manual order form; `Остаток` labels become `Токены`.
+  manual order form; `Остаток` labels become `Токены`. The consolidated
+  quantity is shown without the token symbol.
+- At 1850px and wider, the order cards offset the nested expansion inset so the
+  common columns align exactly with the consolidated row: `Токены` under
+  `Кол-во`, then `Инвестировано` and `Капитал`, and the order action button's
+  right edge under `Купить`. The bulk-selection header reserves its 32px height
+  so `Продать · N` appearing on selection does not shift the order list.
 - The expansion contains no price chart and no extra summary cards. It is a
   single list under the consolidated row.
 - `selectedAssetId` and the old modal state are removed from `PortfolioPage`;
@@ -51,7 +57,8 @@
 - API unit test `token-summaries.spec.ts` covers parity counts.
 - `token-amount.test.ts` covers price-aware rounding and the non-zero fallback.
 - Playwright phase 5 expands the BASED row, opens Buy, checks the new order
-  metrics and share label, selects an order by clicking the row, opens one
-  order with `Продать`, selects two orders, opens the bulk sell drawer, and
-  verifies the chart is absent.
+  metrics and bare share percentage, verifies at 1920px that the order columns
+  line up with the consolidated columns and that the action button edges match,
+  checks that selecting an order does not move the list, then selects two
+  orders, opens the bulk sell drawer, and verifies the chart is absent.
 - Full `pnpm test`, format/lint/typecheck/build remain green.

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { generateSync } from 'otplib';
 import { Client } from 'pg';
 
@@ -228,8 +228,33 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(firstOrder).toBeVisible();
   await expect(firstOrder.getByText('Курс покупки')).toBeVisible();
   await expect(firstOrder.getByText('Токены')).toBeVisible();
-  await expect(firstOrder.getByText('% всех сделок')).toBeVisible();
+  await expect(firstOrder.getByText(/^\d+%$/)).toBeVisible();
+  await expect(page.getByText('% всех сделок')).toHaveCount(0);
   await expect(page.getByText('График стоимости')).toHaveCount(0);
+
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const rightEdge = async (row: Locator, metric: string): Promise<number> => {
+    const box = await row.locator(`[data-metric="${metric}"]`).boundingBox();
+    if (!box) throw new Error(`Metric ${metric} is not visible`);
+    return box.x + box.width;
+  };
+  for (const [parentMetric, orderMetric] of [
+    ['Кол-во', 'Токены'],
+    ['Инвестировано', 'Инвестировано'],
+    ['Капитал', 'Капитал'],
+  ] as const) {
+    expect(
+      Math.abs(
+        (await rightEdge(basedRow, parentMetric)) - (await rightEdge(firstOrder, orderMetric)),
+      ),
+    ).toBeLessThan(2);
+  }
+  const buyBox = await basedRow.getByRole('button', { name: 'Купить' }).boundingBox();
+  const sellBox = await firstOrder.getByRole('button', { name: 'Продать' }).boundingBox();
+  if (!buyBox || !sellBox) throw new Error('Action button is not visible');
+  expect(Math.abs(buyBox.x + buyBox.width - (sellBox.x + sellBox.width))).toBeLessThan(2);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
   await firstOrder.getByRole('button', { name: 'Продать' }).click();
   const singleSellDrawer = page.getByRole('dialog').last();
   await expect(
@@ -238,8 +263,17 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await singleSellDrawer.getByLabel('Закрыть').click();
   await expect(page.getByRole('button', { name: 'Продать · 1' })).toHaveCount(0);
 
+  const orderTopBefore = await firstOrder.evaluate(
+    (element) =>
+      element.getBoundingClientRect().top + (globalThis as unknown as { scrollY: number }).scrollY,
+  );
   await firstOrder.click();
   await expect(page.getByRole('button', { name: 'Продать · 1' })).toBeVisible();
+  const orderTopSelected = await firstOrder.evaluate(
+    (element) =>
+      element.getBoundingClientRect().top + (globalThis as unknown as { scrollY: number }).scrollY,
+  );
+  expect(Math.abs(orderTopSelected - orderTopBefore)).toBeLessThan(1);
   await firstOrder.click();
   await expect(page.getByRole('button', { name: 'Продать · 1' })).toHaveCount(0);
 

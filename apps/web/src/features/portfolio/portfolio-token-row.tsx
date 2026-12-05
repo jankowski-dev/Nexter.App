@@ -48,7 +48,7 @@ function Metric({
   subvalue?: string;
 }) {
   return (
-    <div className="min-w-0">
+    <div className="min-w-0" data-metric={label}>
       <div className="text-[10px] text-zinc-500">{label}</div>
       <div
         className={`mt-0.5 break-words font-mono text-xs font-semibold tabular-nums ${tone ?? 'text-zinc-800'}`}
@@ -130,8 +130,8 @@ export function PortfolioTokenRow({
         }}
         className="block w-full cursor-pointer p-3.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
       >
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 min-[1700px]:flex-nowrap">
-          <div className="flex min-w-[150px] max-w-[210px] items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 min-[1850px]:flex-nowrap">
+          <div className="flex w-[190px] shrink-0 items-center gap-2.5 min-[1850px]:w-[210px]">
             <TokenIcon
               logoUrl={logoFallback ?? item.asset.logoUrl}
               symbol={item.asset.symbol}
@@ -148,7 +148,7 @@ export function PortfolioTokenRow({
           </div>
 
           <div
-            className="min-w-[125px]"
+            className="w-[125px] shrink-0"
             title="Реализованный + нереализованный по активным ордерам"
           >
             <div className="text-[10px] text-zinc-500">P&L</div>
@@ -161,7 +161,7 @@ export function PortfolioTokenRow({
             </div>
           </div>
 
-          <div className="min-w-[160px]" title="Текущий курс и изменение за 24 часа">
+          <div className="w-[160px] shrink-0" title="Текущий курс и изменение за 24 часа">
             <div className="text-[10px] text-zinc-500">Курс</div>
             <div className="mt-0.5 flex items-baseline gap-2">
               <span
@@ -176,10 +176,13 @@ export function PortfolioTokenRow({
           </div>
 
           <div
-            className="min-w-[120px] shrink-0"
+            className="flex w-[120px] shrink-0 items-center gap-2"
             title="Паритет прибыльных и убыточных активных ордеров"
           >
-            <div className="flex h-2 overflow-hidden rounded-full bg-zinc-200">
+            <span className="font-mono text-[10px] text-emerald-700">
+              {item.positiveOrdersCount}
+            </span>
+            <div className="flex h-2 flex-1 overflow-hidden rounded-full bg-zinc-200">
               {totalOrders > 0 ? (
                 <>
                   <span className="h-full bg-emerald-500" style={{ width: `${positiveShare}%` }} />
@@ -187,17 +190,13 @@ export function PortfolioTokenRow({
                 </>
               ) : null}
             </div>
-            <div className="mt-1 flex items-center justify-between font-mono text-[10px]">
-              <span className="text-emerald-700">{item.positiveOrdersCount}</span>
-              <span className="text-red-600">{item.negativeOrdersCount}</span>
-            </div>
+            <span className="font-mono text-[10px] text-red-600">{item.negativeOrdersCount}</span>
           </div>
 
-          <div className="ml-auto grid min-w-0 grid-cols-2 gap-x-4 gap-y-2 text-right sm:grid-cols-3 xl:grid-cols-[90px_100px_95px_95px_70px_70px] xl:justify-end">
-            <Metric
-              label="Кол-во"
-              value={`${formatTokenAmountForPrice(item.remainingAmount, price)} ${item.asset.symbol}`}
-            />
+          <div className="hidden w-[120px] shrink-0 min-[1850px]:block" aria-hidden />
+
+          <div className="ml-auto grid min-w-0 grid-cols-2 gap-x-4 gap-y-2 text-right sm:grid-cols-3 xl:grid-cols-[90px_100px_95px_95px_70px_70px] xl:justify-end min-[1850px]:ml-0">
+            <Metric label="Кол-во" value={formatTokenAmountForPrice(item.remainingAmount, price)} />
             <Metric label="Инвестировано" value={formatUsd(item.investedUsd)} />
             <Metric label="Капитал" value={formatUsd(item.currentValueUsd)} />
             <Metric
@@ -216,7 +215,9 @@ export function PortfolioTokenRow({
             />
           </div>
 
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="hidden min-w-0 flex-1 min-[1850px]:block" aria-hidden />
+
+          <div className="ml-auto flex shrink-0 items-center gap-1">
             <Button
               variant="secondary"
               className="h-8 px-2.5 text-xs"
@@ -250,7 +251,7 @@ export function PortfolioTokenRow({
             ) : null}
             {orders.length > 0 ? (
               <>
-                <div className="mb-2 flex items-center justify-between gap-2">
+                <div className="mb-2 flex h-8 items-center justify-between gap-2">
                   <span className="text-xs text-zinc-500">
                     {orders.length} {pluralizeRu(orders.length, 'ордер', 'ордера', 'ордеров')}
                   </span>
@@ -303,14 +304,14 @@ export function PortfolioTokenRow({
                             toggleOrder(group.id);
                           }
                         }}
-                        className={`cursor-pointer rounded-lg border p-2.5 text-sm transition-colors ${
+                        className={`cursor-pointer rounded-lg border p-2.5 text-sm transition-colors min-[1850px]:-mx-[9px] ${
                           selected
                             ? 'border-emerald-400 bg-emerald-50/70'
                             : 'border-zinc-200 bg-white hover:border-emerald-300'
                         }`}
                       >
-                        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 min-[1700px]:flex-nowrap">
-                          <div className="flex min-w-[180px] items-center gap-2.5">
+                        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 min-[1850px]:flex-nowrap">
+                          <div className="flex w-[190px] shrink-0 items-center gap-2.5 min-[1850px]:w-[210px]">
                             <button
                               type="button"
                               aria-pressed={selected}
@@ -347,7 +348,7 @@ export function PortfolioTokenRow({
                             </div>
                           </div>
 
-                          <div className="min-w-[115px] text-right">
+                          <div className="w-[125px] shrink-0 text-right">
                             <div className="text-[10px] text-zinc-500">P&L</div>
                             <div
                               className={`mt-0.5 font-mono text-[13px] font-semibold ${pnlTone(
@@ -367,14 +368,14 @@ export function PortfolioTokenRow({
                             ) : null}
                           </div>
 
-                          <div className="min-w-[150px] text-right">
+                          <div className="w-[160px] shrink-0 text-right">
                             <div className="text-[10px] text-zinc-500">Текущий курс</div>
                             <div className="mt-0.5 font-mono text-[13px] font-semibold text-zinc-800">
                               {formatPrice(price)}
                             </div>
                           </div>
 
-                          <div className="min-w-[150px] text-right">
+                          <div className="w-[120px] shrink-0 text-right">
                             <div className="text-[10px] text-zinc-500">Курс покупки</div>
                             <div
                               className={`mt-0.5 font-mono text-[13px] font-semibold ${
@@ -385,7 +386,7 @@ export function PortfolioTokenRow({
                             </div>
                           </div>
 
-                          <div className="min-w-[110px] text-right">
+                          <div className="w-[120px] shrink-0 text-right">
                             <div className="flex h-2 overflow-hidden rounded-full bg-zinc-200">
                               <span
                                 className={`h-full ${orderBarTone}`}
@@ -393,11 +394,15 @@ export function PortfolioTokenRow({
                               />
                             </div>
                             <div className="mt-1 text-[10px] text-zinc-500">
-                              {investedShare.toFixed(0)}% всех сделок
+                              {investedShare.toFixed(0)}%
                             </div>
                           </div>
 
-                          <div className="ml-auto grid grid-cols-2 gap-x-4 gap-y-1 text-right sm:grid-cols-3 xl:grid-cols-[100px_95px_100px_85px] xl:items-center">
+                          <div className="ml-auto grid grid-cols-2 gap-x-4 gap-y-1 text-right sm:grid-cols-3 xl:grid-cols-[90px_100px_95px] min-[1850px]:ml-0">
+                            <Metric
+                              label="Токены"
+                              value={`${formatTokenAmountForPrice(group.remainingAmount, price)} ${item.asset.symbol}`}
+                            />
                             <Metric
                               label="Инвестировано"
                               value={formatUsd(group.remainingCostBasisUsd)}
@@ -406,10 +411,11 @@ export function PortfolioTokenRow({
                               label="Капитал"
                               value={capital ? formatUsd(capital.toFixed(2)) : '—'}
                             />
-                            <Metric
-                              label="Токены"
-                              value={`${formatTokenAmountForPrice(group.remainingAmount, price)} ${item.asset.symbol}`}
-                            />
+                          </div>
+
+                          <div className="hidden min-w-0 flex-1 min-[1850px]:block" aria-hidden />
+
+                          <div className="ml-auto flex shrink-0 items-center gap-1">
                             <Button
                               variant="secondary"
                               className="h-8 px-2.5 text-xs"
