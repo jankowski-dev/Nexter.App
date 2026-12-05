@@ -3,7 +3,7 @@ import { SANDBOX_PATH, sandboxHashForTab, sandboxTabFromHash, sandboxTabs } from
 
 describe('sandbox navigation and tabs', () => {
   it('keeps the Песочница page at /sandbox', () => {
-    expect(SANDBOX_PATH).toBe('/sandbox');
+    expect(SANDBOX_PATH).toBe('/trading/sandbox');
   });
 
   it('lists the two factory sections in order', () => {

@@ -12,11 +12,7 @@ export function TradingPage({ tab }: { tab: TradingTab }) {
   const navigate = useNavigate();
   const routeByTab: Record<
     TradingTab,
-    | '/trading'
-    | '/trading/tokens'
-    | '/trading/operations'
-    | '/trading/robots'
-    | '/trading/sandbox'
+    '/trading' | '/trading/tokens' | '/trading/operations' | '/trading/robots' | '/trading/sandbox'
   > = {
     overview: '/trading',
     tokens: '/trading/tokens',

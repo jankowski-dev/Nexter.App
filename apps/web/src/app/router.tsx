@@ -2,7 +2,6 @@ import { DashboardPage } from '@/features/dashboard/dashboard-page';
 import { FinancePage } from '@/features/finance/finance-page';
 import { ImportPage } from '@/features/import/import-page';
 import { LoginPage } from '@/features/auth/login-page';
-import { PortfolioPage } from '@/features/portfolio/portfolio-page';
 import { RecoveryPage } from '@/features/auth/recovery-page';
 import { ResetPasswordPage } from '@/features/auth/reset-password-page';
 import { Setup2faPage } from '@/features/auth/setup-2fa-page';
@@ -10,11 +9,7 @@ import { SetupPage } from '@/features/auth/setup-page';
 import { TwoFactorPage } from '@/features/auth/two-factor-page';
 import { TradeDetailPage } from '@/features/trades/trade-detail-page';
 import { TradingPage } from '@/features/trading/trading-page';
-import { NotesPage } from '@/features/notes/notes-page';
 import { WorkspacePage } from '@/features/workspace/workspace-page';
-import { NotificationsPage } from '@/features/notifications/notifications-page';
-import { TasksPage } from '@/features/tasks/tasks-page';
-import { VaultPage } from '@/features/vault/vault-page';
 import { SecurePage } from '@/features/secure/secure-page';
 import { AccountingSettingsPage } from '@/features/settings/accounting-settings-page';
 import { AccountsSettingsPage } from '@/features/settings/accounts-settings-page';
@@ -181,12 +176,6 @@ const dashboardRoute = createRoute({
   component: DashboardPage,
 });
 
-const portfolioRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: '/portfolio',
-  component: PortfolioPage,
-});
-
 const tradingOverviewRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/trading',
@@ -229,52 +218,6 @@ const tradingTradeDetailRoute = createRoute({
   component: TradeDetailPage,
 });
 
-const sandboxRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: '/sandbox',
-  component: PortfolioPage,
-});
-
-const tradesRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: '/trades',
-  beforeLoad: () => {
-    throw redirect({ to: '/portfolio' });
-  },
-});
-
-const tradeDetailRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: '/trades/$tradeId',
-  component: TradeDetailPage,
-});
-
-const operationsRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: '/operations',
-  component: PortfolioPage,
-});
-
-const statisticsRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: '/statistics',
-  component: PortfolioPage,
-});
-
-const reportsRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: '/reports',
-  beforeLoad: () => {
-    throw redirect({ to: '/statistics' });
-  },
-});
-
-const vaultRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: '/vault',
-  component: VaultPage,
-});
-
 const secureRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/secure',
@@ -285,18 +228,6 @@ const securePasswordsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/secure/passwords',
   component: () => <SecurePage tab="passwords" />,
-});
-
-const tasksRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: '/tasks',
-  component: TasksPage,
-});
-
-const notesRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: '/notes',
-  component: NotesPage,
 });
 
 const workspaceRoute = createRoute({
@@ -315,12 +246,6 @@ const workspaceNotesRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/workspace/notes',
   component: () => <WorkspacePage tab="notes" />,
-});
-
-const notificationsRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: '/notifications',
-  component: NotificationsPage,
 });
 
 const importRoute = createRoute({
@@ -365,17 +290,11 @@ const financeStatisticsRoute = createRoute({
   component: () => <FinancePage tab="statistics" />,
 });
 
-const watchlistRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: '/watchlist',
-  component: PortfolioPage,
-});
-
 const swapRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/swap',
   beforeLoad: () => {
-    throw redirect({ to: '/portfolio' });
+    throw redirect({ to: '/trading' });
   },
 });
 
@@ -523,7 +442,6 @@ const routeTree = rootRoute.addChildren([
   indexRoute,
   appLayoutRoute.addChildren([
     dashboardRoute,
-    portfolioRoute,
     tradingOverviewRoute,
     tradingOverviewAliasRoute,
     tradingTokensRoute,
@@ -531,21 +449,11 @@ const routeTree = rootRoute.addChildren([
     tradingRobotsRoute,
     tradingSandboxRoute,
     tradingTradeDetailRoute,
-    sandboxRoute,
-    tradesRoute,
-    tradeDetailRoute,
-    operationsRoute,
-    statisticsRoute,
-    reportsRoute,
-    vaultRoute,
     secureRoute,
     securePasswordsRoute,
-    tasksRoute,
-    notesRoute,
     workspaceRoute,
     workspaceTasksRoute,
     workspaceNotesRoute,
-    notificationsRoute,
     importRoute,
     financeRoute,
     financeOverviewRoute,
@@ -553,7 +461,6 @@ const routeTree = rootRoute.addChildren([
     financeAccountsRoute,
     financeCategoriesRoute,
     financeStatisticsRoute,
-    watchlistRoute,
     swapRoute,
     settingsRoute,
     securitySettingsRoute,

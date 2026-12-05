@@ -17,7 +17,7 @@ describe('legacy AI removal', () => {
     expect(existsSync(resolve(webSrc, 'features/ai-trading'))).toBe(false);
     const api = readFileSync(resolve(webSrc, 'lib/api.ts'), 'utf8');
     expect(api).not.toContain('/api/v1/ai-trading');
-    const tabs = readFileSync(resolve(webSrc, 'features/portfolio/portfolio-tabs.ts'), 'utf8');
+    const tabs = readFileSync(resolve(webSrc, 'features/trading/trading-tabs.ts'), 'utf8');
     expect(tabs).not.toContain("'ai'");
     expect(tabs).not.toContain('ИИ-торговля');
   });

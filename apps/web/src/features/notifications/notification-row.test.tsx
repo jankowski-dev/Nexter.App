@@ -81,25 +81,25 @@ describe('NotificationRow', () => {
     const html = renderToStaticMarkup(
       <NotificationRow
         notification={notification('bot_stopped', {
-          href: '/portfolio#robots',
+          href: '/trading/robots',
           title: 'Бот остановлен',
         })}
       />,
     );
 
-    expect(html).toContain('href="/portfolio#robots"');
+    expect(html).toContain('href="/trading/robots"');
     expect(html).toContain('Открыть');
   });
 
   it('can hide the link for the dashboard variant', () => {
     const html = renderToStaticMarkup(
       <NotificationRow
-        notification={notification('bot_stopped', { href: '/portfolio#robots' })}
+        notification={notification('bot_stopped', { href: '/trading/robots' })}
         showLink={false}
       />,
     );
 
-    expect(html).not.toContain('href="/portfolio#robots"');
+    expect(html).not.toContain('href="/trading/robots"');
     expect(html).not.toContain('Открыть');
   });
 

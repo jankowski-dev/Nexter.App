@@ -200,9 +200,7 @@ export function TradeDetailPage() {
         actions={
           <>
             <Button variant="secondary" asChild>
-              <Link to="/portfolio" hash="trades">
-                Назад
-              </Link>
+              <Link to="/trading">Назад</Link>
             </Button>
             <Button
               onClick={() => {

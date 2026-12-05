@@ -7,9 +7,9 @@ import { useRuntimeSettings } from '@/features/settings/use-settings';
 import { Button } from '@/components/ui/button';
 import { apiFetch, apiPost, fetchNotificationUnreadCount } from '@/lib/api';
 import { UNAUTHORIZED_EVENT } from '@/lib/auth-events';
-import { messages } from '@/lib/i18n';
 import { NotificationBell } from '@/features/notifications/notification-bell';
 import { NotificationsPanelProvider } from '@/features/notifications/notifications-panel-context';
+import { mainNavigation } from './navigation';
 import { useWallet, WalletProvider } from '@/lib/wallet-context';
 import { LockProvider, useAppLock } from '@/lib/app-lock';
 import { ConfirmProvider } from '@/lib/confirm';
@@ -20,29 +20,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-const cryptoPaths = ['/portfolio', '/operations', '/watchlist', '/statistics', '/trades'] as const;
-
-const topNavigation = [
-  { to: '/dashboard', label: messages.nav.dashboard, icon: 'dashboard' },
-  { to: '/notifications', label: messages.nav.notifications, icon: 'notifications' },
-  { to: '/tasks', label: messages.nav.tasks, icon: 'tasks' },
-  { to: '/notes', label: messages.nav.notes, icon: 'notes' },
-] as const;
-
-const afterCryptoNavigation = [
-  { to: '/finance', label: messages.nav.finance, icon: 'finance' },
-  { to: '/vault', label: messages.nav.vault, icon: 'vault' },
-  { to: '/settings', label: messages.nav.settings, icon: 'settings' },
-] as const;
-
-const activeLinkProps = {
-  className: 'bg-emerald-500/15 font-medium text-emerald-200',
-  'aria-current': 'page' as const,
-};
-
-const inactiveLinkProps = {
-  className: 'text-zinc-300 hover:bg-white/5 hover:text-white',
-};
+function isSectionActive(pathname: string, to: string): boolean {
+  return pathname === to || pathname.startsWith(`${to}/`);
+}
 
 function SunIcon() {
   return (
@@ -262,9 +242,6 @@ function RootLayoutContent() {
   const queryClient = useQueryClient();
   const appLock = useAppLock();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const cryptoActive = cryptoPaths.some(
-    (path) => pathname === path || pathname.startsWith(`${path}/`),
-  );
   const refreshing = useLiveRefreshing();
   const runtime = useRuntimeSettings();
   const [theme, setTheme] = useState<'light' | 'dark'>(() => readTheme());
@@ -344,47 +321,24 @@ function RootLayoutContent() {
               aria-label="Основная навигация"
               className="mt-2 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-1"
             >
-              {topNavigation.map((item) => (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  activeProps={activeLinkProps}
-                  inactiveProps={inactiveLinkProps}
-                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors"
-                >
-                  <NavIcon name={item.icon} className="h-4 w-4 shrink-0" />
-                  <span>{item.label}</span>
-                  {item.to === '/notifications' && unreadCount > 0 ? (
-                    <span className="ml-auto min-w-5 rounded-full bg-emerald-500 px-1.5 text-center text-[10px] font-semibold leading-5 text-zinc-950">
-                      {unreadCount > 99 ? '99+' : unreadCount}
-                    </span>
-                  ) : null}
-                </Link>
-              ))}
-              <Link
-                to="/portfolio"
-                aria-current={cryptoActive ? 'page' : undefined}
-                className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors ${
-                  cryptoActive
-                    ? 'bg-emerald-500/15 font-medium text-emerald-200'
-                    : 'text-zinc-300 hover:bg-white/5 hover:text-white'
-                }`}
-              >
-                <NavIcon name="crypto" className="h-4 w-4 shrink-0" />
-                <span>{messages.nav.crypto}</span>
-              </Link>
-              {afterCryptoNavigation.map((item) => (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  activeProps={activeLinkProps}
-                  inactiveProps={inactiveLinkProps}
-                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors"
-                >
-                  <NavIcon name={item.icon} className="h-4 w-4 shrink-0" />
-                  <span>{item.label}</span>
-                </Link>
-              ))}
+              {mainNavigation.map((item) => {
+                const active = isSectionActive(pathname, item.to);
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    aria-current={active ? 'page' : undefined}
+                    className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors ${
+                      active
+                        ? 'bg-emerald-500/15 font-medium text-emerald-200'
+                        : 'text-zinc-300 hover:bg-white/5 hover:text-white'
+                    }`}
+                  >
+                    <NavIcon name={item.icon} className="h-4 w-4 shrink-0" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
             </nav>
 
             <div className="mt-4 shrink-0 space-y-2">
@@ -524,47 +478,22 @@ function RootLayoutContent() {
               className="flex flex-col gap-1 border-b border-zinc-800 bg-[#202329] px-2 py-2 md:hidden"
             >
               <div className="flex gap-1 overflow-x-auto">
-                {topNavigation.map((item) => (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    activeProps={activeLinkProps}
-                    inactiveProps={{ className: 'text-zinc-300' }}
-                    className="flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs"
-                  >
-                    <NavIcon name={item.icon} className="h-3.5 w-3.5 shrink-0" />
-                    <span>{item.label}</span>
-                    {item.to === '/notifications' && unreadCount > 0 ? (
-                      <span className="ml-0.5 min-w-4 rounded-full bg-emerald-500 px-1 text-center text-[10px] font-semibold leading-4 text-zinc-950">
-                        {unreadCount > 99 ? '99+' : unreadCount}
-                      </span>
-                    ) : null}
-                  </Link>
-                ))}
-                <Link
-                  to="/portfolio"
-                  aria-current={cryptoActive ? 'page' : undefined}
-                  className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs ${
-                    cryptoActive
-                      ? 'bg-emerald-500/15 font-medium text-emerald-200'
-                      : 'text-zinc-300'
-                  }`}
-                >
-                  <NavIcon name="crypto" className="h-3.5 w-3.5 shrink-0" />
-                  <span>{messages.nav.crypto}</span>
-                </Link>
-                {afterCryptoNavigation.map((item) => (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    activeProps={activeLinkProps}
-                    inactiveProps={{ className: 'text-zinc-300' }}
-                    className="flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs"
-                  >
-                    <NavIcon name={item.icon} className="h-3.5 w-3.5 shrink-0" />
-                    <span>{item.label}</span>
-                  </Link>
-                ))}
+                {mainNavigation.map((item) => {
+                  const active = isSectionActive(pathname, item.to);
+                  return (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      aria-current={active ? 'page' : undefined}
+                      className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs ${
+                        active ? 'bg-emerald-500/15 font-medium text-emerald-200' : 'text-zinc-300'
+                      }`}
+                    >
+                      <NavIcon name={item.icon} className="h-3.5 w-3.5 shrink-0" />
+                      <span>{item.label}</span>
+                    </Link>
+                  );
+                })}
               </div>
             </nav>
 

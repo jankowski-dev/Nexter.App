@@ -266,14 +266,18 @@ describe('NotificationsCard', () => {
     const html = renderToStaticMarkup(
       <NotificationsCard
         notifications={[
-          notification({ id: 'linked', href: '/trades/123', readAt: '2026-01-01T01:00:00.000Z' }),
+          notification({
+            id: 'linked',
+            href: '/trading/trades/123',
+            readAt: '2026-01-01T01:00:00.000Z',
+          }),
         ]}
         onClear={() => undefined}
         onRetry={() => undefined}
       />,
     );
 
-    expect(html).not.toContain('href="/trades/123"');
+    expect(html).not.toContain('href="/trading/trades/123"');
     expect(html).not.toContain('Открыть');
   });
 

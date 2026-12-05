@@ -60,9 +60,7 @@ export function TradingOverview() {
   }
 
   const data = positions.data;
-  const positionByAsset = new Map(
-    data.positions.map((position) => [position.asset.id, position]),
-  );
+  const positionByAsset = new Map(data.positions.map((position) => [position.asset.id, position]));
   const buyAsset = buyToken
     ? (data.positions.find((position) => position.asset.id === buyToken)?.asset ?? null)
     : null;

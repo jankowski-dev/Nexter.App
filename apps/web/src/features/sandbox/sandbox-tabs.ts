@@ -11,7 +11,7 @@ export const sandboxTabs: ReadonlyArray<{
   { value: 'replay', label: 'Прогон', icon: 'statistics' },
 ];
 
-export const SANDBOX_PATH = '/sandbox' as const;
+export const SANDBOX_PATH = '/trading/sandbox' as const;
 
 /**
  * `Прогон` is the default factory landing tab. `#strategies` stays
