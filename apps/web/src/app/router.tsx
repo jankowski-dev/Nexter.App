@@ -11,6 +11,7 @@ import { TwoFactorPage } from '@/features/auth/two-factor-page';
 import { TradeDetailPage } from '@/features/trades/trade-detail-page';
 import { TradingPage } from '@/features/trading/trading-page';
 import { NotesPage } from '@/features/notes/notes-page';
+import { WorkspacePage } from '@/features/workspace/workspace-page';
 import { NotificationsPage } from '@/features/notifications/notifications-page';
 import { TasksPage } from '@/features/tasks/tasks-page';
 import { VaultPage } from '@/features/vault/vault-page';
@@ -285,6 +286,24 @@ const notesRoute = createRoute({
   component: NotesPage,
 });
 
+const workspaceRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/workspace',
+  component: () => <WorkspacePage tab="tasks" />,
+});
+
+const workspaceTasksRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/workspace/tasks',
+  component: () => <WorkspacePage tab="tasks" />,
+});
+
+const workspaceNotesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/workspace/notes',
+  component: () => <WorkspacePage tab="notes" />,
+});
+
 const notificationsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/notifications',
@@ -508,6 +527,9 @@ const routeTree = rootRoute.addChildren([
     vaultRoute,
     tasksRoute,
     notesRoute,
+    workspaceRoute,
+    workspaceTasksRoute,
+    workspaceNotesRoute,
     notificationsRoute,
     importRoute,
     financeRoute,

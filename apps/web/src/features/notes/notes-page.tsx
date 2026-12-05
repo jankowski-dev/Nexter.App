@@ -26,7 +26,7 @@ interface DrawerState {
   startWithDelete?: boolean;
 }
 
-export function NotesPage() {
+export function NotesPage({ embedded = false }: { embedded?: boolean } = {}) {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<'updated' | 'created'>('updated');
@@ -64,15 +64,17 @@ export function NotesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Заметки"
-        subtitle="Журнал идей, наблюдений и ссылок. Открывается как запись, редактируется по желанию."
-        actions={
-          <Button onClick={() => setDrawer({ note: null, startInEdit: true })}>
-            Новая заметка
-          </Button>
-        }
-      />
+      {embedded ? null : (
+        <PageHeader
+          title="Заметки"
+          subtitle="Журнал идей, наблюдений и ссылок. Открывается как запись, редактируется по желанию."
+          actions={
+            <Button onClick={() => setDrawer({ note: null, startInEdit: true })}>
+              Новая заметка
+            </Button>
+          }
+        />
+      )}
 
       <ListToolbar
         search={search}

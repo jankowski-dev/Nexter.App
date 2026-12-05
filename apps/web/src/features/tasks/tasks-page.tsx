@@ -39,7 +39,7 @@ function monthRange(month: Date): { from: string; to: string } {
   return { from: start.toISOString(), to: end.toISOString() };
 }
 
-export function TasksPage() {
+export function TasksPage({ embedded = false }: { embedded?: boolean } = {}) {
   const queryClient = useQueryClient();
   const [view, setView] = useState<TaskView>('calendar');
   const [month, setMonth] = useState(
@@ -127,17 +127,21 @@ export function TasksPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Задачи"
-        subtitle="Личные задачи и напоминания. Не связаны с бухгалтерским учётом."
-        actions={
-          <Button
-            onClick={() => openCreate(view === 'calendar' ? dateInputValue(new Date()) : undefined)}
-          >
-            Новая задача
-          </Button>
-        }
-      />
+      {embedded ? null : (
+        <PageHeader
+          title="Задачи"
+          subtitle="Личные задачи и напоминания. Не связаны с бухгалтерским учётом."
+          actions={
+            <Button
+              onClick={() =>
+                openCreate(view === 'calendar' ? dateInputValue(new Date()) : undefined)
+              }
+            >
+              Новая задача
+            </Button>
+          }
+        />
+      )}
 
       <ListToolbar
         search={search}
