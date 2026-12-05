@@ -599,6 +599,8 @@ Format: date — decision — reason.
 
 ## 2026-12-05
 
+- **Crypto Overview inline order refinements deployed as `23ed155` / `d75d5715-b9be-41e6-8e82-d068cc56461b`.** Parity counts moved below the bar and the `прибыльные / убыточные` caption removed; the right chevron removed; P&L/rate/quantity widened. Order rows now select on click and open a single order via their own `Продать` button; they show P&L with return %, current and purchase rate (green below current, red above), a share bar (`% всех сделок`, green/red by order P&L), invested, capital and tokens. Token quantities use the shared price-aware rounding rule in Overview, the trade drawer and the manual form; `Остаток` labels are now `Токены`. Production bundle `assets/index-BnW04R8o.js`, 65 migrations, `/health`/`/ready` 200. Rollback image `479a2186-e3ba-4492-beef-ee8497284914` (`ded607c`); no migration. Full `pnpm test` 327/202 skipped, web 325 passed, Playwright phase5 1/1 and swap 1/1. See ADR 0110.
+
 - **Crypto Overview inline token orders deployed as `ded607c` / `479a2186-e3ba-4492-beef-ee8497284914`.** Production bundle `assets/index-BmW3-MdY.js`, 65 migrations, `/health`/`/ready` 200. Rollback image `58535a99-58f2-4a5c-85f9-e26f23d39b94` (`db438f0`); no migration. See ADR 0110.
 
 - **Compact drawers/trade fields batch deployed as `db438f0` / `58535a99-58f2-4a5c-85f9-e26f23d39b94`.** Includes `80f0884`; production bundle `assets/index-CZDEFZLA.js`, 65 migrations, `/health`/`/ready` 200. Rollback image `137994b5-b6bf-4e78-a9bc-3efe0244f503` (`576cdb4`); no migration. Playwright buy and two-order sell drawers fit at 1440×900; full tests 327/202 skipped. See ADR 0108/0109.
