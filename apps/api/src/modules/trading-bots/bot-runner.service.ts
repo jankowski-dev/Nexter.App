@@ -5,7 +5,7 @@ import {
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from '@nestjs/common';
-import { and, asc, desc, eq, gte, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, isNull, lt, sql } from 'drizzle-orm';
 import {
   assets,
   botEquitySnapshots,
@@ -26,8 +26,10 @@ import { env } from '../../shared/config/env';
 import { DB, DB_POOL } from '../../shared/db/db.module';
 import { Decimal, amountString, decimal, usdString } from '../../shared/money/decimal';
 import { MarketQuoteService, type MarketQuoteValue } from '../market-data/market-quote.service';
+import { resolveTimezone } from '../accounting/report-period';
 import { TradingNotificationsService } from '../notifications/trading-notifications.service';
 import { SettingsService } from '../settings/settings.service';
+import { affordableBuyUsd, buySlippageUsd, sellSlippageUsd } from './bot-math';
 import { strategyByKey } from '@nexter/strategies';
 import type { StrategyDefinition } from '@nexter/strategies';
 
@@ -212,21 +214,12 @@ export class BotRunnerService implements OnApplicationBootstrap, OnApplicationSh
       positionRows.map((row) => [row.position.assetId, row.position] as const),
     );
     const now = new Date();
-    const startOfDay = new Date(now);
-    startOfDay.setHours(0, 0, 0, 0);
+    const startOfDay = await this.startOfDay(now, resolveTimezone(runtime?.timezone));
 
-    const [dailyTrades, tradeRows] = await Promise.all([
-      this.db
-        .select({ realizedPnlUsd: botTrades.realizedPnlUsd })
-        .from(botTrades)
-        .where(and(eq(botTrades.botId, bot.id), gte(botTrades.executedAt, startOfDay))),
-      this.db
-        .select()
-        .from(botTrades)
-        .where(eq(botTrades.botId, bot.id))
-        .orderBy(desc(botTrades.executedAt))
-        .limit(500),
-    ]);
+    const dailyTrades = await this.db
+      .select({ realizedPnlUsd: botTrades.realizedPnlUsd })
+      .from(botTrades)
+      .where(and(eq(botTrades.botId, bot.id), gte(botTrades.executedAt, startOfDay)));
 
     let dailyRealized = dailyTrades.reduce(
       (total, trade) => total.plus(decimal(trade.realizedPnlUsd)),
@@ -285,10 +278,7 @@ export class BotRunnerService implements OnApplicationBootstrap, OnApplicationSh
         ? await this.loadCandles(asset.id, definition.candleTimeframe, now)
         : undefined;
       const position = positionByAsset.get(asset.id) ?? null;
-      const buyCount = countBuysSinceLastSell(
-        tradeRows.filter((trade) => trade.assetId === asset.id),
-      );
-      const lastTrade = tradeRows.find((trade) => trade.assetId === asset.id);
+      const { buyCount, lastTrade } = await this.loadTradeContext(bot.id, asset.id);
       const inCooldown =
         lastTrade && now.getTime() - lastTrade.executedAt.getTime() < bot.cooldownMinutes * 60_000;
 
@@ -363,7 +353,7 @@ export class BotRunnerService implements OnApplicationBootstrap, OnApplicationSh
         }
 
         const target = budget.mul(decimal(bot.positionSizePct)).div(100);
-        const usd = Decimal.min(target, cash);
+        const usd = affordableBuyUsd(target, cash, bot.feeBps);
         if (usd.lt(1)) {
           await record(
             quote,
@@ -391,7 +381,7 @@ export class BotRunnerService implements OnApplicationBootstrap, OnApplicationSh
         }
 
         const amount = usd.div(fillPrice);
-        const slippage = amount.mul(rawPrice).minus(usd);
+        const slippage = buySlippageUsd(usd, amount, rawPrice);
         const existingCost = position ? decimal(position.costBasisUsd) : new Decimal(0);
         const nextCost = existingCost.plus(debit);
         const nextAmount = (position ? decimal(position.amount) : new Decimal(0)).plus(amount);
@@ -463,7 +453,7 @@ export class BotRunnerService implements OnApplicationBootstrap, OnApplicationSh
           new Decimal(1).minus(decimal(String(bot.slippageBps)).div(10_000)),
         );
         const gross = amount.mul(fillPrice);
-        const slippage = amount.mul(rawPrice).minus(gross);
+        const slippage = sellSlippageUsd(amount, rawPrice, gross);
         const fee = gross.mul(decimal(String(bot.feeBps))).div(10_000);
         const net = gross.minus(fee);
         const cost = decimal(position.costBasisUsd);
@@ -752,6 +742,64 @@ export class BotRunnerService implements OnApplicationBootstrap, OnApplicationSh
       .catch(() => undefined);
   }
 
+  private async startOfDay(now: Date, timezone: string): Promise<Date> {
+    try {
+      const result = await this.db.execute(sql`
+        select date_trunc('day', ${now} at time zone ${timezone}) at time zone ${timezone} as start_of_day
+      `);
+      const row = result.rows[0] as { start_of_day?: Date | string } | undefined;
+      if (row?.start_of_day) return new Date(row.start_of_day);
+    } catch (error) {
+      this.logger.warn(
+        `Failed to resolve owner start of day: ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      );
+    }
+    const fallback = new Date(now);
+    fallback.setHours(0, 0, 0, 0);
+    return fallback;
+  }
+
+  private async loadTradeContext(
+    botId: string,
+    assetId: string,
+  ): Promise<{ buyCount: number; lastTrade: { executedAt: Date } | undefined }> {
+    const [lastTradeRows, lastSellRows] = await Promise.all([
+      this.db
+        .select({ executedAt: botTrades.executedAt })
+        .from(botTrades)
+        .where(and(eq(botTrades.botId, botId), eq(botTrades.assetId, assetId)))
+        .orderBy(desc(botTrades.executedAt))
+        .limit(1),
+      this.db
+        .select({ executedAt: botTrades.executedAt })
+        .from(botTrades)
+        .where(
+          and(
+            eq(botTrades.botId, botId),
+            eq(botTrades.assetId, assetId),
+            eq(botTrades.side, 'sell'),
+          ),
+        )
+        .orderBy(desc(botTrades.executedAt))
+        .limit(1),
+    ]);
+    const lastSell = lastSellRows[0];
+    const [buyCountRow] = await this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(botTrades)
+      .where(
+        and(
+          eq(botTrades.botId, botId),
+          eq(botTrades.assetId, assetId),
+          eq(botTrades.side, 'buy'),
+          lastSell ? gt(botTrades.executedAt, lastSell.executedAt) : undefined,
+        ),
+      );
+    return { buyCount: buyCountRow?.count ?? 0, lastTrade: lastTradeRows[0] };
+  }
+
   private async pruneHistory(): Promise<void> {
     const now = Date.now();
     const sampleCutoff = new Date(now - env.BOT_SAMPLE_RETENTION_DAYS * 86_400_000);
@@ -764,13 +812,4 @@ export class BotRunnerService implements OnApplicationBootstrap, OnApplicationSh
       this.db.delete(botEquitySnapshots).where(lt(botEquitySnapshots.capturedAt, equityCutoff)),
     ]);
   }
-}
-
-function countBuysSinceLastSell(rows: Array<{ side: string }>): number {
-  let count = 0;
-  for (const row of rows) {
-    if (row.side === 'sell') break;
-    if (row.side === 'buy') count += 1;
-  }
-  return count;
 }

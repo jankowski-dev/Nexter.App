@@ -294,7 +294,12 @@ export class BotTelemetryService {
         otherSells: sells.length - takeProfits - stopLosses - trailingStops,
         realizedPnlUsd: usdString(sum(sells, 'realizedPnlUsd')),
         feesUsd: usdString(sum(tradeRows, 'feeUsd')),
-        slippageUsd: usdString(sum(tradeRows, 'slippageUsd')),
+        slippageUsd: usdString(
+          tradeRows.reduce(
+            (total, row) => total.plus(decimal(row.slippageUsd).abs()),
+            new Decimal(0),
+          ),
+        ),
         equityStartUsd: equityStart,
         equityEndUsd: equityEnd,
         events: eventRows.length,
@@ -303,6 +308,7 @@ export class BotTelemetryService {
       },
       trades: tradeRows.map((trade) => ({
         ...trade,
+        slippageUsd: usdString(decimal(trade.slippageUsd).abs()),
         executedAt: trade.executedAt.toISOString(),
       })),
       signals: signalRows.map((signal) => ({

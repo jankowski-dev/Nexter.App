@@ -211,6 +211,7 @@ describe.runIf(canRun)('Trading bots e2e', () => {
       side: 'buy',
       asset: { id: asset.id },
     });
+    expect(Number(tradesAfterBuy.body.data[0].slippageUsd)).toBeGreaterThan(0);
 
     const signalsAfterBuy = await agent
       .get(`/api/v1/trading-bots/bots/${botId}/signals`)
@@ -247,6 +248,9 @@ describe.runIf(canRun)('Trading bots e2e', () => {
 
     const sells = await agent.get(`/api/v1/trading-bots/bots/${botId}/trades`).expect(200);
     expect(sells.body.data.map((trade: { side: string }) => trade.side)).toEqual(['sell', 'buy']);
+    expect(
+      sells.body.data.every((trade: { slippageUsd: string }) => Number(trade.slippageUsd) > 0),
+    ).toBe(true);
 
     const tradeNotifications = await agent.get('/api/v1/notifications').expect(200);
     const botClose = tradeNotifications.body.data.find(

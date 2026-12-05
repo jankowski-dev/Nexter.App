@@ -111,4 +111,13 @@ describe('sandbox replay settings', () => {
     expect(keys).toContain('feeBps');
     expect(keys).toContain('cooldownHoursAfterStop');
   });
+
+  it('does not expose decision risk settings the paper engine does not apply', () => {
+    const keys = sandboxReplaySettingFields.map((field) => field.key);
+    expect(keys).not.toContain('maxStrategyExposurePct');
+    expect(keys).not.toContain('dailyLossLimitPct');
+    expect(keys).not.toContain('maxDrawdownPct');
+    expect(keys).not.toContain('perTradeRiskPct');
+    expect(keys).not.toContain('defaultStopPct');
+  });
 });

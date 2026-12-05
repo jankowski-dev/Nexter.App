@@ -64,6 +64,9 @@ export function useWalletConnect(projectId: string | null) {
       setChainId(chainIdFrom(value));
     });
     provider.on('disconnect', () => {
+      providerRef.current = null;
+      initPromiseRef.current = null;
+      listenersBoundRef.current = false;
       setAddress(null);
       setChainId(null);
     });

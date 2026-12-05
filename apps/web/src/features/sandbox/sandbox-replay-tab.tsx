@@ -545,7 +545,8 @@ export function SandboxReplayTab() {
             <div>
               <h3 className="text-sm font-medium text-zinc-700">Дополнительные настройки</h3>
               <p className="mt-1 text-[11px] text-zinc-500">
-                Лимиты риска, комиссия и слиппедж. Значения замораживаются при постановке в очередь.
+                Экспозиция, резерв кэша, ликвидность, комиссия и слиппедж. Значения замораживаются
+                при постановке в очередь.
               </p>
             </div>
             <Button variant="ghost" onClick={() => setAdvancedOpen((open) => !open)}>

@@ -56,6 +56,12 @@ export interface SandboxReplaySettingField {
   decimalString?: boolean;
 }
 
+/**
+ * Only settings consumed by the paper runner are editable. The decision risk
+ * fields (daily loss, drawdown, strategy exposure, per-trade risk, default stop)
+ * remain in the stored settings contract for replay compatibility, but the
+ * paper engine does not apply them, so they are not exposed here.
+ */
 export const sandboxReplaySettingFields: readonly SandboxReplaySettingField[] = [
   {
     key: 'maxPositions',
@@ -75,15 +81,6 @@ export const sandboxReplaySettingFields: readonly SandboxReplaySettingField[] = 
     step: 1,
   },
   {
-    key: 'maxStrategyExposurePct',
-    label: 'Экспозиция на стратегию',
-    hint: 'Доля капитала на одну стратегию.',
-    suffix: '%',
-    min: 0,
-    max: 100,
-    step: 1,
-  },
-  {
     key: 'cashBufferPct',
     label: 'Резерв кэша',
     hint: 'Доля капитала, которая всегда остаётся в кэше.',
@@ -91,42 +88,6 @@ export const sandboxReplaySettingFields: readonly SandboxReplaySettingField[] = 
     min: 0,
     max: 100,
     step: 1,
-  },
-  {
-    key: 'dailyLossLimitPct',
-    label: 'Дневной лимит убытка',
-    hint: 'После этого убытка за день новые покупки блокируются.',
-    suffix: '%',
-    min: 0,
-    max: 100,
-    step: 0.5,
-  },
-  {
-    key: 'maxDrawdownPct',
-    label: 'Максимальная просадка',
-    hint: 'После этой просадки от пика новые решения не принимаются.',
-    suffix: '%',
-    min: 0,
-    max: 100,
-    step: 0.5,
-  },
-  {
-    key: 'perTradeRiskPct',
-    label: 'Риск на сделку',
-    hint: 'Риск капитала на одну сделку при расчёте размера.',
-    suffix: '%',
-    min: 0,
-    max: 100,
-    step: 0.5,
-  },
-  {
-    key: 'defaultStopPct',
-    label: 'Стоп по умолчанию',
-    hint: 'Защитный стоп, если стратегия не задала свой.',
-    suffix: '%',
-    min: 0,
-    max: 100,
-    step: 0.5,
   },
   {
     key: 'minOrderUsd',
