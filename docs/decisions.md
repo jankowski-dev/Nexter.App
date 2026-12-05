@@ -599,6 +599,8 @@ Format: date — decision — reason.
 
 ## 2026-12-05
 
+- **Compact drawers/trade fields batch deployed as `db438f0` / `58535a99-58f2-4a5c-85f9-e26f23d39b94`.** Includes `80f0884`; production bundle `assets/index-CZDEFZLA.js`, 65 migrations, `/health`/`/ready` 200. Rollback image `137994b5-b6bf-4e78-a9bc-3efe0244f503` (`576cdb4`); no migration. Playwright buy and two-order sell drawers fit at 1440×900; full tests 327/202 skipped. See ADR 0108/0109.
+
 - **APR/selection/panel/daily-capital batch deployed as `576cdb4` / `137994b5-b6bf-4e78-a9bc-3efe0244f503`.** Production has 65 migrations, `/health`/`/ready` 200 and bundle `assets/index-BmXyzTRO.js`; `viber_capital_change_enabled` is now `true` and `capital_alert_state` is version 2 with a 2026-12-05 day-start baseline. Fresh backup `nexter-2026-12-05T00-29-10-572Z.dump.enc` (dump SHA-256 `31e4c3b0b7a8c72c3ab1267e8c0485798cea193625af25d02fa8c80d2d7971b7`, encrypted `6a75c2a19cab792a9a8afe9bce29bc12a299a48a6041fbf7243c01e902a8d745`). Rollback image `9caed099-c178-4545-80b7-4f99c35297a8` (`4d4a9e5`); no migration in this batch.
 
 - **Batch deployed as `4d4a9e5` / `9caed099-c178-4545-80b7-4f99c35297a8`.** Production has 65 migrations, `/health`/`/ready` 200 and bundle `assets/index-Bwft2Kw-.js`; capital toggle remains off. Pre-deploy encrypted backup `nexter-2026-12-04T21-59-17-690Z.dump.enc` (dump SHA-256 `fc70c9c6b6ab138c1ee7b1b9fccc0f74bd2167ad733348fb43aeae0db2f1fe3a`, encrypted `4ccd9093416a983c3ad02ac3442fc60541dbdf47642862b6ff9069a95eccd646`). Rollback image `0dc3c2a0-3272-489f-958f-e004036a366a` (`5669830`); no migration in this batch.
