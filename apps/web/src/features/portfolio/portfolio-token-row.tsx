@@ -10,13 +10,13 @@ import {
   formatPct,
   formatPrice,
   formatSignedUsd,
-  formatTokenAmountCompact,
   formatUsd,
   pluralizeRu,
   pnlTone,
 } from '@/lib/format';
 import { useQuery } from '@tanstack/react-query';
 import { Decimal } from 'decimal.js';
+import { formatTokenAmountForPrice } from '@/lib/token-amount';
 import { useEffect, useMemo, useState } from 'react';
 import type { Asset, PortfolioTokenSummary, TradeGroupSummary } from '@nexter/contracts';
 
@@ -92,6 +92,10 @@ export function PortfolioTokenRow({
   const totalOrders = item.positiveOrdersCount + item.negativeOrdersCount;
   const positiveShare = totalOrders > 0 ? (item.positiveOrdersCount / totalOrders) * 100 : 0;
   const price = marketPriceUsd ?? item.priceUsd;
+  const totalInvested = useMemo(
+    () => orders.reduce((sum, group) => sum.plus(group.remainingCostBasisUsd), new Decimal(0)),
+    [orders],
+  );
 
   useEffect(() => {
     setSelectedIds((current) => {
@@ -126,7 +130,7 @@ export function PortfolioTokenRow({
         }}
         className="block w-full cursor-pointer p-3.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
       >
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 xl:flex-nowrap">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 min-[1700px]:flex-nowrap">
           <div className="flex min-w-[150px] max-w-[210px] items-center gap-2.5">
             <TokenIcon
               logoUrl={logoFallback ?? item.asset.logoUrl}
@@ -144,7 +148,7 @@ export function PortfolioTokenRow({
           </div>
 
           <div
-            className="min-w-[120px]"
+            className="min-w-[125px]"
             title="Реализованный + нереализованный по активным ордерам"
           >
             <div className="text-[10px] text-zinc-500">P&L</div>
@@ -157,7 +161,7 @@ export function PortfolioTokenRow({
             </div>
           </div>
 
-          <div className="min-w-[145px]" title="Текущий курс и изменение за 24 часа">
+          <div className="min-w-[160px]" title="Текущий курс и изменение за 24 часа">
             <div className="text-[10px] text-zinc-500">Курс</div>
             <div className="mt-0.5 flex items-baseline gap-2">
               <span
@@ -172,25 +176,10 @@ export function PortfolioTokenRow({
           </div>
 
           <div
-            className="min-w-[130px] shrink-0"
-            title="Суммарное количество токена во всех активных ордерах"
-          >
-            <div className="text-[10px] text-zinc-500">Количество</div>
-            <div className="mt-0.5 font-mono text-[15px] font-semibold tabular-nums text-zinc-800">
-              {formatTokenAmountCompact(item.remainingAmount, 8)}{' '}
-              <span className="text-xs font-normal text-zinc-500">{item.asset.symbol}</span>
-            </div>
-          </div>
-
-          <div
-            className="min-w-[126px] shrink-0 border-l border-zinc-200 pl-3"
+            className="min-w-[120px] shrink-0"
             title="Паритет прибыльных и убыточных активных ордеров"
           >
-            <div className="flex items-center justify-between text-[10px]">
-              <span className="font-mono text-emerald-700">{item.positiveOrdersCount}</span>
-              <span className="font-mono text-red-600">{item.negativeOrdersCount}</span>
-            </div>
-            <div className="mt-1 flex h-2 overflow-hidden rounded-full bg-zinc-200">
+            <div className="flex h-2 overflow-hidden rounded-full bg-zinc-200">
               {totalOrders > 0 ? (
                 <>
                   <span className="h-full bg-emerald-500" style={{ width: `${positiveShare}%` }} />
@@ -198,20 +187,23 @@ export function PortfolioTokenRow({
                 </>
               ) : null}
             </div>
-            <div className="mt-1 text-[10px] text-zinc-500">прибыльные / убыточные</div>
+            <div className="mt-1 flex items-center justify-between font-mono text-[10px]">
+              <span className="text-emerald-700">{item.positiveOrdersCount}</span>
+              <span className="text-red-600">{item.negativeOrdersCount}</span>
+            </div>
           </div>
 
-          <div className="ml-auto grid min-w-0 grid-cols-2 gap-x-4 gap-y-2 text-right sm:grid-cols-3 xl:grid-cols-[110px_105px_85px_85px_125px] xl:justify-end">
-            <div
-              className="text-right"
-              title={`${formatUsd(item.investedUsd)} — инвестировано в активные ордера`}
-            >
-              <div className="text-[10px] text-zinc-500">Инвестировано</div>
-              <div className="mt-0.5 font-mono text-[13px] font-semibold tabular-nums text-zinc-800">
-                {formatUsd(item.investedUsd)}
-              </div>
-            </div>
+          <div className="ml-auto grid min-w-0 grid-cols-2 gap-x-4 gap-y-2 text-right sm:grid-cols-3 xl:grid-cols-[90px_100px_95px_95px_70px_70px] xl:justify-end">
+            <Metric
+              label="Кол-во"
+              value={`${formatTokenAmountForPrice(item.remainingAmount, price)} ${item.asset.symbol}`}
+            />
+            <Metric label="Инвестировано" value={formatUsd(item.investedUsd)} />
             <Metric label="Капитал" value={formatUsd(item.currentValueUsd)} />
+            <Metric
+              label="Средний курс"
+              value={item.breakEvenPriceUsd ? formatPrice(item.breakEvenPriceUsd) : '—'}
+            />
             <Metric
               label="Плюс"
               value={formatUsd(item.positiveUnrealizedUsd)}
@@ -221,10 +213,6 @@ export function PortfolioTokenRow({
               label="Минус"
               value={formatUsd(item.negativeUnrealizedUsd)}
               tone="text-red-700"
-            />
-            <Metric
-              label="Средний курс"
-              value={item.breakEvenPriceUsd ? formatPrice(item.breakEvenPriceUsd) : '—'}
             />
           </div>
 
@@ -239,9 +227,6 @@ export function PortfolioTokenRow({
             >
               Купить
             </Button>
-            <span className="w-4 text-center text-xs text-zinc-400" aria-hidden>
-              {expanded ? '▴' : '▾'}
-            </span>
           </div>
         </div>
       </div>
@@ -282,21 +267,40 @@ export function PortfolioTokenRow({
                   {orders.map((group, index) => {
                     const selected = selectedIds.has(group.id);
                     const remaining = new Decimal(group.remainingAmount);
-                    const purchasePrice = remaining.gt(0)
-                      ? new Decimal(group.remainingCostBasisUsd).div(remaining)
-                      : null;
+                    const invested = new Decimal(group.remainingCostBasisUsd);
+                    const purchasePrice = remaining.gt(0) ? invested.div(remaining) : null;
                     const capital = price && remaining.gt(0) ? remaining.mul(price) : null;
+                    const returnPct =
+                      capital && invested.gt(0) ? capital.div(invested).minus(1).mul(100) : null;
+                    const purchaseTone =
+                      purchasePrice && price
+                        ? purchasePrice.lt(price)
+                          ? 'text-emerald-700'
+                          : purchasePrice.gt(price)
+                            ? 'text-red-600'
+                            : 'text-zinc-800'
+                        : undefined;
+                    const investedShare = totalInvested.gt(0)
+                      ? invested.div(totalInvested).mul(100).toNumber()
+                      : 0;
+                    const orderPnl = group.totalPnlUsd ? new Decimal(group.totalPnlUsd) : null;
+                    const orderBarTone = orderPnl?.lt(0)
+                      ? 'bg-red-500'
+                      : orderPnl?.gt(0)
+                        ? 'bg-emerald-500'
+                        : 'bg-zinc-400';
                     return (
                       <div
                         key={group.id}
                         role="button"
                         tabIndex={0}
-                        aria-label={`Открыть ордер ${item.asset.symbol} №${index + 1}`}
-                        onClick={() => onOpenOrder(group)}
+                        aria-pressed={selected}
+                        aria-label={`Ордер ${item.asset.symbol} №${index + 1}`}
+                        onClick={() => toggleOrder(group.id)}
                         onKeyDown={(event) => {
                           if (event.key === 'Enter' || event.key === ' ') {
                             event.preventDefault();
-                            onOpenOrder(group);
+                            toggleOrder(group.id);
                           }
                         }}
                         className={`cursor-pointer rounded-lg border p-2.5 text-sm transition-colors ${
@@ -305,29 +309,29 @@ export function PortfolioTokenRow({
                             : 'border-zinc-200 bg-white hover:border-emerald-300'
                         }`}
                       >
-                        <div className="flex items-start gap-2.5">
-                          <button
-                            type="button"
-                            aria-pressed={selected}
-                            aria-label={
-                              selected
-                                ? `Снять выбор с ордера ${item.asset.symbol} №${index + 1}`
-                                : `Выбрать ордер ${item.asset.symbol} №${index + 1}`
-                            }
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              toggleOrder(group.id);
-                            }}
-                            onKeyDown={(event) => event.stopPropagation()}
-                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors ${
-                              selected
-                                ? 'border-emerald-500 bg-emerald-500 text-white'
-                                : 'border-zinc-300 bg-white text-zinc-300 hover:border-emerald-400 hover:text-emerald-500'
-                            }`}
-                          >
-                            <CheckIcon className="h-4 w-4" />
-                          </button>
-                          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+                        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 min-[1700px]:flex-nowrap">
+                          <div className="flex min-w-[180px] items-center gap-2.5">
+                            <button
+                              type="button"
+                              aria-pressed={selected}
+                              aria-label={
+                                selected
+                                  ? `Снять выбор с ордера ${item.asset.symbol} №${index + 1}`
+                                  : `Выбрать ордер ${item.asset.symbol} №${index + 1}`
+                              }
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                toggleOrder(group.id);
+                              }}
+                              onKeyDown={(event) => event.stopPropagation()}
+                              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                                selected
+                                  ? 'border-emerald-500 bg-emerald-500 text-white'
+                                  : 'border-zinc-300 bg-white text-zinc-300 hover:border-emerald-400 hover:text-emerald-500'
+                              }`}
+                            >
+                              <CheckIcon className="h-4 w-4" />
+                            </button>
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <span className="font-semibold text-zinc-900">
@@ -341,30 +345,81 @@ export function PortfolioTokenRow({
                                 Открыт {formatDate(group.openedAt)} · {group.holdingDays} дн.
                               </div>
                             </div>
-                            <div className="ml-auto grid flex-1 grid-cols-2 gap-x-3 gap-y-1 text-right sm:grid-cols-3 xl:grid-cols-[85px_85px_80px_80px_80px_90px]">
-                              <Metric
-                                label="P&L"
-                                value={formatSignedUsd(group.totalPnlUsd)}
-                                tone={pnlTone(group.totalPnlUsd)}
-                              />
-                              <Metric label="Текущий курс" value={formatPrice(price)} />
-                              <Metric
-                                label="Курс покупки"
-                                value={purchasePrice ? formatPrice(purchasePrice.toFixed(18)) : '—'}
-                              />
-                              <Metric
-                                label="Капитал"
-                                value={capital ? formatUsd(capital.toFixed(2)) : '—'}
-                              />
-                              <Metric
-                                label="Инвестиции"
-                                value={formatUsd(group.remainingCostBasisUsd)}
-                              />
-                              <Metric
-                                label="Остаток"
-                                value={`${formatTokenAmountCompact(group.remainingAmount, 8)} ${item.asset.symbol}`}
+                          </div>
+
+                          <div className="min-w-[115px] text-right">
+                            <div className="text-[10px] text-zinc-500">P&L</div>
+                            <div
+                              className={`mt-0.5 font-mono text-[13px] font-semibold ${pnlTone(
+                                group.totalPnlUsd,
+                              )}`}
+                            >
+                              {formatSignedUsd(group.totalPnlUsd)}
+                            </div>
+                            {returnPct ? (
+                              <div
+                                className={`mt-0.5 font-mono text-[10px] ${pnlTone(
+                                  returnPct.toString(),
+                                )}`}
+                              >
+                                {formatPct(returnPct.toFixed(2))}
+                              </div>
+                            ) : null}
+                          </div>
+
+                          <div className="min-w-[150px] text-right">
+                            <div className="text-[10px] text-zinc-500">Текущий курс</div>
+                            <div className="mt-0.5 font-mono text-[13px] font-semibold text-zinc-800">
+                              {formatPrice(price)}
+                            </div>
+                          </div>
+
+                          <div className="min-w-[150px] text-right">
+                            <div className="text-[10px] text-zinc-500">Курс покупки</div>
+                            <div
+                              className={`mt-0.5 font-mono text-[13px] font-semibold ${
+                                purchaseTone ?? 'text-zinc-800'
+                              }`}
+                            >
+                              {purchasePrice ? formatPrice(purchasePrice.toFixed(18)) : '—'}
+                            </div>
+                          </div>
+
+                          <div className="min-w-[110px] text-right">
+                            <div className="flex h-2 overflow-hidden rounded-full bg-zinc-200">
+                              <span
+                                className={`h-full ${orderBarTone}`}
+                                style={{ width: `${Math.max(2, investedShare)}%` }}
                               />
                             </div>
+                            <div className="mt-1 text-[10px] text-zinc-500">
+                              {investedShare.toFixed(0)}% всех сделок
+                            </div>
+                          </div>
+
+                          <div className="ml-auto grid grid-cols-2 gap-x-4 gap-y-1 text-right sm:grid-cols-3 xl:grid-cols-[100px_95px_100px_85px] xl:items-center">
+                            <Metric
+                              label="Инвестировано"
+                              value={formatUsd(group.remainingCostBasisUsd)}
+                            />
+                            <Metric
+                              label="Капитал"
+                              value={capital ? formatUsd(capital.toFixed(2)) : '—'}
+                            />
+                            <Metric
+                              label="Токены"
+                              value={`${formatTokenAmountForPrice(group.remainingAmount, price)} ${item.asset.symbol}`}
+                            />
+                            <Button
+                              variant="secondary"
+                              className="h-8 px-2.5 text-xs"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                onOpenOrder(group);
+                              }}
+                            >
+                              Продать
+                            </Button>
                           </div>
                         </div>
                       </div>

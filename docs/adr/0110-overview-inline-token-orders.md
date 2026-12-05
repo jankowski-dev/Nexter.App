@@ -10,19 +10,29 @@
 
 - Delete the `AssetDrawer` modal path from Crypto Overview. The consolidated
   token row is now a disclosure row: click toggles an animated inline section;
-  the chevron and `aria-expanded` expose the state.
+  `aria-expanded` exposes the state and the right-side chevron is removed.
 - Every consolidated row has a `Купить` button. It stops row-toggle propagation
   and opens the existing `TokenTradeDrawer` in buy mode for that asset.
 - Add `positiveOrdersCount` and `negativeOrdersCount` to
   `PortfolioTokenSummary`; the API derives them from each active order's
   `totalPnlUsd` sign (falling back to unrealized when total is unavailable).
-  The row shows two numbers and a green/red proportional bar instead of the
-  order count.
+  The row shows a green/red proportional bar with the two counts below it and
+  no `прибыльные / убыточные` caption.
 - The inline order list uses the existing trade groups:
-  - check icon toggles bulk selection; the footer shows `Продать · N`;
-  - clicking the rest of an order row opens that single close drawer;
-  - each order shows P&L, current price, purchase price, capital, investments
-    and remaining amount; order count is intentionally absent.
+  - checkbox toggles bulk selection; the footer shows `Продать · N`;
+  - clicking the rest of an order row selects it, matching the checkbox;
+  - the order's `Продать` button opens that single close drawer;
+  - each order shows P&L with return %, current price, purchase price, its share
+    bar, invested, capital and tokens; order count is intentionally absent.
+- Purchase price is green when it is below the current price and red when it is
+  above. The per-order share bar is green for a profitable order and red for a
+  losing one, and reports the order's share of the token's active invested
+  capital (`% всех сделок`).
+- Token quantities use the shared `formatTokenAmountForPrice` rule: whole
+  tokens at a price of $0.10 or less, two decimals above that, rounded down so
+  a sell never exceeds the balance. Amounts that would round to zero keep up to
+  eight decimals. The same rule is used in Overview, the trade drawer and the
+  manual order form; `Остаток` labels become `Токены`.
 - The expansion contains no price chart and no extra summary cards. It is a
   single list under the consolidated row.
 - `selectedAssetId` and the old modal state are removed from `PortfolioPage`;
@@ -39,6 +49,9 @@
 ## Evidence
 
 - API unit test `token-summaries.spec.ts` covers parity counts.
-- Playwright phase 5 expands the BASED row, opens Buy, opens one order, selects
-  two orders, opens the bulk sell drawer, and verifies the chart is absent.
+- `token-amount.test.ts` covers price-aware rounding and the non-zero fallback.
+- Playwright phase 5 expands the BASED row, opens Buy, checks the new order
+  metrics and share label, selects an order by clicking the row, opens one
+  order with `Продать`, selects two orders, opens the bulk sell drawer, and
+  verifies the chart is absent.
 - Full `pnpm test`, format/lint/typecheck/build remain green.

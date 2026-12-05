@@ -3,7 +3,8 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { createManualTransaction, fetchAccounts, fetchAssets } from '@/lib/api';
 import { ClientValidationError, toRussianError } from '@/lib/error-messages';
-import { formatPrice, formatTokenAmount, formatUsd, normalizeDecimalInput } from '@/lib/format';
+import { formatPrice, formatUsd, normalizeDecimalInput } from '@/lib/format';
+import { formatTokenAmountForPrice } from '@/lib/token-amount';
 import { idempotencyForPayload } from '@/lib/idempotency';
 import { localDateKey } from '@/lib/tasks';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -105,7 +106,7 @@ export function ManualOrderForm({
         if (!trade) throw new ClientValidationError('Не удалось загрузить ордер для продажи.');
         if (remaining && new Decimal(amount).gt(remaining)) {
           throw new ClientValidationError(
-            `Нельзя продать больше остатка: ${formatTokenAmount(trade.group.remainingAmount, 8)} ${token.symbol}.`,
+            `Нельзя продать больше остатка: ${formatTokenAmountForPrice(trade.group.remainingAmount, marketPriceUsd)} ${token.symbol}.`,
           );
         }
       }
@@ -241,7 +242,8 @@ export function ManualOrderForm({
           ) : null}
           {side === 'sell' && remaining ? (
             <span className="mt-1 block text-xs text-zinc-500">
-              Остаток ордера: {formatTokenAmount(trade?.group.remainingAmount ?? '0', 8)}{' '}
+              Токены в ордере:{' '}
+              {formatTokenAmountForPrice(trade?.group.remainingAmount ?? '0', marketPriceUsd)}{' '}
               {token.symbol}
             </span>
           ) : null}
@@ -268,7 +270,7 @@ export function ManualOrderForm({
         </div>
         <div className="mt-1 flex flex-wrap items-baseline justify-between gap-2">
           <span className="font-mono text-2xl font-semibold text-emerald-900">
-            {amount ? `${formatTokenAmount(amount, 8)} ${token.symbol}` : '—'}
+            {amount ? `${formatTokenAmountForPrice(amount, marketPriceUsd)} ${token.symbol}` : '—'}
           </span>
           <span className="font-mono text-sm text-emerald-800">
             {side === 'buy' ? 'за' : 'получу'} {formatUsd(quoteAmount)} {quoteAsset?.symbol ?? ''}
@@ -277,7 +279,7 @@ export function ManualOrderForm({
         <div className="mt-1 text-xs text-emerald-700">
           Рынок: {formatPrice(marketPriceUsd)}
           {side === 'sell' && trade
-            ? ` · остаток ${formatTokenAmount(trade.group.remainingAmount, 8)} ${token.symbol}`
+            ? ` · токены ${formatTokenAmountForPrice(trade.group.remainingAmount, marketPriceUsd)} ${token.symbol}`
             : ''}
         </div>
       </div>

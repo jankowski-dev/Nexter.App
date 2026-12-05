@@ -217,21 +217,30 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await page.goto('/portfolio');
   await expect(page.getByRole('heading', { name: 'Обзор' })).toBeVisible();
   await expect(page.getByText('Портфель по токенам')).toBeVisible();
-  await expect(page.getByText('Количество').first()).toBeVisible();
+  await expect(page.getByText('Кол-во').first()).toBeVisible();
   const basedRow = page.getByRole('button', { name: /ордера BASED/ });
   await expect(basedRow.getByRole('button', { name: 'Купить' })).toBeVisible();
   await basedRow.getByRole('button', { name: 'Купить' }).click();
   await expect(page.getByRole('heading', { name: 'Создание ордера · BASED' })).toBeVisible();
   await page.getByRole('dialog').getByLabel('Закрыть').click();
   await basedRow.click();
-  await expect(page.getByRole('button', { name: 'Открыть ордер BASED №1' })).toBeVisible();
+  const firstOrder = page.getByRole('button', { name: 'Ордер BASED №1', exact: true });
+  await expect(firstOrder).toBeVisible();
+  await expect(firstOrder.getByText('Курс покупки')).toBeVisible();
+  await expect(firstOrder.getByText('Токены')).toBeVisible();
+  await expect(firstOrder.getByText('% всех сделок')).toBeVisible();
   await expect(page.getByText('График стоимости')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Открыть ордер BASED №1' }).click();
+  await firstOrder.getByRole('button', { name: 'Продать' }).click();
   const singleSellDrawer = page.getByRole('dialog').last();
   await expect(
     singleSellDrawer.getByRole('heading', { name: 'Закрытие ордера · BASED' }),
   ).toBeVisible();
   await singleSellDrawer.getByLabel('Закрыть').click();
+  await expect(page.getByRole('button', { name: 'Продать · 1' })).toHaveCount(0);
+
+  await firstOrder.click();
+  await expect(page.getByRole('button', { name: 'Продать · 1' })).toBeVisible();
+  await firstOrder.click();
   await expect(page.getByRole('button', { name: 'Продать · 1' })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Выбрать ордер BASED №1' }).click();

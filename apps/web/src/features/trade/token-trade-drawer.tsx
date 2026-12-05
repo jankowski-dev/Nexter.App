@@ -39,7 +39,6 @@ import {
   formatPct,
   formatPrice,
   formatSignedUsdTight,
-  formatTokenAmount,
   formatTokenAmountCompact,
   formatUsd,
   formatUsdTight,
@@ -47,6 +46,7 @@ import {
   pnlTone,
 } from '@/lib/format';
 import { useWallet } from '@/lib/wallet-context';
+import { formatTokenAmountForPrice, roundTokenAmount } from '@/lib/token-amount';
 import { useRuntimeSettings } from '../settings/use-settings';
 import { ManualOrderForm } from './manual-order-form';
 import { StablecoinSelect } from './stablecoin-select';
@@ -85,28 +85,6 @@ type Phase = SwapExecutionPhase;
 
 function isPositiveDecimal(value: string): boolean {
   return /^\d+(?:\.\d+)?$/.test(value) && Number(value) > 0;
-}
-
-/**
- * Small-priced tokens are hard to quote with long fractional inputs. Round
- * down so a sell never exceeds the remaining amount: whole tokens at or below
- * $0.10, two decimals above that.
- */
-export function roundSwapTokenAmount(value: string, priceUsd: string | null): string {
-  if (!priceUsd || !isPositiveDecimal(priceUsd)) return value;
-  const amount = new Decimal(value);
-  if (new Decimal(priceUsd).lte('0.1')) {
-    const rounded = amount.toDecimalPlaces(0, Decimal.ROUND_DOWN);
-    return rounded.gt(0) ? rounded.toFixed(0) : amount.toString();
-  }
-  const rounded = amount.toDecimalPlaces(2, Decimal.ROUND_DOWN);
-  return rounded.gt(0) ? rounded.toFixed(2) : amount.toString();
-}
-
-export function formatSwapTokenAmount(value: string, priceUsd: string | null): string {
-  if (!priceUsd || !isPositiveDecimal(priceUsd)) return formatTokenAmount(value, 8);
-  const rounded = roundSwapTokenAmount(value, priceUsd);
-  return formatTokenAmount(rounded, new Decimal(priceUsd).lte('0.1') ? 0 : 2);
 }
 
 /** Ledger amounts are stored with 18 decimals; never truncate a sell amount to 8. */
@@ -501,7 +479,7 @@ export function TokenTradeDrawer({
 
   useEffect(() => {
     if (mode === 'sell' && trade && !amount) {
-      setAmount(roundSwapTokenAmount(trade.group.remainingAmount, effectiveMarketPrice));
+      setAmount(roundTokenAmount(trade.group.remainingAmount, effectiveMarketPrice));
     }
   }, [mode, trade, amount, effectiveMarketPrice]);
 
@@ -543,7 +521,7 @@ export function TokenTradeDrawer({
         (sum, detail) => sum.plus(detail.group.remainingAmount),
         new Decimal(0),
       );
-      setAmount(roundSwapTokenAmount(total.toString(), effectiveMarketPrice));
+      setAmount(roundTokenAmount(total.toString(), effectiveMarketPrice));
     } catch (err) {
       if (mountedRef.current) {
         setError(toRussianError(err, 'Не удалось загрузить данные сделки'));
@@ -1351,7 +1329,7 @@ export function TokenTradeDrawer({
                   onChange={(event) => setAmount(event.target.value)}
                   onBlur={() => {
                     if (!isBuy && isPositiveDecimal(amount)) {
-                      setAmount(roundSwapTokenAmount(amount, effectiveMarketPrice));
+                      setAmount(roundTokenAmount(amount, effectiveMarketPrice));
                     }
                   }}
                   placeholder="0.00"
@@ -1372,7 +1350,7 @@ export function TokenTradeDrawer({
                         className="rounded-md border border-zinc-200 bg-white px-1.5 py-0.5 text-[10px] text-zinc-600 hover:border-emerald-300 hover:text-emerald-700"
                         onClick={() =>
                           setAmount(
-                            roundSwapTokenAmount(
+                            roundTokenAmount(
                               remainingForSell.mul(pct).div(100).toFixed(tokenAmountDigits(token)),
                               effectiveMarketPrice,
                             ),
@@ -1388,7 +1366,7 @@ export function TokenTradeDrawer({
                 {sellExceedsRemaining && trade ? (
                   <p className="mt-1 text-xs text-red-700">
                     Нельзя продать больше остатка:{' '}
-                    {formatSwapTokenAmount(
+                    {formatTokenAmountForPrice(
                       remainingForSell?.toString() ?? '0',
                       effectiveMarketPrice,
                     )}{' '}
@@ -1439,11 +1417,11 @@ export function TokenTradeDrawer({
                   </div>
                 </div>
                 <div className="mt-1 font-mono text-2xl font-semibold text-emerald-900">
-                  {amountOut ? formatSwapTokenAmount(amountOut, outputPrice) : '—'}
+                  {amountOut ? formatTokenAmountForPrice(amountOut, outputPrice) : '—'}
                 </div>
                 {minimumOut ? (
                   <div className="mt-1 text-xs text-emerald-700">
-                    Минимум: {formatSwapTokenAmount(minimumOut, outputPrice)}
+                    Минимум: {formatTokenAmountForPrice(minimumOut, outputPrice)}
                   </div>
                 ) : null}
               </div>
@@ -1513,14 +1491,14 @@ export function TokenTradeDrawer({
                 </Select>
               </div>
               <div className="rounded-lg border border-zinc-200 p-2">
-                <div className="text-[10px] text-zinc-500">{isBuy ? 'Мин. выход' : 'Остаток'}</div>
+                <div className="text-[10px] text-zinc-500">{isBuy ? 'Мин. выход' : 'Токены'}</div>
                 <div className="font-mono text-xs text-zinc-800">
                   {isBuy
                     ? minimumOut
-                      ? `${formatSwapTokenAmount(minimumOut, effectiveMarketPrice)} ${assetSymbol}`
+                      ? `${formatTokenAmountForPrice(minimumOut, effectiveMarketPrice)} ${assetSymbol}`
                       : '—'
                     : remainingForSell
-                      ? `${formatSwapTokenAmount(remainingForSell.toString(), effectiveMarketPrice)} ${assetSymbol}`
+                      ? `${formatTokenAmountForPrice(remainingForSell.toString(), effectiveMarketPrice)} ${assetSymbol}`
                       : '—'}
                 </div>
               </div>
@@ -1700,7 +1678,7 @@ export function TokenTradeDrawer({
                   : trade
                     ? trade.group.status === 'closed'
                       ? 'Позиция закрыта.'
-                      : `Остаток: ${formatSwapTokenAmount(trade.group.remainingAmount, effectiveMarketPrice)} ${assetSymbol}.`
+                      : `Токены: ${formatTokenAmountForPrice(trade.group.remainingAmount, effectiveMarketPrice)} ${assetSymbol}.`
                     : 'Операция записана.'}
               </InlineStatus>
             ) : null}
@@ -2100,10 +2078,10 @@ function TradeSummary({
         </div>
         <div className="min-w-0">
           <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
-            Остаток
+            Токены
           </div>
           <div className="mt-0.5 break-words font-mono text-[14px] font-semibold tabular-nums text-zinc-900">
-            {formatSwapTokenAmount(group.remainingAmount, currentPrice ?? null)}{' '}
+            {formatTokenAmountForPrice(group.remainingAmount, currentPrice ?? null)}{' '}
             {group.asset.symbol}
           </div>
         </div>
@@ -2232,10 +2210,11 @@ function MultiTradeSummary({
         </div>
         <div className="min-w-0">
           <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
-            Остаток
+            Токены
           </div>
           <div className="mt-0.5 break-words font-mono text-[14px] font-semibold tabular-nums text-zinc-900">
-            {formatSwapTokenAmount(remaining.toString(), currentPrice ?? null)} {group.asset.symbol}
+            {formatTokenAmountForPrice(remaining.toString(), currentPrice ?? null)}{' '}
+            {group.asset.symbol}
           </div>
         </div>
         <div className="min-w-0">
