@@ -218,24 +218,26 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(page.getByRole('heading', { name: 'Обзор' })).toBeVisible();
   await expect(page.getByText('Портфель по токенам')).toBeVisible();
   await expect(page.getByText('Количество').first()).toBeVisible();
-  await page.getByRole('button', { name: 'Открыть статистику BASED' }).click();
-  const assetDrawer = page.getByRole('dialog');
-  await expect(assetDrawer.getByRole('heading', { name: 'Ордера' })).toBeVisible();
-  await expect(assetDrawer.getByText('График стоимости')).toBeVisible();
-  await expect(assetDrawer.getByRole('link', { name: 'Открыть полную карточку' })).toHaveCount(0);
-  await expect(assetDrawer.getByRole('button', { name: 'Готово' })).toBeVisible();
-  await assetDrawer.getByRole('button', { name: 'Открыть ордер BASED №1' }).click();
+  const basedRow = page.getByRole('button', { name: /ордера BASED/ });
+  await expect(basedRow.getByRole('button', { name: 'Купить' })).toBeVisible();
+  await basedRow.getByRole('button', { name: 'Купить' }).click();
+  await expect(page.getByRole('heading', { name: 'Создание ордера · BASED' })).toBeVisible();
+  await page.getByRole('dialog').getByLabel('Закрыть').click();
+  await basedRow.click();
+  await expect(page.getByRole('button', { name: 'Открыть ордер BASED №1' })).toBeVisible();
+  await expect(page.getByText('График стоимости')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Открыть ордер BASED №1' }).click();
   const singleSellDrawer = page.getByRole('dialog').last();
   await expect(
     singleSellDrawer.getByRole('heading', { name: 'Закрытие ордера · BASED' }),
   ).toBeVisible();
   await singleSellDrawer.getByLabel('Закрыть').click();
-  await expect(assetDrawer.getByRole('button', { name: 'Продать · 1' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Продать · 1' })).toHaveCount(0);
 
-  await assetDrawer.getByRole('button', { name: 'Выбрать ордер BASED №1' }).click();
-  await assetDrawer.getByRole('button', { name: 'Выбрать ордер BASED №2' }).click();
-  await expect(assetDrawer.getByRole('button', { name: 'Продать · 2' })).toBeVisible();
-  await assetDrawer.getByRole('button', { name: 'Продать · 2' }).click();
+  await page.getByRole('button', { name: 'Выбрать ордер BASED №1' }).click();
+  await page.getByRole('button', { name: 'Выбрать ордер BASED №2' }).click();
+  await expect(page.getByRole('button', { name: 'Продать · 2' })).toBeVisible();
+  await page.getByRole('button', { name: 'Продать · 2' }).click();
   const sellDrawer = page.getByRole('dialog').last();
   await expect(
     sellDrawer.getByRole('heading', { name: 'Закрытие 2 ордеров · BASED' }),

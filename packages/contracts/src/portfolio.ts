@@ -314,6 +314,8 @@ export const portfolioTokenSummarySchema = z.object({
   breakEvenPriceUsd: z.string().nullable(),
   openOrdersCount: z.number().int().nonnegative(),
   ordersCount: z.number().int().nonnegative(),
+  positiveOrdersCount: z.number().int().nonnegative(),
+  negativeOrdersCount: z.number().int().nonnegative(),
   remainingAmount: z.string(),
 });
 

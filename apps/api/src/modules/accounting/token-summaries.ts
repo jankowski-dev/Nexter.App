@@ -20,6 +20,8 @@ export function aggregateTokenSummaries(groups: TradeGroupSummary[]): PortfolioT
       turnover: Decimal;
       remainingAmount: Decimal;
       orders: number;
+      positiveOrders: number;
+      negativeOrders: number;
       hasUnrealized: boolean;
     }
   >();
@@ -39,6 +41,8 @@ export function aggregateTokenSummaries(groups: TradeGroupSummary[]): PortfolioT
       turnover: new Decimal(0),
       remainingAmount: new Decimal(0),
       orders: 0,
+      positiveOrders: 0,
+      negativeOrders: 0,
       hasUnrealized: false,
     };
 
@@ -59,6 +63,10 @@ export function aggregateTokenSummaries(groups: TradeGroupSummary[]): PortfolioT
       entry.unrealized = entry.unrealized.plus(pnl);
       if (pnl.gt(0)) entry.positiveUnrealized = entry.positiveUnrealized.plus(pnl);
       else if (pnl.lt(0)) entry.negativeUnrealized = entry.negativeUnrealized.plus(pnl.abs());
+
+      const orderPnl = group.totalPnlUsd !== null ? decimal(group.totalPnlUsd) : pnl;
+      if (orderPnl.gt(0)) entry.positiveOrders += 1;
+      else if (orderPnl.lt(0)) entry.negativeOrders += 1;
     }
 
     byAsset.set(group.asset.id, entry);
@@ -83,6 +91,8 @@ export function aggregateTokenSummaries(groups: TradeGroupSummary[]): PortfolioT
         : null,
       openOrdersCount: entry.orders,
       ordersCount: entry.orders,
+      positiveOrdersCount: entry.positiveOrders,
+      negativeOrdersCount: entry.negativeOrders,
       remainingAmount: amountString(entry.remainingAmount),
     }));
 }

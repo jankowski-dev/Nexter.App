@@ -120,6 +120,8 @@ describe('aggregateTokenSummaries', () => {
       breakEvenPriceUsd: '70.000000000000000000',
       openOrdersCount: 2,
       ordersCount: 2,
+      positiveOrdersCount: 1,
+      negativeOrdersCount: 1,
       remainingAmount: '30.000000000000000000',
     });
 

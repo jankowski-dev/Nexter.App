@@ -4,7 +4,6 @@ import { StatCard } from '@/components/ui/stat-card';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { PageHeader } from '@/components/ui/page-header';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
-import { TokenIcon } from '@/components/token-icon';
 import {
   fetchDashboardSummary,
   fetchPortfolioTokenSummaries,
@@ -12,27 +11,18 @@ import {
   fetchReports,
 } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
-import {
-  formatPct,
-  formatPrice,
-  formatRatio,
-  formatSignedUsd,
-  formatTokenAmountCompact,
-  formatUsd,
-  pluralizeRu,
-  pnlTone,
-} from '@/lib/format';
+import { formatRatio, formatUsd } from '@/lib/format';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useCallback, useEffect, useState } from 'react';
-import type { TradeGroupSummary } from '@nexter/contracts';
+import type { Asset, TradeGroupSummary } from '@nexter/contracts';
 import { TradesPanel } from '../trades/trades-panel';
 import { SwapRecoveryPanel } from '../trade/swap-recovery-panel';
 import { SwapReviewPanel } from '../trade/swap-review-panel';
 import { TokenTradeDrawer } from '../trade/token-trade-drawer';
 import { useWatchlistLogos } from '../watchlist/use-watchlist-logos';
-import { AssetDrawer } from './asset-drawer';
 import { PortfolioEquityCard } from './portfolio-equity-chart';
+import { PortfolioTokenRow } from './portfolio-token-row';
 import { useRuntimeSettings } from '../settings/use-settings';
 import { TestingPage } from '../testing/testing-page';
 import { SandboxPage } from '../sandbox/sandbox-page';
@@ -40,38 +30,6 @@ import { OperationsPage } from '../operations/operations-page';
 import { WatchlistPage } from '../watchlist/watchlist-page';
 import { ReportsPage } from '../reports/reports-page';
 import { cryptoTabs, hashForTab, tabFromLocation, type CryptoTab } from './portfolio-tabs';
-
-function PortfolioMetric({
-  label,
-  value,
-  subvalue,
-  subvalueTone,
-  tone,
-  hint,
-  className,
-}: {
-  label: string;
-  value: string;
-  subvalue?: string;
-  subvalueTone?: string;
-  tone?: string;
-  hint?: string;
-  className?: string;
-}) {
-  return (
-    <div title={hint} className={`text-right tabular-nums ${className ?? ''}`}>
-      <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">{label}</div>
-      <div className={`mt-0.5 font-mono text-[13px] font-semibold ${tone ?? 'text-zinc-800'}`}>
-        {value}
-      </div>
-      {subvalue ? (
-        <div className={`mt-0.5 font-mono text-[11px] ${subvalueTone ?? 'text-zinc-500'}`}>
-          {subvalue}
-        </div>
-      ) : null}
-    </div>
-  );
-}
 
 export function PortfolioPage() {
   const navigate = useNavigate();
@@ -91,7 +49,7 @@ export function PortfolioPage() {
     );
   }, [pathname]);
 
-  const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
+  const [buyToken, setBuyToken] = useState<Asset | null>(null);
   const [sellGroups, setSellGroups] = useState<TradeGroupSummary[] | null>(null);
   const positions = useQuery({
     queryKey: ['positions'],
@@ -132,10 +90,6 @@ export function PortfolioPage() {
   const activeTokenRows = (tokenSummaries.data?.data ?? []).filter(
     (item) => item.openOrdersCount > 0,
   );
-  const totalActiveInvested = activeTokenRows.reduce(
-    (sum, item) => sum + Number(item.investedUsd),
-    0,
-  );
 
   if (tab === 'overview' && positions.isPending) {
     return (
@@ -166,7 +120,7 @@ export function PortfolioPage() {
 
   function changeTab(next: CryptoTab): void {
     setTab(next);
-    setSelectedAssetId(null);
+    setBuyToken(null);
     setSellGroups(null);
     window.history.replaceState(null, '', `/portfolio${hashForTab(next)}`);
   }
@@ -254,158 +208,17 @@ export function PortfolioPage() {
                 <p className="mt-4 text-sm text-zinc-600">Открытых ордеров нет.</p>
               ) : (
                 <div className="mt-4 space-y-2">
-                  {activeTokenRows.map((item) => {
-                    const invested = Number(item.investedUsd);
-                    const share =
-                      totalActiveInvested > 0
-                        ? Math.min(100, (invested / totalActiveInvested) * 100)
-                        : 0;
-                    const average = Number(item.breakEvenPriceUsd);
-                    const market = Number(item.priceUsd);
-                    const averageDeltaPct =
-                      item.breakEvenPriceUsd &&
-                      item.priceUsd &&
-                      Number.isFinite(average) &&
-                      Number.isFinite(market) &&
-                      average > 0
-                        ? ((market - average) / average) * 100
-                        : null;
-
-                    return (
-                      <button
-                        key={item.asset.id}
-                        type="button"
-                        aria-label={`Открыть статистику ${item.asset.symbol}`}
-                        onClick={() => setSelectedAssetId(item.asset.id)}
-                        className="block w-full cursor-pointer rounded-xl border border-zinc-200 p-3.5 text-left transition-colors hover:border-emerald-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
-                      >
-                        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 xl:flex-nowrap">
-                          <div className="flex min-w-[150px] max-w-[210px] items-center gap-2.5">
-                            <TokenIcon
-                              logoUrl={watchlistLogos.get(item.asset.id) ?? item.asset.logoUrl}
-                              symbol={item.asset.symbol}
-                              className="h-9 w-9 text-[10px]"
-                            />
-                            <div className="min-w-0">
-                              <div className="truncate text-sm font-semibold text-zinc-900">
-                                {item.asset.symbol}
-                              </div>
-                              <div className="truncate text-[11px] text-zinc-500">
-                                {item.asset.name} · {item.asset.chainCode}
-                              </div>
-                            </div>
-                          </div>
-                          <div
-                            className="min-w-[120px]"
-                            title="Реализованный + нереализованный по активным ордерам"
-                          >
-                            <div className="text-[10px] text-zinc-500">P&L</div>
-                            <div
-                              className={`mt-0.5 font-mono text-xl font-semibold tracking-tight ${pnlTone(
-                                item.totalPnlUsd,
-                              )}`}
-                            >
-                              {formatSignedUsd(item.totalPnlUsd)}
-                            </div>
-                          </div>
-                          <div
-                            className="min-w-[145px]"
-                            title="Текущий курс и изменение за 24 часа"
-                          >
-                            <div className="text-[10px] text-zinc-500">Курс</div>
-                            <div className="mt-0.5 flex items-baseline gap-2">
-                              <span
-                                className={`font-mono text-lg font-semibold tracking-tight ${pnlTone(
-                                  item.change24hPct,
-                                )}`}
-                              >
-                                {formatPrice(item.priceUsd)}
-                              </span>
-                              <span className={`text-xs font-medium ${pnlTone(item.change24hPct)}`}>
-                                {item.change24hPct ? formatPct(item.change24hPct) : '—'}
-                              </span>
-                            </div>
-                          </div>
-                          <div
-                            className="min-w-[130px] shrink-0"
-                            title="Суммарное количество токена во всех активных ордерах"
-                          >
-                            <div className="text-[10px] text-zinc-500">Количество</div>
-                            <div className="mt-0.5 font-mono text-[15px] font-semibold tabular-nums text-zinc-800">
-                              {formatTokenAmountCompact(item.remainingAmount, 8)}{' '}
-                              <span className="text-xs font-normal text-zinc-500">
-                                {item.asset.symbol}
-                              </span>
-                            </div>
-                          </div>
-                          <div className="ml-3 shrink-0 whitespace-nowrap border-l border-zinc-200 pl-4 text-[11px] text-zinc-500">
-                            {item.openOrdersCount}{' '}
-                            {pluralizeRu(item.openOrdersCount, 'ордер', 'ордера', 'ордеров')}
-                          </div>
-                          <div className="ml-auto grid min-w-0 grid-cols-2 gap-x-4 gap-y-2 text-right sm:grid-cols-3 xl:grid-cols-[110px_105px_85px_85px_125px] xl:justify-end">
-                            <div
-                              className="text-right"
-                              title={`${formatUsd(item.investedUsd)} — ${share.toFixed(1)}% от всех активных инвестиций`}
-                            >
-                              <div className="text-[10px] text-zinc-500">Инвестировано</div>
-                              <div className="mt-0.5 font-mono text-[13px] font-semibold tabular-nums text-zinc-800">
-                                {formatUsd(item.investedUsd)}
-                              </div>
-                              <div className="mt-1 flex items-center justify-end gap-1.5">
-                                <div className="h-1.5 w-16 overflow-hidden rounded-full bg-zinc-200">
-                                  <div
-                                    className="h-full rounded-full bg-emerald-500"
-                                    style={{ width: `${Math.max(2, share)}%` }}
-                                  />
-                                </div>
-                                <span className="text-[10px] text-zinc-500">
-                                  {share.toFixed(0)}%
-                                </span>
-                              </div>
-                            </div>
-                            <PortfolioMetric
-                              className="text-right"
-                              label="Капитал"
-                              value={formatUsd(item.currentValueUsd)}
-                              hint="Текущая стоимость активных токенов по рынку"
-                            />
-                            <PortfolioMetric
-                              className="text-right"
-                              label="Плюс"
-                              value={formatUsd(item.positiveUnrealizedUsd)}
-                              tone="text-emerald-700"
-                              hint="Нереализованная прибыль прибыльных активных ордеров"
-                            />
-                            <PortfolioMetric
-                              className="text-right"
-                              label="Минус"
-                              value={formatUsd(item.negativeUnrealizedUsd)}
-                              tone="text-red-700"
-                              hint="Нереализованный убыток убыточных активных ордеров"
-                            />
-                            <PortfolioMetric
-                              className="text-right"
-                              label="Средний курс"
-                              value={
-                                item.breakEvenPriceUsd ? formatPrice(item.breakEvenPriceUsd) : '—'
-                              }
-                              subvalue={
-                                averageDeltaPct === null
-                                  ? undefined
-                                  : `${averageDeltaPct >= 0 ? '+' : '−'}${Math.abs(
-                                      averageDeltaPct,
-                                    ).toFixed(1)}% к рынку`
-                              }
-                              subvalueTone={pnlTone(
-                                averageDeltaPct === null ? null : String(averageDeltaPct),
-                              )}
-                              hint="Курс выхода в ноль при закрытии всех сделок. Ниже — разница между текущим рынком и средним курсом."
-                            />
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
+                  {activeTokenRows.map((item) => (
+                    <PortfolioTokenRow
+                      key={item.asset.id}
+                      item={item}
+                      logoFallback={watchlistLogos.get(item.asset.id) ?? null}
+                      marketPriceUsd={positionByAsset.get(item.asset.id)?.priceUsd ?? item.priceUsd}
+                      onBuy={setBuyToken}
+                      onOpenOrder={(group) => setSellGroups([group])}
+                      onSellOrders={(groups) => setSellGroups(groups)}
+                    />
+                  ))}
                 </div>
               )}
             </Card>
@@ -426,13 +239,15 @@ export function PortfolioPage() {
       {tab === 'robots' ? <TestingPage /> : null}
       {tab === 'statistics' ? <ReportsPage embedded /> : null}
 
-      <AssetDrawer
-        assetId={selectedAssetId}
-        logoFallback={selectedAssetId ? (watchlistLogos.get(selectedAssetId) ?? null) : null}
-        onClose={() => setSelectedAssetId(null)}
-        onOpenOrder={(group) => setSellGroups([group])}
-        onSellOrders={(groups) => setSellGroups(groups)}
-      />
+      {buyToken ? (
+        <TokenTradeDrawer
+          token={buyToken}
+          initialMode="buy"
+          marketPriceUsd={positionByAsset.get(buyToken.id)?.priceUsd ?? null}
+          onClose={() => setBuyToken(null)}
+          onCompleted={refetchPositions}
+        />
+      ) : null}
 
       {sellGroups && sellGroups.length > 0 ? (
         <TokenTradeDrawer
@@ -440,7 +255,6 @@ export function PortfolioPage() {
           initialMode="sell"
           tradeGroupIds={sellGroups.map((group) => group.id)}
           marketPriceUsd={positionByAsset.get(sellGroups[0].asset.id)?.priceUsd ?? null}
-          placement={selectedAssetId ? 'beside' : 'right'}
           onClose={() => setSellGroups(null)}
           onCompleted={refetchPositions}
         />
