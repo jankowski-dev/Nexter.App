@@ -42,6 +42,9 @@ Write off group `61829e98…`:
 
 ## Evidence
 
+- Deployed with the repair code as `576cdb4` /
+  `137994b5-b6bf-4e78-a9bc-3efe0244f503`; the data repair itself was applied
+  before the code deploy.
 - Pre-repair encrypted backup `nexter-2026-12-04T21-59-17-690Z.dump.enc` (dump
   SHA-256 `fc70c9c6b6ab138c1ee7b1b9fccc0f74bd2167ad733348fb43aeae0db2f1fe3a`,
   encrypted `4ccd9093416a983c3ad02ac3442fc60541dbdf47642862b6ff9069a95eccd646`).
