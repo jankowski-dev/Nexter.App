@@ -85,6 +85,32 @@ const accountGlyphs: Record<FinanceAccountKind, ReactNode> = {
   ),
 };
 
+export function Kpi({
+  label,
+  value,
+  hint,
+  tone,
+  surface,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  tone?: string;
+  surface?: 'emerald' | 'sky' | 'amber' | 'violet' | 'rose';
+}): ReactNode {
+  return (
+    <Card className={surface ? `tone-surface tone-surface-${surface}` : undefined}>
+      <CardTitle>{label}</CardTitle>
+      <div
+        className={`mt-1 font-mono text-xl font-semibold tabular-nums 2xl:text-2xl ${tone ?? 'text-zinc-900'}`}
+      >
+        {value}
+      </div>
+      {hint ? <CardDescription>{hint}</CardDescription> : null}
+    </Card>
+  );
+}
+
 export function FinanceAccountGlyph({
   kind,
   className = 'h-4 w-4',

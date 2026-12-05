@@ -300,7 +300,37 @@ const importRoute = createRoute({
 const financeRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/finance',
-  component: FinancePage,
+  component: () => <FinancePage tab="overview" />,
+});
+
+const financeOverviewRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/finance/overview',
+  component: () => <FinancePage tab="overview" />,
+});
+
+const financeOperationsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/finance/operations',
+  component: () => <FinancePage tab="operations" />,
+});
+
+const financeAccountsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/finance/accounts',
+  component: () => <FinancePage tab="accounts" />,
+});
+
+const financeCategoriesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/finance/categories',
+  component: () => <FinancePage tab="categories" />,
+});
+
+const financeStatisticsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/finance/statistics',
+  component: () => <FinancePage tab="statistics" />,
 });
 
 const watchlistRoute = createRoute({
@@ -481,6 +511,11 @@ const routeTree = rootRoute.addChildren([
     notificationsRoute,
     importRoute,
     financeRoute,
+    financeOverviewRoute,
+    financeOperationsRoute,
+    financeAccountsRoute,
+    financeCategoriesRoute,
+    financeStatisticsRoute,
     watchlistRoute,
     swapRoute,
     settingsRoute,
