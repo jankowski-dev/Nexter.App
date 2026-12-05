@@ -62,7 +62,7 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
 
   const nav = page.getByRole('navigation', { name: 'Основная навигация' });
 
-  await nav.getByRole('link', { name: 'Хранилище' }).click();
+  await nav.getByRole('link', { name: 'Secure' }).click();
   await expect(page.getByRole('heading', { name: 'Хранилище', exact: true })).toBeVisible();
   await page.getByLabel('Мастер-пароль').fill(masterPassword);
   await page.getByLabel('Повторите пароль').fill(masterPassword);
@@ -126,7 +126,7 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await expect(page.getByText('Test Login')).toHaveCount(0);
   await expect(page.getByRole('switch', { name: 'Показать архивные записи' })).toHaveCount(0);
 
-  await nav.getByRole('link', { name: 'Рабочее пространство' }).click();
+  await nav.getByRole('link', { name: 'Workspace' }).click();
   await expect(page.getByRole('tab', { name: 'Задачи' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('tab', { name: 'Месяц' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('tab', { name: 'Список' })).toBeVisible();
@@ -241,10 +241,10 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await page.getByRole('tab', { name: 'Открытые' }).click();
   await expect(page.getByText('↻ Повтор')).toHaveCount(0);
 
-  await nav.getByRole('link', { name: 'Хранилище' }).click();
+  await nav.getByRole('link', { name: 'Secure' }).click();
   await expect(page.getByLabel('Мастер-пароль')).toBeVisible();
 
-  await nav.getByRole('link', { name: 'Рабочее пространство' }).click();
+  await nav.getByRole('link', { name: 'Workspace' }).click();
   await page.getByRole('tab', { name: 'Заметки' }).click();
   await expect(page.getByRole('tab', { name: 'Заметки' })).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('button', { name: 'Новая заметка' }).first().click();

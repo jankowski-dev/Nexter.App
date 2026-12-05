@@ -48,16 +48,28 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(page).toHaveURL(/\/dashboard$/);
 
   const header = page.locator('header');
-  await expect(header.getByRole('button', { name: 'Текущий пользователь' })).toHaveAttribute(
-    'title',
-    email,
+  await expect(header.getByRole('button', { name: 'Текущий пользователь' })).toHaveCount(0);
+  const chainTrigger = header.getByRole('button', { name: /Сеть кошелька: BNB Smart Chain/ });
+  await expect(chainTrigger).toBeVisible();
+  await chainTrigger.click();
+  const chainList = page.getByRole('listbox', { name: 'Сеть кошелька' });
+  await expect(chainList.getByRole('option', { name: /BNB Smart Chain/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
   );
-  await expect(header.getByRole('button', { name: 'BNB' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(header.getByRole('button', { name: 'Ethereum' })).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  );
+  await expect(chainList.getByRole('option', { name: /Ethereum/ })).toBeVisible();
+  await chainList.getByRole('option', { name: /Ethereum/ }).click();
+  await expect(header.getByRole('button', { name: /Сеть кошелька: Ethereum/ })).toBeVisible();
+  await header.getByRole('button', { name: /Сеть кошелька: Ethereum/ }).click();
+  await page
+    .getByRole('listbox', { name: 'Сеть кошелька' })
+    .getByRole('option', { name: /BNB Smart Chain/ })
+    .click();
+  await expect(chainTrigger).toBeVisible();
   await expect(header.getByRole('button', { name: 'Подключить' })).toBeVisible();
+  await expect(header.getByRole('button', { name: 'Светлая тема' })).toHaveCount(0);
+  await expect(header.getByRole('button', { name: 'Тёмная тема' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Заблокировать', exact: true })).toHaveCount(0);
   await expect(page.getByText('MVP-1 · BSC/Ethereum')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '+ Операция' })).toHaveCount(0);
 
@@ -151,30 +163,26 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   ).toBeVisible();
   await expect(page.getByText('Капитал', { exact: true })).toBeVisible();
   await expect(page.getByText('Средний расход', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Тёмная тема' }).click();
+  await page.goto('/settings/interface');
+  await page.getByRole('button', { name: 'Тёмная', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.reload();
+  await expect(page.getByRole('heading', { name: 'Интерфейс и поведение' })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('button', { name: 'Светлая', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.goto('/dashboard');
   await expect(
     page.getByRole('progressbar', { name: 'Выполнение задач на сегодня' }),
   ).toBeVisible();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.getByRole('button', { name: 'Светлая тема' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
   const nav = page.getByRole('navigation', { name: 'Основная навигация' });
-  for (const label of [
-    'Дашборд',
-    'Трейдинг',
-    'Финансы',
-    'Рабочее пространство',
-    'Хранилище',
-    'Настройки',
-  ]) {
+  for (const label of ['Dashboard', 'Trading', 'Finance', 'Workspace', 'Secure', 'Settings']) {
     await expect(nav.getByRole('link', { name: label })).toBeVisible();
   }
-  await expect(nav.getByRole('link', { name: 'Уведомления' })).toHaveCount(0);
-  await expect(nav.getByRole('link', { name: 'Задачи' })).toHaveCount(0);
-  await expect(nav.getByRole('link', { name: 'Заметки' })).toHaveCount(0);
+  await expect(nav.getByRole('link', { name: 'Notifications' })).toHaveCount(0);
+  await expect(nav.getByRole('link', { name: 'Tasks' })).toHaveCount(0);
+  await expect(nav.getByRole('link', { name: 'Notes' })).toHaveCount(0);
 
   await page.locator('[data-notification-bell]').click();
   await expect(page.getByRole('button', { name: 'Прочитать все' })).toBeVisible();

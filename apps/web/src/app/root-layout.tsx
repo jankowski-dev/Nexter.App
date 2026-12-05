@@ -13,7 +13,8 @@ import { mainNavigation } from './navigation';
 import { useWallet, WalletProvider } from '@/lib/wallet-context';
 import { LockProvider, useAppLock } from '@/lib/app-lock';
 import { ConfirmProvider } from '@/lib/confirm';
-import { readTheme, subscribeUiPreference, writeTheme } from '@/lib/ui-preferences';
+import { readTheme, subscribeUiPreference } from '@/lib/ui-preferences';
+import { isLockShortcut } from '@/lib/lock-shortcut';
 import { cn } from '@/lib/utils';
 import { authMeResponseSchema } from '@nexter/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -22,20 +23,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 function isSectionActive(pathname: string, to: string): boolean {
   return pathname === to || pathname.startsWith(`${to}/`);
-}
-
-function SunIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="none">
-      <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.8" />
-      <path
-        d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
 }
 
 function LockIcon() {
@@ -57,19 +44,6 @@ function LockIcon() {
         strokeLinecap="round"
       />
       <circle cx="12" cy="15.2" r="1.3" fill="currentColor" />
-    </svg>
-  );
-}
-
-function MoonIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="none">
-      <path
-        d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.5 8.5 0 1 0 10.2 10.2Z"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
     </svg>
   );
 }
@@ -269,6 +243,28 @@ function RootLayoutContent() {
   }, [theme]);
 
   useEffect(() => {
+    function onKeyDown(event: KeyboardEvent): void {
+      if (
+        !isLockShortcut({
+          key: event.key,
+          shiftKey: event.shiftKey,
+          ctrlKey: event.ctrlKey,
+          metaKey: event.metaKey,
+          altKey: event.altKey,
+          target: event.target as HTMLElement | null,
+        })
+      ) {
+        return;
+      }
+      event.preventDefault();
+      appLock.lock();
+    }
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [appLock]);
+
+  useEffect(() => {
     const onUnauthorized = (): void => {
       appLock.clearLocked();
       queryClient.clear();
@@ -341,20 +337,14 @@ function RootLayoutContent() {
               })}
             </nav>
 
-            <div className="mt-4 shrink-0 space-y-2">
+            <div className="mt-4 shrink-0">
               <Button
-                className="w-full justify-center gap-2 text-zinc-300 hover:bg-white/5 hover:text-white"
-                variant="ghost"
-                onClick={appLock.lock}
-              >
-                <LockIcon />
-                Заблокировать
-              </Button>
-              <Button
-                className="w-full justify-center border-red-400/40 bg-red-500/10 text-red-200 hover:border-red-300/60 hover:bg-red-500/20"
+                className="w-full justify-center gap-2 border-red-400/40 bg-red-500/10 text-red-200 hover:border-red-300/60 hover:bg-red-500/20"
                 variant="danger"
+                title={me.data?.user.email ?? 'Выйти из аккаунта'}
                 onClick={() => void logout()}
               >
+                <UserIcon />
                 Выйти
               </Button>
             </div>
@@ -377,60 +367,11 @@ function RootLayoutContent() {
               <HeaderTicker />
 
               <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+                <WalletControls />
+
                 <HeaderGroup label="Уведомления">
                   <NotificationBell unreadCount={unreadCount} />
                 </HeaderGroup>
-
-                <HeaderGroup label="Тема оформления">
-                  <button
-                    type="button"
-                    aria-label="Светлая тема"
-                    aria-pressed={theme === 'light'}
-                    onClick={() => {
-                      writeTheme('light');
-                      setTheme('light');
-                    }}
-                    className={cn(
-                      'flex h-7 w-7 items-center justify-center rounded-lg transition',
-                      theme === 'light'
-                        ? 'bg-zinc-900 text-white'
-                        : 'text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800',
-                    )}
-                  >
-                    <SunIcon />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Тёмная тема"
-                    aria-pressed={theme === 'dark'}
-                    onClick={() => {
-                      writeTheme('dark');
-                      setTheme('dark');
-                    }}
-                    className={cn(
-                      'flex h-7 w-7 items-center justify-center rounded-lg transition',
-                      theme === 'dark'
-                        ? 'bg-zinc-900 text-white'
-                        : 'text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800',
-                    )}
-                  >
-                    <MoonIcon />
-                  </button>
-                </HeaderGroup>
-
-                <HeaderGroup label="Пользователь">
-                  <button
-                    type="button"
-                    aria-label="Текущий пользователь"
-                    title={me.data?.user.email ?? 'Пользователь'}
-                    className="relative flex h-7 w-7 items-center justify-center rounded-lg text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900"
-                  >
-                    <UserIcon />
-                    <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                  </button>
-                </HeaderGroup>
-
-                <WalletControls />
 
                 <HeaderGroup label="Сеть кошелька">
                   <ChainToggle
@@ -450,7 +391,12 @@ function RootLayoutContent() {
                 >
                   <LockIcon />
                 </Button>
-                <Button className="px-2 md:hidden" variant="danger" onClick={() => void logout()}>
+                <Button
+                  className="gap-1.5 px-2 md:hidden"
+                  variant="danger"
+                  onClick={() => void logout()}
+                >
+                  <UserIcon />
                   Выйти
                 </Button>
               </div>

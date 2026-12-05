@@ -47,13 +47,13 @@ test('mobile navigation and dialogs', async ({ page }) => {
     page.getByRole('progressbar', { name: 'Выполнение задач на сегодня' }),
   ).toBeVisible();
 
-  const tradingLink = mobileNav.getByRole('link', { name: 'Трейдинг' });
+  const tradingLink = mobileNav.getByRole('link', { name: 'Trading' });
   await expect(tradingLink).toBeVisible();
   await expect(mobileNav.getByRole('link', { name: 'База токенов' })).toHaveCount(0);
-  await expect(mobileNav.getByRole('link', { name: 'Хранилище' })).toBeVisible();
-  await expect(mobileNav.getByRole('link', { name: 'Уведомления' })).toHaveCount(0);
-  await expect(mobileNav.getByRole('link', { name: 'Задачи' })).toHaveCount(0);
-  await expect(mobileNav.getByRole('link', { name: 'Заметки' })).toHaveCount(0);
+  await expect(mobileNav.getByRole('link', { name: 'Secure' })).toBeVisible();
+  await expect(mobileNav.getByRole('link', { name: 'Notifications' })).toHaveCount(0);
+  await expect(mobileNav.getByRole('link', { name: 'Tasks' })).toHaveCount(0);
+  await expect(mobileNav.getByRole('link', { name: 'Notes' })).toHaveCount(0);
 
   await tradingLink.click();
   await expect(page).toHaveURL(/\/trading$/);

@@ -1,5 +1,4 @@
 import type { NavIconName } from '@/components/nav-icon';
-import { messages } from '@/lib/i18n';
 
 export type MainRoute =
   '/dashboard' | '/trading' | '/finance' | '/workspace' | '/secure' | '/settings';
@@ -11,10 +10,10 @@ export interface MainNavigationItem {
 }
 
 export const mainNavigation: readonly MainNavigationItem[] = [
-  { to: '/dashboard', label: messages.nav.dashboard, icon: 'dashboard' },
-  { to: '/trading', label: messages.nav.trading, icon: 'crypto' },
-  { to: '/finance', label: messages.nav.finance, icon: 'finance' },
-  { to: '/workspace', label: messages.nav.workspace, icon: 'tasks' },
-  { to: '/secure', label: messages.nav.secure, icon: 'vault' },
-  { to: '/settings', label: messages.nav.settings, icon: 'settings' },
+  { to: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
+  { to: '/trading', label: 'Trading', icon: 'crypto' },
+  { to: '/finance', label: 'Finance', icon: 'finance' },
+  { to: '/workspace', label: 'Workspace', icon: 'tasks' },
+  { to: '/secure', label: 'Secure', icon: 'vault' },
+  { to: '/settings', label: 'Settings', icon: 'settings' },
 ];

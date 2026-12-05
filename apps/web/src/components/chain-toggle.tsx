@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 export type ChainCode = 'bsc' | 'ethereum';
 
@@ -24,46 +24,15 @@ export function EthIcon() {
   );
 }
 
-function ChainButton({
-  chain,
-  active,
-  onClick,
-  label,
-  shortLabel,
-  labelClassName,
-  iconOnly,
-  children,
-}: {
-  chain: ChainCode;
-  active: boolean;
-  onClick: (chain: ChainCode) => void;
+const chains: ReadonlyArray<{
+  value: ChainCode;
   label: string;
   shortLabel: string;
-  labelClassName: string;
-  iconOnly: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      aria-pressed={active}
-      title={chain === 'bsc' ? 'BNB Smart Chain' : 'Ethereum'}
-      onClick={() => onClick(chain)}
-      className={cn(
-        'flex items-center rounded-lg text-xs font-medium transition',
-        iconOnly ? 'h-7 w-7 justify-center gap-0 px-0' : 'h-8 gap-1.5 px-2',
-        active
-          ? 'bg-white text-zinc-900 shadow-sm'
-          : 'text-zinc-400 hover:bg-white/60 hover:text-zinc-600',
-      )}
-    >
-      <span className={active ? '' : 'opacity-40 grayscale'}>{children}</span>
-      {iconOnly ? null : <span className={labelClassName}>{shortLabel}</span>}
-      {active ? <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> : null}
-    </button>
-  );
-}
+  icon: ReactNode;
+}> = [
+  { value: 'bsc', label: 'BNB Smart Chain', shortLabel: 'BNB', icon: <BnbIcon /> },
+  { value: 'ethereum', label: 'Ethereum', shortLabel: 'ETH', icon: <EthIcon /> },
+];
 
 export function ChainToggle({
   value,
@@ -80,38 +49,83 @@ export function ChainToggle({
   labelClassName?: string;
   iconOnly?: boolean;
 }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const active = chains.find((chain) => chain.value === value) ?? chains[0]!;
+
+  useEffect(() => {
+    if (!open) return;
+
+    function onPointerDown(event: MouseEvent): void {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    }
+
+    function onKeyDown(event: KeyboardEvent): void {
+      if (event.key === 'Escape') setOpen(false);
+    }
+
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
   return (
-    <div
-      role="group"
-      aria-label={ariaLabel}
-      title="Сеть для WalletConnect, on-chain свапов и ручных операций. Не фильтрует портфель и списки токенов."
-      className={cn(
-        'flex items-center gap-1 rounded-xl border border-zinc-200 bg-zinc-100 p-1',
-        className,
-      )}
-    >
-      <ChainButton
-        chain="bsc"
-        active={value === 'bsc'}
-        onClick={onChange}
-        label="BNB"
-        shortLabel="BNB"
-        labelClassName={labelClassName}
-        iconOnly={iconOnly}
+    <div ref={rootRef} className="relative">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={`${ariaLabel}: ${active.label}`}
+        title={active.label}
+        onClick={() => setOpen((current) => !current)}
+        className={cn(
+          'flex items-center rounded-lg border border-zinc-200 bg-white text-xs font-medium text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50',
+          iconOnly ? 'h-7 w-7 justify-center px-0' : 'h-8 gap-1.5 px-2',
+          className,
+        )}
       >
-        <BnbIcon />
-      </ChainButton>
-      <ChainButton
-        chain="ethereum"
-        active={value === 'ethereum'}
-        onClick={onChange}
-        label="Ethereum"
-        shortLabel="ETH"
-        labelClassName={labelClassName}
-        iconOnly={iconOnly}
-      >
-        <EthIcon />
-      </ChainButton>
+        <span className="flex h-5 w-5 items-center justify-center">{active.icon}</span>
+        {iconOnly ? null : <span className={labelClassName}>{active.shortLabel}</span>}
+      </button>
+
+      {open ? (
+        <div
+          role="listbox"
+          aria-label={ariaLabel}
+          className="absolute right-0 top-full z-50 mt-2 w-48 rounded-xl border border-zinc-200 bg-white p-1 shadow-xl"
+        >
+          {chains.map((chain) => {
+            const selected = chain.value === value;
+            return (
+              <button
+                key={chain.value}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                onClick={() => {
+                  onChange(chain.value);
+                  setOpen(false);
+                }}
+                className={cn(
+                  'flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors',
+                  selected
+                    ? 'bg-emerald-50 text-emerald-800'
+                    : 'text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900',
+                )}
+              >
+                <span className="flex h-6 w-6 items-center justify-center">{chain.icon}</span>
+                <span className="flex-1">{chain.label}</span>
+                {selected ? <span className="text-emerald-600">✓</span> : null}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
     </div>
   );
 }

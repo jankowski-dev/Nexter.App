@@ -12,12 +12,12 @@ describe('mainNavigation', () => {
       '/settings',
     ]);
     expect(mainNavigation.map((item) => item.label)).toEqual([
-      'Дашборд',
-      'Трейдинг',
-      'Финансы',
-      'Рабочее пространство',
-      'Хранилище',
-      'Настройки',
+      'Dashboard',
+      'Trading',
+      'Finance',
+      'Workspace',
+      'Secure',
+      'Settings',
     ]);
   });
 });

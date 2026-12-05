@@ -151,7 +151,7 @@ export function InterfaceSettingsPage() {
       />
 
       <Card>
-        <CardTitle hint="Тема применяется сразу и запоминается на этом устройстве. Переключатель также доступен в шапке.">
+        <CardTitle hint="Тема применяется сразу и запоминается на этом устройстве.">
           Внешний вид
         </CardTitle>
         <div className="mt-4 flex flex-wrap gap-2">
@@ -210,8 +210,9 @@ export function InterfaceSettingsPage() {
             ) : null}
           </div>
         </div>
+        <p className="mt-3 text-xs text-zinc-500">Быстрая блокировка с клавиатуры: Shift+L.</p>
         {!appLock.hasPin ? (
-          <p className="mt-3 text-xs text-zinc-500">
+          <p className="mt-1 text-xs text-zinc-500">
             Сначала установите код — без него автоматическая блокировка не включается.
           </p>
         ) : null}
