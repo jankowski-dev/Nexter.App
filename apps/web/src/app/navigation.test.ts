@@ -8,7 +8,6 @@ describe('mainNavigation', () => {
       '/trading',
       '/finance',
       '/workspace',
-      '/secure',
       '/settings',
     ]);
     expect(mainNavigation.map((item) => item.label)).toEqual([
@@ -16,7 +15,6 @@ describe('mainNavigation', () => {
       'Trading',
       'Finance',
       'Workspace',
-      'Secure',
       'Settings',
     ]);
   });

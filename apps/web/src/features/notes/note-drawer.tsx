@@ -17,7 +17,7 @@ import { formatDate } from '@/lib/format';
 import { compressTaskImage } from '@/lib/image';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { SaveStatusIcon } from '@/components/ui/save-status';
+import { TitleSaveIcon } from '@/components/ui/save-status';
 import { useRuntimeSettings } from '../settings/use-settings';
 import type { Note, NoteAudio, NoteImage } from '@nexter/contracts';
 import { NoteImageViewer } from './note-image-viewer';
@@ -366,8 +366,11 @@ export function NoteDrawer({
         open
         onClose={() => void attemptClose()}
         title={mode === 'edit' ? 'Изменить заметку' : 'Заметка'}
-        titleIcon={mode === 'edit' ? <PencilIcon /> : <NotebookIcon />}
-        titleAccessory={<SaveStatusIcon state={saveState} />}
+        titleIcon={
+          <TitleSaveIcon state={saveState}>
+            {mode === 'edit' ? <PencilIcon /> : <NotebookIcon />}
+          </TitleSaveIcon>
+        }
         description={
           mode === 'view'
             ? `Создана ${formatDate(createdAt)} · обновлена ${formatDate(updatedAt)}`

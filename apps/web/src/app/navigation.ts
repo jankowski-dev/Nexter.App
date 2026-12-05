@@ -1,7 +1,6 @@
 import type { NavIconName } from '@/components/nav-icon';
 
-export type MainRoute =
-  '/dashboard' | '/trading' | '/finance' | '/workspace' | '/secure' | '/settings';
+export type MainRoute = '/dashboard' | '/trading' | '/finance' | '/workspace' | '/settings';
 
 export interface MainNavigationItem {
   to: MainRoute;
@@ -14,6 +13,5 @@ export const mainNavigation: readonly MainNavigationItem[] = [
   { to: '/trading', label: 'Trading', icon: 'crypto' },
   { to: '/finance', label: 'Finance', icon: 'finance' },
   { to: '/workspace', label: 'Workspace', icon: 'tasks' },
-  { to: '/secure', label: 'Secure', icon: 'vault' },
   { to: '/settings', label: 'Settings', icon: 'settings' },
 ];

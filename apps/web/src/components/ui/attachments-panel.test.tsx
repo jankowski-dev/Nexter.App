@@ -19,14 +19,24 @@ const file = {
 };
 
 describe('AttachmentsPanel', () => {
-  it('renders the shared empty state and add button', () => {
+  it('renders the file block, info hint and empty state without an add button', () => {
     const html = renderToStaticMarkup(
       <AttachmentsPanel items={[]} editable onFiles={() => undefined} />,
     );
 
     expect(html).toContain('Файлы');
-    expect(html).toContain('Добавить файл');
+    expect(html).toContain('Подсказка:');
+    expect(html).not.toContain('Добавить файл');
     expect(html).toContain('Пока нет файлов');
+  });
+
+  it('renders a wide progress bar while uploading', () => {
+    const html = renderToStaticMarkup(
+      <AttachmentsPanel items={[]} editable adding onFiles={() => undefined} />,
+    );
+
+    expect(html).toContain('role="progressbar"');
+    expect(html).toContain('Загрузка файлов');
   });
 
   it('renders image thumbnails and downloadable file cards', () => {

@@ -1,21 +1,32 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { ListToolbar, TabGroup } from '@/components/ui/list-toolbar';
-import { PageHeader } from '@/components/ui/page-header';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { fetchTasks, updateTask } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Task, TaskStatus } from '@nexter/contracts';
 import { TaskCalendar } from './task-calendar';
 import { TaskDialog } from './task-dialog';
-import { TaskStatusLegend } from './task-legend';
 import { TaskCompactRow } from './task-row';
+import { WorkspaceToolbar } from '../workspace/workspace-toolbar';
 
 type TaskFilter = 'all' | 'open' | 'done';
 type TaskView = 'list' | 'calendar';
+type TaskSort = 'updated' | 'created' | 'due';
+
+const taskFilters: ReadonlyArray<{ value: TaskFilter; label: string }> = [
+  { value: 'open', label: 'Открытые' },
+  { value: 'done', label: 'Выполненные' },
+  { value: 'all', label: 'Все задачи' },
+];
+
+const taskSorts: ReadonlyArray<{ value: TaskSort; label: string }> = [
+  { value: 'updated', label: 'По изменению' },
+  { value: 'created', label: 'По созданию' },
+  { value: 'due', label: 'По дате' },
+];
 
 interface TaskDrawerState {
   task: Task | null;
@@ -39,24 +50,24 @@ function monthRange(month: Date): { from: string; to: string } {
   return { from: start.toISOString(), to: end.toISOString() };
 }
 
-export function TasksPage({ embedded = false }: { embedded?: boolean } = {}) {
+export function TasksPage({ search, sectionTabs }: { search: string; sectionTabs: ReactNode }) {
   const queryClient = useQueryClient();
   const [view, setView] = useState<TaskView>('calendar');
   const [month, setMonth] = useState(
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
   );
-  const [filter, setFilter] = useState<TaskFilter>('open');
-  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<TaskFilter>('all');
+  const [sort, setSort] = useState<TaskSort>('updated');
+  const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
   const [drawer, setDrawer] = useState<TaskDrawerState | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Task | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const range = view === 'calendar' ? monthRange(month) : null;
   const tasks = useQuery({
-    queryKey: ['tasks', view, filter, search, range?.from ?? null, range?.to ?? null],
+    queryKey: ['tasks', view, search, range?.from ?? null, range?.to ?? null],
     queryFn: () =>
       fetchTasks({
-        status: view === 'list' && filter !== 'all' ? filter : undefined,
         search: search || undefined,
         ...(range ?? {}),
         limit: view === 'calendar' ? 500 : 200,
@@ -123,105 +134,49 @@ export function TasksPage({ embedded = false }: { embedded?: boolean } = {}) {
   }
 
   const rows = tasks.data?.data ?? [];
+  const visibleRows = rows.filter((task) => filter === 'all' || task.status === filter);
+  const sortedRows = [...visibleRows].sort((left, right) => {
+    const multiplier = direction === 'asc' ? 1 : -1;
+    if (sort === 'due') {
+      if (!left.dueAt && !right.dueAt) return 0;
+      if (!left.dueAt) return 1;
+      if (!right.dueAt) return -1;
+      return left.dueAt.localeCompare(right.dueAt) * multiplier;
+    }
+    const field = sort === 'updated' ? 'updatedAt' : 'createdAt';
+    return left[field].localeCompare(right[field]) * multiplier;
+  });
   const now = new Date();
 
-  return (
-    <div className="space-y-6">
-      {embedded ? null : (
-        <PageHeader
-          title="Задачи"
-          subtitle="Личные задачи и напоминания. Не связаны с бухгалтерским учётом."
-          actions={
-            <Button
-              onClick={() =>
-                openCreate(view === 'calendar' ? dateInputValue(new Date()) : undefined)
-              }
-            >
-              Новая задача
-            </Button>
-          }
-        />
-      )}
+  function changeSort(next: TaskSort): void {
+    if (next === sort) {
+      setDirection((current) => (current === 'asc' ? 'desc' : 'asc'));
+      return;
+    }
+    setSort(next);
+    setDirection('asc');
+  }
 
-      <ListToolbar
-        search={search}
-        onSearch={setSearch}
-        searchPlaceholder="Поиск по задачам"
-        searchAriaLabel="Поиск по задачам"
-        leading={
-          <div className="flex flex-wrap items-center gap-2">
-            <TabGroup
-              value={view}
-              onChange={(next) => {
-                setView(next);
-                if (next === 'calendar') setFilter('all');
-                else if (view === 'calendar') setFilter('open');
-              }}
-              ariaLabel="Вид задач"
-              options={[
-                { value: 'calendar', label: 'Месяц' },
-                { value: 'list', label: 'Список' },
-              ]}
-            />
-            {view === 'calendar' ? (
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="secondary"
-                  className="h-8 w-8 px-0"
-                  aria-label="Предыдущий месяц"
-                  onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
-                >
-                  ←
-                </Button>
-                <Button
-                  variant="secondary"
-                  className="h-8 px-2 text-xs"
-                  onClick={() =>
-                    setMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1))
-                  }
-                >
-                  Сегодня
-                </Button>
-                <Button
-                  variant="secondary"
-                  className="h-8 w-8 px-0"
-                  aria-label="Следующий месяц"
-                  onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
-                >
-                  →
-                </Button>
-              </div>
-            ) : null}
-          </div>
+  return (
+    <div className="space-y-4">
+      <WorkspaceToolbar
+        sectionTabs={sectionTabs}
+        filters={taskFilters}
+        filter={filter}
+        onFilter={setFilter}
+        sorts={taskSorts}
+        sort={sort}
+        onSort={changeSort}
+        view={view === 'calendar' ? 'grid' : 'list'}
+        onView={(next) => setView(next === 'grid' ? 'calendar' : 'list')}
+        action={
+          <Button
+            onClick={() => openCreate(view === 'calendar' ? dateInputValue(new Date()) : undefined)}
+          >
+            Новая задача
+          </Button>
         }
-        actions={
-          <>
-            {embedded ? (
-              <Button
-                onClick={() =>
-                  openCreate(view === 'calendar' ? dateInputValue(new Date()) : undefined)
-                }
-              >
-                Новая задача
-              </Button>
-            ) : null}
-            {view === 'calendar' ? <TaskStatusLegend /> : null}
-          </>
-        }
-      >
-        {view === 'list' ? (
-          <TabGroup
-            value={filter}
-            onChange={setFilter}
-            ariaLabel="Статус задач"
-            options={[
-              { value: 'open', label: 'Открытые' },
-              { value: 'done', label: 'Выполненные' },
-              { value: 'all', label: 'Все' },
-            ]}
-          />
-        ) : null}
-      </ListToolbar>
+      />
 
       {error ? (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
@@ -241,14 +196,16 @@ export function TasksPage({ embedded = false }: { embedded?: boolean } = {}) {
         view === 'calendar' ? (
           <TaskCalendar
             month={month}
-            tasks={rows}
+            tasks={sortedRows}
+            onPrevMonth={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
+            onNextMonth={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
             onOpen={openView}
             onDuplicate={openDuplicate}
             onCreate={(date) => openCreate(date)}
             onMove={(task, date) => moveMutation.mutate({ task, date })}
             busy={moveMutation.isPending}
           />
-        ) : rows.length === 0 ? (
+        ) : sortedRows.length === 0 ? (
           <Card>
             <CardTitle>Задач нет</CardTitle>
             <CardDescription>Создайте задачу, чтобы не забыть важное действие.</CardDescription>
@@ -258,7 +215,7 @@ export function TasksPage({ embedded = false }: { embedded?: boolean } = {}) {
           </Card>
         ) : (
           <div className="space-y-2">
-            {rows.map((task) => (
+            {sortedRows.map((task) => (
               <TaskCompactRow
                 key={task.id}
                 task={task}

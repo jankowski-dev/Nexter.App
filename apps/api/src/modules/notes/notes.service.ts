@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, eq, ilike, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { and, eq, exists, ilike, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import {
   assets,
   noteAudio,
@@ -102,6 +102,8 @@ function toContract(
   images: NoteImage[] = [],
   attachmentCount = images.length,
   audio: NoteAudio[] = [],
+  fileCount = images.length,
+  audioCount = audio.length,
 ): Note {
   return {
     id: row.id,
@@ -111,6 +113,8 @@ function toContract(
     images,
     audio,
     attachmentCount,
+    fileCount,
+    audioCount,
     pinned: row.pinned,
     relatedAssetId: row.relatedAssetId,
     relatedTradeGroupId: row.relatedTradeGroupId,
@@ -142,6 +146,26 @@ export class NotesService {
         )!,
       );
     }
+    if (query.hasFiles) {
+      conditions.push(
+        exists(
+          this.db
+            .select({ id: noteImages.id })
+            .from(noteImages)
+            .where(and(eq(noteImages.userId, userId), eq(noteImages.noteId, notes.id))),
+        ),
+      );
+    }
+    if (query.hasAudio) {
+      conditions.push(
+        exists(
+          this.db
+            .select({ id: noteAudio.id })
+            .from(noteAudio)
+            .where(and(eq(noteAudio.userId, userId), eq(noteAudio.noteId, notes.id))),
+        ),
+      );
+    }
 
     const rows = await this.db
       .select()
@@ -169,13 +193,15 @@ export class NotesService {
               .where(and(eq(noteAudio.userId, userId), inArray(noteAudio.noteId, noteIds)))
               .groupBy(noteAudio.noteId),
           ]);
-    const countByNote = new Map<string, number>();
-    for (const row of [...imageCounts, ...audioCounts]) {
-      countByNote.set(row.noteId, (countByNote.get(row.noteId) ?? 0) + Number(row.count));
-    }
+    const imageCountByNote = new Map(imageCounts.map((row) => [row.noteId, Number(row.count)]));
+    const audioCountByNote = new Map(audioCounts.map((row) => [row.noteId, Number(row.count)]));
 
     return {
-      data: page.map((row) => toContract(row, [], countByNote.get(row.id) ?? 0)),
+      data: page.map((row) => {
+        const fileCount = imageCountByNote.get(row.id) ?? 0;
+        const audioCount = audioCountByNote.get(row.id) ?? 0;
+        return toContract(row, [], fileCount + audioCount, [], fileCount, audioCount);
+      }),
       hasMore,
     };
   }
@@ -359,8 +385,20 @@ export class NotesService {
       { strict: true },
     );
 
-    const images = await loadImages(this.db, userId, [updated.id]);
-    return toContract(updated, images.get(updated.id) ?? []);
+    const [images, audio] = await Promise.all([
+      loadImages(this.db, userId, [updated.id]),
+      loadAudio(this.db, userId, [updated.id]),
+    ]);
+    const imageRows = images.get(updated.id) ?? [];
+    const audioRows = audio.get(updated.id) ?? [];
+    return toContract(
+      updated,
+      imageRows,
+      imageRows.length + audioRows.length,
+      audioRows,
+      imageRows.length,
+      audioRows.length,
+    );
   }
 
   async addImage(

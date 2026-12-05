@@ -11,6 +11,8 @@ function note(id: string, pinned: boolean, createdAt: string, updatedAt: string)
     images: [],
     audio: [],
     attachmentCount: 0,
+    fileCount: 0,
+    audioCount: 0,
     pinned,
     relatedAssetId: null,
     relatedTradeGroupId: null,
@@ -51,6 +53,15 @@ describe('sortNotes', () => {
       'pinned-old',
       'unpinned-new',
       'unpinned-old',
+    ]);
+  });
+
+  it('reverses the date order without moving pinned notes down', () => {
+    const notes = [unpinnedNew, pinnedOld, unpinnedOld];
+    expect(sortNotes(notes, 'updated', 'asc').map((item) => item.id)).toEqual([
+      'pinned-old',
+      'unpinned-old',
+      'unpinned-new',
     ]);
   });
 });

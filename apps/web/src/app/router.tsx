@@ -10,7 +10,6 @@ import { TwoFactorPage } from '@/features/auth/two-factor-page';
 import { TradeDetailPage } from '@/features/trades/trade-detail-page';
 import { TradingPage } from '@/features/trading/trading-page';
 import { WorkspacePage } from '@/features/workspace/workspace-page';
-import { SecurePage } from '@/features/secure/secure-page';
 import { AccountingSettingsPage } from '@/features/settings/accounting-settings-page';
 import { AccountsSettingsPage } from '@/features/settings/accounts-settings-page';
 import { BotsSettingsPage } from '@/features/settings/bots-settings-page';
@@ -218,18 +217,6 @@ const tradingTradeDetailRoute = createRoute({
   component: TradeDetailPage,
 });
 
-const secureRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: '/secure',
-  component: () => <SecurePage tab="passwords" />,
-});
-
-const securePasswordsRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: '/secure/passwords',
-  component: () => <SecurePage tab="passwords" />,
-});
-
 const workspaceRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/workspace',
@@ -246,6 +233,18 @@ const workspaceNotesRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/workspace/notes',
   component: () => <WorkspacePage tab="notes" />,
+});
+
+const workspaceSecretsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/workspace/secrets',
+  component: () => <WorkspacePage tab="secrets" />,
+});
+
+const workspaceFilesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/workspace/files',
+  component: () => <WorkspacePage tab="files" />,
 });
 
 const importRoute = createRoute({
@@ -449,11 +448,11 @@ const routeTree = rootRoute.addChildren([
     tradingRobotsRoute,
     tradingSandboxRoute,
     tradingTradeDetailRoute,
-    secureRoute,
-    securePasswordsRoute,
     workspaceRoute,
     workspaceTasksRoute,
     workspaceNotesRoute,
+    workspaceSecretsRoute,
+    workspaceFilesRoute,
     importRoute,
     financeRoute,
     financeOverviewRoute,

@@ -50,7 +50,7 @@ test('mobile navigation and dialogs', async ({ page }) => {
   const tradingLink = mobileNav.getByRole('link', { name: 'Trading' });
   await expect(tradingLink).toBeVisible();
   await expect(mobileNav.getByRole('link', { name: 'База токенов' })).toHaveCount(0);
-  await expect(mobileNav.getByRole('link', { name: 'Secure' })).toBeVisible();
+  await expect(mobileNav.getByRole('link', { name: 'Secure' })).toHaveCount(0);
   await expect(mobileNav.getByRole('link', { name: 'Notifications' })).toHaveCount(0);
   await expect(mobileNav.getByRole('link', { name: 'Tasks' })).toHaveCount(0);
   await expect(mobileNav.getByRole('link', { name: 'Notes' })).toHaveCount(0);

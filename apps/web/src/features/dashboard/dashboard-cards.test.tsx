@@ -59,6 +59,8 @@ function note(overrides: Partial<Note>): Note {
     images: [],
     audio: [],
     attachmentCount: 0,
+    fileCount: 0,
+    audioCount: 0,
     pinned: false,
     relatedAssetId: null,
     relatedTradeGroupId: null,

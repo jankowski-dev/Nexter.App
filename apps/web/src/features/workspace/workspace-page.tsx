@@ -1,25 +1,59 @@
-import { SectionTabs } from '@/components/section-tabs';
+import { Input } from '@/components/ui/input';
+import { PageHeader } from '@/components/ui/page-header';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useNavigate } from '@tanstack/react-router';
+import { useState } from 'react';
+import { FilesPage } from '../files/files-page';
 import { NotesPage } from '../notes/notes-page';
 import { TasksPage } from '../tasks/tasks-page';
+import { VaultPage } from '../vault/vault-page';
 import { workspaceTabs, type WorkspaceTab } from './workspace-tabs';
 
 export function WorkspacePage({ tab }: { tab: WorkspaceTab }) {
   const navigate = useNavigate();
+  const [search, setSearch] = useState('');
+
+  const sectionTabs = (
+    <SegmentedControl
+      value={tab}
+      onChange={(next) =>
+        void navigate({
+          to:
+            next === 'tasks'
+              ? '/workspace/tasks'
+              : next === 'notes'
+                ? '/workspace/notes'
+                : next === 'secrets'
+                  ? '/workspace/secrets'
+                  : '/workspace/files',
+        })
+      }
+      options={workspaceTabs}
+      ariaLabel="Разделы рабочего пространства"
+      role="tablist"
+    />
+  );
 
   return (
-    <div className="space-y-6">
-      <SectionTabs
+    <div className="space-y-4">
+      <PageHeader
         title="Рабочее пространство"
-        ariaLabel="Разделы рабочего пространства"
-        value={tab}
-        tabs={workspaceTabs}
-        onChange={(next) =>
-          void navigate({ to: next === 'tasks' ? '/workspace/tasks' : '/workspace/notes' })
+        actions={
+          <Input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Введите запрос для поиска"
+            aria-label="Поиск по рабочему пространству"
+            className="w-full sm:w-72"
+          />
         }
       />
-      {tab === 'tasks' ? <TasksPage embedded /> : null}
-      {tab === 'notes' ? <NotesPage embedded /> : null}
+
+      {tab === 'tasks' ? <TasksPage search={search} sectionTabs={sectionTabs} /> : null}
+      {tab === 'notes' ? <NotesPage search={search} sectionTabs={sectionTabs} /> : null}
+      {tab === 'secrets' ? <VaultPage search={search} sectionTabs={sectionTabs} /> : null}
+      {tab === 'files' ? <FilesPage search={search} sectionTabs={sectionTabs} /> : null}
     </div>
   );
 }

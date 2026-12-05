@@ -28,7 +28,7 @@ import { toRussianError } from '@/lib/error-messages';
 import { formatDate } from '@/lib/format';
 import { compressTaskImage } from '@/lib/image';
 import { formatTaskDue, localDateKey } from '@/lib/tasks';
-import { SaveStatusIcon } from '@/components/ui/save-status';
+import { TitleSaveIcon } from '@/components/ui/save-status';
 import { useRuntimeSettings } from '../settings/use-settings';
 import { useEffect, useRef, useState } from 'react';
 import type { Task, TaskCreateRequest, TaskImage, TaskStatus } from '@nexter/contracts';
@@ -439,8 +439,11 @@ export function TaskDialog({
         open
         onClose={() => void attemptClose()}
         title={mode === 'edit' ? (persisted ? 'Изменить задачу' : 'Новая задача') : 'Задача'}
-        titleIcon={mode === 'edit' ? <PencilIcon /> : <ClipboardIcon />}
-        titleAccessory={<SaveStatusIcon state={saveState} />}
+        titleIcon={
+          <TitleSaveIcon state={saveState}>
+            {mode === 'edit' ? <PencilIcon /> : <ClipboardIcon />}
+          </TitleSaveIcon>
+        }
         description={
           mode === 'view'
             ? `Создана ${formatDate(createdAt)} · обновлена ${formatDate(updatedAt)}`

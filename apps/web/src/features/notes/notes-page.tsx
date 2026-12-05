@@ -1,14 +1,12 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ListToolbar, TabGroup } from '@/components/ui/list-toolbar';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
-import { PageHeader } from '@/components/ui/page-header';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { fetchNotes, updateNote } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
 import { formatDate } from '@/lib/format';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Note } from '@nexter/contracts';
 import {
   BookmarkIcon,
@@ -19,6 +17,7 @@ import {
 } from '@/components/ui/icons';
 import { NoteDrawer } from './note-drawer';
 import { sortNotes } from './notes-sort';
+import { WorkspaceToolbar } from '../workspace/workspace-toolbar';
 
 interface DrawerState {
   note: Note | null;
@@ -26,18 +25,37 @@ interface DrawerState {
   startWithDelete?: boolean;
 }
 
-export function NotesPage({ embedded = false }: { embedded?: boolean } = {}) {
+type NoteFilter = 'all' | 'files' | 'audio';
+type NoteSort = 'updated' | 'created';
+type NoteView = 'list' | 'grid';
+
+const noteFilters: ReadonlyArray<{ value: NoteFilter; label: string }> = [
+  { value: 'all', label: 'Все' },
+  { value: 'files', label: 'С файлами' },
+  { value: 'audio', label: 'С аудио' },
+];
+
+const noteSorts: ReadonlyArray<{ value: NoteSort; label: string }> = [
+  { value: 'updated', label: 'По изменению' },
+  { value: 'created', label: 'По созданию' },
+];
+
+export function NotesPage({ search, sectionTabs }: { search: string; sectionTabs: ReactNode }) {
   const queryClient = useQueryClient();
-  const [search, setSearch] = useState('');
-  const [sort, setSort] = useState<'updated' | 'created'>('updated');
+  const [filter, setFilter] = useState<NoteFilter>('all');
+  const [sort, setSort] = useState<NoteSort>('updated');
+  const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
+  const [view, setView] = useState<NoteView>('list');
   const [drawer, setDrawer] = useState<DrawerState | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const notes = useInfiniteQuery({
-    queryKey: ['notes', search],
+    queryKey: ['notes', search, filter],
     queryFn: ({ pageParam }) =>
       fetchNotes({
         search: search || undefined,
+        hasFiles: filter === 'files' ? true : undefined,
+        hasAudio: filter === 'audio' ? true : undefined,
         limit: 30,
         offset: pageParam,
       }),
@@ -60,44 +78,33 @@ export function NotesPage({ embedded = false }: { embedded?: boolean } = {}) {
   });
 
   const rows = notes.data?.pages.flatMap((page) => page.data) ?? [];
-  const sortedRows = sortNotes(rows, sort);
+  const sortedRows = sortNotes(rows, sort, direction);
+
+  function changeSort(next: NoteSort): void {
+    if (next === sort) {
+      setDirection((current) => (current === 'asc' ? 'desc' : 'asc'));
+      return;
+    }
+    setSort(next);
+    setDirection('asc');
+  }
 
   return (
-    <div className="space-y-6">
-      {embedded ? null : (
-        <PageHeader
-          title="Заметки"
-          subtitle="Журнал идей, наблюдений и ссылок. Открывается как запись, редактируется по желанию."
-          actions={
-            <Button onClick={() => setDrawer({ note: null, startInEdit: true })}>
-              Новая заметка
-            </Button>
-          }
-        />
-      )}
-
-      <ListToolbar
-        search={search}
-        onSearch={setSearch}
-        searchPlaceholder="Поиск по заметкам"
-        searchAriaLabel="Поиск по заметкам"
-        leading={
-          <TabGroup
-            value={sort}
-            onChange={setSort}
-            ariaLabel="Сортировка заметок"
-            options={[
-              { value: 'updated', label: 'По изменению' },
-              { value: 'created', label: 'По созданию' },
-            ]}
-          />
-        }
-        actions={
-          embedded ? (
-            <Button onClick={() => setDrawer({ note: null, startInEdit: true })}>
-              Новая заметка
-            </Button>
-          ) : undefined
+    <div className="space-y-4">
+      <WorkspaceToolbar
+        sectionTabs={sectionTabs}
+        filters={noteFilters}
+        filter={filter}
+        onFilter={setFilter}
+        sorts={noteSorts}
+        sort={sort}
+        onSort={changeSort}
+        view={view}
+        onView={setView}
+        action={
+          <Button onClick={() => setDrawer({ note: null, startInEdit: true })}>
+            Новая заметка
+          </Button>
         }
       />
 
@@ -127,7 +134,9 @@ export function NotesPage({ embedded = false }: { embedded?: boolean } = {}) {
             </Button>
           </Card>
         ) : (
-          <div className="space-y-2">
+          <div
+            className={view === 'grid' ? 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3' : 'space-y-2'}
+          >
             {sortedRows.map((note) => (
               <Card
                 key={note.id}

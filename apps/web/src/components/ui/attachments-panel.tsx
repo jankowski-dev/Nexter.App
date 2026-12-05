@@ -1,3 +1,4 @@
+import { InfoHint } from '@/components/ui/card';
 import { useRef } from 'react';
 import { FileIcon, PaperclipIcon } from '@/components/ui/icons';
 import {
@@ -57,7 +58,13 @@ export function AttachmentsPanel<T extends AttachmentItem>({
 
   return (
     <div
-      className={`rounded-xl border border-dashed border-zinc-300 bg-zinc-50/70 p-3 ${className}`}
+      className={`rounded-xl border border-dashed border-zinc-300 bg-zinc-50/70 p-3 ${
+        editable && !adding && items.length < maxItems ? 'cursor-pointer' : ''
+      } ${className}`}
+      onClick={() => {
+        if (!editable || adding || items.length >= maxItems) return;
+        fileRef.current?.click();
+      }}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
@@ -65,21 +72,28 @@ export function AttachmentsPanel<T extends AttachmentItem>({
             <PaperclipIcon />
           </span>
           <div>
-            <div className="text-sm font-medium text-zinc-800">{title}</div>
-            <p className="mt-0.5 text-xs text-zinc-500">{description}</p>
+            <div className="flex items-center gap-1.5">
+              <div className="text-sm font-medium text-zinc-800">{title}</div>
+              <span
+                onClick={(event) => event.stopPropagation()}
+                onKeyDown={(event) => event.stopPropagation()}
+              >
+                <InfoHint text={description} />
+              </span>
+            </div>
           </div>
         </div>
-        {editable ? (
-          <button
-            type="button"
-            className="inline-flex h-8 items-center justify-center rounded-xl border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50"
-            onClick={() => fileRef.current?.click()}
-            disabled={adding || items.length >= maxItems}
-          >
-            {adding ? 'Загружаю…' : 'Добавить файл'}
-          </button>
-        ) : null}
       </div>
+
+      {adding ? (
+        <div
+          role="progressbar"
+          aria-label="Загрузка файлов"
+          className="mt-3 h-3 overflow-hidden rounded-full bg-zinc-200"
+        >
+          <div className="upload-progress h-full w-2/3 rounded-full bg-emerald-500" />
+        </div>
+      ) : null}
 
       <input
         ref={fileRef}
@@ -87,7 +101,7 @@ export function AttachmentsPanel<T extends AttachmentItem>({
         accept={accept}
         multiple
         className="hidden"
-        aria-label="Добавить файл"
+        aria-label="Загрузить файлы"
         onChange={(event) => {
           onFiles(event.target.files);
           event.target.value = '';
@@ -102,7 +116,14 @@ export function AttachmentsPanel<T extends AttachmentItem>({
               className="relative overflow-hidden rounded-lg border border-zinc-200 bg-white"
             >
               {onOpenImage ? (
-                <button type="button" className="block w-full" onClick={() => onOpenImage(image)}>
+                <button
+                  type="button"
+                  className="block w-full"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onOpenImage(image);
+                  }}
+                >
                   <img src={image.dataUrl} alt={image.name} className="h-24 w-full object-cover" />
                 </button>
               ) : (
@@ -113,7 +134,10 @@ export function AttachmentsPanel<T extends AttachmentItem>({
                   type="button"
                   aria-label={`Удалить ${image.name}`}
                   className="absolute right-1 top-1 rounded bg-white/90 px-1.5 py-0.5 text-xs text-zinc-700 shadow hover:text-red-700"
-                  onClick={() => onRemove(image)}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onRemove(image);
+                  }}
                   disabled={adding}
                 >
                   ✕
@@ -135,6 +159,7 @@ export function AttachmentsPanel<T extends AttachmentItem>({
               <a
                 href={file.dataUrl}
                 download={file.name}
+                onClick={(event) => event.stopPropagation()}
                 className="min-w-0 flex-1 truncate hover:text-emerald-800"
               >
                 {file.name}
@@ -145,7 +170,10 @@ export function AttachmentsPanel<T extends AttachmentItem>({
                   type="button"
                   aria-label={`Удалить ${file.name}`}
                   className="text-zinc-500 hover:text-red-700"
-                  onClick={() => onRemove(file)}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onRemove(file);
+                  }}
                   disabled={adding}
                 >
                   ✕
@@ -159,7 +187,11 @@ export function AttachmentsPanel<T extends AttachmentItem>({
       {audio.length > 0 ? (
         <div className="mt-3 space-y-2">
           {audio.map((item) => (
-            <div key={item.id} className="rounded-xl border border-zinc-200 bg-white p-3">
+            <div
+              key={item.id}
+              className="rounded-xl border border-zinc-200 bg-white p-3"
+              onClick={(event) => event.stopPropagation()}
+            >
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-600">
                 <span className="min-w-0 truncate font-medium text-zinc-800">{item.name}</span>
                 <span>{formatBytes(item.sizeBytes)}</span>
@@ -169,6 +201,7 @@ export function AttachmentsPanel<T extends AttachmentItem>({
                 className="mt-2 inline-block text-xs text-emerald-800 hover:underline"
                 href={item.dataUrl}
                 download={item.name}
+                onClick={(event) => event.stopPropagation()}
               >
                 Скачать оригинал
               </a>

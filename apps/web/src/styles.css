@@ -965,9 +965,29 @@ button:focus-visible,
   }
 }
 
+@keyframes upload-stripes {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 24px 0;
+  }
+}
+
+.upload-progress {
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.35) 0 6px,
+    transparent 6px 12px
+  );
+  background-size: 24px 24px;
+  animation: upload-stripes 0.8s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .aquarium-wave,
-  .aquarium-bubble {
+  .aquarium-bubble,
+  .upload-progress {
     animation: none;
   }
 

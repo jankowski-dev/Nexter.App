@@ -34,6 +34,8 @@ export const noteSchema = z.object({
   images: z.array(noteImageSchema),
   audio: z.array(noteAudioSchema),
   attachmentCount: z.number().int().nonnegative(),
+  fileCount: z.number().int().nonnegative(),
+  audioCount: z.number().int().nonnegative(),
   pinned: z.boolean(),
   relatedAssetId: z.uuid().nullable(),
   relatedTradeGroupId: z.uuid().nullable(),
@@ -51,6 +53,14 @@ export const noteImproveResponseSchema = z.object({
 
 export const noteListQuerySchema = z.object({
   search: z.string().max(100).optional(),
+  hasFiles: z
+    .union([z.boolean(), z.enum(['true', 'false'])])
+    .transform((value) => value === true || value === 'true')
+    .default(false),
+  hasAudio: z
+    .union([z.boolean(), z.enum(['true', 'false'])])
+    .transform((value) => value === true || value === 'true')
+    .default(false),
   includeArchived: z
     .union([z.boolean(), z.enum(['true', 'false'])])
     .transform((value) => value === true || value === 'true')

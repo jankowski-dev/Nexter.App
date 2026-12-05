@@ -1,4 +1,6 @@
 import type { Task } from '@nexter/contracts';
+import { ChevronLeftIcon, ChevronRightIcon } from '@/components/ui/icons';
+import { TaskStatusLegend } from './task-legend';
 import { isTaskOverdue, taskTimeLabel } from '@/lib/tasks';
 import { useState } from 'react';
 
@@ -25,6 +27,8 @@ function taskTone(task: Task, now: Date): string {
 export function TaskCalendar({
   month,
   tasks,
+  onPrevMonth,
+  onNextMonth,
   onOpen,
   onDuplicate,
   onCreate,
@@ -33,6 +37,8 @@ export function TaskCalendar({
 }: {
   month: Date;
   tasks: Task[];
+  onPrevMonth: () => void;
+  onNextMonth: () => void;
   onOpen: (task: Task) => void;
   onDuplicate: (task: Task) => void;
   onCreate: (date: string) => void;
@@ -72,7 +78,32 @@ export function TaskCalendar({
 
   return (
     <div className="rounded-xl border border-zinc-200 bg-white p-3 shadow-sm">
-      <div className="mb-2 text-sm font-medium capitalize text-zinc-700">{monthTitle(month)}</div>
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            aria-label="Предыдущий месяц"
+            title="Предыдущий месяц"
+            onClick={onPrevMonth}
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-900"
+          >
+            <ChevronLeftIcon />
+          </button>
+          <button
+            type="button"
+            aria-label="Следующий месяц"
+            title="Следующий месяц"
+            onClick={onNextMonth}
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-900"
+          >
+            <ChevronRightIcon />
+          </button>
+        </div>
+        <div className="text-sm font-medium capitalize text-zinc-700">{monthTitle(month)}</div>
+        <div className="ml-auto">
+          <TaskStatusLegend />
+        </div>
+      </div>
 
       <div className="mt-2 grid grid-cols-7 border-l border-t border-zinc-200">
         {WEEKDAYS.map((day) => (

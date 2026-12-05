@@ -16,6 +16,7 @@ export function SegmentedControl<T extends string>({
   role = 'group',
   size = 'md',
   stretch = false,
+  tone = 'emerald',
   className,
   buttonClassName,
 }: {
@@ -26,10 +27,16 @@ export function SegmentedControl<T extends string>({
   role?: 'group' | 'tablist';
   size?: 'sm' | 'md';
   stretch?: boolean;
+  tone?: 'emerald' | 'amber' | 'sky';
   className?: string;
   buttonClassName?: string;
 }) {
   const tabs = role === 'tablist';
+  const activeTone = {
+    emerald: 'bg-emerald-50 font-medium text-emerald-800 ring-1 ring-emerald-200',
+    amber: 'bg-amber-100 font-medium text-amber-950 ring-1 ring-amber-300',
+    sky: 'bg-sky-50 font-medium text-sky-700 ring-1 ring-sky-200',
+  }[tone];
 
   return (
     <div
@@ -55,9 +62,7 @@ export function SegmentedControl<T extends string>({
             className={cn(
               'rounded-lg transition-colors',
               size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-sm',
-              active
-                ? 'bg-emerald-50 font-medium text-emerald-800 ring-1 ring-emerald-200'
-                : 'text-zinc-500 hover:bg-white hover:text-zinc-900',
+              active ? activeTone : 'text-zinc-500 hover:bg-white hover:text-zinc-900',
               stretch && 'flex-1',
               option.disabled && 'cursor-not-allowed opacity-50',
               buttonClassName,

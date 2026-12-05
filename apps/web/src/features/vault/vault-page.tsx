@@ -2,8 +2,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { Drawer } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
-import { ListToolbar, TabGroup } from '@/components/ui/list-toolbar';
-import { PageHeader } from '@/components/ui/page-header';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { Textarea } from '@/components/ui/textarea';
 import { CopyIcon, EyeIcon } from '@/components/ui/icons';
@@ -11,6 +9,8 @@ import { createVaultItem, fetchVault, initializeVault, updateVaultItem } from '@
 import { toRussianError } from '@/lib/error-messages';
 import { formatDateTime } from '@/lib/format';
 import { useConfirm } from '@/lib/confirm';
+import { TitleSaveIcon } from '@/components/ui/save-status';
+import { WorkspaceToolbar, type WorkspaceView } from '../workspace/workspace-toolbar';
 import { filterBySearch } from '@/lib/search';
 import {
   createSalt,
@@ -25,16 +25,12 @@ import {
   type VaultItemData,
 } from '@/lib/vault-crypto';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { VaultItem } from '@nexter/contracts';
 
 interface DecryptedItem {
   item: VaultItem;
   data: VaultItemData;
-}
-
-function rowTitle(row: DecryptedItem): string {
-  return row.data.title || 'Без названия';
 }
 
 function SafeIcon({ className = 'h-5 w-5' }: { className?: string }) {
@@ -114,10 +110,12 @@ function safeUrl(value: string): string | null {
   }
 }
 
-export function VaultPage({ embedded = false }: { embedded?: boolean } = {}) {
+export function VaultPage({ search, sectionTabs }: { search: string; sectionTabs: ReactNode }) {
   const queryClient = useQueryClient();
   const confirm = useConfirm();
-  const [sort, setSort] = useState<'updated' | 'title'>('updated');
+  const [sort, setSort] = useState<'updated' | 'created'>('updated');
+  const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
+  const [view, setView] = useState<WorkspaceView>('list');
   const vault = useQuery({
     queryKey: ['vault'],
     queryFn: () => fetchVault(false),
@@ -140,7 +138,8 @@ export function VaultPage({ embedded = false }: { embedded?: boolean } = {}) {
   const [notes, setNotes] = useState('');
   const [itemError, setItemError] = useState<string | null>(null);
   const [revealed, setRevealed] = useState<string | null>(null);
-  const [search, setSearch] = useState('');
+  const [itemSaveState, setItemSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const closeTimer = useRef<number | null>(null);
 
   useEffect(() => {
     if (!dataKey || !vault.data) {
@@ -195,15 +194,22 @@ export function VaultPage({ embedded = false }: { embedded?: boolean } = {}) {
       return createVaultItem(payload);
     },
     onSuccess: () => {
-      closeItemDialog();
+      setItemSaveState('saved');
       invalidate();
+      if (closeTimer.current) window.clearTimeout(closeTimer.current);
+      closeTimer.current = window.setTimeout(() => {
+        closeItemDialog();
+        setItemSaveState('idle');
+      }, 2000);
     },
-    onError: (err) =>
+    onError: (err) => {
+      setItemSaveState('idle');
       setItemError(
         err instanceof Error && err.message === 'VAULT_ITEM_TOO_LARGE'
           ? 'Запись слишком большая. Сократите текст заметок или другие поля.'
           : toRussianError(err, 'Не удалось сохранить запись'),
-      ),
+      );
+    },
   });
 
   const archiveMutation = useMutation({
@@ -275,6 +281,7 @@ export function VaultPage({ embedded = false }: { embedded?: boolean } = {}) {
   }
 
   function openCreate() {
+    setItemSaveState('idle');
     setEditing(null);
     setTitle('');
     setUsername('');
@@ -286,6 +293,7 @@ export function VaultPage({ embedded = false }: { embedded?: boolean } = {}) {
   }
 
   function openEdit(row: DecryptedItem) {
+    setItemSaveState('idle');
     setEditing(row);
     setTitle(row.data.title);
     setUsername(row.data.username);
@@ -307,6 +315,11 @@ export function VaultPage({ embedded = false }: { embedded?: boolean } = {}) {
   }
 
   function closeItemDialog(): void {
+    if (closeTimer.current) {
+      window.clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+    setItemSaveState('idle');
     setDialogOpen(false);
     clearItemForm();
   }
@@ -332,25 +345,15 @@ export function VaultPage({ embedded = false }: { embedded?: boolean } = {}) {
   }
 
   if (vault.isPending) {
-    return (
-      <div className="space-y-6">
-        {embedded ? null : (
-          <PageHeader title="Хранилище" subtitle="Зашифрованные пароли и доступы." />
-        )}
-        <LoadingRows rows={5} />
-      </div>
-    );
+    return <LoadingRows rows={5} />;
   }
 
   if (vault.isError) {
     return (
-      <div className="space-y-6">
-        {embedded ? null : <PageHeader title="Хранилище" />}
-        <ErrorState
-          message={toRussianError(vault.error, 'Не удалось загрузить хранилище')}
-          onRetry={() => void vault.refetch()}
-        />
-      </div>
+      <ErrorState
+        message={toRussianError(vault.error, 'Не удалось загрузить хранилище')}
+        onRetry={() => void vault.refetch()}
+      />
     );
   }
 
@@ -361,43 +364,43 @@ export function VaultPage({ embedded = false }: { embedded?: boolean } = {}) {
     row.data.username,
     row.data.url,
   ]);
-  const sortedItems = [...visibleItems].sort((left, right) =>
-    sort === 'title'
-      ? rowTitle(left).localeCompare(rowTitle(right), 'ru')
-      : right.item.updatedAt.localeCompare(left.item.updatedAt),
-  );
+  const sortedItems = [...visibleItems].sort((left, right) => {
+    const field = sort === 'updated' ? 'updatedAt' : 'createdAt';
+    return left.item[field].localeCompare(right.item[field]) * (direction === 'asc' ? 1 : -1);
+  });
+
+  function changeSort(next: 'updated' | 'created'): void {
+    if (next === sort) {
+      setDirection((current) => (current === 'asc' ? 'desc' : 'asc'));
+      return;
+    }
+    setSort(next);
+    setDirection('asc');
+  }
 
   return (
-    <div className="space-y-6">
-      {embedded ? null : (
-        <PageHeader
-          title="Хранилище"
-          subtitle="Пароли шифруются в браузере. Сервер хранит только шифротекст и не знает мастер-пароль."
-          actions={
-            config ? (
-              <>
-                {unlocked ? (
-                  <>
-                    <Button variant="secondary" onClick={lockVault}>
-                      Заблокировать
-                    </Button>
-                    <Button onClick={openCreate}>Добавить запись</Button>
-                  </>
-                ) : null}
-              </>
-            ) : undefined
-          }
-        />
-      )}
-
-      {embedded && config && unlocked ? (
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <Button variant="secondary" onClick={lockVault}>
-            Заблокировать
-          </Button>
-          <Button onClick={openCreate}>Добавить запись</Button>
-        </div>
-      ) : null}
+    <div className="space-y-4">
+      <WorkspaceToolbar
+        sectionTabs={sectionTabs}
+        sorts={[
+          { value: 'updated', label: 'По изменению' },
+          { value: 'created', label: 'По созданию' },
+        ]}
+        sort={sort}
+        onSort={changeSort}
+        view={view}
+        onView={setView}
+        action={
+          config && unlocked ? (
+            <>
+              <Button onClick={openCreate}>Новая запись</Button>
+              <Button variant="secondary" onClick={lockVault}>
+                Заблокировать
+              </Button>
+            </>
+          ) : undefined
+        }
+      />
 
       {error ? (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
@@ -462,23 +465,6 @@ export function VaultPage({ embedded = false }: { embedded?: boolean } = {}) {
         </div>
       ) : (
         <>
-          <ListToolbar
-            search={search}
-            onSearch={setSearch}
-            searchPlaceholder="Поиск по названию, логину или сайту"
-            searchAriaLabel="Поиск в хранилище"
-          >
-            <TabGroup
-              value={sort}
-              onChange={setSort}
-              ariaLabel="Сортировка хранилища"
-              options={[
-                { value: 'updated', label: 'По изменению' },
-                { value: 'title', label: 'По названию' },
-              ]}
-            />
-          </ListToolbar>
-
           {decrypted.length === 0 && decryptFailures === 0 ? (
             <Card>
               <CardTitle>Записей нет</CardTitle>
@@ -486,7 +472,7 @@ export function VaultPage({ embedded = false }: { embedded?: boolean } = {}) {
                 Добавьте первый пароль. Он будет зашифрован в браузере перед отправкой.
               </CardDescription>
               <Button className="mt-4" onClick={openCreate}>
-                Добавить запись
+                Новая запись
               </Button>
             </Card>
           ) : sortedItems.length === 0 ? (
@@ -495,7 +481,9 @@ export function VaultPage({ embedded = false }: { embedded?: boolean } = {}) {
               <CardDescription>Попробуйте другое название, логин или сайт.</CardDescription>
             </Card>
           ) : (
-            <div className="space-y-2">
+            <div
+              className={view === 'grid' ? 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3' : 'space-y-2'}
+            >
               {sortedItems.map((row) => (
                 <Card key={row.item.id} className="p-3 transition-colors hover:border-emerald-300">
                   <div className="flex flex-wrap items-center gap-3">
@@ -599,7 +587,11 @@ export function VaultPage({ embedded = false }: { embedded?: boolean } = {}) {
         open={dialogOpen}
         onClose={closeItemDialog}
         title={editing ? 'Изменить запись' : 'Новая запись'}
-        titleIcon={<SafeIcon className="h-8 w-8 rounded-lg bg-emerald-50 p-1 text-emerald-700" />}
+        titleIcon={
+          <TitleSaveIcon state={itemSaveState}>
+            <SafeIcon className="h-5 w-5 text-emerald-700" />
+          </TitleSaveIcon>
+        }
         description="Поля шифруются в браузере. Сервер получает только шифротекст."
         size="lg"
         footer={
@@ -608,7 +600,10 @@ export function VaultPage({ embedded = false }: { embedded?: boolean } = {}) {
               Отмена
             </Button>
             <Button
-              onClick={() => saveItemMutation.mutate()}
+              onClick={() => {
+                setItemSaveState('saving');
+                saveItemMutation.mutate();
+              }}
               disabled={saveItemMutation.isPending || !title.trim()}
             >
               {saveItemMutation.isPending ? 'Шифрую…' : 'Сохранить'}
