@@ -33,6 +33,7 @@ import { TaskCompactRow } from '../tasks/task-row';
 import { TaskDialog } from '../tasks/task-dialog';
 import { NoteDrawer } from '../notes/note-drawer';
 import { useRuntimeSettings } from '../settings/use-settings';
+import { useNotificationsPanel } from '../notifications/notifications-panel-context';
 import { DashboardSectionTitle } from './dashboard-section-title';
 import { dashboardTasksForToday, findUsdRate, taskProgress } from './dashboard-utils';
 import { TaskAquarium } from './task-aquarium';
@@ -61,6 +62,7 @@ function habitDays(startedOn: string): number {
 export function DashboardPage() {
   const queryClient = useQueryClient();
   const confirm = useConfirm();
+  const { open: openNotifications } = useNotificationsPanel();
   const [taskDrawer, setTaskDrawer] = useState<{
     task: Task;
     startWithDelete?: boolean;
@@ -358,6 +360,7 @@ export function DashboardPage() {
                   : undefined
               }
               onClear={clearNotificationsWithConfirm}
+              onOpenAll={openNotifications}
               clearing={clearAllNotifications.isPending}
               onRetry={() => void notifications.refetch()}
             />
@@ -393,7 +396,7 @@ export function DashboardPage() {
                 actions={
                   <>
                     <Button variant="ghost" className="h-8 px-3 text-xs" asChild>
-                      <Link to="/tasks">Все задачи</Link>
+                      <Link to="/workspace/tasks">Все задачи</Link>
                     </Button>
                     {hiddenTasks > 0 ? (
                       <>

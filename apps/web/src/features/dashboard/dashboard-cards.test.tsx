@@ -324,7 +324,7 @@ describe('NotesCard', () => {
 
     expect(html).toContain('<button');
     expect(html).toContain('data-note-row="note-1"');
-    expect(html).toContain('href="/notes"');
+    expect(html).toContain('href="/workspace/notes"');
   });
 
   it('shows a note icon and a pin control with the current state', () => {

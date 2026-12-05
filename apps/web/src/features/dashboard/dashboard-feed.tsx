@@ -14,6 +14,7 @@ interface NotificationsCardProps {
   loading?: boolean;
   error?: string;
   onClear: () => void;
+  onOpenAll?: () => void;
   clearing?: boolean;
   onRetry: () => void;
 }
@@ -56,6 +57,7 @@ export function NotificationsCard({
   loading,
   error,
   onClear,
+  onOpenAll,
   clearing = false,
   onRetry,
 }: NotificationsCardProps) {
@@ -79,8 +81,8 @@ export function NotificationsCard({
             >
               {clearing ? 'Очищаю…' : 'Очистить'}
             </Button>
-            <Button variant="ghost" className="h-8 px-3 text-xs" asChild>
-              <Link to="/notifications">Все уведомления</Link>
+            <Button variant="ghost" className="h-8 px-3 text-xs" onClick={onOpenAll}>
+              Все уведомления
             </Button>
           </>
         }
@@ -118,7 +120,7 @@ export function NotesCard({ notes, loading, error, onOpen, onTogglePin, onRetry 
         title="Заметки"
         actions={
           <Button variant="ghost" className="h-8 px-3 text-xs" asChild>
-            <Link to="/notes">Все заметки</Link>
+            <Link to="/workspace/notes">Все заметки</Link>
           </Button>
         }
       />

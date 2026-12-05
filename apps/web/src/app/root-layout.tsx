@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { apiFetch, apiPost, fetchNotificationUnreadCount } from '@/lib/api';
 import { UNAUTHORIZED_EVENT } from '@/lib/auth-events';
 import { messages } from '@/lib/i18n';
+import { NotificationBell } from '@/features/notifications/notification-bell';
+import { NotificationsPanelProvider } from '@/features/notifications/notifications-panel-context';
 import { useWallet, WalletProvider } from '@/lib/wallet-context';
 import { LockProvider, useAppLock } from '@/lib/app-lock';
 import { ConfirmProvider } from '@/lib/confirm';
@@ -315,216 +317,45 @@ function RootLayoutContent() {
   }
 
   return (
-    <div className="min-h-dvh bg-zinc-50 text-zinc-900">
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-emerald-600 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
-      >
-        Перейти к содержимому
-      </a>
+    <NotificationsPanelProvider>
+      <div className="min-h-dvh bg-zinc-50 text-zinc-900">
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-emerald-600 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
+        >
+          Перейти к содержимому
+        </a>
 
-      <div className="flex min-h-dvh w-full">
-        <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 overflow-hidden border-r border-zinc-800 bg-[#202329] p-4 md:flex md:flex-col">
-          <Link to="/dashboard" className="mb-8 flex shrink-0 items-center gap-3 px-2">
-            <NexterLogo lit={8} refreshing={refreshing} className="h-9 w-8 shrink-0" />
-            <div className="min-w-0">
-              <div className="truncate text-sm font-semibold leading-tight text-white">
-                Nexter System
+        <div className="flex min-h-dvh w-full">
+          <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 overflow-hidden border-r border-zinc-800 bg-[#202329] p-4 md:flex md:flex-col">
+            <Link to="/dashboard" className="mb-8 flex shrink-0 items-center gap-3 px-2">
+              <NexterLogo lit={8} refreshing={refreshing} className="h-9 w-8 shrink-0" />
+              <div className="min-w-0">
+                <div className="truncate text-sm font-semibold leading-tight text-white">
+                  Nexter System
+                </div>
+                <div className="whitespace-nowrap text-[7px] uppercase tracking-[0.08em] text-zinc-400">
+                  Analytics and Automation
+                </div>
               </div>
-              <div className="whitespace-nowrap text-[7px] uppercase tracking-[0.08em] text-zinc-400">
-                Analytics and Automation
-              </div>
-            </div>
-          </Link>
-
-          <nav
-            aria-label="Основная навигация"
-            className="mt-2 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-1"
-          >
-            {topNavigation.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                activeProps={activeLinkProps}
-                inactiveProps={inactiveLinkProps}
-                className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors"
-              >
-                <NavIcon name={item.icon} className="h-4 w-4 shrink-0" />
-                <span>{item.label}</span>
-                {item.to === '/notifications' && unreadCount > 0 ? (
-                  <span className="ml-auto min-w-5 rounded-full bg-emerald-500 px-1.5 text-center text-[10px] font-semibold leading-5 text-zinc-950">
-                    {unreadCount > 99 ? '99+' : unreadCount}
-                  </span>
-                ) : null}
-              </Link>
-            ))}
-            <Link
-              to="/portfolio"
-              aria-current={cryptoActive ? 'page' : undefined}
-              className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors ${
-                cryptoActive
-                  ? 'bg-emerald-500/15 font-medium text-emerald-200'
-                  : 'text-zinc-300 hover:bg-white/5 hover:text-white'
-              }`}
-            >
-              <NavIcon name="crypto" className="h-4 w-4 shrink-0" />
-              <span>{messages.nav.crypto}</span>
             </Link>
-            {afterCryptoNavigation.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                activeProps={activeLinkProps}
-                inactiveProps={inactiveLinkProps}
-                className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors"
-              >
-                <NavIcon name={item.icon} className="h-4 w-4 shrink-0" />
-                <span>{item.label}</span>
-              </Link>
-            ))}
-          </nav>
 
-          <div className="mt-4 shrink-0 space-y-2">
-            <Button
-              className="w-full justify-center gap-2 text-zinc-300 hover:bg-white/5 hover:text-white"
-              variant="ghost"
-              onClick={appLock.lock}
+            <nav
+              aria-label="Основная навигация"
+              className="mt-2 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-1"
             >
-              <LockIcon />
-              Заблокировать
-            </Button>
-            <Button
-              className="w-full justify-center border-red-400/40 bg-red-500/10 text-red-200 hover:border-red-300/60 hover:bg-red-500/20"
-              variant="danger"
-              onClick={() => void logout()}
-            >
-              Выйти
-            </Button>
-          </div>
-        </aside>
-
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-40 flex h-14 items-center gap-1.5 border-b border-zinc-200 bg-white px-4 sm:gap-3 md:px-6">
-            <div className="flex shrink-0 items-center gap-3">
-              <NexterLogo lit={8} refreshing={refreshing} className="h-8 w-7 shrink-0 md:hidden" />
-              <HeaderClock />
-            </div>
-            <span className="sr-only" role="status" aria-live="polite">
-              {refreshing ? 'Синхронизация данных' : ''}
-            </span>
-
-            <HeaderTicker />
-
-            <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-              <HeaderGroup label="Тема оформления">
-                <button
-                  type="button"
-                  aria-label="Светлая тема"
-                  aria-pressed={theme === 'light'}
-                  onClick={() => {
-                    writeTheme('light');
-                    setTheme('light');
-                  }}
-                  className={cn(
-                    'flex h-7 w-7 items-center justify-center rounded-lg transition',
-                    theme === 'light'
-                      ? 'bg-zinc-900 text-white'
-                      : 'text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800',
-                  )}
-                >
-                  <SunIcon />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Тёмная тема"
-                  aria-pressed={theme === 'dark'}
-                  onClick={() => {
-                    writeTheme('dark');
-                    setTheme('dark');
-                  }}
-                  className={cn(
-                    'flex h-7 w-7 items-center justify-center rounded-lg transition',
-                    theme === 'dark'
-                      ? 'bg-zinc-900 text-white'
-                      : 'text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800',
-                  )}
-                >
-                  <MoonIcon />
-                </button>
-              </HeaderGroup>
-
-              <HeaderGroup label="Пользователь">
-                <button
-                  type="button"
-                  aria-label="Текущий пользователь"
-                  title={me.data?.user.email ?? 'Пользователь'}
-                  className="relative flex h-7 w-7 items-center justify-center rounded-lg text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900"
-                >
-                  <UserIcon />
-                  <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                </button>
-              </HeaderGroup>
-
-              <WalletControls />
-
-              <HeaderGroup label="Сеть кошелька">
-                <ChainToggle
-                  value={wallet.chain}
-                  onChange={wallet.selectChain}
-                  iconOnly
-                  className="gap-0 border-0 bg-transparent p-0"
-                />
-              </HeaderGroup>
-
-              <Button
-                className="h-8 w-8 px-0 md:hidden"
-                variant="ghost"
-                aria-label="Заблокировать приложение"
-                title="Заблокировать"
-                onClick={appLock.lock}
-              >
-                <LockIcon />
-              </Button>
-              <Button className="px-2 md:hidden" variant="danger" onClick={() => void logout()}>
-                Выйти
-              </Button>
-            </div>
-
-            {wallet.error ? (
-              <div
-                role="alert"
-                className="absolute right-4 top-full z-40 mt-2 flex max-w-sm items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 shadow-lg"
-              >
-                <span>{wallet.error}</span>
-                <button
-                  type="button"
-                  aria-label="Закрыть сообщение"
-                  className="shrink-0 rounded px-1 text-red-500 hover:bg-red-100"
-                  onClick={wallet.clearError}
-                >
-                  ✕
-                </button>
-              </div>
-            ) : null}
-          </header>
-
-          <nav
-            aria-label="Мобильная навигация"
-            className="flex flex-col gap-1 border-b border-zinc-800 bg-[#202329] px-2 py-2 md:hidden"
-          >
-            <div className="flex gap-1 overflow-x-auto">
               {topNavigation.map((item) => (
                 <Link
                   key={item.to}
                   to={item.to}
                   activeProps={activeLinkProps}
-                  inactiveProps={{ className: 'text-zinc-300' }}
-                  className="flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs"
+                  inactiveProps={inactiveLinkProps}
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors"
                 >
-                  <NavIcon name={item.icon} className="h-3.5 w-3.5 shrink-0" />
+                  <NavIcon name={item.icon} className="h-4 w-4 shrink-0" />
                   <span>{item.label}</span>
                   {item.to === '/notifications' && unreadCount > 0 ? (
-                    <span className="ml-0.5 min-w-4 rounded-full bg-emerald-500 px-1 text-center text-[10px] font-semibold leading-4 text-zinc-950">
+                    <span className="ml-auto min-w-5 rounded-full bg-emerald-500 px-1.5 text-center text-[10px] font-semibold leading-5 text-zinc-950">
                       {unreadCount > 99 ? '99+' : unreadCount}
                     </span>
                   ) : null}
@@ -533,11 +364,13 @@ function RootLayoutContent() {
               <Link
                 to="/portfolio"
                 aria-current={cryptoActive ? 'page' : undefined}
-                className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs ${
-                  cryptoActive ? 'bg-emerald-500/15 font-medium text-emerald-200' : 'text-zinc-300'
+                className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors ${
+                  cryptoActive
+                    ? 'bg-emerald-500/15 font-medium text-emerald-200'
+                    : 'text-zinc-300 hover:bg-white/5 hover:text-white'
                 }`}
               >
-                <NavIcon name="crypto" className="h-3.5 w-3.5 shrink-0" />
+                <NavIcon name="crypto" className="h-4 w-4 shrink-0" />
                 <span>{messages.nav.crypto}</span>
               </Link>
               {afterCryptoNavigation.map((item) => (
@@ -545,25 +378,206 @@ function RootLayoutContent() {
                   key={item.to}
                   to={item.to}
                   activeProps={activeLinkProps}
-                  inactiveProps={{ className: 'text-zinc-300' }}
-                  className="flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs"
+                  inactiveProps={inactiveLinkProps}
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors"
                 >
-                  <NavIcon name={item.icon} className="h-3.5 w-3.5 shrink-0" />
+                  <NavIcon name={item.icon} className="h-4 w-4 shrink-0" />
                   <span>{item.label}</span>
                 </Link>
               ))}
-            </div>
-          </nav>
+            </nav>
 
-          <main id="main" className="relative min-w-0 flex-1 p-4 md:p-6">
-            <div key={pathname} className="page-enter">
-              <Outlet />
+            <div className="mt-4 shrink-0 space-y-2">
+              <Button
+                className="w-full justify-center gap-2 text-zinc-300 hover:bg-white/5 hover:text-white"
+                variant="ghost"
+                onClick={appLock.lock}
+              >
+                <LockIcon />
+                Заблокировать
+              </Button>
+              <Button
+                className="w-full justify-center border-red-400/40 bg-red-500/10 text-red-200 hover:border-red-300/60 hover:bg-red-500/20"
+                variant="danger"
+                onClick={() => void logout()}
+              >
+                Выйти
+              </Button>
             </div>
-            <RouteLoadingOverlay />
-          </main>
+          </aside>
+
+          <div className="flex min-w-0 flex-1 flex-col">
+            <header className="sticky top-0 z-40 flex h-14 items-center gap-1.5 border-b border-zinc-200 bg-white px-4 sm:gap-3 md:px-6">
+              <div className="flex shrink-0 items-center gap-3">
+                <NexterLogo
+                  lit={8}
+                  refreshing={refreshing}
+                  className="h-8 w-7 shrink-0 md:hidden"
+                />
+                <HeaderClock />
+              </div>
+              <span className="sr-only" role="status" aria-live="polite">
+                {refreshing ? 'Синхронизация данных' : ''}
+              </span>
+
+              <HeaderTicker />
+
+              <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+                <HeaderGroup label="Уведомления">
+                  <NotificationBell unreadCount={unreadCount} />
+                </HeaderGroup>
+
+                <HeaderGroup label="Тема оформления">
+                  <button
+                    type="button"
+                    aria-label="Светлая тема"
+                    aria-pressed={theme === 'light'}
+                    onClick={() => {
+                      writeTheme('light');
+                      setTheme('light');
+                    }}
+                    className={cn(
+                      'flex h-7 w-7 items-center justify-center rounded-lg transition',
+                      theme === 'light'
+                        ? 'bg-zinc-900 text-white'
+                        : 'text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800',
+                    )}
+                  >
+                    <SunIcon />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Тёмная тема"
+                    aria-pressed={theme === 'dark'}
+                    onClick={() => {
+                      writeTheme('dark');
+                      setTheme('dark');
+                    }}
+                    className={cn(
+                      'flex h-7 w-7 items-center justify-center rounded-lg transition',
+                      theme === 'dark'
+                        ? 'bg-zinc-900 text-white'
+                        : 'text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800',
+                    )}
+                  >
+                    <MoonIcon />
+                  </button>
+                </HeaderGroup>
+
+                <HeaderGroup label="Пользователь">
+                  <button
+                    type="button"
+                    aria-label="Текущий пользователь"
+                    title={me.data?.user.email ?? 'Пользователь'}
+                    className="relative flex h-7 w-7 items-center justify-center rounded-lg text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900"
+                  >
+                    <UserIcon />
+                    <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  </button>
+                </HeaderGroup>
+
+                <WalletControls />
+
+                <HeaderGroup label="Сеть кошелька">
+                  <ChainToggle
+                    value={wallet.chain}
+                    onChange={wallet.selectChain}
+                    iconOnly
+                    className="gap-0 border-0 bg-transparent p-0"
+                  />
+                </HeaderGroup>
+
+                <Button
+                  className="h-8 w-8 px-0 md:hidden"
+                  variant="ghost"
+                  aria-label="Заблокировать приложение"
+                  title="Заблокировать"
+                  onClick={appLock.lock}
+                >
+                  <LockIcon />
+                </Button>
+                <Button className="px-2 md:hidden" variant="danger" onClick={() => void logout()}>
+                  Выйти
+                </Button>
+              </div>
+
+              {wallet.error ? (
+                <div
+                  role="alert"
+                  className="absolute right-4 top-full z-40 mt-2 flex max-w-sm items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 shadow-lg"
+                >
+                  <span>{wallet.error}</span>
+                  <button
+                    type="button"
+                    aria-label="Закрыть сообщение"
+                    className="shrink-0 rounded px-1 text-red-500 hover:bg-red-100"
+                    onClick={wallet.clearError}
+                  >
+                    ✕
+                  </button>
+                </div>
+              ) : null}
+            </header>
+
+            <nav
+              aria-label="Мобильная навигация"
+              className="flex flex-col gap-1 border-b border-zinc-800 bg-[#202329] px-2 py-2 md:hidden"
+            >
+              <div className="flex gap-1 overflow-x-auto">
+                {topNavigation.map((item) => (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    activeProps={activeLinkProps}
+                    inactiveProps={{ className: 'text-zinc-300' }}
+                    className="flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs"
+                  >
+                    <NavIcon name={item.icon} className="h-3.5 w-3.5 shrink-0" />
+                    <span>{item.label}</span>
+                    {item.to === '/notifications' && unreadCount > 0 ? (
+                      <span className="ml-0.5 min-w-4 rounded-full bg-emerald-500 px-1 text-center text-[10px] font-semibold leading-4 text-zinc-950">
+                        {unreadCount > 99 ? '99+' : unreadCount}
+                      </span>
+                    ) : null}
+                  </Link>
+                ))}
+                <Link
+                  to="/portfolio"
+                  aria-current={cryptoActive ? 'page' : undefined}
+                  className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs ${
+                    cryptoActive
+                      ? 'bg-emerald-500/15 font-medium text-emerald-200'
+                      : 'text-zinc-300'
+                  }`}
+                >
+                  <NavIcon name="crypto" className="h-3.5 w-3.5 shrink-0" />
+                  <span>{messages.nav.crypto}</span>
+                </Link>
+                {afterCryptoNavigation.map((item) => (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    activeProps={activeLinkProps}
+                    inactiveProps={{ className: 'text-zinc-300' }}
+                    className="flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs"
+                  >
+                    <NavIcon name={item.icon} className="h-3.5 w-3.5 shrink-0" />
+                    <span>{item.label}</span>
+                  </Link>
+                ))}
+              </div>
+            </nav>
+
+            <main id="main" className="relative min-w-0 flex-1 p-4 md:p-6">
+              <div key={pathname} className="page-enter">
+                <Outlet />
+              </div>
+              <RouteLoadingOverlay />
+            </main>
+          </div>
         </div>
       </div>
-    </div>
+    </NotificationsPanelProvider>
   );
 }
 
