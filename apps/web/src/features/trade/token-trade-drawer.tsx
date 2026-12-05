@@ -87,6 +87,28 @@ function isPositiveDecimal(value: string): boolean {
   return /^\d+(?:\.\d+)?$/.test(value) && Number(value) > 0;
 }
 
+/**
+ * Small-priced tokens are hard to quote with long fractional inputs. Round
+ * down so a sell never exceeds the remaining amount: whole tokens at or below
+ * $0.10, two decimals above that.
+ */
+export function roundSwapTokenAmount(value: string, priceUsd: string | null): string {
+  if (!priceUsd || !isPositiveDecimal(priceUsd)) return value;
+  const amount = new Decimal(value);
+  if (new Decimal(priceUsd).lte('0.1')) {
+    const rounded = amount.toDecimalPlaces(0, Decimal.ROUND_DOWN);
+    return rounded.gt(0) ? rounded.toFixed(0) : amount.toString();
+  }
+  const rounded = amount.toDecimalPlaces(2, Decimal.ROUND_DOWN);
+  return rounded.gt(0) ? rounded.toFixed(2) : amount.toString();
+}
+
+export function formatSwapTokenAmount(value: string, priceUsd: string | null): string {
+  if (!priceUsd || !isPositiveDecimal(priceUsd)) return formatTokenAmount(value, 8);
+  const rounded = roundSwapTokenAmount(value, priceUsd);
+  return formatTokenAmount(rounded, new Decimal(priceUsd).lte('0.1') ? 0 : 2);
+}
+
 /** Ledger amounts are stored with 18 decimals; never truncate a sell amount to 8. */
 function tokenAmountDigits(token: Asset): number {
   return Math.min(Math.max(token.decimals, 0), 18);
@@ -479,9 +501,9 @@ export function TokenTradeDrawer({
 
   useEffect(() => {
     if (mode === 'sell' && trade && !amount) {
-      setAmount(normalizeDecimalInput(trade.group.remainingAmount, tokenAmountDigits(token)));
+      setAmount(roundSwapTokenAmount(trade.group.remainingAmount, effectiveMarketPrice));
     }
-  }, [mode, trade, amount]);
+  }, [mode, trade, amount, effectiveMarketPrice]);
 
   useEffect(() => {
     if (tradeGroupIds.length === 0) return;
@@ -521,9 +543,7 @@ export function TokenTradeDrawer({
         (sum, detail) => sum.plus(detail.group.remainingAmount),
         new Decimal(0),
       );
-      setAmount(
-        normalizeDecimalInput(total.toFixed(tokenAmountDigits(token)), tokenAmountDigits(token)),
-      );
+      setAmount(roundSwapTokenAmount(total.toString(), effectiveMarketPrice));
     } catch (err) {
       if (mountedRef.current) {
         setError(toRussianError(err, 'Не удалось загрузить данные сделки'));
@@ -973,6 +993,7 @@ export function TokenTradeDrawer({
   const showPreview = !sellExceedsRemaining && !previewStale;
   const amountOut = showPreview ? previewData?.amountOut : undefined;
   const minimumOut = showPreview ? previewData?.minOut : undefined;
+  const outputPrice = mode === 'sell' ? '1' : effectiveMarketPrice;
   const closeCostBasisUsd = trades.reduce(
     (total, item) => total.plus(item.group.remainingCostBasisUsd),
     new Decimal(0),
@@ -1209,29 +1230,6 @@ export function TokenTradeDrawer({
             <div className="h-24 animate-pulse rounded-xl bg-zinc-100" />
           ) : null}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2">
-            <div>
-              <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
-                Рынок
-              </div>
-              <div className="font-mono text-lg font-semibold text-zinc-900">
-                {formatPrice(effectiveMarketPrice)}
-              </div>
-            </div>
-            <div className="text-right">
-              <div className="text-[10px] text-zinc-500">KyberSwap</div>
-              <div className="font-mono text-sm font-semibold text-zinc-900">
-                {kyberPrice ? formatPrice(kyberPrice) : '—'}
-              </div>
-            </div>
-            <div className="text-right">
-              <div className="text-[10px] text-zinc-500">Разница</div>
-              <div className={`font-mono text-sm ${pnlTone(difference?.toString())}`}>
-                {difference === null ? '—' : formatPct(difference.toFixed(2))}
-              </div>
-            </div>
-          </div>
-
           {isBuy ? (
             <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1351,6 +1349,11 @@ export function TokenTradeDrawer({
                   inputMode="decimal"
                   value={amount}
                   onChange={(event) => setAmount(event.target.value)}
+                  onBlur={() => {
+                    if (!isBuy && isPositiveDecimal(amount)) {
+                      setAmount(roundSwapTokenAmount(amount, effectiveMarketPrice));
+                    }
+                  }}
                   placeholder="0.00"
                   disabled={executing || isMultiClose}
                   aria-invalid={sellExceedsRemaining}
@@ -1369,9 +1372,9 @@ export function TokenTradeDrawer({
                         className="rounded-md border border-zinc-200 bg-white px-1.5 py-0.5 text-[10px] text-zinc-600 hover:border-emerald-300 hover:text-emerald-700"
                         onClick={() =>
                           setAmount(
-                            normalizeDecimalInput(
+                            roundSwapTokenAmount(
                               remainingForSell.mul(pct).div(100).toFixed(tokenAmountDigits(token)),
-                              tokenAmountDigits(token),
+                              effectiveMarketPrice,
                             ),
                           )
                         }
@@ -1385,8 +1388,11 @@ export function TokenTradeDrawer({
                 {sellExceedsRemaining && trade ? (
                   <p className="mt-1 text-xs text-red-700">
                     Нельзя продать больше остатка:{' '}
-                    {formatTokenAmountCompact(remainingForSell?.toString() ?? '0', 8)} {assetSymbol}
-                    .
+                    {formatSwapTokenAmount(
+                      remainingForSell?.toString() ?? '0',
+                      effectiveMarketPrice,
+                    )}{' '}
+                    {assetSymbol}.
                   </p>
                 ) : null}
               </label>
@@ -1421,15 +1427,23 @@ export function TokenTradeDrawer({
 
             <div className={`grid gap-2 ${!isBuy ? 'sm:grid-cols-2' : ''}`}>
               <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-                <div className="text-xs font-medium uppercase tracking-wide text-emerald-700">
-                  {isBuy ? `Получите ${assetSymbol}` : `Получите ${quoteDisplay}`}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="text-xs font-medium uppercase tracking-wide text-emerald-700">
+                    {isBuy ? `Получите ${assetSymbol}` : `Получите ${quoteDisplay}`}
+                  </div>
+                  <div
+                    className={`font-mono text-xs font-semibold ${pnlTone(difference?.toString())}`}
+                    title="Разница к рынку"
+                  >
+                    {difference === null ? '—' : formatPct(difference.toFixed(2))}
+                  </div>
                 </div>
                 <div className="mt-1 font-mono text-2xl font-semibold text-emerald-900">
-                  {amountOut ? `${formatTokenAmount(amountOut, 8)}` : '—'}
+                  {amountOut ? formatSwapTokenAmount(amountOut, outputPrice) : '—'}
                 </div>
                 {minimumOut ? (
                   <div className="mt-1 text-xs text-emerald-700">
-                    Минимум с учётом проскальзывания: {formatTokenAmountCompact(minimumOut, 8)}
+                    Минимум: {formatSwapTokenAmount(minimumOut, outputPrice)}
                   </div>
                 ) : null}
               </div>
@@ -1458,7 +1472,7 @@ export function TokenTradeDrawer({
                     {sellPnl ? formatSignedUsdTight(sellPnl.toFixed(2)) : '—'}
                   </div>
                   <div className="mt-1 text-xs text-zinc-500">
-                    Вложено:{' '}
+                    Инвестиции:{' '}
                     {showPreview && sellCostBasis ? formatUsdTight(sellCostBasis.toFixed(2)) : '—'}
                   </div>
                 </div>
@@ -1503,10 +1517,10 @@ export function TokenTradeDrawer({
                 <div className="font-mono text-xs text-zinc-800">
                   {isBuy
                     ? minimumOut
-                      ? `${formatTokenAmountCompact(minimumOut, 8)} ${assetSymbol}`
+                      ? `${formatSwapTokenAmount(minimumOut, effectiveMarketPrice)} ${assetSymbol}`
                       : '—'
                     : remainingForSell
-                      ? `${formatTokenAmountCompact(remainingForSell.toString(), 8)} ${assetSymbol}`
+                      ? `${formatSwapTokenAmount(remainingForSell.toString(), effectiveMarketPrice)} ${assetSymbol}`
                       : '—'}
                 </div>
               </div>
@@ -1686,7 +1700,7 @@ export function TokenTradeDrawer({
                   : trade
                     ? trade.group.status === 'closed'
                       ? 'Позиция закрыта.'
-                      : `Остаток: ${formatTokenAmountCompact(trade.group.remainingAmount, 8)} ${assetSymbol}.`
+                      : `Остаток: ${formatSwapTokenAmount(trade.group.remainingAmount, effectiveMarketPrice)} ${assetSymbol}.`
                     : 'Операция записана.'}
               </InlineStatus>
             ) : null}
@@ -2045,6 +2059,9 @@ function TradeSummary({
                     ? 'Частично'
                     : 'Открыта'}
               </Badge>
+              <span className="text-[11px] text-zinc-500">
+                Открыта {formatDate(group.openedAt)} · {group.holdingDays} дн.
+              </span>
             </div>
             <div className="truncate text-[11px] text-zinc-500">
               {group.asset.name} · {group.asset.chainCode.toUpperCase()}
@@ -2067,7 +2084,7 @@ function TradeSummary({
       <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
         <div>
           <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
-            Куплено по
+            Курс покупки
           </div>
           <div className="mt-0.5 font-mono text-[14px] font-semibold tabular-nums text-zinc-900">
             {buyPrice ? formatPrice(buyPrice.toFixed(12)) : '—'}
@@ -2075,7 +2092,7 @@ function TradeSummary({
         </div>
         <div>
           <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
-            Сейчас
+            Текущий курс
           </div>
           <div className="mt-0.5 font-mono text-[14px] font-semibold tabular-nums text-zinc-900">
             {formatPrice(currentPrice)}
@@ -2086,21 +2103,26 @@ function TradeSummary({
             Остаток
           </div>
           <div className="mt-0.5 break-words font-mono text-[14px] font-semibold tabular-nums text-zinc-900">
-            {formatTokenAmountCompact(group.remainingAmount, 8)} {group.asset.symbol}
+            {formatSwapTokenAmount(group.remainingAmount, currentPrice ?? null)}{' '}
+            {group.asset.symbol}
           </div>
         </div>
         <div className="min-w-0">
           <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
-            {group.status === 'closed' ? 'Вложено всего' : 'Вложено в остаток'}
+            Инвестиции
           </div>
-          <div className="mt-0.5 break-words font-mono text-[14px] font-semibold tabular-nums text-zinc-900">
-            {formatUsdTight(group.status === 'closed' ? group.buyUsd : group.remainingCostBasisUsd)}
+          <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 break-words font-mono text-[14px] font-semibold tabular-nums text-zinc-900">
+            <span>
+              {formatUsdTight(
+                group.status === 'closed' ? group.buyUsd : group.remainingCostBasisUsd,
+              )}
+            </span>
+            {group.status !== 'closed' ? (
+              <span className="font-sans text-[10px] font-normal text-zinc-500">
+                всего {formatUsdTight(group.buyUsd)}
+              </span>
+            ) : null}
           </div>
-          {group.status !== 'closed' ? (
-            <div className="mt-0.5 text-[10px] text-zinc-500">
-              всего {formatUsdTight(group.buyUsd)}
-            </div>
-          ) : null}
         </div>
       </div>
 
@@ -2114,9 +2136,6 @@ function TradeSummary({
           <span className={pnlTone(group.unrealizedPnlUsd)}>
             {group.unrealizedPnlUsd ? formatSignedUsdTight(group.unrealizedPnlUsd) : '—'}
           </span>
-        </span>
-        <span>
-          Открыта {formatDate(group.openedAt)} · {group.holdingDays} дн. в сделке
         </span>
       </div>
     </div>
@@ -2197,7 +2216,7 @@ function MultiTradeSummary({
       <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
         <div>
           <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
-            Куплено по
+            Курс покупки
           </div>
           <div className="mt-0.5 font-mono text-[14px] font-semibold tabular-nums text-zinc-900">
             {buyPrice ? formatPrice(buyPrice.toFixed(12)) : '—'}
@@ -2205,7 +2224,7 @@ function MultiTradeSummary({
         </div>
         <div>
           <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
-            Сейчас
+            Текущий курс
           </div>
           <div className="mt-0.5 font-mono text-[14px] font-semibold tabular-nums text-zinc-900">
             {formatPrice(currentPrice)}
@@ -2216,18 +2235,18 @@ function MultiTradeSummary({
             Остаток
           </div>
           <div className="mt-0.5 break-words font-mono text-[14px] font-semibold tabular-nums text-zinc-900">
-            {formatTokenAmountCompact(remaining.toString(), 8)} {group.asset.symbol}
+            {formatSwapTokenAmount(remaining.toString(), currentPrice ?? null)} {group.asset.symbol}
           </div>
         </div>
         <div className="min-w-0">
           <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
-            Вложено в остаток
+            Инвестиции
           </div>
-          <div className="mt-0.5 break-words font-mono text-[14px] font-semibold tabular-nums text-zinc-900">
-            {formatUsdTight(remainingCost.toFixed(2))}
-          </div>
-          <div className="mt-0.5 text-[10px] text-zinc-500">
-            всего {formatUsdTight(buyUsd.toFixed(2))}
+          <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 break-words font-mono text-[14px] font-semibold tabular-nums text-zinc-900">
+            <span>{formatUsdTight(remainingCost.toFixed(2))}</span>
+            <span className="font-sans text-[10px] font-normal text-zinc-500">
+              всего {formatUsdTight(buyUsd.toFixed(2))}
+            </span>
           </div>
         </div>
       </div>

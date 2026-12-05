@@ -198,7 +198,7 @@ test('buy drawer preview and manual operations UI', async ({ page }) => {
   await buyDrawer.getByLabel('Сколько USDC потратить').fill('1');
   await expect(buyDrawer.getByText('Получите BASED')).toBeVisible();
   await expect(buyDrawer.getByText('2', { exact: true }).first()).toBeVisible();
-  await expect(buyDrawer.getByText('KyberSwap')).toBeVisible();
+  await expect(buyDrawer.getByTitle('Разница к рынку')).toBeVisible();
   await expect(buyDrawer.getByRole('tab', { name: 'Вручную' })).toBeVisible();
   await expect(buyDrawer.getByRole('button', { name: 'Купить BASED' })).toBeDisabled();
 
