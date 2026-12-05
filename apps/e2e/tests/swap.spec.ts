@@ -183,7 +183,7 @@ test('buy drawer preview and manual operations UI', async ({ page }) => {
   });
 
   await page.reload();
-  await page.goto('/watchlist');
+  await page.goto('/trading/tokens');
   const basedBlock = page.getByTestId('token-block-BASED');
   await expect(basedBlock).toBeVisible();
   await basedBlock.getByRole('button', { name: 'Купить' }).click();
@@ -213,7 +213,7 @@ test('buy drawer preview and manual operations UI', async ({ page }) => {
   await buyDrawer.getByRole('button', { name: 'Закрыть' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await page.goto('/operations');
+  await page.goto('/trading/operations');
   await expect(page.getByRole('button', { name: 'Обмен on-chain' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Новая операция' }).click();
   const operationDrawer = page.getByRole('dialog');
@@ -236,11 +236,11 @@ test('buy drawer preview and manual operations UI', async ({ page }) => {
     data: { assetId: linkAssetId, groupId: secondGroupId },
   });
 
-  await page.goto('/watchlist');
+  await page.goto('/trading/tokens');
   await expect(page.getByTestId('token-block-BASED')).toBeVisible();
   await expect(page.getByTestId('token-block-LINK')).toHaveCount(0);
 
-  await page.goto('/portfolio#orders');
+  await page.goto('/trading');
   await expect(page.getByText('Операции в обработке')).toHaveCount(0);
   await expect(page.getByPlaceholder('0x…')).toHaveCount(0);
 });

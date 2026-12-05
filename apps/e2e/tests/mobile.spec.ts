@@ -47,21 +47,23 @@ test('mobile navigation and dialogs', async ({ page }) => {
     page.getByRole('progressbar', { name: 'Выполнение задач на сегодня' }),
   ).toBeVisible();
 
-  const cryptoLink = mobileNav.getByRole('link', { name: 'Крипта' });
-  await expect(cryptoLink).toBeVisible();
+  const tradingLink = mobileNav.getByRole('link', { name: 'Трейдинг' });
+  await expect(tradingLink).toBeVisible();
   await expect(mobileNav.getByRole('link', { name: 'База токенов' })).toHaveCount(0);
   await expect(mobileNav.getByRole('link', { name: 'Хранилище' })).toBeVisible();
+  await expect(mobileNav.getByRole('link', { name: 'Уведомления' })).toHaveCount(0);
+  await expect(mobileNav.getByRole('link', { name: 'Задачи' })).toHaveCount(0);
+  await expect(mobileNav.getByRole('link', { name: 'Заметки' })).toHaveCount(0);
 
-  await cryptoLink.click();
-  await expect(page).toHaveURL(/\/portfolio$/);
-  await expect(page.getByRole('heading', { name: 'Обзор' })).toBeVisible();
+  await tradingLink.click();
+  await expect(page).toHaveURL(/\/trading$/);
+  await expect(page.getByRole('heading', { name: 'Трейдинг' })).toBeVisible();
 
-  await page.getByRole('tab', { name: 'Статистика' }).click();
-  await expect(page).toHaveURL(/\/portfolio#statistics$/);
-  await expect(page.getByRole('heading', { name: 'Статистика' })).toBeVisible();
+  await page.goto('/finance/statistics?view=crypto');
+  await expect(page.getByRole('tab', { name: 'Крипта' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('button', { name: '30 дней' })).toBeVisible();
 
-  await page.goto('/operations');
+  await page.goto('/trading/operations');
   await page.getByRole('button', { name: 'Новая операция' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading', { name: 'Новая операция' })).toBeVisible();
@@ -70,9 +72,9 @@ test('mobile navigation and dialogs', async ({ page }) => {
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.getByRole('tab', { name: 'Токены' }).click();
-  await expect(page).toHaveURL(/\/portfolio#tokens$/);
-  await expect(page.getByRole('heading', { name: 'Токены' })).toBeVisible();
+  await expect(page).toHaveURL(/\/trading\/tokens$/);
+  await expect(page.getByRole('tab', { name: 'Токены' })).toHaveAttribute('aria-selected', 'true');
 
   await page.goto('/swap');
-  await expect(page).toHaveURL(/\/portfolio$/);
+  await expect(page).toHaveURL(/\/trading$/);
 });
