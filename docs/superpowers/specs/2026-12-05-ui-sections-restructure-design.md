@@ -123,8 +123,8 @@ mobile navigation shows the same six items in a horizontal scroll row.
 - Add a bell button with an unread count badge before the theme controls.
 - Clicking the bell opens a popover with the latest eight notifications and
   `Прочитать все` / `Очистить` actions.
-- On viewports below `md`, the same content opens in a right-side drawer to
-  avoid a clipped popover.
+- On viewports below `md`, the same content opens as a full-width sheet
+  anchored below the header instead of a clipped popover.
 - Opening the panel marks all notifications read, matching the current
   Notifications page behavior. The badge disappears after the panel loads.
 - Clicking a notification follows its `href` and closes the panel.
@@ -135,19 +135,21 @@ mobile navigation shows the same six items in a horizontal scroll row.
 
 Route: `/trading`.
 
-| Tab       | Route                             | Content                                                                                                                                                                 | Reuse                                                         |
-| --------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Обзор     | `/trading` or `/trading/overview` | Operational portfolio: consolidated token rows with inline orders, `Купить`, bulk close, compact one-line capital/free-cash summary. No equity chart, no KPI card grid. | `PortfolioPage` overview content, minus the statistics blocks |
-| Токены    | `/trading/tokens`                 | Token base, favorites, contract search, token detail                                                                                                                    | `WatchlistPage embedded`                                      |
-| Операции  | `/trading/operations`             | Crypto operations journal                                                                                                                                               | `OperationsPage embedded`                                     |
-| Роботы    | `/trading/robots`                 | Paper robots                                                                                                                                                            | `TestingPage`                                                 |
-| Песочница | `/trading/sandbox`                | Sandbox strategies and replays                                                                                                                                          | `SandboxPage embedded`                                        |
+| Tab       | Route                             | Content                                                                                                                                                                                              | Reuse                                                                                                   |
+| --------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Обзор     | `/trading` or `/trading/overview` | Operational portfolio: consolidated token rows with inline orders, `Купить`, bulk close, swap review/recovery panels, compact one-line capital/free-cash summary. No equity chart, no KPI card grid. | `PortfolioPage` overview content plus `SwapReviewPanel` and `SwapRecoveryPanel` from the old Orders tab |
+| Токены    | `/trading/tokens`                 | Token base, favorites, contract search, token detail                                                                                                                                                 | `WatchlistPage embedded`                                                                                |
+| Операции  | `/trading/operations`             | Crypto operations journal                                                                                                                                                                            | `OperationsPage embedded`                                                                               |
+| Роботы    | `/trading/robots`                 | Paper robots                                                                                                                                                                                         | `TestingPage`                                                                                           |
+| Песочница | `/trading/sandbox`                | Sandbox strategies and replays                                                                                                                                                                       | `SandboxPage embedded`                                                                                  |
 
 Removed from Trading:
 
 - Orders tab. Active orders live inside consolidated token rows. Closed trade
   detail remains available at `/trading/trades/:id` for notifications and
-  stored links; there is no global orders list.
+  stored links; there is no global orders list. The old Orders tab's
+  `SwapReviewPanel` and `SwapRecoveryPanel` move to Trading Overview; its
+  `TradesPanel` list is removed.
 - Statistics tab. Crypto statistics move to Finance → Statistics → Crypto,
   together with the current portfolio equity chart and capital KPI cards.
 
@@ -274,7 +276,8 @@ Data-quality links to `/operations` become `/trading/operations`; generic
   tasks, notes, notifications and vault routes.
 - `portfolio-page.tsx`: split into a Trading section shell and tab content.
   The Overview loses the equity chart and KPI card grid; those move to the
-  crypto statistics view.
+  crypto statistics view. `SwapReviewPanel` and `SwapRecoveryPanel` move into
+  Trading Overview; `TradesPanel` is no longer rendered.
 - `finance-page.tsx`: split into a Finance section shell and tab content.
   Current Overview analytics move to a Finance statistics component; a new
   operational Overview is added.
