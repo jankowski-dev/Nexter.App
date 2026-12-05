@@ -92,6 +92,13 @@ export function NotesPage({ embedded = false }: { embedded?: boolean } = {}) {
             ]}
           />
         }
+        actions={
+          embedded ? (
+            <Button onClick={() => setDrawer({ note: null, startInEdit: true })}>
+              Новая заметка
+            </Button>
+          ) : undefined
+        }
       />
 
       {error ? (

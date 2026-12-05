@@ -194,7 +194,20 @@ export function TasksPage({ embedded = false }: { embedded?: boolean } = {}) {
             ) : null}
           </div>
         }
-        actions={view === 'calendar' ? <TaskStatusLegend /> : undefined}
+        actions={
+          <>
+            {embedded ? (
+              <Button
+                onClick={() =>
+                  openCreate(view === 'calendar' ? dateInputValue(new Date()) : undefined)
+                }
+              >
+                Новая задача
+              </Button>
+            ) : null}
+            {view === 'calendar' ? <TaskStatusLegend /> : null}
+          </>
+        }
       >
         {view === 'list' ? (
           <TabGroup
