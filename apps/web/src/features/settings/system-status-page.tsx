@@ -167,10 +167,9 @@ function StatusBody({
       </div>
 
       <Card>
-        <CardTitle>Сверка свопов</CardTitle>
-        <CardDescription>
-          Отставание индексера, очередь починки учёта и кошельки вне наблюдения.
-        </CardDescription>
+        <CardTitle hint="Отставание индексера, очередь починки учёта и кошельки вне наблюдения.">
+          Сверка свопов
+        </CardTitle>
         <div className="mt-3 grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
           <div>
             <p className="text-xs text-zinc-500">Отставание индексера</p>
@@ -203,8 +202,7 @@ function StatusBody({
 
       <div className="gap-4 lg:grid lg:grid-cols-2">
         <Card>
-          <CardTitle>Возможности</CardTitle>
-          <CardDescription>Флаги окружения без адресов и секретов.</CardDescription>
+          <CardTitle hint="Флаги окружения без адресов и секретов.">Возможности</CardTitle>
           <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
             <Flag label="Котировки" value={data.flags.marketQuotesEnabled} />
             <Flag label="Роботы" value={data.flags.botRunnerEnabled} />
@@ -222,8 +220,7 @@ function StatusBody({
         </Card>
 
         <Card>
-          <CardTitle>Интервалы</CardTitle>
-          <CardDescription>Как часто запускаются фоновые процессы.</CardDescription>
+          <CardTitle hint="Как часто запускаются фоновые процессы.">Интервалы</CardTitle>
           <div className="mt-3 space-y-1 text-sm text-zinc-700">
             <div className="flex justify-between gap-3">
               <span>Котировки</span>
@@ -276,8 +273,7 @@ function StatusBody({
       </Card>
 
       <Card>
-        <CardTitle>Внешние провайдеры</CardTitle>
-        <CardDescription>Запросы за последние 24 часа.</CardDescription>
+        <CardTitle hint="Запросы за последние 24 часа.">Внешние провайдеры</CardTitle>
         {data.externalApis.length === 0 ? (
           <p className="mt-3 text-sm text-zinc-500">Запросов не было.</p>
         ) : (
@@ -316,8 +312,9 @@ function StatusBody({
       </Card>
 
       <Card>
-        <CardTitle>Индексер</CardTitle>
-        <CardDescription>Watch-only адреса и последние проиндексированные блоки.</CardDescription>
+        <CardTitle hint="Watch-only адреса и последние проиндексированные блоки.">
+          Индексер
+        </CardTitle>
         {data.indexer.length === 0 ? (
           <p className="mt-3 text-sm text-zinc-500">Адресов для индексации нет.</p>
         ) : (

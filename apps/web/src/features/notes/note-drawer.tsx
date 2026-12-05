@@ -373,7 +373,7 @@ export function NoteDrawer({
             ? `Создана ${formatDate(createdAt)} · обновлена ${formatDate(updatedAt)}`
             : 'Измените текст и закройте окно — сохранится автоматически.'
         }
-        size="third"
+        size="lg"
         bodyClassName="flex flex-col"
         inert={confirmDelete}
         footer={

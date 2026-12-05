@@ -1,4 +1,4 @@
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardTitle } from '@/components/ui/card';
 import { LineChart } from '@/components/charts/line-chart';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
@@ -169,8 +169,7 @@ export function PortfolioEquityCard({ current }: { current?: EquityCurvePoint | 
     <Card className="h-full">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <CardTitle>Движение капитала</CardTitle>
-          <CardDescription>Стоимость позиций и свободный капитал.</CardDescription>
+          <CardTitle hint="Стоимость позиций и свободный капитал.">Движение капитала</CardTitle>
         </div>
         <SegmentedControl
           value={range}

@@ -288,8 +288,9 @@ export function BotDetailDrawer({
           </div>
 
           <Card>
-            <CardTitle>Статистика по токенам</CardTitle>
-            <CardDescription>Только сделки, которые уже совершил робот.</CardDescription>
+            <CardTitle hint="Только сделки, которые уже совершил робот.">
+              Статистика по токенам
+            </CardTitle>
             {tradeSummaries.isError ? (
               <p className="mt-3 text-sm text-red-700">
                 {toRussianError(tradeSummaries.error, 'Не удалось загрузить статистику по токенам')}

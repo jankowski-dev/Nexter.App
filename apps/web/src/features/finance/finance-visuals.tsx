@@ -140,8 +140,7 @@ export function FinanceAccountsBlock({
     <Card className="flex h-full flex-col">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <CardTitle>Счета</CardTitle>
-          <CardDescription>Балансы по всем валютам и текущий капитал.</CardDescription>
+          <CardTitle hint="Балансы по всем валютам и текущий капитал.">Счета</CardTitle>
         </div>
         <Button variant="ghost" className="h-8 px-2 text-xs" onClick={onManage}>
           Все счета

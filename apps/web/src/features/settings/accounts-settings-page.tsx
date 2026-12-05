@@ -1,6 +1,6 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { fetchAccounts } from '@/lib/api';
@@ -39,11 +39,9 @@ export function AccountsSettingsPage() {
       ) : null}
       {accounts.data ? (
         <Card>
-          <CardTitle>Список счетов</CardTitle>
-          <CardDescription>
-            Создание и переименование счетов появится в следующей итерации; текущие счета созданы
-            bootstrap-процессом.
-          </CardDescription>
+          <CardTitle hint="Создание и переименование счетов появится в следующей итерации; текущие счета созданы bootstrap-процессом.">
+            Список счетов
+          </CardTitle>
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-sm">
               <thead>

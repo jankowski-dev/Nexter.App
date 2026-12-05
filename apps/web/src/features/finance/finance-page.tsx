@@ -722,8 +722,9 @@ export function FinancePage() {
             <Card key={kind}>
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <CardTitle>{kind === 'expense' ? 'Расходы' : 'Доходы'}</CardTitle>
-                  <CardDescription>Категории для операций.</CardDescription>
+                  <CardTitle hint="Категории для операций.">
+                    {kind === 'expense' ? 'Расходы' : 'Доходы'}
+                  </CardTitle>
                 </div>
                 <Button
                   variant="secondary"

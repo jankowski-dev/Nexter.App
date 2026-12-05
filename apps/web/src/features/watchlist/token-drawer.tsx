@@ -188,7 +188,6 @@ export function TokenDrawer({
       onClose={onClose}
       title={entry.asset.symbol}
       description={`${entry.asset.name} · ${chainLabel}`}
-      wide
       footer={
         <div className="flex w-full flex-wrap items-center justify-between gap-2">
           <div>

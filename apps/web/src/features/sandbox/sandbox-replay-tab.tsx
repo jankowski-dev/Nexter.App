@@ -676,7 +676,7 @@ export function SandboxReplayTab() {
         onClose={() => setSelectedReplayId(null)}
         title="Исторический прогон"
         description="Paper-прогон на сохранённых свечах 1h: отчёт, идентичность и контрафактические наблюдения."
-        size="xl"
+        size="lg"
       >
         {selectedReplayId ? (
           <SandboxReplayDetail

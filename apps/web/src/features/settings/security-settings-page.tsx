@@ -140,10 +140,9 @@ export function SecuritySettingsPage() {
       </Card>
 
       <Card>
-        <CardTitle>Recovery codes</CardTitle>
-        <CardDescription>
-          Перегенерация отменит все старые коды. Потребуется пароль.
-        </CardDescription>
+        <CardTitle hint="Перегенерация отменит все старые коды. Потребуется пароль.">
+          Recovery codes
+        </CardTitle>
         <form className="mt-4 space-y-4" onSubmit={submitRecoveryCodes}>
           <Field label="Пароль">
             <Input
@@ -161,10 +160,9 @@ export function SecuritySettingsPage() {
       </Card>
 
       <Card>
-        <CardTitle>Активные сессии</CardTitle>
-        <CardDescription>
-          Если устройство потеряно или вызывает сомнения — отзовите его сессию.
-        </CardDescription>
+        <CardTitle hint="Если устройство потеряно или вызывает сомнения — отзовите его сессию.">
+          Активные сессии
+        </CardTitle>
         <div className="mt-4 space-y-2">
           {sessions.data?.sessions.map((session) => (
             <div
@@ -209,8 +207,7 @@ export function SecuritySettingsPage() {
       </Card>
 
       <Card>
-        <CardTitle>Журнал аудита</CardTitle>
-        <CardDescription>Все изменения настроек, сделок и справочников.</CardDescription>
+        <CardTitle hint="Все изменения настроек, сделок и справочников.">Журнал аудита</CardTitle>
         <Button variant="secondary" className="mt-3" asChild>
           <Link to="/settings/audit">Открыть аудит</Link>
         </Button>

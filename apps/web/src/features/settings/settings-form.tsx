@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { Select } from '@/components/ui/select';
@@ -34,9 +34,8 @@ export function SettingsCard({
 }) {
   return (
     <Card>
-      <CardTitle>{title}</CardTitle>
-      {description ? <CardDescription>{description}</CardDescription> : null}
-      <div className="mt-4 space-y-4">{children}</div>
+      <CardTitle hint={description}>{title}</CardTitle>
+      <div className="mt-3 space-y-4">{children}</div>
     </Card>
   );
 }

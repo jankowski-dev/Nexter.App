@@ -1,6 +1,6 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { LoadingRows } from '@/components/ui/states';
 import { NumberField, SettingsCard, SettingsSaveBar } from './settings-form';
@@ -151,11 +151,9 @@ export function InterfaceSettingsPage() {
       />
 
       <Card>
-        <CardTitle>Внешний вид</CardTitle>
-        <CardDescription>
-          Тема применяется сразу и запоминается на этом устройстве. Переключатель также доступен в
-          шапке.
-        </CardDescription>
+        <CardTitle hint="Тема применяется сразу и запоминается на этом устройстве. Переключатель также доступен в шапке.">
+          Внешний вид
+        </CardTitle>
         <div className="mt-4 flex flex-wrap gap-2">
           <Button
             variant={theme === 'light' ? 'primary' : 'secondary'}
@@ -176,15 +174,14 @@ export function InterfaceSettingsPage() {
 
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle>Блокировка по неактивности</CardTitle>
+          <CardTitle hint="Если в приложении нет активности, экран блокируется и просит 6-значный код. Работает только при установленном коде.">
+            Блокировка по неактивности
+          </CardTitle>
           <Badge tone={appLock.hasPin ? 'success' : 'neutral'}>
             {appLock.hasPin ? 'Код установлен' : 'Код не установлен'}
           </Badge>
         </div>
-        <CardDescription>
-          Если в приложении нет активности — движения мыши, нажатий клавиш или касаний — экран
-          блокируется и просит 6-значный код. Работает только при установленном коде.
-        </CardDescription>
+
         <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,320px)_1fr] md:items-end">
           <label className="block text-sm text-zinc-600">
             Блокировать через
@@ -223,11 +220,9 @@ export function InterfaceSettingsPage() {
       <PollingSettingsCard />
 
       <Card>
-        <CardTitle>Сеть кошелька</CardTitle>
-        <CardDescription>
-          Выбирает сеть для подключения WalletConnect, on-chain свапов и ручных операций. Не
-          фильтрует портфель, сделки и токены — они показывают все сети.
-        </CardDescription>
+        <CardTitle hint="Выбирает сеть для WalletConnect, on-chain свапов и ручных операций. Портфель, сделки и токены показывают все сети.">
+          Сеть кошелька
+        </CardTitle>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <ChainToggle value={wallet.chain} onChange={wallet.selectChain} />
           <span className="text-xs text-zinc-500">

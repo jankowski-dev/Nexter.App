@@ -1,6 +1,6 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardTitle } from '@/components/ui/card';
 import { Drawer } from '@/components/ui/drawer';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { fetchBotStrategies } from '@/lib/api';
@@ -45,12 +45,9 @@ export function StrategiesSettingsView({ templates }: { templates: BotStrategyTe
       description="Встроенные алгоритмы роботов и песочницы. Справочник только для чтения."
     >
       <Card>
-        <CardTitle>Каталог стратегий</CardTitle>
-        <CardDescription>
-          Алгоритмы заданы в коде и не редактируются. Числовые параметры настраиваются отдельно для
-          каждого робота и каждого прогона песочницы. Нажмите на карточку, чтобы прочитать описание,
-          гайд и риски.
-        </CardDescription>
+        <CardTitle hint="Алгоритмы заданы в коде. Числовые параметры настраиваются отдельно для каждого робота и прогона. Нажмите на карточку, чтобы прочитать описание, гайд и риски.">
+          Каталог стратегий
+        </CardTitle>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           {templates.map((template) => (
             <button

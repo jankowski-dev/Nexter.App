@@ -195,11 +195,13 @@ export function AssetDrawer({
           </div>
 
           <Card>
-            <CardTitle>Ордера</CardTitle>
+            <CardTitle hint="Галочка выбирает ордер для массовой продажи, клик по строке открывает один ордер.">
+              Ордера
+            </CardTitle>
             <CardDescription>
               {activeOrders.length === 0
                 ? 'Активных ордеров нет.'
-                : `${activeOrders.length} ${pluralizeRu(activeOrders.length, 'активный ордер', 'активных ордера', 'активных ордеров')} по активу. Выберите один или несколько — продажа закроет все выбранные.`}
+                : `${activeOrders.length} ${pluralizeRu(activeOrders.length, 'активный ордер', 'активных ордера', 'активных ордеров')} по активу.`}
             </CardDescription>
             {activeOrders.length === 0 ? (
               <p className="mt-3 text-sm text-zinc-600">

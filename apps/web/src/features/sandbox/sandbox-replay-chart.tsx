@@ -1,6 +1,6 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardTitle } from '@/components/ui/card';
 import { Drawer } from '@/components/ui/drawer';
 import { Select } from '@/components/ui/select';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
@@ -256,10 +256,9 @@ export function SandboxReplayChart({
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <CardTitle>Карта действий</CardTitle>
-          <CardDescription>
-            Цена токена, точки входов/выходов и причины решений. Нажмите на точку для деталей.
-          </CardDescription>
+          <CardTitle hint="Цена токена, точки входов/выходов и причины решений. Нажмите на точку для деталей.">
+            Карта действий
+          </CardTitle>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {data && data.tokens.length > 1 ? (
@@ -355,7 +354,7 @@ function SandboxReplayDecisions({
       onClose={onClose}
       title="Все решения прогона"
       description="Полный детерминированный журнал решений: hold, block, risk checks и действия."
-      size="xl"
+      size="lg"
       footer={
         <Button variant="secondary" onClick={onClose}>
           Закрыть

@@ -32,6 +32,7 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   page,
 }) => {
   const email = `playwright-phase5-${Date.now()}@example.com`;
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   await page.goto('/setup');
   await page.getByLabel('Setup token').fill(setupToken);
@@ -241,6 +242,11 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   ).toBeVisible();
   await expect(sellDrawer.getByText('Выбранные ордера · 2')).toBeVisible();
   await expect(sellDrawer.getByLabel('Сколько BASED продать')).toBeDisabled();
+  expect(
+    await sellDrawer
+      .locator('[data-drawer-body]')
+      .evaluate((element) => element.scrollHeight <= element.clientHeight + 1),
+  ).toBe(true);
   await sellDrawer.getByLabel('Закрыть').click();
 
   await page.goto('/portfolio');

@@ -39,6 +39,7 @@ test('buy drawer preview and manual operations UI', async ({ page }) => {
   await page.getByLabel('Код из приложения').fill(generateSync({ secret }));
   await page.getByRole('button', { name: 'Включить 2FA' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   const swapsEnabled = true;
 
@@ -189,6 +190,10 @@ test('buy drawer preview and manual operations UI', async ({ page }) => {
 
   const buyDrawer = page.getByRole('dialog');
   await expect(buyDrawer.getByRole('heading', { name: 'Создание ордера · BASED' })).toBeVisible();
+  const drawerBody = buyDrawer.locator('[data-drawer-body]');
+  expect(
+    await drawerBody.evaluate((element) => element.scrollHeight <= element.clientHeight + 1),
+  ).toBe(true);
   await expect(buyDrawer.getByPlaceholder('0x…')).toHaveCount(0);
   await buyDrawer.getByLabel('Сколько USDC потратить').fill('1');
   await expect(buyDrawer.getByText('Получите BASED')).toBeVisible();

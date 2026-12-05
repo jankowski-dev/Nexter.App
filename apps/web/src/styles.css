@@ -247,6 +247,27 @@ button:focus-visible,
     radial-gradient(circle at 88% 0%, rgba(99, 102, 241, 0.12), transparent 38%), var(--surface);
 }
 
+@keyframes status-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.status-enter {
+  animation: status-in 180ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-enter {
+    animation: none;
+  }
+}
+
 @keyframes page-in {
   from {
     opacity: 0;

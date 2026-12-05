@@ -261,8 +261,7 @@ export function TradeDetailPage() {
       </Card>
 
       <Card>
-        <CardTitle>Ноги сделки</CardTitle>
-        <CardDescription>Проводки покупки и продаж.</CardDescription>
+        <CardTitle hint="Проводки покупки и продаж.">Ноги сделки</CardTitle>
         <div className="mt-4 space-y-4">
           {legs.map((leg) => (
             <div key={leg.id} className="rounded-lg border border-zinc-200 bg-zinc-50 p-3">
@@ -293,8 +292,7 @@ export function TradeDetailPage() {
 
       <div className="grid gap-6 xl:grid-cols-2">
         <Card>
-          <CardTitle>Лоты</CardTitle>
-          <CardDescription>Себестоимость и остаток.</CardDescription>
+          <CardTitle hint="Себестоимость и остаток.">Лоты</CardTitle>
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -329,8 +327,7 @@ export function TradeDetailPage() {
         </Card>
 
         <Card>
-          <CardTitle>Списания</CardTitle>
-          <CardDescription>Реализованный P&L по лотам.</CardDescription>
+          <CardTitle hint="Реализованный P&L по лотам.">Списания</CardTitle>
           {consumptions.length === 0 ? (
             <p className="mt-4 text-sm text-zinc-600">Списаний нет.</p>
           ) : (
@@ -374,8 +371,7 @@ export function TradeDetailPage() {
       </div>
 
       <Card>
-        <CardTitle>Аудит</CardTitle>
-        <CardDescription>Связанные записи журнала аудита.</CardDescription>
+        <CardTitle hint="Связанные записи журнала аудита.">Аудит</CardTitle>
         {audit.length === 0 ? (
           <p className="mt-4 text-sm text-zinc-600">Записей аудита нет.</p>
         ) : (

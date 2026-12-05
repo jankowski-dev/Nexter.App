@@ -19,8 +19,42 @@ export function CardHeader({ className, ...props }: HTMLAttributes<HTMLDivElemen
   );
 }
 
-export function CardTitle({ className, ...props }: HTMLAttributes<HTMLHeadingElement>) {
-  return <h2 className={cn('text-sm font-medium text-zinc-600', className)} {...props} />;
+export function InfoHint({ text, className }: { text: string; className?: string }) {
+  return (
+    <span className={cn('group relative inline-flex shrink-0 align-middle', className)}>
+      <span
+        tabIndex={0}
+        role="img"
+        aria-label={`Подсказка: ${text}`}
+        className="flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-zinc-300 text-[10px] font-semibold leading-none text-zinc-500 transition-colors hover:border-zinc-400 hover:text-zinc-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
+      >
+        i
+      </span>
+      <span
+        role="tooltip"
+        className="pointer-events-none invisible absolute left-1/2 top-full z-50 mt-1.5 w-64 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-lg border border-zinc-200 bg-white p-2 text-left text-[11px] font-normal leading-4 text-zinc-600 opacity-0 shadow-lg transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
+      >
+        {text}
+      </span>
+    </span>
+  );
+}
+
+export function CardTitle({
+  className,
+  hint,
+  children,
+  ...props
+}: HTMLAttributes<HTMLHeadingElement> & { hint?: string }) {
+  return (
+    <h2
+      className={cn('flex items-center gap-1.5 text-sm font-medium text-zinc-600', className)}
+      {...props}
+    >
+      {children}
+      {hint ? <InfoHint text={hint} /> : null}
+    </h2>
+  );
 }
 
 export function CardValue({ className, ...props }: HTMLAttributes<HTMLDivElement>) {

@@ -446,7 +446,7 @@ export function TaskDialog({
             ? `Создана ${formatDate(createdAt)} · обновлена ${formatDate(updatedAt)}`
             : 'Изменения сохраняются автоматически каждые 10 секунд и при закрытии.'
         }
-        size="third"
+        size="lg"
         bodyClassName="flex flex-col"
         inert={confirmDelete}
         footer={

@@ -588,7 +588,7 @@ export function VaultPage() {
         title={editing ? 'Изменить запись' : 'Новая запись'}
         titleIcon={<SafeIcon className="h-8 w-8 rounded-lg bg-emerald-50 p-1 text-emerald-700" />}
         description="Поля шифруются в браузере. Сервер получает только шифротекст."
-        size="third"
+        size="lg"
         footer={
           <>
             <Button variant="ghost" onClick={closeItemDialog}>

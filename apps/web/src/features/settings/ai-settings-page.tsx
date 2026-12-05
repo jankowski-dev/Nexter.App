@@ -1,6 +1,6 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { Select } from '@/components/ui/select';
@@ -173,7 +173,9 @@ export function AiSettingsPage() {
 
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle>Подключение</CardTitle>
+          <CardTitle hint="Провайдер DeepSeek. Ключ шифруется на сервере и никогда не возвращается в интерфейс.">
+            Подключение
+          </CardTitle>
           <div className="flex flex-wrap gap-2">
             <Badge tone={settings.data.enabled ? 'success' : 'neutral'}>
               {settings.data.enabled ? 'Модуль включён' : 'Модуль выключен'}
@@ -183,9 +185,7 @@ export function AiSettingsPage() {
             </Badge>
           </div>
         </div>
-        <CardDescription>
-          Провайдер DeepSeek. Ключ шифруется на сервере и никогда не возвращается в интерфейс.
-        </CardDescription>
+
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <label className="block text-sm text-zinc-600">
             API-ключ
@@ -356,12 +356,9 @@ export function AiSettingsPage() {
       </Card>
 
       <Card>
-        <CardTitle>Аудио</CardTitle>
-        <CardDescription>
-          Максимальный размер аудиофайла, который принимает Viber-бот. Лимит проверяется по
-          исходному размеру аудио, а не по base64-копии в запросе. Допустимо от 1 до 20 МБ;
-          изменение применяется к следующим загрузкам.
-        </CardDescription>
+        <CardTitle hint="Максимальный размер аудиофайла, который принимает Viber-бот. Лимит проверяется по исходному размеру аудио, а не по base64-копии. Допустимо от 1 до 20 МБ.">
+          Аудио
+        </CardTitle>
         {generalSettings.isPending ? (
           <p className="mt-4 text-sm text-zinc-500">Загружаю лимит…</p>
         ) : generalSettings.isError || !generalSettings.data ? (
@@ -405,12 +402,9 @@ export function AiSettingsPage() {
       </Card>
 
       <Card>
-        <CardTitle>Что будет использовать ИИ</CardTitle>
-        <CardDescription>
-          Сейчас модуль готовит только аудиозаметки: расшифровка приходит из Viber-бота, ИИ делает
-          summary и структурированный Markdown, оригинал аудио прикрепляется к заметке. Текст
-          расшифровки отправляется в DeepSeek только при включённом модуле.
-        </CardDescription>
+        <CardTitle hint="Сейчас модуль готовит только аудиозаметки: расшифровка приходит из Viber-бота, ИИ делает summary и Markdown, оригинал аудио прикрепляется к заметке.">
+          Что будет использовать ИИ
+        </CardTitle>
       </Card>
     </div>
   );

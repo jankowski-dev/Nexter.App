@@ -79,7 +79,7 @@ export function Drawer({
 
   if (!mounted) return null;
 
-  const resolvedSize = size ?? (wide ? 'lg' : 'md');
+  const resolvedSize = wide ? 'lg' : (size ?? 'lg');
 
   return createPortal(
     <div
@@ -106,7 +106,7 @@ export function Drawer({
           resolvedSize === 'lg' && 'w-full max-w-3xl',
           resolvedSize === 'xl' && 'w-full max-w-5xl',
           resolvedSize === 'third' && 'w-full sm:w-1/3 sm:min-w-[420px] sm:max-w-[720px]',
-          placement === 'beside' && 'lg:mr-[576px] lg:w-[calc(100vw-576px)]',
+          placement === 'beside' && 'lg:mr-[768px] lg:w-[calc(100vw-768px)]',
         )}
       >
         <div className="flex items-start justify-between gap-4 border-b border-zinc-200 px-6 py-4">
@@ -130,7 +130,10 @@ export function Drawer({
             ✕
           </button>
         </div>
-        <div className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain p-6', bodyClassName)}>
+        <div
+          data-drawer-body
+          className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain p-6', bodyClassName)}
+        >
           {children}
         </div>
         {footer ? (

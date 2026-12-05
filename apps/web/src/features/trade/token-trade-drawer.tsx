@@ -1,5 +1,7 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { InfoHint } from '@/components/ui/card';
+import { InlineStatus } from '@/components/ui/inline-status';
 import { Drawer } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
 import { SegmentedControl } from '@/components/ui/segmented-control';
@@ -239,6 +241,12 @@ export function TokenTradeDrawer({
       mountedRef.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!error) return;
+    const timer = window.setTimeout(() => setError(null), 12_000);
+    return () => window.clearTimeout(timer);
+  }, [error]);
 
   const chainCode =
     token.chainCode === 'bsc' || token.chainCode === 'ethereum' ? token.chainCode : null;
@@ -1084,8 +1092,9 @@ export function TokenTradeDrawer({
           <TokenIcon logoUrl={token.logoUrl} symbol={token.symbol} className="h-7 w-7 text-xs" />
         }
         description={`${token.name} · ${token.chainCode.toUpperCase()}`}
-        size="third"
+        size="lg"
         placement={placement}
+        bodyClassName="p-4"
         footer={
           delayed ? (
             <div className="flex w-full flex-wrap items-center justify-end gap-2">
@@ -1158,7 +1167,7 @@ export function TokenTradeDrawer({
           )
         }
       >
-        <div className="space-y-5">
+        <div className="space-y-3">
           {trade ? (
             <>
               {isMultiClose ? (
@@ -1227,11 +1236,9 @@ export function TokenTradeDrawer({
             <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">
+                  <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-zinc-500">
                     Защита и отложенная покупка
-                  </div>
-                  <div className="text-[11px] text-zinc-500">
-                    Только для этого ордера. 0 или пусто отключают защиту.
+                    <InfoHint text="Только для этого ордера. 0 или пусто отключают защиту." />
                   </div>
                 </div>
                 <label className="flex items-center gap-2 text-xs text-zinc-700">
@@ -1335,7 +1342,7 @@ export function TokenTradeDrawer({
             />
           )}
 
-          <div className={!delayed && channel === 'onchain' ? 'space-y-5' : 'hidden'}>
+          <div className={!delayed && channel === 'onchain' ? 'space-y-4' : 'hidden'}>
             <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
               <label className="block text-sm text-zinc-600">
                 {isBuy ? `Сколько ${quoteDisplay} потратить` : `Сколько ${assetSymbol} продать`}
@@ -1353,11 +1360,6 @@ export function TokenTradeDrawer({
                       : undefined
                   }
                 />
-                {isMultiClose ? (
-                  <p className="mt-1 text-[11px] text-zinc-500">
-                    Закрываются все выбранные ордера целиком — количество изменить нельзя.
-                  </p>
-                ) : null}
                 {!isBuy && remainingForSell && !isMultiClose ? (
                   <div className="mt-1 flex flex-wrap gap-1">
                     {[10, 25, 50, 100].map((pct) => (
@@ -1511,178 +1513,182 @@ export function TokenTradeDrawer({
             </div>
 
             {!wallet.connected ? (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-                Подключите кошелёк в шапке, чтобы подписать сделку.
-                <Button
-                  className="ml-2"
-                  variant="secondary"
-                  onClick={() => void wallet.connect()}
-                  disabled={wallet.connecting || wallet.restoring || !wallet.projectId}
-                >
-                  {wallet.restoring
-                    ? 'Восстанавливаю…'
-                    : wallet.connecting
-                      ? 'Подключаю…'
-                      : 'Подключить'}
-                </Button>
-              </div>
+              <InlineStatus
+                tone="warning"
+                actions={
+                  <Button
+                    className="h-7 px-2 text-[11px]"
+                    variant="secondary"
+                    onClick={() => void wallet.connect()}
+                    disabled={wallet.connecting || wallet.restoring || !wallet.projectId}
+                  >
+                    {wallet.restoring
+                      ? 'Восстанавливаю…'
+                      : wallet.connecting
+                        ? 'Подключаю…'
+                        : 'Подключить'}
+                  </Button>
+                }
+              >
+                Подключите кошелёк в шапке.
+              </InlineStatus>
             ) : null}
 
             {!config.data?.enabled || !chain?.executionEnabled ? (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-                <p>On-chain исполнение для этой сети выключено. Используйте вкладку «Вручную».</p>
-                <Button
-                  className="mt-2 h-8 px-3 text-xs"
-                  variant="secondary"
-                  onClick={() => setChannel('manual')}
-                >
-                  Перейти к ручному вводу
-                </Button>
-              </div>
+              <InlineStatus
+                tone="warning"
+                actions={
+                  <Button
+                    className="h-7 px-2 text-[11px]"
+                    variant="secondary"
+                    onClick={() => setChannel('manual')}
+                  >
+                    Вручную
+                  </Button>
+                }
+              >
+                On-chain исполнение для этой сети выключено.
+              </InlineStatus>
             ) : null}
 
             {config.data && chainCode && !assetAddress ? (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-                <p>Токен не входит в on-chain allowlist. Доступна вкладка «Вручную».</p>
-                <Button
-                  className="mt-2 h-8 px-3 text-xs"
-                  variant="secondary"
-                  onClick={() => setChannel('manual')}
-                >
-                  Перейти к ручному вводу
-                </Button>
-              </div>
+              <InlineStatus
+                tone="warning"
+                actions={
+                  <Button
+                    className="h-7 px-2 text-[11px]"
+                    variant="secondary"
+                    onClick={() => setChannel('manual')}
+                  >
+                    Вручную
+                  </Button>
+                }
+              >
+                Токен не входит в on-chain allowlist.
+              </InlineStatus>
             ) : null}
 
             {preview.isError ? (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-                <p>{toRussianError(preview.error, 'Не удалось получить котировку')}</p>
-                {config.data?.providerMode === 'fallback' ? (
-                  <p className="mt-1 text-xs text-amber-700">
-                    Публичный KyberSwap работает без API-ключа и имеет общий лимит запросов.
-                  </p>
-                ) : null}
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <Button
-                    className="h-8 px-3 text-xs"
-                    variant="secondary"
-                    onClick={() => void preview.refetch()}
-                    disabled={preview.isFetching}
-                  >
-                    {preview.isFetching ? 'Обновляю…' : 'Обновить котировку'}
-                  </Button>
-                  <Button
-                    className="h-8 px-3 text-xs"
-                    variant="ghost"
-                    onClick={() => setChannel('manual')}
-                  >
-                    Ручной ввод
-                  </Button>
-                </div>
-              </div>
+              <InlineStatus
+                tone="warning"
+                actions={
+                  <>
+                    <Button
+                      className="h-7 px-2 text-[11px]"
+                      variant="secondary"
+                      onClick={() => void preview.refetch()}
+                      disabled={preview.isFetching}
+                    >
+                      {preview.isFetching ? '…' : 'Обновить'}
+                    </Button>
+                    <Button
+                      className="h-7 px-2 text-[11px]"
+                      variant="ghost"
+                      onClick={() => setChannel('manual')}
+                    >
+                      Вручную
+                    </Button>
+                  </>
+                }
+              >
+                {toRussianError(preview.error, 'Не удалось получить котировку')}
+              </InlineStatus>
             ) : null}
 
-            {error ? (
-              <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                {error}
-              </div>
-            ) : null}
+            {error ? <InlineStatus tone="danger">{error}</InlineStatus> : null}
 
             {phase === 'waiting_network' ? (
-              <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-                <p>
-                  Кошелёк не ответил. Проверяем сеть автоматически — можно закрыть окно. Если
-                  операция уже прошла, она попадёт в учёт без ручного хеша.
-                </p>
-                <div className="flex flex-wrap items-center gap-2">
-                  {stalledKind === 'swap' ? (
+              <InlineStatus
+                tone="warning"
+                loading
+                actions={
+                  <>
+                    {stalledKind === 'swap' ? (
+                      <Button
+                        variant="secondary"
+                        className="h-7 px-2 text-[11px]"
+                        onClick={() => void recoverOnChain(true)}
+                        disabled={recovering}
+                      >
+                        {recovering ? '…' : 'Проверить'}
+                      </Button>
+                    ) : null}
+                    {explorerUrl ? (
+                      <a
+                        href={explorerUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="px-1 text-[11px] font-medium text-emerald-700 underline-offset-2 hover:underline"
+                        title="История кошелька"
+                      >
+                        Кошелёк
+                      </a>
+                    ) : null}
                     <Button
-                      variant="secondary"
-                      className="h-8 px-3 text-xs"
-                      onClick={() => void recoverOnChain(true)}
-                      disabled={recovering}
+                      variant="ghost"
+                      className="h-7 px-2 text-[11px]"
+                      onClick={() => void cancelWalletWait()}
                     >
-                      {recovering ? 'Проверяю сеть…' : 'Проверить в сети'}
+                      Отклонил
                     </Button>
-                  ) : null}
-                  {explorerUrl ? (
-                    <a
-                      href={explorerUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-xs font-medium text-emerald-700 underline-offset-2 hover:underline"
-                    >
-                      История кошелька
-                    </a>
-                  ) : null}
-                  <Button
-                    variant="ghost"
-                    className="h-8 px-3 text-xs"
-                    onClick={() => void cancelWalletWait()}
-                  >
-                    Я отклонил запрос
-                  </Button>
-                </div>
-                <p className="text-xs text-amber-700">
-                  Не отправляйте новую транзакцию, пока сеть не подтвердит, что предыдущая не
-                  прошла.
-                </p>
-              </div>
+                  </>
+                }
+              >
+                Кошелёк не ответил — проверяю сеть.
+              </InlineStatus>
             ) : phase === 'signing' || phase === 'approval' ? (
-              <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-                <p>Ожидаю ответ кошелька. Если вы отклонили запрос, нажмите «Отменить ожидание».</p>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    variant="secondary"
-                    className="h-8 px-3 text-xs"
-                    onClick={() => void cancelWalletWait()}
-                  >
-                    Отменить ожидание
-                  </Button>
-                  {phase === 'signing' ? (
+              <InlineStatus
+                tone="warning"
+                loading
+                actions={
+                  <>
                     <Button
                       variant="secondary"
-                      className="h-8 px-3 text-xs"
-                      onClick={() => void recoverOnChain(true)}
-                      disabled={recovering}
+                      className="h-7 px-2 text-[11px]"
+                      onClick={() => void cancelWalletWait()}
                     >
-                      {recovering ? 'Ищу в сети…' : 'Проверить в сети'}
+                      Отменить
                     </Button>
-                  ) : null}
-                </div>
-                {phase === 'signing' ? (
-                  <p className="text-xs text-amber-700">
-                    Если кошелёк уже отправил транзакцию, хеш можно не искать: нажмите «Проверить в
-                    сети».
-                  </p>
-                ) : null}
-              </div>
+                    {phase === 'signing' ? (
+                      <Button
+                        variant="secondary"
+                        className="h-7 px-2 text-[11px]"
+                        onClick={() => void recoverOnChain(true)}
+                        disabled={recovering}
+                      >
+                        {recovering ? '…' : 'Проверить'}
+                      </Button>
+                    ) : null}
+                  </>
+                }
+              >
+                Подпишите запрос в кошельке…
+              </InlineStatus>
             ) : null}
 
             {phase === 'not_found' ? (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-                Транзакция не найдена. Средства не списаны — можно повторить сделку.
-              </div>
+              <InlineStatus tone="warning">
+                Транзакция не найдена. Средства не списаны — можно повторить.
+              </InlineStatus>
             ) : null}
 
             {phase === 'action_required' ? (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-                Сделка исполнена, но учёт требует проверки. Система уже разбирается; ручной хеш не
-                нужен.
-              </div>
+              <InlineStatus tone="warning">
+                Сделка исполнена, учёт проверяется автоматически.
+              </InlineStatus>
             ) : null}
 
             {phase === 'success' ? (
-              <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+              <InlineStatus tone="success">
                 {mode === 'buy' ? 'Покупка учтена.' : 'Продажа учтена.'}{' '}
                 {isMultiClose
-                  ? 'Выбранные ордера закрыты.'
+                  ? 'Ордера закрыты.'
                   : trade
                     ? trade.group.status === 'closed'
                       ? 'Позиция закрыта.'
                       : `Остаток: ${formatTokenAmountCompact(trade.group.remainingAmount, 8)} ${assetSymbol}.`
-                    : 'Операция записана в журнал.'}
-              </div>
+                    : 'Операция записана.'}
+              </InlineStatus>
             ) : null}
           </div>
 
@@ -2150,8 +2156,8 @@ function MultiTradeSummary({
         : 'border-zinc-200 bg-zinc-50';
 
   return (
-    <div className={`rounded-2xl border p-3.5 ${surface}`}>
-      <div className="mb-2 text-[10px] font-medium uppercase tracking-wide text-zinc-500">
+    <div className={`rounded-2xl border p-3 ${surface}`}>
+      <div className="mb-1.5 text-[10px] font-medium uppercase tracking-wide text-zinc-500">
         Выбранные ордера · {trades.length}
       </div>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -2224,20 +2230,6 @@ function MultiTradeSummary({
             всего {formatUsdTight(buyUsd.toFixed(2))}
           </div>
         </div>
-      </div>
-
-      <div className="mt-2 space-y-1 rounded-lg border border-white/60 bg-white/50 p-2 text-[11px]">
-        {trades.map((trade, index) => (
-          <div key={trade.group.id} className="flex items-center justify-between gap-2">
-            <span className="min-w-0 truncate text-zinc-600">
-              Ордер #{index + 1} · {formatTokenAmountCompact(trade.group.remainingAmount, 8)}{' '}
-              {group.asset.symbol}
-            </span>
-            <span className={`shrink-0 font-mono ${pnlTone(trade.group.totalPnlUsd)}`}>
-              {formatSignedUsdTight(trade.group.totalPnlUsd)}
-            </span>
-          </div>
-        ))}
       </div>
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-zinc-500">
