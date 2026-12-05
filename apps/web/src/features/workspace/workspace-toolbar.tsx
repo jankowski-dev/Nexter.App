@@ -13,7 +13,11 @@ export function WorkspaceViewToggle({
   onChange: (value: WorkspaceView) => void;
 }) {
   return (
-    <div role="group" aria-label="Вид отображения" className="flex items-center gap-1">
+    <div
+      role="group"
+      aria-label="Вид отображения"
+      className="flex items-center gap-1 rounded-xl bg-zinc-100 p-1"
+    >
       <button
         type="button"
         aria-label="Список"
@@ -85,7 +89,7 @@ export function WorkspaceToolbar<TFilter extends string, TSort extends string>({
               role="tablist"
               tone="amber"
               size="sm"
-              className="border-0 bg-transparent p-0"
+              className="border-0 bg-zinc-100"
             />
           ) : null}
           {sorts && sort !== undefined && onSort ? (
@@ -97,7 +101,7 @@ export function WorkspaceToolbar<TFilter extends string, TSort extends string>({
               role="tablist"
               tone="sky"
               size="sm"
-              className="border-0 bg-transparent p-0"
+              className="border-0 bg-zinc-100"
             />
           ) : null}
           {view && onView ? <WorkspaceViewToggle value={view} onChange={onView} /> : null}

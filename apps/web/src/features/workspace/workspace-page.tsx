@@ -31,7 +31,7 @@ export function WorkspacePage({ tab }: { tab: WorkspaceTab }) {
       options={workspaceTabs}
       ariaLabel="Разделы рабочего пространства"
       role="tablist"
-      className="border-0 bg-transparent p-0"
+      className="border-0 bg-zinc-100"
     />
   );
 
