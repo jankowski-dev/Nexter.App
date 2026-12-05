@@ -6,6 +6,9 @@ export const messages = {
   },
   nav: {
     dashboard: 'Дашборд',
+    trading: 'Трейдинг',
+    workspace: 'Рабочее пространство',
+    secure: 'Хранилище',
     crypto: 'Крипта',
     sandbox: 'Песочница',
     portfolio: 'Торговля',
