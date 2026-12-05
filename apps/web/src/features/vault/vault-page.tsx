@@ -390,6 +390,15 @@ export function VaultPage({ embedded = false }: { embedded?: boolean } = {}) {
         />
       )}
 
+      {embedded && config && unlocked ? (
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Button variant="secondary" onClick={lockVault}>
+            Заблокировать
+          </Button>
+          <Button onClick={openCreate}>Добавить запись</Button>
+        </div>
+      ) : null}
+
       {error ? (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
           {error}
