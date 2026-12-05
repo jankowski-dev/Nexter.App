@@ -264,7 +264,7 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(firstOrder).toBeVisible();
   await expect(firstOrder.getByText('Курс покупки')).toBeVisible();
   await expect(firstOrder.getByText('Токены')).toBeVisible();
-  await expect(firstOrder.getByText(/^\d+%$/)).toBeVisible();
+  await expect(firstOrder.getByText(/^[+-]\d+,\d{2}%$/)).toBeVisible();
   await expect(page.getByText('% всех сделок')).toHaveCount(0);
   await expect(page.getByText('График стоимости')).toHaveCount(0);
 

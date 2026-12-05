@@ -18,6 +18,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Decimal } from 'decimal.js';
 import { formatTokenAmountForPrice } from '@/lib/token-amount';
 import { useEffect, useMemo, useState } from 'react';
+import { OrderReturnBar } from './order-return-bar';
 import type { Asset, PortfolioTokenSummary, TradeGroupSummary } from '@nexter/contracts';
 
 const statusLabels: Record<string, string> = {
@@ -92,10 +93,6 @@ export function PortfolioTokenRow({
   const totalOrders = item.positiveOrdersCount + item.negativeOrdersCount;
   const positiveShare = totalOrders > 0 ? (item.positiveOrdersCount / totalOrders) * 100 : 0;
   const price = marketPriceUsd ?? item.priceUsd;
-  const totalInvested = useMemo(
-    () => orders.reduce((sum, group) => sum.plus(group.remainingCostBasisUsd), new Decimal(0)),
-    [orders],
-  );
 
   useEffect(() => {
     setSelectedIds((current) => {
@@ -281,15 +278,7 @@ export function PortfolioTokenRow({
                             ? 'text-red-600'
                             : 'text-zinc-800'
                         : undefined;
-                    const investedShare = totalInvested.gt(0)
-                      ? invested.div(totalInvested).mul(100).toNumber()
-                      : 0;
-                    const orderPnl = group.totalPnlUsd ? new Decimal(group.totalPnlUsd) : null;
-                    const orderBarTone = orderPnl?.lt(0)
-                      ? 'bg-red-500'
-                      : orderPnl?.gt(0)
-                        ? 'bg-emerald-500'
-                        : 'bg-zinc-400';
+                    const returnValue = returnPct?.toNumber() ?? null;
                     return (
                       <div
                         key={group.id}
@@ -310,7 +299,7 @@ export function PortfolioTokenRow({
                             : 'border-zinc-200 bg-white hover:border-emerald-300'
                         }`}
                       >
-                        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 min-[1850px]:flex-nowrap">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-[1850px]:flex-nowrap">
                           <div className="flex w-[190px] shrink-0 items-center gap-2.5 min-[1850px]:w-[210px]">
                             <button
                               type="button"
@@ -348,7 +337,7 @@ export function PortfolioTokenRow({
                             </div>
                           </div>
 
-                          <div className="w-[125px] shrink-0 text-right">
+                          <div className="w-[116px] shrink-0 text-right">
                             <div className="text-[10px] text-zinc-500">P&L</div>
                             <div
                               className={`mt-0.5 font-mono text-[13px] font-semibold ${pnlTone(
@@ -357,25 +346,16 @@ export function PortfolioTokenRow({
                             >
                               {formatSignedUsd(group.totalPnlUsd)}
                             </div>
-                            {returnPct ? (
-                              <div
-                                className={`mt-0.5 font-mono text-[10px] ${pnlTone(
-                                  returnPct.toString(),
-                                )}`}
-                              >
-                                {formatPct(returnPct.toFixed(2))}
-                              </div>
-                            ) : null}
                           </div>
 
-                          <div className="w-[160px] shrink-0 text-right">
+                          <div className="w-[150px] shrink-0 text-right">
                             <div className="text-[10px] text-zinc-500">Текущий курс</div>
                             <div className="mt-0.5 font-mono text-[13px] font-semibold text-zinc-800">
                               {formatPrice(price)}
                             </div>
                           </div>
 
-                          <div className="w-[120px] shrink-0 text-right">
+                          <div className="w-[119px] shrink-0 text-right">
                             <div className="text-[10px] text-zinc-500">Курс покупки</div>
                             <div
                               className={`mt-0.5 font-mono text-[13px] font-semibold ${
@@ -386,17 +366,7 @@ export function PortfolioTokenRow({
                             </div>
                           </div>
 
-                          <div className="w-[120px] shrink-0 text-right">
-                            <div className="flex h-2 overflow-hidden rounded-full bg-zinc-200">
-                              <span
-                                className={`h-full ${orderBarTone}`}
-                                style={{ width: `${Math.max(2, investedShare)}%` }}
-                              />
-                            </div>
-                            <div className="mt-1 text-[10px] text-zinc-500">
-                              {investedShare.toFixed(0)}%
-                            </div>
-                          </div>
+                          <OrderReturnBar value={returnValue} />
 
                           <div className="ml-auto grid grid-cols-2 gap-x-4 gap-y-1 text-right sm:grid-cols-3 xl:grid-cols-[90px_100px_95px] min-[1850px]:ml-0">
                             <Metric
