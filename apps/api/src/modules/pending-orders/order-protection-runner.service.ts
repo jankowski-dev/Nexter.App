@@ -120,7 +120,7 @@ export class OrderProtectionRunnerService implements OnApplicationBootstrap, OnA
           type: 'pending_buy_triggered',
           title: 'Отложенная покупка сработала',
           body: `Цена ${price.toFixed(8)} достигла ${new Decimal(order.triggerPriceUsd).toFixed(8)}. Сумма ${order.amountUsd} USD.`,
-          href: '/portfolio#tokens',
+          href: '/trading/tokens',
           payload: {
             pendingOrderId: order.id,
             assetId: order.assetId,
@@ -205,7 +205,7 @@ export class OrderProtectionRunnerService implements OnApplicationBootstrap, OnA
           type: 'order_protection',
           title: `${label}: ${group.asset.symbol}`,
           body: `${pnlPct.gte(0) ? '+' : ''}${pnlPct.toFixed(2)}% к средней цене. Цена ${new Decimal(quote.priceUsd).toFixed(8)}.`,
-          href: '/portfolio#orders',
+          href: '/trading',
           payload: {
             tradeGroupId: row.id,
             eventType,

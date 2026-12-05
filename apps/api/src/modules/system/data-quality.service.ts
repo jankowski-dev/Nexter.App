@@ -33,7 +33,7 @@ export class DataQualityService {
             'Проверьте операции по этим активам.',
             sql`
               select acc.name || ': ' || a.symbol || ' ' || sum(p.amount)::text as label,
-                     '/portfolio' as href,
+                     '/trading' as href,
                      count(*) over()::int as total
               from postings p
               join accounts acc on acc.id = p.account_id
@@ -51,7 +51,7 @@ export class DataQualityService {
             'Сумма проводок по активу должна быть нулевой.',
             sql`
               select a.symbol || ': ' || sum(p.amount)::text as label,
-                     '/operations' as href,
+                     '/trading/operations' as href,
                      count(*) over()::int as total
               from postings p
               join accounts acc on acc.id = p.account_id
@@ -69,7 +69,7 @@ export class DataQualityService {
             'Операция должна содержать хотя бы одну проводку.',
             sql`
               select t.type || ' · ' || to_char(t.occurred_at, 'DD.MM.YYYY') as label,
-                     '/operations' as href,
+                     '/trading/operations' as href,
                      count(*) over()::int as total
               from transactions t
               where t.user_id = ${userId}
@@ -106,7 +106,7 @@ export class DataQualityService {
                   and abs(coalesce(b.amount, 0) - coalesce(r.remaining, 0)) > 0.000000000001
               )
               select symbol || ' · баланс ' || balance::text || ' / лоты ' || lots::text as label,
-                     '/portfolio' as href,
+                     '/trading' as href,
                      count(*) over()::int as total
               from diffs
               limit 5
@@ -125,7 +125,7 @@ export class DataQualityService {
             'Проверьте импорт или ручную операцию.',
             sql`
               select a.symbol || ' · ордер от ' || to_char(g.opened_at, 'DD.MM.YYYY') as label,
-                     '/trades/' || g.id as href,
+                     '/trading/trades/' || g.id as href,
                      count(*) over()::int as total
               from trade_groups g
               join assets a on a.id = g.asset_id
@@ -142,7 +142,7 @@ export class DataQualityService {
             'Не-кэш лот должен принадлежать ордеру.',
             sql`
               select a.symbol || ' · ' || l.amount::text as label,
-                     '/portfolio' as href,
+                     '/trading' as href,
                      count(*) over()::int as total
               from lots l
               join assets a on a.id = l.asset_id
@@ -161,7 +161,7 @@ export class DataQualityService {
             sql`
               select a.symbol || ' · остаток ' || l.remaining_amount::text ||
                      ' из ' || l.amount::text as label,
-                     '/portfolio' as href,
+                     '/trading' as href,
                      count(*) over()::int as total
               from lots l
               join assets a on a.id = l.asset_id
@@ -194,7 +194,7 @@ export class DataQualityService {
                        when remaining < total then 'partial'
                        else 'open'
                      end as label,
-                     '/trades/' || id as href,
+                     '/trading/trades/' || id as href,
                      count(*) over()::int as total
               from derived
               where status <> case
@@ -219,7 +219,7 @@ export class DataQualityService {
             sql`
               select o.chain || ' · ' || o.token_in_symbol || ' → ' || o.token_out_symbol ||
                      ' · ' || to_char(o.confirmed_at, 'DD.MM.YYYY HH24:MI') as label,
-                     '/portfolio' as href,
+                     '/trading' as href,
                      count(*) over()::int as total
               from swap_orders o
               where o.user_id = ${userId}
@@ -237,7 +237,7 @@ export class DataQualityService {
             sql`
               select o.chain || ' · ' || o.token_in_symbol || ' → ' || o.token_out_symbol ||
                      ' · ' || o.status as label,
-                     '/portfolio' as href,
+                     '/trading' as href,
                      count(*) over()::int as total
               from swap_orders o
               where o.user_id = ${userId}
@@ -258,7 +258,7 @@ export class DataQualityService {
             sql`
               select o.token_in_symbol || ' → ' || o.token_out_symbol ||
                      ' · ' || e.value as label,
-                     '/portfolio' as href,
+                     '/trading' as href,
                      count(*) over()::int as total
               from swap_orders o
               cross join lateral jsonb_array_elements_text(o.errors) e(value)
@@ -440,7 +440,7 @@ export class DataQualityService {
             'Для ончейн-операций желательно указать gas.',
             sql`
               select type || ' · ' || to_char(occurred_at, 'DD.MM.YYYY') as label,
-                     '/operations' as href,
+                     '/trading/operations' as href,
                      count(*) over()::int as total
               from transactions
               where user_id = ${userId}
@@ -456,7 +456,7 @@ export class DataQualityService {
             'Ручные операции не обязаны быть сверены.',
             sql`
               select type || ' · ' || to_char(occurred_at, 'DD.MM.YYYY') as label,
-                     '/operations' as href,
+                     '/trading/operations' as href,
                      count(*) over()::int as total
               from transactions
               where user_id = ${userId}

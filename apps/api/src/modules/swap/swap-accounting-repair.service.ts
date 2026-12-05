@@ -475,7 +475,7 @@ export class SwapAccountingRepairService implements OnApplicationBootstrap, OnAp
       type: 'swap.accounted',
       title: 'Сделка учтена',
       body: `${order.tokenInSymbol} → ${order.tokenOutSymbol}`,
-      href: '/portfolio#orders',
+      href: '/trading',
       payload: { key: `${order.id}:swap.accounted`, orderId: order.id },
     });
   }
@@ -518,7 +518,7 @@ export class SwapAccountingRepairService implements OnApplicationBootstrap, OnAp
       type: 'swap.action_required',
       title: 'Сделка исполнена, но учёт требует проверки',
       body: error,
-      href: '/portfolio#orders',
+      href: '/trading',
       payload: { key: `${order.id}:swap.action_required`, orderId: order.id },
     });
   }

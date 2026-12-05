@@ -76,7 +76,7 @@ export function manualTradeClosedCopy(input: ManualTradeClosedInput): TradeNotif
   return {
     title: `Сделка закрыта: ${input.symbol}`,
     body: pnlLine('P&L', input.realizedPnlUsd, input.costBasisUsd, 'ручное закрытие'),
-    href: `/trades/${input.groupId}`,
+    href: `/trading/trades/${input.groupId}`,
   };
 }
 
@@ -84,7 +84,7 @@ export function botTradeClosedCopy(input: BotTradeClosedInput): TradeNotificatio
   return {
     title: `Робот «${input.botName}» закрыл ${input.symbol}`,
     body: pnlLine('P&L', input.realizedPnlUsd, input.costBasisUsd, 'автоматическая продажа'),
-    href: '/portfolio#robots',
+    href: '/trading/robots',
   };
 }
 
@@ -92,7 +92,7 @@ export function botPositionsClosedCopy(input: BotPositionsClosedInput): TradeNot
   return {
     title: `Робот «${input.botName}» закрыл ${input.positions} ${positionsWord(input.positions)}`,
     body: pnlLine('Итог', input.realizedPnlUsd, input.costBasisUsd, `позиций: ${input.positions}`),
-    href: '/portfolio#robots',
+    href: '/trading/robots',
   };
 }
 
@@ -100,7 +100,7 @@ export function botStoppedCopy(input: BotStoppedInput): TradeNotificationCopy {
   return {
     title: 'Бот остановлен',
     body: `Бот «${input.botName}» остановлен: ${input.reason}.`,
-    href: '/portfolio#robots',
+    href: '/trading/robots',
   };
 }
 

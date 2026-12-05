@@ -352,7 +352,7 @@ export class CapitalAlertService implements OnApplicationBootstrap, OnApplicatio
           step,
           direction,
           leadingAsset: leading,
-          href: '/portfolio#overview',
+          href: '/trading',
         },
       });
     }

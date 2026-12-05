@@ -148,6 +148,6 @@ describe.runIf(canRun)('System status e2e', () => {
     ).find((section) => section.key === 'fifo');
     const check = fifo?.checks.find((item) => item.code === 'group_without_lots');
     expect(check?.count).toBe(1);
-    expect(check?.samples[0]?.href).toMatch(/^\/trades\//);
+    expect(check?.samples[0]?.href).toMatch(/^\/trading\/trades\//);
   }, 60_000);
 });

@@ -829,7 +829,7 @@ describe.runIf(canRun)('swap intent reconciler', () => {
       type: 'swap.accounted',
       title: 'Сделка учтена',
       body: 'USDC → BASED',
-      href: '/portfolio',
+      href: '/trading',
       payload: { key: `${orderId}:swap.accounted` },
     };
 

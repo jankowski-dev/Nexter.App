@@ -591,7 +591,7 @@ export class SwapReconcilerService implements OnApplicationBootstrap, OnApplicat
       type,
       title,
       body: `${order.tokenInSymbol} → ${order.tokenOutSymbol}`,
-      href: '/portfolio#orders',
+      href: '/trading',
       payload: {
         key: `${order.id}:${type}`,
         orderId: order.id,

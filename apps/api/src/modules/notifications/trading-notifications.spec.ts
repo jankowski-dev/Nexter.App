@@ -27,7 +27,7 @@ describe('trade notification copy', () => {
     });
     expect(manual.title).toBe('Сделка закрыта: LINK');
     expect(manual.body).toContain('P&L: +$12.34 (+12.34%)');
-    expect(manual.href).toBe('/trades/group-1');
+    expect(manual.href).toBe('/trading/trades/group-1');
 
     const bot = botTradeClosedCopy({
       botId: 'bot-1',
@@ -38,7 +38,7 @@ describe('trade notification copy', () => {
     });
     expect(bot.title).toBe('Робот «Momentum» закрыл LINK');
     expect(bot.body).toContain('P&L: -$5.67 (-5.67%)');
-    expect(bot.href).toBe('/portfolio#robots');
+    expect(bot.href).toBe('/trading/robots');
   });
 
   it('builds close-all and stop copy', () => {
