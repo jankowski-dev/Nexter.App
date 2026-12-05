@@ -83,7 +83,7 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
   });
 
   async function openBuyDrawer() {
-    await page.goto('/watchlist');
+    await page.goto('/trading/tokens');
     await page.getByTestId('token-block-BASED').getByRole('button', { name: 'Купить' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('heading', { name: 'Создание ордера · BASED' })).toBeVisible();
@@ -93,7 +93,7 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
   }
 
   async function openOperation(mode: 'Корректировка' | 'Пополнение' | 'Вывод') {
-    await page.goto('/operations');
+    await page.goto('/trading/operations');
     await page.getByRole('button', { name: 'Новая операция' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('heading', { name: 'Новая операция' })).toBeVisible();
@@ -173,18 +173,15 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
   await expect(page.getByText('Вывод', { exact: true }).first()).toBeVisible();
 
   // The trade journal opens the sell drawer; the full card still has lots and legs.
-  await page.goto('/portfolio');
-  await page.getByRole('tab', { name: 'Ордера' }).click();
-  await expect(page.getByText('Активные сделки')).toBeVisible();
-  await page.getByRole('button', { name: 'Открыть сделку BASED' }).first().click();
+  await page.goto('/trading');
+  const basedRow = page.getByRole('button', { name: /ордера BASED/ });
+  await basedRow.click();
+  const basedOrder = page.getByRole('button', { name: 'Ордер BASED №1', exact: true });
+  await basedOrder.getByRole('button', { name: 'Продать' }).click();
   let sellDrawer = page.getByRole('dialog');
   await expect(sellDrawer.getByRole('heading', { name: 'Закрытие ордера · BASED' })).toBeVisible();
   await expect(sellDrawer.getByText('Текущая сделка')).toBeVisible();
   // Partial manual sell from the selected trade.
-  await page.goto('/portfolio');
-  await page.getByRole('tab', { name: 'Ордера' }).click();
-  await page.getByRole('button', { name: 'Открыть сделку BASED' }).first().click();
-  sellDrawer = page.getByRole('dialog');
   await sellDrawer.getByRole('tab', { name: 'Вручную' }).click();
   const firstManualForm = sellDrawer.locator('#manual-order-form');
   await firstManualForm
@@ -205,7 +202,7 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
   await sellDrawer.getByRole('button', { name: 'Сохранить продажу' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Открыть сделку BASED' }).first().click();
+  await basedOrder.getByRole('button', { name: 'Продать' }).click();
   sellDrawer = page.getByRole('dialog');
   await expect(sellDrawer.getByText('60 BASED', { exact: true }).first()).toBeVisible();
   await sellDrawer.getByRole('tab', { name: 'Вручную' }).click();
@@ -223,14 +220,14 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
   await sellDrawer.getByRole('button', { name: 'Сохранить продажу' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Открыть сделку BASED' }).first().click();
+  await basedOrder.getByRole('button', { name: 'Продать' }).click();
   sellDrawer = page.getByRole('dialog');
   await expect(sellDrawer.getByText('50 BASED', { exact: true }).first()).toBeVisible();
   await sellDrawer.getByRole('button', { name: 'Закрыть' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   // Manual exchange records a swap operation and appears in the journal.
-  await page.goto('/operations');
+  await page.goto('/trading/operations');
   await page.getByRole('button', { name: 'Новая операция' }).click();
   const exchangeDialog = page.getByRole('dialog');
   await exchangeDialog

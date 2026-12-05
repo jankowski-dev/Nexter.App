@@ -60,10 +60,10 @@ test('bot create modal has no backtest action and the detail drawer keeps teleme
     data: { assetId: xny?.id },
   });
 
-  await page.goto('/portfolio');
+  await page.goto('/trading');
   await page.getByRole('tab', { name: 'Роботы' }).click();
   await expect(page.getByRole('heading', { name: 'Статистика роботов' })).toBeVisible();
-  for (const title of ['PL', 'Прибыль', 'Убыток', 'PF (средний)', 'Бюджет', 'PL %']) {
+  for (const title of ['PL', 'Прибыль', 'Убыток', 'PF', 'Бюджет', 'PL %']) {
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
   }
   const weekStats = page.getByRole('button', { name: '7 дней', exact: true });

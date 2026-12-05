@@ -38,7 +38,7 @@ test('creates a strategy preset and configures one strategy for a replay', async
   await page.getByRole('button', { name: 'Включить 2FA' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
-  await page.goto('/sandbox#strategies');
+  await page.goto('/trading/sandbox#strategies');
   await expect(page.getByRole('heading', { name: 'Стратегии', exact: true })).toBeVisible();
   const sandboxTabs = page.getByRole('tablist', { name: 'Разделы песочницы' });
   await expect(sandboxTabs.getByRole('tab')).toHaveCount(2);

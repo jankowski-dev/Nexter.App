@@ -84,7 +84,7 @@ test('adds one token to two groups from the contract search', async ({ page }) =
   );
   expect(link).toBeDefined();
 
-  await page.goto('/watchlist');
+  await page.goto('/trading/tokens');
   await page.getByRole('button', { name: 'Добавить актив' }).first().click();
 
   const dialog = page.getByRole('dialog');
