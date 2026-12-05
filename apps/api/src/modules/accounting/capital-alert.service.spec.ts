@@ -2,18 +2,23 @@ import { describe, expect, it } from 'vitest';
 import {
   capitalAlertCopy,
   capitalChangePct,
+  dailyStep,
   leadingAsset,
+  localDay,
   type CapitalAlertState,
 } from './capital-alert.service';
 
 function state(positions: CapitalAlertState['positions']): CapitalAlertState {
   return {
-    version: 1,
+    version: 2,
+    day: '2026-12-04',
+    dayStartAt: '2026-12-04T00:00:00.000Z',
     sampledAt: '2026-12-04T18:00:00.000Z',
     equityUsd: '1650.00',
     cashUsd: '0.00',
     positions,
     missingPrices: [],
+    lastStep: 0,
     lastAlertAt: null,
   };
 }
@@ -54,11 +59,25 @@ describe('capital alerts', () => {
     ).toBe('1650 USD (+76 USD)');
   });
 
-  it('treats exactly five percent as an alert and 4.99 as noise', () => {
+  it('treats exactly five percent as a daily step and 4.99 as noise', () => {
     expect(capitalChangePct('100', '105')?.toFixed(2)).toBe('5.00');
     expect(capitalChangePct('100', '104.99')?.toFixed(2)).toBe('4.99');
     expect(capitalChangePct('100', '95')?.toFixed(2)).toBe('-5.00');
     expect(capitalChangePct('0', '100')).toBeNull();
+  });
+
+  it('maps daily percent to signed 5% steps', () => {
+    expect(dailyStep(capitalChangePct('100', '104.99'))).toBe(0);
+    expect(dailyStep(capitalChangePct('100', '105'))).toBe(1);
+    expect(dailyStep(capitalChangePct('100', '109.99'))).toBe(1);
+    expect(dailyStep(capitalChangePct('100', '110'))).toBe(2);
+    expect(dailyStep(capitalChangePct('100', '95'))).toBe(-1);
+    expect(dailyStep(null)).toBe(0);
+  });
+
+  it('resets the daily baseline at local midnight', () => {
+    expect(localDay(new Date('2026-12-04T20:59:00.000Z'), 'Europe/Minsk')).toBe('2026-12-04');
+    expect(localDay(new Date('2026-12-04T21:00:00.000Z'), 'Europe/Minsk')).toBe('2026-12-05');
   });
 
   it('picks the largest contributor in the direction of the move', () => {

@@ -9,26 +9,34 @@
 
 The app already has a Viber outbox and owner settings, but no capital-movement
 alert. A naive every-minute comparison would be noisy, and a baseline kept only
-in memory would be lost on deploy. The alert must send fresh actual data if the
-next 5-minute window still moves by at least 5% (for example, 7% instead of 5%).
+in memory would be lost on deploy. The percentage is the **daily** change, not
+the change since the previous 5-minute sample; 5% is a step, so the owner gets
+one message per +5%/+10%/-5%… level, with a 5-minute sampling cadence to avoid
+noise.
 
 ## Decision
 
 - Use the live portfolio valuation from `ReportingService.positions()`
   (`cashUsd + positionsValueUsd`), the same source as Crypto → Overview.
-- Store a rolling baseline in `settings.capital_alert_state` JSONB with the
-  sampled equity, cash and per-asset amount/price snapshot. Do not add a table.
+- Store the **start-of-day baseline** in `settings.capital_alert_state` JSONB:
+  local day, day-start equity/cash, day-start per-asset amount/price snapshot,
+  last sampled time and the last notified signed step. Do not add a table.
+- The day is the owner timezone from `settings.timezone`; the first sample of a
+  new local day re-seeds the baseline and sends nothing.
 - Add `settings.viber_capital_change_enabled` (default `false`). The effective
   condition is `viberNotificationsEnabled && viberCapitalChangeEnabled`.
 - Run `CapitalAlertService` from `AccountingModule` with the
   `nexter:capital-alerts` advisory lock. Tick every 60 seconds; sample only when
-  the persisted baseline is at least 300 seconds old. If the baseline is older
-  than 600 seconds (restart/downtime), re-anchor silently.
-- If the absolute change is below 5%, roll the baseline. At 5% or more, enqueue
-  `capital_change` in the Viber outbox and save the new baseline.
-- Leading asset: the largest same-direction price contribution
-  `min(previousAmount, currentAmount) × (currentPrice - previousPrice)`. Its own
-  price change is shown in the message. Cash-equivalent assets are excluded.
+  the last sample is at least 300 seconds old.
+- Compute `dailyPct = (currentEquity - dayStartEquity) / dayStartEquity × 100`.
+  The signed step is `floor(abs(dailyPct) / 5)` with the sign of the change.
+  Enqueue `capital_change` only when the absolute step grows or the sign flips;
+  a repeat inside the same 5% band sends nothing. Falling below 5% resets the
+  step so a later re-crossing can alert again.
+- Leading asset: the largest same-direction price contribution since the day
+  start, `min(dayStartAmount, currentAmount) × (currentPrice - dayStartPrice)`.
+  Its own daily price change is shown in the message. Cash-equivalent assets are
+  excluded.
 - Message format:
   - title `Увеличение капитала` or `Уменьшение капитала`;
   - body `1650 USD (+76 USD) POP (+7%)`;
@@ -41,10 +49,15 @@ next 5-minute window still moves by at least 5% (for example, 7% instead of 5%).
 
 ## Consequences
 
-- First run seeds a baseline and sends nothing.
-- A flat window after a jump sends nothing; a later 5-minute window with another
-  5% move sends fresh values.
-- Missing prices or a stale baseline re-anchor instead of producing a false
+- First run of a local day seeds a baseline and sends nothing.
+- Daily +5% sends one message; +7% in the same band sends nothing; +10% sends a
+  new message with the current actual equity and absolute change.
+- A negative daily move below -5% sends `Уменьшение капитала`; a sign flip
+  alerts even when the absolute step is unchanged.
+- Turning the toggle off keeps the day-start anchor; turning it back on in the
+  middle of the day still measures the move from the day start, not from the
+  moment of enabling.
+- Missing prices or a malformed state re-anchor instead of producing a false
   alert.
 - The state write is an operational checkpoint, not a financial mutation, so it
   is not audited every 5 minutes. Enqueued notifications keep the existing
@@ -61,7 +74,9 @@ next 5-minute window still moves by at least 5% (for example, 7% instead of 5%).
   encrypted `ac3d586a41c857a6ea6fd5eea28c5c1910f29df30d29a8c9e4bb571241175b3f`);
   restore check passed before the migration.
 - Additive migration `packages/db/drizzle/0064_capital_alerts.sql`.
-- Unit tests: `capitalAlertCopy`, ±5% threshold, leading asset.
-- DB-backed e2e: seeds a 1000 USD baseline, sends `1070 USD (+70 USD) LINK (+7%)`
-  after a 7% move, does not repeat on a flat window, sends a second fresh alert
-  after another 7%, and clears state when the toggle is off.
+- Unit tests: `capitalAlertCopy`, daily 5% step mapping, local-day rollover,
+  leading asset.
+- DB-backed e2e: seeds a 1000 USD day-start baseline, sends
+  `1070 USD (+70 USD) LINK (+7%)` at the +5% step, does not repeat on a flat
+  window, sends `1145 USD (+145 USD) LINK (+14%)` at the +10% step, and keeps
+  the day anchor when the toggle is off.

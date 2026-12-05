@@ -14,6 +14,16 @@ const PROCESSING_STATES = new Set([
   'ACTION_REQUIRED',
 ]);
 
+export function isProcessingOrder(order: SwapOrderSummary): boolean {
+  return (
+    PROCESSING_STATES.has(order.reconciliationState) &&
+    order.status !== 'QUOTED' &&
+    order.status !== 'EXPIRED' &&
+    order.status !== 'CANCELLED' &&
+    order.status !== 'FAILED'
+  );
+}
+
 function humanStatus(order: SwapOrderSummary): string {
   switch (order.reconciliationState) {
     case 'CHAIN_UNKNOWN':
@@ -46,12 +56,7 @@ export function SwapRecoveryPanel() {
     retry: false,
   });
 
-  const orders = (query.data?.data ?? []).filter(
-    (order) =>
-      PROCESSING_STATES.has(order.reconciliationState) &&
-      order.status !== 'QUOTED' &&
-      order.status !== 'EXPIRED',
-  );
+  const orders = (query.data?.data ?? []).filter(isProcessingOrder);
 
   if (orders.length === 0) return null;
 

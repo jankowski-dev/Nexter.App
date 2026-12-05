@@ -27,12 +27,15 @@ interface CapitalAssetSnapshot {
 }
 
 export interface CapitalAlertState {
-  version: 1;
+  version: 2;
+  day: string;
+  dayStartAt: string;
   sampledAt: string;
   equityUsd: string;
   cashUsd: string;
   positions: CapitalAssetSnapshot[];
   missingPrices: string[];
+  lastStep: number;
   lastAlertAt: string | null;
 }
 
@@ -66,6 +69,21 @@ export function capitalChangePct(baselineEquityUsd: string, currentEquityUsd: st
   return decimal(currentEquityUsd).minus(baseline).div(baseline).mul(100);
 }
 
+/** 5% is a daily step, not the change since the previous 5-minute sample. */
+export function dailyStep(changePct: ReturnType<typeof decimal> | null): number {
+  if (!changePct || changePct.abs().lt(THRESHOLD_PCT)) return 0;
+  const steps = Math.floor(changePct.abs().div(THRESHOLD_PCT).toNumber());
+  return changePct.gt(0) ? steps : -steps;
+}
+
+export function localDay(now: Date, timezone: string): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(now);
+  } catch {
+    return now.toISOString().slice(0, 10);
+  }
+}
+
 export function capitalAlertCopy(input: CapitalAlertCopyInput): CapitalAlertCopy {
   const change = decimal(input.changeUsd);
   const sign = change.gte(0) ? '+' : '-';
@@ -84,10 +102,13 @@ function parseState(value: unknown): CapitalAlertState | null {
   if (!value || typeof value !== 'object') return null;
   const state = value as Partial<CapitalAlertState>;
   if (
-    state.version !== 1 ||
+    state.version !== 2 ||
+    typeof state.day !== 'string' ||
+    typeof state.dayStartAt !== 'string' ||
     typeof state.sampledAt !== 'string' ||
     typeof state.equityUsd !== 'string' ||
     typeof state.cashUsd !== 'string' ||
+    typeof state.lastStep !== 'number' ||
     !Array.isArray(state.positions)
   ) {
     return null;
@@ -112,7 +133,9 @@ function parseState(value: unknown): CapitalAlertState | null {
     });
   }
   return {
-    version: 1,
+    version: 2,
+    day: state.day,
+    dayStartAt: state.dayStartAt,
     sampledAt: state.sampledAt,
     equityUsd: state.equityUsd,
     cashUsd: state.cashUsd,
@@ -120,14 +143,17 @@ function parseState(value: unknown): CapitalAlertState | null {
     missingPrices: Array.isArray(state.missingPrices)
       ? state.missingPrices.filter((item): item is string => typeof item === 'string')
       : [],
+    lastStep: state.lastStep,
     lastAlertAt: typeof state.lastAlertAt === 'string' ? state.lastAlertAt : null,
   };
 }
 
-function snapshot(positions: PositionsResponse): CapitalAlertState {
+function snapshot(positions: PositionsResponse, now: Date, day: string): CapitalAlertState {
   return {
-    version: 1,
-    sampledAt: new Date().toISOString(),
+    version: 2,
+    day,
+    dayStartAt: now.toISOString(),
+    sampledAt: now.toISOString(),
     equityUsd: positions.equityUsd,
     cashUsd: positions.cashUsd,
     positions: positions.positions
@@ -139,6 +165,7 @@ function snapshot(positions: PositionsResponse): CapitalAlertState {
         priceUsd: position.priceUsd as string,
       })),
     missingPrices: positions.missingPrices,
+    lastStep: 0,
     lastAlertAt: null,
   };
 }
@@ -222,23 +249,36 @@ export class CapitalAlertService implements OnApplicationBootstrap, OnApplicatio
     if (!row) return;
 
     const runtime = await this.settings.getRuntime();
+    const day = localDay(now, runtime.timezone);
+    const previous = parseState(row.capitalAlertState);
+
     if (!runtime.viberNotificationsEnabled || !runtime.viberCapitalChangeEnabled) {
-      if (Object.keys(row.capitalAlertState ?? {}).length > 0) {
-        await this.saveState(row.userId, {});
+      // Keep a day-start anchor even while alerts are off, so enabling the
+      // toggle in the middle of a day still measures the daily move.
+      if (!previous || previous.day !== day) {
+        const positions = await this.reporting.positions(row.userId);
+        await this.saveState(row.userId, snapshot(positions, now, day));
       }
       return;
     }
 
     const positions = await this.reporting.positions(row.userId);
-    const current = { ...snapshot(positions), sampledAt: now.toISOString() };
+    const current = snapshot(positions, now, day);
 
     if (positions.missingPrices.length > 0) {
-      await this.saveState(row.userId, current);
+      if (previous && previous.day === day) {
+        await this.saveState(row.userId, {
+          ...previous,
+          sampledAt: now.toISOString(),
+          missingPrices: positions.missingPrices,
+        });
+      } else {
+        await this.saveState(row.userId, current);
+      }
       return;
     }
 
-    const previous = parseState(row.capitalAlertState);
-    if (!previous || previous.missingPrices.length > 0) {
+    if (!previous || previous.day !== day || previous.missingPrices.length > 0) {
       await this.saveState(row.userId, current);
       return;
     }
@@ -252,22 +292,37 @@ export class CapitalAlertService implements OnApplicationBootstrap, OnApplicatio
     const ageMs = now.getTime() - sampledAt;
     if (ageMs < intervalMs) return;
     if (ageMs > intervalMs * 2) {
-      await this.saveState(row.userId, current);
+      await this.saveState(row.userId, { ...previous, sampledAt: now.toISOString() });
       return;
     }
 
     const changePct = capitalChangePct(previous.equityUsd, current.equityUsd);
-    if (!changePct) {
-      await this.saveState(row.userId, current);
+    const step = dailyStep(changePct);
+
+    if (!changePct || step === 0) {
+      await this.saveState(row.userId, {
+        ...previous,
+        sampledAt: now.toISOString(),
+        missingPrices: [],
+        lastStep: 0,
+      });
       return;
     }
+
+    const shouldAlert =
+      Math.abs(step) > Math.abs(previous.lastStep) ||
+      Math.sign(step) !== Math.sign(previous.lastStep);
+
+    if (!shouldAlert) {
+      await this.saveState(row.userId, {
+        ...previous,
+        sampledAt: now.toISOString(),
+        missingPrices: [],
+      });
+      return;
+    }
+
     const change = decimal(current.equityUsd).minus(decimal(previous.equityUsd));
-
-    if (changePct.abs().lt(THRESHOLD_PCT)) {
-      await this.saveState(row.userId, current);
-      return;
-    }
-
     const direction = changePct.gt(0) ? 'up' : 'down';
     const leading = leadingAsset(previous.positions, current.positions, direction);
     const copy = capitalAlertCopy({
@@ -286,12 +341,15 @@ export class CapitalAlertService implements OnApplicationBootstrap, OnApplicatio
         title: copy.title,
         body: copy.body,
         payload: {
+          window: 'day',
+          day,
           sampledAt: current.sampledAt,
-          baselineAt: previous.sampledAt,
+          baselineAt: previous.dayStartAt,
           baselineEquityUsd: previous.equityUsd,
           equityUsd: current.equityUsd,
           changeUsd: change.toFixed(8),
           changePct: changePct.toFixed(2),
+          step,
           direction,
           leadingAsset: leading,
           href: '/portfolio#overview',
@@ -300,7 +358,10 @@ export class CapitalAlertService implements OnApplicationBootstrap, OnApplicatio
     }
 
     await this.saveState(row.userId, {
-      ...current,
+      ...previous,
+      sampledAt: now.toISOString(),
+      missingPrices: [],
+      lastStep: step,
       lastAlertAt: now.toISOString(),
     });
   }

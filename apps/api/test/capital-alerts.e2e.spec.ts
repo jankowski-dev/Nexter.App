@@ -66,7 +66,7 @@ describe.runIf(canRun)('Capital alerts', () => {
   }, 30_000);
 
   beforeEach(async () => {
-    await db.execute(sql`truncate table users restart identity cascade`);
+    await db.execute(sql`truncate table market_quotes, users restart identity cascade`);
   });
 
   afterAll(async () => {
@@ -149,7 +149,11 @@ describe.runIf(canRun)('Capital alerts', () => {
       .select({ state: settings.capitalAlertState })
       .from(settings)
       .where(eq(settings.userId, owner.userId));
-    expect(stateRow?.state).toMatchObject({ version: 1, equityUsd: '1000.00000000' });
+    expect(stateRow?.state).toMatchObject({
+      version: 2,
+      equityUsd: '1000.00000000',
+      lastStep: 0,
+    });
 
     await db
       .update(marketQuotes)
@@ -185,8 +189,7 @@ describe.runIf(canRun)('Capital alerts', () => {
       .from(viberNotifications)
       .where(eq(viberNotifications.type, 'capital_change'));
     expect(afterSecond).toHaveLength(2);
-    expect(afterSecond[1]?.body).toContain('USD (+');
-    expect(afterSecond[1]?.body).toContain('LINK (+7%)');
+    expect(afterSecond[1]?.body).toBe('1145 USD (+145 USD) LINK (+14%)');
 
     await agent
       .patch('/api/v1/settings')
@@ -198,6 +201,11 @@ describe.runIf(canRun)('Capital alerts', () => {
       .select({ state: settings.capitalAlertState })
       .from(settings)
       .where(eq(settings.userId, owner.userId));
-    expect(stateRow?.state).toEqual({});
+    expect(stateRow?.state).toMatchObject({ version: 2, day: '2026-12-04' });
+    const afterDisable = await db
+      .select()
+      .from(viberNotifications)
+      .where(eq(viberNotifications.type, 'capital_change'));
+    expect(afterDisable).toHaveLength(2);
   }, 60_000);
 });

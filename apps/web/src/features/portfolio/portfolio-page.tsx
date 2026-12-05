@@ -430,6 +430,7 @@ export function PortfolioPage() {
         assetId={selectedAssetId}
         logoFallback={selectedAssetId ? (watchlistLogos.get(selectedAssetId) ?? null) : null}
         onClose={() => setSelectedAssetId(null)}
+        onOpenOrder={(group) => setSellGroups([group])}
         onSellOrders={(groups) => setSellGroups(groups)}
       />
 

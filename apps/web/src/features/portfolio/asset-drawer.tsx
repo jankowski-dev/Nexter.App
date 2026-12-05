@@ -68,11 +68,13 @@ function Metric({
 export function AssetDrawer({
   assetId,
   onClose,
+  onOpenOrder,
   onSellOrders,
   logoFallback,
 }: {
   assetId: string | null;
   onClose: () => void;
+  onOpenOrder?: (group: TradeGroupSummary) => void;
   onSellOrders?: (groups: TradeGroupSummary[]) => void;
   logoFallback?: string | null;
 }) {
@@ -212,14 +214,13 @@ export function AssetDrawer({
                       key={group.id}
                       role="button"
                       tabIndex={0}
-                      aria-pressed={selected}
-                      aria-label={`${selected ? 'Снять выбор' : 'Выбрать'} с ордера ${data.asset.symbol} №${index + 1}`}
-                      title={selected ? 'Снять выбор' : 'Выбрать для продажи'}
-                      onClick={() => toggleOrder(group.id)}
+                      aria-label={`Открыть ордер ${data.asset.symbol} №${index + 1}`}
+                      title="Открыть закрытие ордера"
+                      onClick={() => onOpenOrder?.(group)}
                       onKeyDown={(event) => {
                         if (event.key === 'Enter' || event.key === ' ') {
                           event.preventDefault();
-                          toggleOrder(group.id);
+                          onOpenOrder?.(group);
                         }
                       }}
                       className={`cursor-pointer rounded-xl border p-3 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 ${
@@ -230,16 +231,28 @@ export function AssetDrawer({
                     >
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="flex min-w-0 items-center gap-2.5">
-                          <span
-                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                          <button
+                            type="button"
+                            aria-pressed={selected}
+                            aria-label={
+                              selected
+                                ? `Снять выбор с ордера ${data.asset.symbol} №${index + 1}`
+                                : `Выбрать ордер ${data.asset.symbol} №${index + 1}`
+                            }
+                            title={selected ? 'Снять выбор' : 'Выбрать для массовой продажи'}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              toggleOrder(group.id);
+                            }}
+                            onKeyDown={(event) => event.stopPropagation()}
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 ${
                               selected
                                 ? 'border-emerald-500 bg-emerald-500 text-white'
-                                : 'border-zinc-300 bg-white text-zinc-300'
+                                : 'border-zinc-300 bg-white text-zinc-300 hover:border-emerald-400 hover:text-emerald-500'
                             }`}
-                            aria-hidden
                           >
                             <CheckIcon className="h-5 w-5" />
-                          </span>
+                          </button>
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="font-semibold text-zinc-900">

@@ -110,6 +110,7 @@ export class LedgerService {
     meta: LedgerMeta,
     idempotencyKey?: string,
     sourceOverride?: LedgerSourceOverride,
+    options: { allowAboveDust?: boolean } = {},
   ): Promise<ManualTransactionResponse> {
     await this.bootstrap.ensureDefaults(userId);
     const key = idempotencyKey?.trim() || undefined;
@@ -822,8 +823,9 @@ export class LedgerService {
             });
           }
           if (
-            remainingCost.gt(DUST_WRITE_OFF_MAX_USD) ||
-            remaining.div(total).gt(DUST_WRITE_OFF_MAX_RATIO)
+            !options.allowAboveDust &&
+            (remainingCost.gt(DUST_WRITE_OFF_MAX_USD) ||
+              remaining.div(total).gt(DUST_WRITE_OFF_MAX_RATIO))
           ) {
             throw new BadRequestException({
               code: 'TRADE_GROUP_DUST_TOO_LARGE',
@@ -1002,6 +1004,23 @@ export class LedgerService {
     return {
       transaction: this.toContract(result.transaction, result.postings),
     };
+  }
+
+  /**
+   * Owner-only repair path for a remainder created by a bad historical import.
+   * It is intentionally not exposed through the public dust write-off route.
+   * The reason is mandatory, the transaction is audited and the FIFO cost is
+   * realized as a loss against the equity account.
+   */
+  async writeOffRemainder(
+    userId: string,
+    input: WriteoffTransactionRequest,
+    meta: LedgerMeta,
+    idempotencyKey?: string,
+  ): Promise<ManualTransactionResponse> {
+    return this.createManual(userId, input, meta, idempotencyKey, undefined, {
+      allowAboveDust: true,
+    });
   }
 
   private async notifyClosedGroups(

@@ -26,7 +26,9 @@ service, however, rejected anything except one group with
 - UI:
   - every active order row shows a check control; unselected is grey, selected is
     green;
-  - clicking a row toggles selection; the footer shows `Продать · N`;
+  - clicking the check icon toggles selection and starts the multi-order mode;
+    clicking the rest of the row opens that single order as before;
+  - the footer shows `Продать · N` when at least one order is selected;
   - the sell drawer aggregates remaining amount, cost basis, realized and
     unrealized P&L, total P&L and the list of selected orders;
   - the amount field is disabled for a multi-order close and the percent buttons
