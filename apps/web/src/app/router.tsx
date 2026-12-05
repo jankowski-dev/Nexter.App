@@ -15,6 +15,7 @@ import { WorkspacePage } from '@/features/workspace/workspace-page';
 import { NotificationsPage } from '@/features/notifications/notifications-page';
 import { TasksPage } from '@/features/tasks/tasks-page';
 import { VaultPage } from '@/features/vault/vault-page';
+import { SecurePage } from '@/features/secure/secure-page';
 import { AccountingSettingsPage } from '@/features/settings/accounting-settings-page';
 import { AccountsSettingsPage } from '@/features/settings/accounts-settings-page';
 import { BotsSettingsPage } from '@/features/settings/bots-settings-page';
@@ -274,6 +275,18 @@ const vaultRoute = createRoute({
   component: VaultPage,
 });
 
+const secureRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/secure',
+  component: () => <SecurePage tab="passwords" />,
+});
+
+const securePasswordsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/secure/passwords',
+  component: () => <SecurePage tab="passwords" />,
+});
+
 const tasksRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/tasks',
@@ -525,6 +538,8 @@ const routeTree = rootRoute.addChildren([
     statisticsRoute,
     reportsRoute,
     vaultRoute,
+    secureRoute,
+    securePasswordsRoute,
     tasksRoute,
     notesRoute,
     workspaceRoute,

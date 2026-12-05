@@ -114,7 +114,7 @@ function safeUrl(value: string): string | null {
   }
 }
 
-export function VaultPage() {
+export function VaultPage({ embedded = false }: { embedded?: boolean } = {}) {
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const [sort, setSort] = useState<'updated' | 'title'>('updated');
@@ -334,7 +334,9 @@ export function VaultPage() {
   if (vault.isPending) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Хранилище" subtitle="Зашифрованные пароли и доступы." />
+        {embedded ? null : (
+          <PageHeader title="Хранилище" subtitle="Зашифрованные пароли и доступы." />
+        )}
         <LoadingRows rows={5} />
       </div>
     );
@@ -343,7 +345,7 @@ export function VaultPage() {
   if (vault.isError) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Хранилище" />
+        {embedded ? null : <PageHeader title="Хранилище" />}
         <ErrorState
           message={toRussianError(vault.error, 'Не удалось загрузить хранилище')}
           onRetry={() => void vault.refetch()}
@@ -367,24 +369,26 @@ export function VaultPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Хранилище"
-        subtitle="Пароли шифруются в браузере. Сервер хранит только шифротекст и не знает мастер-пароль."
-        actions={
-          config ? (
-            <>
-              {unlocked ? (
-                <>
-                  <Button variant="secondary" onClick={lockVault}>
-                    Заблокировать
-                  </Button>
-                  <Button onClick={openCreate}>Добавить запись</Button>
-                </>
-              ) : null}
-            </>
-          ) : undefined
-        }
-      />
+      {embedded ? null : (
+        <PageHeader
+          title="Хранилище"
+          subtitle="Пароли шифруются в браузере. Сервер хранит только шифротекст и не знает мастер-пароль."
+          actions={
+            config ? (
+              <>
+                {unlocked ? (
+                  <>
+                    <Button variant="secondary" onClick={lockVault}>
+                      Заблокировать
+                    </Button>
+                    <Button onClick={openCreate}>Добавить запись</Button>
+                  </>
+                ) : null}
+              </>
+            ) : undefined
+          }
+        />
+      )}
 
       {error ? (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
