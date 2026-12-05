@@ -2,12 +2,7 @@ import type { NavIconName } from '@/components/nav-icon';
 import { messages } from '@/lib/i18n';
 
 export type MainRoute =
-  | '/dashboard'
-  | '/trading'
-  | '/finance'
-  | '/workspace'
-  | '/secure'
-  | '/settings';
+  '/dashboard' | '/trading' | '/finance' | '/workspace' | '/secure' | '/settings';
 
 export interface MainNavigationItem {
   to: MainRoute;
