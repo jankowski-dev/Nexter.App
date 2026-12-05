@@ -140,10 +140,18 @@ export function NotesPage({ search, sectionTabs }: { search: string; sectionTabs
             {sortedRows.map((note) => (
               <Card
                 key={note.id}
-                className="flex cursor-pointer flex-wrap items-center justify-between gap-3 p-4 transition-colors hover:border-emerald-300"
+                className={`cursor-pointer p-4 transition-colors hover:border-emerald-300 ${
+                  view === 'grid'
+                    ? 'flex h-full flex-col items-stretch gap-3'
+                    : 'flex flex-wrap items-center justify-between gap-3'
+                }`}
                 onClick={() => setDrawer({ note })}
               >
-                <div className="flex min-w-0 items-center gap-3">
+                <div
+                  className={`flex min-w-0 gap-3 ${
+                    view === 'grid' ? 'items-start' : 'items-center'
+                  }`}
+                >
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
                     <NotebookIcon />
                   </span>
@@ -172,7 +180,7 @@ export function NotesPage({ search, sectionTabs }: { search: string; sectionTabs
                 <div className="flex items-center gap-1">
                   <Button
                     variant="ghost"
-                    className={`h-9 w-9 p-0 ${
+                    className={`h-8 w-8 p-0 ${
                       note.pinned ? 'text-emerald-700' : 'text-zinc-400 hover:text-zinc-700'
                     }`}
                     aria-label={note.pinned ? 'Открепить заметку' : 'Закрепить заметку'}
@@ -182,7 +190,7 @@ export function NotesPage({ search, sectionTabs }: { search: string; sectionTabs
                       pinMutation.mutate(note);
                     }}
                   >
-                    <BookmarkIcon filled={note.pinned} className="h-[18px] w-[18px]" />
+                    <BookmarkIcon filled={note.pinned} className="h-4 w-4" />
                   </Button>
                   <Button
                     variant="ghost"

@@ -466,23 +466,26 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
     'true',
   );
   await expect(page.getByPlaceholder('Введите запрос для поиска')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Плитка' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await expect(page.getByRole('button', { name: 'Список' })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Открытые' })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'По изменению' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Предыдущий месяц' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Следующий месяц' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Сегодня' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Новая задача' }).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Список' }).click();
   await expect(page.getByRole('button', { name: 'Список' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
+  await expect(page.getByRole('tab', { name: 'Открытые' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.getByRole('tab', { name: 'Все задачи' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'По изменению' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Новая задача' }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Плитка' }).click();
+  await expect(page.getByRole('button', { name: 'Плитка' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByRole('button', { name: 'Предыдущий месяц' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Следующий месяц' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Сегодня' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Список' }).click();
   await page.getByRole('tab', { name: 'Заметки' }).click();
   await expect(page.getByRole('tab', { name: 'Заметки' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('tab', { name: 'С файлами' })).toBeVisible();

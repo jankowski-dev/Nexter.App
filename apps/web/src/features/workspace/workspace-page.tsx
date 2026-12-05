@@ -31,6 +31,7 @@ export function WorkspacePage({ tab }: { tab: WorkspaceTab }) {
       options={workspaceTabs}
       ariaLabel="Разделы рабочего пространства"
       role="tablist"
+      className="border-0 bg-transparent p-0"
     />
   );
 
@@ -45,7 +46,7 @@ export function WorkspacePage({ tab }: { tab: WorkspaceTab }) {
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Введите запрос для поиска"
             aria-label="Поиск по рабочему пространству"
-            className="w-full sm:w-72"
+            className="w-full sm:w-[420px]"
           />
         }
       />

@@ -109,16 +109,8 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await page.getByRole('button', { name: 'Изменить' }).click();
   const editDialog = page.getByRole('dialog');
   await expect(editDialog.getByLabel('Пароль', { exact: true })).toHaveValue('s3cret-password');
-  await page
-    .locator('#main')
-    .getByRole('button', { name: 'Заблокировать' })
-    .evaluate((node) => (node as { click: () => void }).click());
+  await editDialog.getByLabel('Закрыть').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByLabel('Мастер-пароль')).toBeVisible();
-
-  await page.getByLabel('Мастер-пароль').fill(masterPassword);
-  await page.getByRole('button', { name: 'Разблокировать' }).click();
-  await expect(page.getByText('Test Login')).toBeVisible();
 
   await page.getByRole('button', { name: 'Удалить' }).click();
   const deleteVaultDialog = page.getByRole('dialog', { name: 'Удалить запись?' });
@@ -132,11 +124,15 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
     'aria-selected',
     'true',
   );
-  await expect(page.getByRole('button', { name: 'Плитка' })).toHaveAttribute(
+  await expect(page.getByRole('button', { name: 'Список' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  await expect(page.getByRole('button', { name: 'Список' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Открытые' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await page.getByRole('button', { name: 'Плитка' }).click();
 
   const today = new Date();
   const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(
@@ -173,6 +169,7 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await completedTaskDrawer.getByRole('button', { name: 'Завершить' }).click();
   await expect(completedTaskDrawer.getByText('Выполнена', { exact: true })).toBeVisible();
   await completedTaskDrawer.getByLabel('Закрыть').click();
+  await page.getByRole('tab', { name: 'Все задачи' }).click();
   await expect(todayCell.getByRole('button', { name: /Проверить BASED/ })).toHaveClass(
     /bg-emerald-50/,
   );

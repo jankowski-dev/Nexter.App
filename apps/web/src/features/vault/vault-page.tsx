@@ -324,17 +324,6 @@ export function VaultPage({ search, sectionTabs }: { search: string; sectionTabs
     clearItemForm();
   }
 
-  function lockVault(): void {
-    setDataKey(null);
-    setDecrypted([]);
-    setDecryptFailures(0);
-    setRevealed(null);
-    setMasterPassword('');
-    setConfirmPassword('');
-    setUnlockError(null);
-    closeItemDialog();
-  }
-
   async function copyPassword(value: string): Promise<void> {
     try {
       await navigator.clipboard.writeText(value);
@@ -390,16 +379,7 @@ export function VaultPage({ search, sectionTabs }: { search: string; sectionTabs
         onSort={changeSort}
         view={view}
         onView={setView}
-        action={
-          config && unlocked ? (
-            <>
-              <Button onClick={openCreate}>Новая запись</Button>
-              <Button variant="secondary" onClick={lockVault}>
-                Заблокировать
-              </Button>
-            </>
-          ) : undefined
-        }
+        action={config && unlocked ? <Button onClick={openCreate}>Новая запись</Button> : undefined}
       />
 
       {error ? (

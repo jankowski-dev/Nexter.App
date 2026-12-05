@@ -83,7 +83,7 @@ export function Drawer({
 
   return createPortal(
     <div
-      className={`fixed inset-0 ${placement === 'beside' ? 'z-[60] bg-transparent' : 'z-50 bg-zinc-900/30'} ${
+      className={`fixed inset-0 flex p-3 sm:p-4 ${placement === 'beside' ? 'z-[60] bg-transparent' : 'z-50 bg-zinc-900/30'} ${
         visible ? 'dialog-overlay-enter' : 'dialog-overlay-exit pointer-events-none'
       }`}
       role="presentation"
@@ -100,7 +100,7 @@ export function Drawer({
         aria-label={title}
         tabIndex={-1}
         className={cn(
-          'ml-auto flex h-full flex-col border-l border-zinc-200 bg-white shadow-2xl outline-none',
+          'ml-auto flex h-full max-h-full flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl outline-none',
           visible ? 'drawer-panel-enter' : 'drawer-panel-exit',
           resolvedSize === 'md' && 'w-full max-w-xl',
           resolvedSize === 'lg' && 'w-full max-w-3xl',

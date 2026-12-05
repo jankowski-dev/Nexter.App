@@ -52,11 +52,11 @@ function monthRange(month: Date): { from: string; to: string } {
 
 export function TasksPage({ search, sectionTabs }: { search: string; sectionTabs: ReactNode }) {
   const queryClient = useQueryClient();
-  const [view, setView] = useState<TaskView>('calendar');
+  const [view, setView] = useState<TaskView>('list');
   const [month, setMonth] = useState(
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
   );
-  const [filter, setFilter] = useState<TaskFilter>('all');
+  const [filter, setFilter] = useState<TaskFilter>('open');
   const [sort, setSort] = useState<TaskSort>('updated');
   const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
   const [drawer, setDrawer] = useState<TaskDrawerState | null>(null);
