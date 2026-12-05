@@ -9,6 +9,7 @@ import { Setup2faPage } from '@/features/auth/setup-2fa-page';
 import { SetupPage } from '@/features/auth/setup-page';
 import { TwoFactorPage } from '@/features/auth/two-factor-page';
 import { TradeDetailPage } from '@/features/trades/trade-detail-page';
+import { TradingPage } from '@/features/trading/trading-page';
 import { NotesPage } from '@/features/notes/notes-page';
 import { NotificationsPage } from '@/features/notifications/notifications-page';
 import { TasksPage } from '@/features/tasks/tasks-page';
@@ -182,6 +183,48 @@ const portfolioRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/portfolio',
   component: PortfolioPage,
+});
+
+const tradingOverviewRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/trading',
+  component: () => <TradingPage tab="overview" />,
+});
+
+const tradingOverviewAliasRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/trading/overview',
+  component: () => <TradingPage tab="overview" />,
+});
+
+const tradingTokensRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/trading/tokens',
+  component: () => <TradingPage tab="tokens" />,
+});
+
+const tradingOperationsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/trading/operations',
+  component: () => <TradingPage tab="operations" />,
+});
+
+const tradingRobotsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/trading/robots',
+  component: () => <TradingPage tab="robots" />,
+});
+
+const tradingSandboxRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/trading/sandbox',
+  component: () => <TradingPage tab="sandbox" />,
+});
+
+const tradingTradeDetailRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/trading/trades/$tradeId',
+  component: TradeDetailPage,
 });
 
 const sandboxRoute = createRoute({
@@ -419,6 +462,13 @@ const routeTree = rootRoute.addChildren([
   appLayoutRoute.addChildren([
     dashboardRoute,
     portfolioRoute,
+    tradingOverviewRoute,
+    tradingOverviewAliasRoute,
+    tradingTokensRoute,
+    tradingOperationsRoute,
+    tradingRobotsRoute,
+    tradingSandboxRoute,
+    tradingTradeDetailRoute,
     sandboxRoute,
     tradesRoute,
     tradeDetailRoute,
