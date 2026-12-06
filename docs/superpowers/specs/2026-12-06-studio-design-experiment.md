@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-06
 
-**Status:** approved for a time-boxed visual experiment.
+**Status:** approved and deployed as `30188f5` / `7e9aecf7-d387-4ee0-9493-378517ae1c32`; rollback is selecting `Светлая`.
 
 ## Intent
 
