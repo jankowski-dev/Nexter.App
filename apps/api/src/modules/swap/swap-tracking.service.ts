@@ -31,6 +31,7 @@ import {
   type SwapOrder,
 } from '@nexter/db';
 import { AuditService } from '../../shared/audit/audit.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { confirmationsForChain, env } from '../../shared/config/env';
 import { DB, DB_POOL } from '../../shared/db/db.module';
 import { decimal, usdString } from '../../shared/money/decimal';
@@ -96,6 +97,7 @@ export class SwapTrackingService implements OnApplicationBootstrap, OnApplicatio
     private readonly assets: AssetsService,
     private readonly ledger: LedgerService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -1188,7 +1190,7 @@ export class SwapTrackingService implements OnApplicationBootstrap, OnApplicatio
     payload: Record<string, unknown>,
     expectedTxHash: string | null = order.txHash,
   ): Promise<boolean> {
-    return this.db.transaction(async (dbtx) => {
+    const marked = await this.db.transaction(async (dbtx) => {
       const conditions = [
         eq(swapOrders.id, order.id),
         eq(swapOrders.userId, order.userId),
@@ -1198,13 +1200,20 @@ export class SwapTrackingService implements OnApplicationBootstrap, OnApplicatio
 
       if (expectedTxHash) conditions.push(eq(swapOrders.txHash, expectedTxHash));
 
+      const reason = typeof payload.reason === 'string' ? payload.reason : 'transaction_failed';
       const [row] = await dbtx
         .update(swapOrders)
         .set({
           status,
           confirmations: 0,
           errors: withoutTrackingAnomalies(order.errors),
-          ...(status === 'FAILED' ? {} : { blockNumber: null }),
+          ...(status === 'FAILED'
+            ? {
+                reconciliationState: 'FAILED',
+                reconciliationError: reason,
+                reconciliationCheckedAt: new Date(),
+              }
+            : { blockNumber: null }),
           updatedAt: new Date(),
         })
         .where(and(...conditions))
@@ -1232,6 +1241,36 @@ export class SwapTrackingService implements OnApplicationBootstrap, OnApplicatio
 
       return true;
     });
+
+    if (!marked || status !== 'FAILED') return marked;
+
+    const reason = typeof payload.reason === 'string' ? payload.reason : 'transaction_failed';
+    const reverted = reason === 'receipt_failed';
+    try {
+      await this.notifications.createOnce({
+        userId: order.userId,
+        type: 'swap.failed',
+        title: reverted ? 'Обмен не исполнен' : 'Обмен не учтён',
+        body: reverted
+          ? `${order.tokenInSymbol} → ${order.tokenOutSymbol}. Сеть отклонила транзакцию; средства не списаны.`
+          : `${order.tokenInSymbol} → ${order.tokenOutSymbol}. Проверьте историю кошелька перед повтором.`,
+        href: '/trading',
+        payload: {
+          key: `${order.id}:swap.failed`,
+          orderId: order.id,
+          txHash: order.txHash ?? null,
+          reason,
+        },
+      });
+    } catch (error) {
+      this.logger.warn(
+        `Swap ${order.id} failed notification was not created: ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      );
+    }
+
+    return true;
   }
 
   async accountConfirmedOrder(orderId: string): Promise<void> {

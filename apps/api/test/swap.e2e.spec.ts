@@ -12,6 +12,7 @@ import {
   indexedTransfers,
   lots,
   marketQuotes,
+  notifications,
   postings,
   swapEvents,
   swapOrderCloseGroups,
@@ -3668,13 +3669,26 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
     await tracking.tick();
 
     const [order] = await db.select().from(swapOrders).where(eq(swapOrders.id, orderId));
-    expect(order).toMatchObject({ status: 'FAILED', accountingTransactionId: null });
+    expect(order).toMatchObject({
+      status: 'FAILED',
+      accountingTransactionId: null,
+      reconciliationState: 'FAILED',
+      reconciliationError: 'receipt_failed',
+    });
+    expect(order.reconciliationCheckedAt).not.toBeNull();
 
     const accounting = await db
       .select()
       .from(transactions)
       .where(and(eq(transactions.source, 'kyberswap'), eq(transactions.sourceId, txHash)));
     expect(accounting).toHaveLength(0);
+
+    const alerts = await db
+      .select()
+      .from(notifications)
+      .where(and(eq(notifications.userId, owner.userId), eq(notifications.type, 'swap.failed')));
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0].payload).toMatchObject({ orderId, txHash });
   }, 60_000);
 
   it('cools down after a provider 429 and does not call Kyber again', async () => {

@@ -348,6 +348,7 @@ describe.runIf(canRun)('swap intent reconciler', () => {
       {} as AssetsService,
       {} as LedgerService,
       audit,
+      notificationService,
     );
     const evidence: MatchEvidence = {
       orderId,
