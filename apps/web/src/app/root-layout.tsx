@@ -13,7 +13,8 @@ import { mainNavigation } from './navigation';
 import { useWallet, WalletProvider } from '@/lib/wallet-context';
 import { LockProvider, useAppLock } from '@/lib/app-lock';
 import { ConfirmProvider } from '@/lib/confirm';
-import { readTheme, subscribeUiPreference } from '@/lib/ui-preferences';
+import { readTheme, subscribeUiPreference, type ThemePreference } from '@/lib/ui-preferences';
+import { StudioDesignProvider, useStudioDesign } from '@/lib/design';
 import { isLockShortcut } from '@/lib/lock-shortcut';
 import { cn } from '@/lib/utils';
 import { authMeResponseSchema } from '@nexter/contracts';
@@ -23,6 +24,26 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 function isSectionActive(pathname: string, to: string): boolean {
   return pathname === to || pathname.startsWith(`${to}/`);
+}
+
+function navItemClass(studio: boolean, active: boolean, mobile = false): string {
+  const base = mobile
+    ? 'flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs'
+    : 'flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors';
+
+  if (studio) {
+    return `${base} ${
+      active
+        ? 'bg-white/10 font-medium text-white'
+        : 'text-zinc-400 hover:bg-white/5 hover:text-white'
+    }`;
+  }
+
+  return `${base} ${
+    active
+      ? 'bg-emerald-500/15 font-medium text-emerald-200'
+      : 'text-zinc-300 hover:bg-white/5 hover:text-white'
+  }`;
 }
 
 function LockIcon() {
@@ -82,6 +103,26 @@ function UserIcon() {
   );
 }
 
+function LogoutIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="none">
+      <path
+        d="M14 5h3.5A1.5 1.5 0 0 1 19 6.5v11a1.5 1.5 0 0 1-1.5 1.5H14"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+      <path
+        d="m9 8-4 4 4 4M5 12h9"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 function HeaderGroup({
   label,
   children,
@@ -91,12 +132,16 @@ function HeaderGroup({
   children: ReactNode;
   className?: string;
 }) {
+  const studio = useStudioDesign();
   return (
     <div
       role="group"
       aria-label={label}
       className={cn(
-        'flex h-9 items-center gap-0.5 rounded-xl border border-zinc-200 bg-white p-1',
+        'flex h-9 items-center gap-0.5 p-1',
+        studio
+          ? 'rounded-full border border-zinc-200/70 bg-white/90 shadow-sm'
+          : 'rounded-xl border border-zinc-200 bg-white',
         className,
       )}
     >
@@ -111,6 +156,7 @@ function shortAddress(address: string): string {
 
 function WalletControls() {
   const wallet = useWallet();
+  const studio = useStudioDesign();
   const busy = wallet.connecting || wallet.restoring;
 
   return (
@@ -131,7 +177,9 @@ function WalletControls() {
           'flex h-7 items-center gap-1.5 rounded-lg px-2 text-xs font-medium transition',
           wallet.connected
             ? 'text-zinc-700 hover:bg-zinc-100'
-            : 'bg-emerald-600 text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500',
+            : studio
+              ? 'bg-[#6c4cf1] text-white hover:bg-[#5b3ee0] disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500'
+              : 'bg-emerald-600 text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500',
         )}
       >
         <WalletIcon />
@@ -150,6 +198,7 @@ function WalletControls() {
 }
 
 function HeaderClock() {
+  const studio = useStudioDesign();
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -171,9 +220,15 @@ function HeaderClock() {
 
   return (
     <div className="hidden items-center gap-2.5 sm:flex">
-      <span className="text-sm text-zinc-600">{date.charAt(0).toUpperCase() + date.slice(1)}</span>
+      <span className={cn('text-sm', studio ? 'text-zinc-500' : 'text-zinc-600')}>
+        {date.charAt(0).toUpperCase() + date.slice(1)}
+      </span>
       <span className="h-3.5 w-px bg-zinc-200" />
-      <span className="font-mono text-xs tabular-nums text-zinc-500">{time}</span>
+      <span
+        className={cn('font-mono text-xs tabular-nums', studio ? 'text-zinc-400' : 'text-zinc-500')}
+      >
+        {time}
+      </span>
     </div>
   );
 }
@@ -218,7 +273,7 @@ function RootLayoutContent() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const refreshing = useLiveRefreshing();
   const runtime = useRuntimeSettings();
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => readTheme());
+  const [theme, setTheme] = useState<ThemePreference>(() => readTheme());
   useEffect(() => {
     return subscribeUiPreference('nexter-theme', () => setTheme(readTheme()));
   }, []);
@@ -236,10 +291,16 @@ function RootLayoutContent() {
   });
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
+    const studio = theme === 'studio';
+    document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light';
+    if (studio) {
+      document.documentElement.dataset.design = 'studio';
+    } else {
+      delete document.documentElement.dataset.design;
+    }
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', theme === 'dark' ? '#202329' : '#f6f7f9');
+      ?.setAttribute('content', theme === 'dark' ? '#202329' : studio ? '#e7ebf1' : '#f6f7f9');
   }, [theme]);
 
   useEffect(() => {
@@ -289,141 +350,50 @@ function RootLayoutContent() {
     }
   }
 
+  const studio = theme === 'studio';
+
   return (
-    <NotificationsPanelProvider>
-      <div className="min-h-dvh bg-zinc-50 text-zinc-900">
-        <a
-          href="#main"
-          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-emerald-600 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
-        >
-          Перейти к содержимому
-        </a>
+    <StudioDesignProvider active={studio}>
+      <NotificationsPanelProvider>
+        <div className={cn('min-h-dvh text-zinc-900', studio ? 'studio-stage' : 'bg-zinc-50')}>
+          <a
+            href="#main"
+            className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-emerald-600 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
+          >
+            Перейти к содержимому
+          </a>
 
-        <div className="flex min-h-dvh w-full">
-          <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 overflow-hidden border-r border-zinc-800 bg-[#202329] p-4 md:flex md:flex-col">
-            <Link to="/dashboard" className="mb-8 flex shrink-0 items-center gap-3 px-2">
-              <NexterLogo lit={8} refreshing={refreshing} className="h-9 w-8 shrink-0" />
-              <div className="min-w-0">
-                <div className="truncate text-sm font-semibold leading-tight text-white">
-                  Nexter System
-                </div>
-                <div className="whitespace-nowrap text-[7px] uppercase tracking-[0.08em] text-zinc-400">
-                  Analytics and Automation
-                </div>
-              </div>
-            </Link>
-
-            <nav
-              aria-label="Основная навигация"
-              className="mt-2 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-1"
+          <div className={cn('flex w-full', studio ? 'studio-frame' : 'min-h-dvh')}>
+            <aside
+              className={cn(
+                'hidden shrink-0 overflow-hidden p-4 md:flex md:flex-col',
+                studio
+                  ? 'h-full w-56 border-r-0 bg-[#18181b]'
+                  : 'sticky top-0 h-dvh w-56 border-r border-zinc-800 bg-[#202329]',
+              )}
             >
-              {mainNavigation.map((item) => {
-                const active = isSectionActive(pathname, item.to);
-                return (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    aria-current={active ? 'page' : undefined}
-                    className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors ${
-                      active
-                        ? 'bg-emerald-500/15 font-medium text-emerald-200'
-                        : 'text-zinc-300 hover:bg-white/5 hover:text-white'
-                    }`}
-                  >
-                    <NavIcon name={item.icon} className="h-4 w-4 shrink-0" />
-                    <span>{item.label}</span>
-                  </Link>
-                );
-              })}
-            </nav>
+              <Link to="/dashboard" className="mb-8 flex shrink-0 items-center gap-3 px-2">
+                {studio ? (
+                  <span className="studio-logo flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white p-1.5">
+                    <NexterLogo lit={0} refreshing={false} className="h-7 w-7" />
+                  </span>
+                ) : (
+                  <NexterLogo lit={8} refreshing={refreshing} className="h-9 w-8 shrink-0" />
+                )}
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-semibold leading-tight text-white">
+                    Nexter System
+                  </div>
+                  <div className="whitespace-nowrap text-[7px] uppercase tracking-[0.08em] text-zinc-400">
+                    Analytics and Automation
+                  </div>
+                </div>
+              </Link>
 
-            <div className="mt-4 shrink-0">
-              <Button
-                className="w-full justify-center gap-2 border-red-400/40 bg-red-500/10 text-red-200 hover:border-red-300/60 hover:bg-red-500/20"
-                variant="danger"
-                title={me.data?.user.email ?? 'Выйти из аккаунта'}
-                onClick={() => void logout()}
+              <nav
+                aria-label="Основная навигация"
+                className="mt-2 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-1"
               >
-                <UserIcon />
-                Выйти
-              </Button>
-            </div>
-          </aside>
-
-          <div className="flex min-w-0 flex-1 flex-col">
-            <header className="sticky top-0 z-40 flex h-14 items-center gap-1.5 border-b border-zinc-200 bg-white px-4 sm:gap-3 md:px-6">
-              <div className="flex shrink-0 items-center gap-3">
-                <NexterLogo
-                  lit={8}
-                  refreshing={refreshing}
-                  className="h-8 w-7 shrink-0 md:hidden"
-                />
-                <HeaderClock />
-              </div>
-              <span className="sr-only" role="status" aria-live="polite">
-                {refreshing ? 'Синхронизация данных' : ''}
-              </span>
-
-              <HeaderTicker />
-
-              <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-                <WalletControls />
-
-                <HeaderGroup label="Уведомления">
-                  <NotificationBell unreadCount={unreadCount} />
-                </HeaderGroup>
-
-                <HeaderGroup label="Сеть кошелька">
-                  <ChainToggle
-                    value={wallet.chain}
-                    onChange={wallet.selectChain}
-                    iconOnly
-                    className="gap-0 border-0 bg-transparent p-0"
-                  />
-                </HeaderGroup>
-
-                <Button
-                  className="h-8 w-8 px-0 md:hidden"
-                  variant="ghost"
-                  aria-label="Заблокировать приложение"
-                  title="Заблокировать"
-                  onClick={appLock.lock}
-                >
-                  <LockIcon />
-                </Button>
-                <Button
-                  className="gap-1.5 px-2 md:hidden"
-                  variant="danger"
-                  onClick={() => void logout()}
-                >
-                  <UserIcon />
-                  Выйти
-                </Button>
-              </div>
-
-              {wallet.error ? (
-                <div
-                  role="alert"
-                  className="absolute right-4 top-full z-40 mt-2 flex max-w-sm items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 shadow-lg"
-                >
-                  <span>{wallet.error}</span>
-                  <button
-                    type="button"
-                    aria-label="Закрыть сообщение"
-                    className="shrink-0 rounded px-1 text-red-500 hover:bg-red-100"
-                    onClick={wallet.clearError}
-                  >
-                    ✕
-                  </button>
-                </div>
-              ) : null}
-            </header>
-
-            <nav
-              aria-label="Мобильная навигация"
-              className="flex flex-col gap-1 border-b border-zinc-800 bg-[#202329] px-2 py-2 md:hidden"
-            >
-              <div className="flex gap-1 overflow-x-auto">
                 {mainNavigation.map((item) => {
                   const active = isSectionActive(pathname, item.to);
                   return (
@@ -431,28 +401,171 @@ function RootLayoutContent() {
                       key={item.to}
                       to={item.to}
                       aria-current={active ? 'page' : undefined}
-                      className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs ${
-                        active ? 'bg-emerald-500/15 font-medium text-emerald-200' : 'text-zinc-300'
-                      }`}
+                      className={navItemClass(studio, active)}
                     >
-                      <NavIcon name={item.icon} className="h-3.5 w-3.5 shrink-0" />
+                      <NavIcon name={item.icon} className="h-4 w-4 shrink-0" />
                       <span>{item.label}</span>
                     </Link>
                   );
                 })}
-              </div>
-            </nav>
+              </nav>
 
-            <main id="main" className="relative min-w-0 flex-1 p-4 md:p-6">
-              <div key={pathname} className="page-enter">
-                <Outlet />
+              <div className="mt-4 shrink-0">
+                {studio ? (
+                  <div className="border-t border-white/10 pt-4">
+                    <div className="flex items-center gap-3 rounded-xl px-1 py-1">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#6c4cf1] text-xs font-semibold text-white">
+                        {(me.data?.user.email ?? 'N').slice(0, 1).toUpperCase()}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-xs font-medium text-white">Владелец</div>
+                        <div className="truncate text-[10px] text-zinc-500">
+                          {me.data?.user.email ?? 'Аккаунт'}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void logout()}
+                        aria-label="Выйти"
+                        title="Выйти"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-white/10 hover:text-white"
+                      >
+                        <LogoutIcon />
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <Button
+                    className="w-full justify-center gap-2 border-red-400/40 bg-red-500/10 text-red-200 hover:border-red-300/60 hover:bg-red-500/20"
+                    variant="danger"
+                    title={me.data?.user.email ?? 'Выйти из аккаунта'}
+                    onClick={() => void logout()}
+                  >
+                    <UserIcon />
+                    Выйти
+                  </Button>
+                )}
               </div>
-              <RouteLoadingOverlay />
-            </main>
+            </aside>
+
+            <div className={cn('flex min-w-0 flex-1 flex-col', studio && 'min-h-0 bg-[#f7f8fa]')}>
+              <header
+                className={cn(
+                  'sticky top-0 z-40 flex items-center gap-1.5 px-4 sm:gap-3 md:px-6',
+                  studio
+                    ? 'h-16 border-b border-zinc-200/60 bg-[#f7f8fa]/90 backdrop-blur'
+                    : 'h-14 border-b border-zinc-200 bg-white',
+                )}
+              >
+                <div className="flex shrink-0 items-center gap-3">
+                  <NexterLogo
+                    lit={studio ? 0 : 8}
+                    refreshing={refreshing}
+                    className="h-8 w-7 shrink-0 md:hidden"
+                  />
+                  <HeaderClock />
+                </div>
+                <span className="sr-only" role="status" aria-live="polite">
+                  {refreshing ? 'Синхронизация данных' : ''}
+                </span>
+
+                <HeaderTicker />
+
+                <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+                  <WalletControls />
+
+                  <HeaderGroup label="Уведомления">
+                    <NotificationBell unreadCount={unreadCount} />
+                  </HeaderGroup>
+
+                  <HeaderGroup label="Сеть кошелька">
+                    <ChainToggle
+                      value={wallet.chain}
+                      onChange={wallet.selectChain}
+                      iconOnly
+                      className="gap-0 border-0 bg-transparent p-0"
+                    />
+                  </HeaderGroup>
+
+                  <Button
+                    className="h-8 w-8 px-0 md:hidden"
+                    variant="ghost"
+                    aria-label="Заблокировать приложение"
+                    title="Заблокировать"
+                    onClick={appLock.lock}
+                  >
+                    <LockIcon />
+                  </Button>
+                  <Button
+                    className="gap-1.5 px-2 md:hidden"
+                    variant="danger"
+                    onClick={() => void logout()}
+                  >
+                    <UserIcon />
+                    Выйти
+                  </Button>
+                </div>
+
+                {wallet.error ? (
+                  <div
+                    role="alert"
+                    className="absolute right-4 top-full z-40 mt-2 flex max-w-sm items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 shadow-lg"
+                  >
+                    <span>{wallet.error}</span>
+                    <button
+                      type="button"
+                      aria-label="Закрыть сообщение"
+                      className="shrink-0 rounded px-1 text-red-500 hover:bg-red-100"
+                      onClick={wallet.clearError}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ) : null}
+              </header>
+
+              <nav
+                aria-label="Мобильная навигация"
+                className={cn(
+                  'flex flex-col gap-1 border-b px-2 py-2 md:hidden',
+                  studio ? 'border-zinc-800 bg-[#18181b]' : 'border-zinc-800 bg-[#202329]',
+                )}
+              >
+                <div className="flex gap-1 overflow-x-auto">
+                  {mainNavigation.map((item) => {
+                    const active = isSectionActive(pathname, item.to);
+                    return (
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        aria-current={active ? 'page' : undefined}
+                        className={navItemClass(studio, active, true)}
+                      >
+                        <NavIcon name={item.icon} className="h-3.5 w-3.5 shrink-0" />
+                        <span>{item.label}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </nav>
+
+              <main
+                id="main"
+                className={cn(
+                  'relative min-w-0 flex-1',
+                  studio ? 'studio-main p-5 md:p-8' : 'p-4 md:p-6',
+                )}
+              >
+                <div key={pathname} className="page-enter">
+                  <Outlet />
+                </div>
+                <RouteLoadingOverlay />
+              </main>
+            </div>
           </div>
         </div>
-      </div>
-    </NotificationsPanelProvider>
+      </NotificationsPanelProvider>
+    </StudioDesignProvider>
   );
 }
 

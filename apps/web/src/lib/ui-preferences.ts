@@ -1,4 +1,4 @@
-export type ThemePreference = 'light' | 'dark';
+export type ThemePreference = 'light' | 'dark' | 'studio';
 
 const THEME_KEY = 'nexter-theme';
 const IDLE_LOCK_KEY = 'nexter-idle-lock-minutes';
@@ -19,7 +19,8 @@ export const idleLockOptions = [
 
 export function readTheme(): ThemePreference {
   try {
-    return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
+    const value = localStorage.getItem(THEME_KEY);
+    return value === 'dark' || value === 'studio' ? value : 'light';
   } catch {
     return 'light';
   }

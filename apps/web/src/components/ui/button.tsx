@@ -40,7 +40,8 @@ export function Button({
   return (
     <Component
       type={asChild ? undefined : type}
-      className={cn(buttonVariants({ variant, className }))}
+      data-variant={variant ?? 'primary'}
+      className={cn(buttonVariants({ variant, className }), 'ui-button')}
       {...props}
     />
   );

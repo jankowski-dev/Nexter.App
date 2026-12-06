@@ -77,7 +77,7 @@ export function TaskCalendar({
   }
 
   return (
-    <div className="rounded-xl bg-white p-3 shadow-sm">
+    <div className="ui-calendar rounded-xl bg-white p-3 shadow-sm">
       <div className="mb-2 flex flex-wrap items-center gap-3">
         <button
           type="button"

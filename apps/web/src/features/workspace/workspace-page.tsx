@@ -1,6 +1,8 @@
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { SegmentedControl } from '@/components/ui/segmented-control';
+import { useStudioDesign } from '@/lib/design';
+import { cn } from '@/lib/utils';
 import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { FilesPage } from '../files/files-page';
@@ -11,6 +13,7 @@ import { workspaceTabs, type WorkspaceTab } from './workspace-tabs';
 
 export function WorkspacePage({ tab }: { tab: WorkspaceTab }) {
   const navigate = useNavigate();
+  const studio = useStudioDesign();
   const [search, setSearch] = useState('');
 
   const sectionTabs = (
@@ -31,12 +34,13 @@ export function WorkspacePage({ tab }: { tab: WorkspaceTab }) {
       options={workspaceTabs}
       ariaLabel="Разделы рабочего пространства"
       role="tablist"
-      className="border-0 bg-zinc-100"
+      variant={studio ? 'underline' : 'default'}
+      className={studio ? undefined : 'border-0 bg-zinc-100'}
     />
   );
 
   return (
-    <div className="space-y-4">
+    <div className={cn('space-y-4', studio && 'studio-workspace')}>
       <PageHeader
         title="Рабочее пространство"
         actions={
@@ -46,7 +50,10 @@ export function WorkspacePage({ tab }: { tab: WorkspaceTab }) {
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Введите запрос для поиска"
             aria-label="Поиск по рабочему пространству"
-            className="w-full sm:w-[420px]"
+            className={cn(
+              'w-full sm:w-[420px]',
+              studio && 'h-11 rounded-full border-zinc-200/70 bg-white px-5 shadow-sm',
+            )}
           />
         }
       />

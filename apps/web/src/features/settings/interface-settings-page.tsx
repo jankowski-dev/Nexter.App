@@ -169,7 +169,17 @@ export function InterfaceSettingsPage() {
           >
             Тёмная
           </Button>
+          <Button
+            variant={theme === 'studio' ? 'primary' : 'secondary'}
+            onClick={() => changeTheme('studio')}
+            aria-pressed={theme === 'studio'}
+          >
+            Студия
+          </Button>
         </div>
+        <p className="mt-3 text-xs text-zinc-500">
+          Студия — экспериментальное оформление меню, шапки и Workspace. Откат — «Светлая».
+        </p>
       </Card>
 
       <Card>

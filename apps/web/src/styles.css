@@ -995,3 +995,114 @@ button:focus-visible,
     transition: none;
   }
 }
+
+/* ============================================================
+   Studio experimental shell (opt-in appearance)
+   ============================================================ */
+
+.studio-stage {
+  background: radial-gradient(circle at 50% 0%, #f4f6f9 0%, #e8ecf2 48%, #dfe4ec 100%);
+  padding: 18px;
+}
+
+.studio-frame {
+  height: calc(100dvh - 36px);
+  border: 1px solid rgba(24, 24, 27, 0.14);
+  border-radius: 26px;
+  background: #f7f8fa;
+  box-shadow:
+    0 30px 90px -30px rgba(15, 23, 42, 0.45),
+    0 8px 24px -12px rgba(15, 23, 42, 0.18);
+  overflow: hidden;
+}
+
+.studio-main {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.studio-logo .nexter-ray {
+  fill: #18181b;
+}
+
+.studio-logo .nexter-ray--soft {
+  opacity: 0.3;
+}
+
+@media (max-width: 767px) {
+  .studio-stage {
+    padding: 0;
+  }
+
+  .studio-frame {
+    height: auto;
+    min-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .studio-main {
+    overflow: visible;
+  }
+}
+
+/* Studio Workspace chrome */
+.studio-workspace h1 {
+  font-size: 2rem;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+}
+
+.studio-workspace h1 + p {
+  color: #71717a;
+}
+
+.studio-workspace .ui-card {
+  border-radius: 18px;
+  border-color: rgb(228 228 231 / 0.72);
+  background: #ffffff;
+  padding: 16px;
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.03),
+    0 20px 44px -36px rgba(16, 24, 40, 0.32);
+}
+
+.studio-workspace .ui-card[data-task-id] {
+  padding: 12px 14px;
+}
+
+.studio-workspace .ui-card:hover {
+  border-color: #d8d2ff !important;
+}
+
+.studio-workspace .ui-button {
+  border-radius: 10px;
+}
+
+.studio-workspace .ui-button[data-variant='primary'] {
+  border-color: #6c4cf1 !important;
+  background: #6c4cf1 !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 22px -14px rgba(108, 76, 241, 0.8);
+}
+
+.studio-workspace .ui-button[data-variant='primary']:hover {
+  border-color: #5b3ee0 !important;
+  background: #5b3ee0 !important;
+}
+
+.studio-workspace .ui-button[data-variant='secondary'] {
+  border-radius: 999px;
+  border-color: rgb(228 228 231 / 0.9);
+  background: #ffffff;
+}
+
+.studio-workspace .ui-calendar {
+  border: 1px solid rgb(228 228 231 / 0.72);
+  border-radius: 18px;
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.03),
+    0 20px 44px -36px rgba(16, 24, 40, 0.32);
+}
