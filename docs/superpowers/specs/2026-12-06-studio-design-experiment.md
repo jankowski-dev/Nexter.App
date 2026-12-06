@@ -82,6 +82,15 @@ A `StudioDesignProvider` in the authenticated shell exposes whether the studio s
 - Accent: `#6c4cf1`; soft accent: `#f1edff`; accent border: `#ddd3ff`.
 - Success stays emerald for financial values.
 
+## Refinements
+
+- The floating Studio frame has no outer border; the shadow alone separates it from the stage.
+- The list/grid toggle uses full pill buttons with a violet active state.
+- Workspace icon tiles, hover highlights, task checks, the calendar's today marker and Studio modals follow the violet/lavender language.
+- Task/note drawers use a borderless rounded Studio panel, violet primary buttons, pill secondary buttons, rounded inputs, and adapted priority, time and attachment controls.
+- Studio header layout: filters, sort and search share one row next to the title; the create action sits next to the view toggle at the same height.
+- The `Изменить` button is removed from task and note view drawers and note cards. Double-clicking the title or body enters edit mode in every appearance.
+
 ## Rollback
 
 Selecting `Светлая` or `Тёмная` removes `data-design` and restores the current appearance immediately. The `studio` key can also be cleared from `localStorage` manually. No schema, API, or deployment rollback is involved.
