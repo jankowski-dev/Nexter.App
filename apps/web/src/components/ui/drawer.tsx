@@ -21,6 +21,7 @@ export function Drawer({
   inert = false,
   closeDisabled = false,
   bodyClassName,
+  footerClassName,
   hideScrollbar = false,
 }: {
   open: boolean;
@@ -39,6 +40,7 @@ export function Drawer({
   inert?: boolean;
   closeDisabled?: boolean;
   bodyClassName?: string;
+  footerClassName?: string;
   hideScrollbar?: boolean;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -158,7 +160,14 @@ export function Drawer({
           {children}
         </div>
         {footer ? (
-          <div className="flex justify-end gap-2 border-t border-zinc-200 px-6 py-3">{footer}</div>
+          <div
+            className={cn(
+              'flex justify-end gap-2 border-t border-zinc-200',
+              footerClassName ?? 'px-6 py-3',
+            )}
+          >
+            {footer}
+          </div>
         ) : null}
       </div>
     </div>,

@@ -281,6 +281,11 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   const noteDrawer = page.getByRole('dialog');
   await noteDrawer.getByLabel('Заголовок заметки').click();
   await expect(noteDrawer.getByRole('button', { name: 'Готово' })).toHaveCount(0);
+  await expect(noteDrawer.getByRole('button', { name: 'жирный' })).toHaveCount(0);
+  await expect(
+    noteDrawer.getByRole('button', { name: 'Улучшить текст с помощью ИИ' }),
+  ).toBeVisible();
+  await expect(noteDrawer.getByLabel('Заголовок заметки')).toHaveCSS('border-top-width', '0px');
   await expect(noteDrawer.getByRole('img', { name: /Подсказка:/ }).first()).toBeVisible();
   await noteDrawer
     .getByLabel('Заголовок заметки')

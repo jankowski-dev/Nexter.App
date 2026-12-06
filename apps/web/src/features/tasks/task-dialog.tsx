@@ -472,6 +472,7 @@ export function TaskDialog({
         titleClassName="text-xl"
         size="lg"
         bodyClassName="flex min-h-0 flex-col overflow-hidden p-0"
+        footerClassName="p-4"
         hideScrollbar
         inert={confirmDelete}
         headerActions={

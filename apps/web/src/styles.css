@@ -1030,11 +1030,11 @@ button:focus-visible,
 }
 
 .studio-logo .nexter-ray {
-  fill: #6c4cf1;
+  fill: #34d399;
 }
 
 .studio-logo .nexter-ray--soft {
-  opacity: 0.45;
+  opacity: 0.5;
 }
 
 @media (max-width: 767px) {

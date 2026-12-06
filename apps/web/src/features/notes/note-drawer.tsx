@@ -1,4 +1,5 @@
 import { AttachmentsPanel, type AttachmentItem } from '@/components/ui/attachments-panel';
+import { NavIcon } from '@/components/nav-icon';
 import { Button } from '@/components/ui/button';
 import { InfoHint } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -402,31 +403,50 @@ export function NoteDrawer({
         titleClassName="text-xl"
         size="lg"
         bodyClassName="flex min-h-0 flex-col overflow-hidden p-0"
+        footerClassName="p-4"
         hideScrollbar
         inert={confirmDelete}
         headerActions={
-          noteIdRef.current ? (
-            <>
+          <>
+            {mode === 'edit' ? (
               <Button
                 variant="ghost"
                 className="h-8 w-8 p-0"
-                onClick={() => void togglePinned()}
-                aria-label={pinned ? 'Открепить заметку' : 'Закрепить заметку'}
-                title={pinned ? 'Открепить' : 'Закрепить'}
+                onClick={() => void improveBody()}
+                aria-label={improving ? 'Улучшаю текст' : 'Улучшить текст с помощью ИИ'}
+                title={improving ? 'Улучшаю…' : 'Улучшить текст с помощью ИИ'}
+                disabled={improving || !body.trim()}
               >
-                <BookmarkIcon filled={pinned} className="h-[18px] w-[18px]" />
+                {improving ? (
+                  <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-zinc-400 border-t-transparent" />
+                ) : (
+                  <NavIcon name="ai" className="h-4 w-4" />
+                )}
               </Button>
-              <Button
-                variant="ghost"
-                className="h-8 w-8 p-0 text-zinc-500 hover:text-red-700"
-                onClick={() => setConfirmDelete(true)}
-                aria-label="Удалить заметку"
-                title="Удалить"
-              >
-                <TrashIcon />
-              </Button>
-            </>
-          ) : null
+            ) : null}
+            {noteIdRef.current ? (
+              <>
+                <Button
+                  variant="ghost"
+                  className="h-8 w-8 p-0"
+                  onClick={() => void togglePinned()}
+                  aria-label={pinned ? 'Открепить заметку' : 'Закрепить заметку'}
+                  title={pinned ? 'Открепить' : 'Закрепить'}
+                >
+                  <BookmarkIcon filled={pinned} className="h-[18px] w-[18px]" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  className="h-8 w-8 p-0 text-zinc-500 hover:text-red-700"
+                  onClick={() => setConfirmDelete(true)}
+                  aria-label="Удалить заметку"
+                  title="Удалить"
+                >
+                  <TrashIcon />
+                </Button>
+              </>
+            ) : null}
+          </>
         }
         footer={
           <div className="w-full">
@@ -464,7 +484,7 @@ export function NoteDrawer({
                 onChange={(event) => setTitle(event.target.value)}
                 placeholder="Заголовок заметки"
                 aria-label="Заголовок заметки"
-                className="text-lg font-semibold"
+                className="border-0 bg-transparent px-0 text-2xl font-semibold tracking-tight shadow-none focus:border-0 focus:ring-0"
               />
             ) : (
               <h2 className="cursor-text text-2xl font-semibold tracking-tight text-zinc-900">
@@ -488,9 +508,7 @@ export function NoteDrawer({
               <NoteEditor
                 value={body}
                 onChange={setBody}
-                onImprove={() => void improveBody()}
                 onRevert={revertImproved}
-                improving={improving}
                 canRevert={improvedOriginal !== null}
               />
             </div>

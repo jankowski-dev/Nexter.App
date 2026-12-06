@@ -131,52 +131,19 @@ export function NoteMarkdown({ value }: { value: string }) {
   );
 }
 
-function wrapSelection(
-  textarea: HTMLTextAreaElement,
-  before: string,
-  after: string,
-  placeholder: string,
-): { value: string; selectionStart: number; selectionEnd: number } {
-  const start = textarea.selectionStart;
-  const end = textarea.selectionEnd;
-  const selected = textarea.value.slice(start, end) || placeholder;
-  const value = `${textarea.value.slice(0, start)}${before}${selected}${after}${textarea.value.slice(end)}`;
-
-  return {
-    value,
-    selectionStart: start + before.length,
-    selectionEnd: start + before.length + selected.length,
-  };
-}
-
 export function NoteEditor({
   value,
   onChange,
-  onImprove,
   onRevert,
-  improving = false,
   canRevert = false,
 }: {
   value: string;
   onChange: (value: string) => void;
-  onImprove?: () => void;
   onRevert?: () => void;
-  improving?: boolean;
   canRevert?: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   useLineSnapScroll(ref);
-
-  function apply(before: string, after: string, placeholder: string): void {
-    const textarea = ref.current;
-    if (!textarea) return;
-    const next = wrapSelection(textarea, before, after, placeholder);
-    onChange(next.value);
-    requestAnimationFrame(() => {
-      textarea.focus();
-      textarea.setSelectionRange(next.selectionStart, next.selectionEnd);
-    });
-  }
 
   function handlePaste(event: ClipboardEvent<HTMLTextAreaElement>): void {
     const html = event.clipboardData.getData('text/html');
@@ -198,54 +165,14 @@ export function NoteEditor({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-zinc-200 bg-zinc-50 p-1">
-        {[
-          ['**', '**', 'жирный', 'B', 'font-semibold'],
-          ['*', '*', 'курсив', 'I', 'italic'],
-          ['## ', '', 'Заголовок', 'H2', ''],
-          ['- ', '', 'пункт', '•', ''],
-          ['> ', '', 'цитата', '❝', ''],
-          ['`', '`', 'код', '</>', 'font-mono'],
-        ].map(([before, after, placeholder, label, className]) => (
-          <button
-            key={label}
-            type="button"
-            aria-label={placeholder}
-            title={placeholder}
-            onClick={() => apply(before, after, placeholder)}
-            className={`h-7 min-w-7 rounded-md px-1.5 text-xs text-zinc-600 hover:bg-white hover:text-zinc-900 ${className}`}
-          >
-            {label}
-          </button>
-        ))}
-        <Button
-          type="button"
-          variant="ghost"
-          className="h-7 px-2 text-xs"
-          onClick={() => apply('[', '](https://)', 'ссылка')}
-        >
-          Ссылка
-        </Button>
-        {onImprove ? (
-          <Button
-            type="button"
-            variant="secondary"
-            className="ml-auto h-7 px-2 text-xs"
-            disabled={improving || !value.trim()}
-            onClick={onImprove}
-          >
-            {improving ? 'Улучшаю…' : 'Улучшить текст'}
-          </Button>
-        ) : null}
-        {canRevert && onRevert ? (
+      {canRevert && onRevert ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-1.5 text-xs text-emerald-800">
+          <span>
+            ИИ отредактировал текст. Проверьте его и оставьте или верните исходный вариант.
+          </span>
           <Button type="button" variant="ghost" className="h-7 px-2 text-xs" onClick={onRevert}>
             Вернуть исходный
           </Button>
-        ) : null}
-      </div>
-      {canRevert ? (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-1.5 text-xs text-emerald-800">
-          ИИ отредактировал текст. Проверьте его и оставьте или верните исходный вариант.
         </div>
       ) : null}
       <Textarea

@@ -500,7 +500,11 @@ function RootLayoutContent() {
                   aria-label="Nexter System"
                   className="group relative mb-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl transition-colors hover:bg-white/5"
                 >
-                  <NexterLogo lit={0} refreshing={false} className="studio-logo h-8 w-7 shrink-0" />
+                  <NexterLogo
+                    lit={8}
+                    refreshing={refreshing}
+                    className="studio-logo h-10 w-9 shrink-0"
+                  />
                   <RailTooltip text="Nexter System" />
                 </Link>
 
@@ -609,8 +613,8 @@ function RootLayoutContent() {
               >
                 <div className="flex shrink-0 items-center gap-3">
                   <NexterLogo
-                    lit={financial || studio ? 0 : 8}
-                    refreshing={studio ? false : refreshing}
+                    lit={financial ? 0 : 8}
+                    refreshing={financial ? false : refreshing}
                     className={cn('h-8 w-7 shrink-0 md:hidden', studio && 'studio-logo')}
                   />
                   <HeaderClock />
