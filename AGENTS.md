@@ -4,7 +4,7 @@ This file is the working contract for AI agents in this repository. Read it befo
 
 ## What this is
 
-Private single-owner personal finance app. No public signup, no multi-tenant features. One `@nexter/api` Railway service + PostgreSQL serves the React SPA. UI is Russian, light theme, USD base currency.
+Private single-owner personal finance app. No public signup, no multi-tenant features. One `@nexter/api` Railway service + PostgreSQL serves the React SPA. UI copy is Russian; the primary navigation and section headings are English; light theme, USD base currency.
 
 Current product areas:
 
@@ -18,6 +18,8 @@ Current product areas:
 Removed (ADR 0090): `ИИ-торговля` module/UI/contracts/API/tab and the bot backtest module/UI/API/contracts/`backtestDefault*` settings. Do not reintroduce them. `ai_*` and `bot_backtest_runs` tables and AI-origin bot columns remain dormant; do not drop them without a separate approved destructive migration and backup.
 
 ## Current state (2026-12-06)
+
+- New template app-wide (2026-12-06, no migration) is deployed as `e501029` / `dac4002f-819a-405d-b4e2-e2e7007e89ad`: the Studio appearance is promoted from Workspace-only to the app-wide “new template” while `Светлая`, `Тёмная` and `Финансовый` remain selectable. The stage gap, rounded viewport edges, border and shadow are removed, so the Studio frame is flush with a `100dvh` height. Tasks open in calendar view by default. Workspace task/note/vault/file empty-state cards and dashboard empty-state copy (`Заметок нет`, `Уведомлений нет`, `На сегодня задач нет`) are removed. Section headings match the English main menu (`Tasks`, `Notes`, `Secrets`, `Files`, `Trading`, `Finance`, `Settings`, `Workspace`); the sidebar uses the original logo without the white tile, colored with the violet accent, and ends with one user-icon `Выйти` button. Info hints use a black tooltip to the right of the icon, the active tab underline uses the same accent as primary buttons, and a Studio-only CSS bridge replaces emerald icons/backgrounds/borders/rings/focus rings with the violet/lavender accent. Classic light/dark and Financial keep their own cosmetics; layout and positioning changes are shared. The `Изменить` removal and double-click editing from `018ce81` are unchanged. Production has 66 migrations, `/health`/`/ready` 200, bundle `assets/index-h4A1Tvsq.js`. Rollback image `d00c85c6-b0cb-43c6-93c8-a6f8aa0689a0` (`aeb5d78`); no migration. Tests: full `pnpm test` API 335 passed / 203 skipped, web 352 passed; format/lint/typecheck/build green; Playwright studio-design/phase5/phase11/files/mobile 5/5, including flush-stage, logo/logout, calendar default, accent underline, black/right hint and Financial rollback assertions.
 
 - Studio workspace refinements (2026-12-06) are deployed as `018ce81` / `c3bf73f5-5959-4c0e-9a59-0d83fcd511ac`: the Studio frame has no outer border; the list/grid view toggle uses fully rounded buttons with a violet active state; Studio Workspace icons/highlights use the violet/lavender language in task rows, note cards, file/vault tiles, the calendar and modals. Task/note drawers use a rounded borderless Studio panel with violet primary buttons, pill secondary buttons and rounded inputs, including the priority/time/attachment controls. The Studio header now places filters, sort and search in one row next to the page title, and the create action (`Новая задача`/`Новая заметка`/`Новая запись`/`Новый файл`) sits next to the view toggle at the same height. The `Изменить` button is removed from task and note view drawers and the note-card pencil action; double-clicking the title/body text enters edit mode everywhere (classic, Studio and Financial). Production has 66 migrations, `/health`/`/ready` 200, bundle `assets/index-Dp-4MKy8.js`. Rollback image `98e03a96-e373-41c0-ba34-388d487fda06` (`099a325`); no migration. Tests: full `pnpm test` API 335 passed / 203 skipped, web 351 passed; format/lint/typecheck/build green; Playwright files/studio-financial/phase5/phase11/mobile/bots 6/6.
 
@@ -172,7 +174,7 @@ After editing `packages/contracts`, build it before API/web typecheck. DB-backed
 ## Conventions
 
 - TypeScript strict mode.
-- English identifiers/comments; Russian UI copy.
+- English identifiers/comments; Russian UI copy, with English primary navigation and section headings.
 - Zod for input/output validation.
 - Drizzle for database access; no repository abstraction beyond existing services.
 - Small, focused changes; one worktree per implementation task.
