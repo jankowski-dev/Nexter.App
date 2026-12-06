@@ -296,7 +296,7 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await noteDrawer
     .getByLabel('Текст заметки')
     .pressSequentially('Проверить корреляцию BASED и LINK', { delay: 20 });
-  await expect(noteDrawer.getByLabel('Текст заметки')).toHaveValue(
+  await expect(noteDrawer.getByLabel('Текст заметки')).toContainText(
     'Проверить корреляцию BASED и LINK',
   );
   await noteDrawer.locator('input[type="file"]').setInputFiles({

@@ -1,6 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { useRef, type ClipboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, type ClipboardEvent, type ReactNode } from 'react';
 import { useLineSnapScroll } from '@/lib/use-line-snap-scroll';
 import { htmlToMarkdown } from './note-format';
 
@@ -131,6 +130,54 @@ export function NoteMarkdown({ value }: { value: string }) {
   );
 }
 
+function escapeHtml(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function listIndent(line: string): { padding: number; textIndent: number } | null {
+  const parsed = parseListLine(line);
+  if (!parsed) return null;
+  return { padding: 20 + parsed.depth * 16, textIndent: -20 };
+}
+
+function editorHtml(value: string): string {
+  if (!value) return '';
+  return value
+    .split(/\r?\n/)
+    .map((line) => {
+      const indent = listIndent(line);
+      const style = indent
+        ? ` style="padding-left:${indent.padding}px;text-indent:${indent.textIndent}px" class="note-editor-line--list"`
+        : '';
+      return `<div${style}>${line ? escapeHtml(line) : '<br>'}</div>`;
+    })
+    .join('');
+}
+
+function decorateEditor(editor: HTMLElement): void {
+  for (const child of Array.from(editor.children)) {
+    if (!(child instanceof HTMLElement)) continue;
+    const line = child.innerText;
+    const indent = listIndent(line);
+    child.classList.toggle('note-editor-line--list', Boolean(indent));
+    child.style.paddingLeft = indent ? `${indent.padding}px` : '';
+    child.style.textIndent = indent ? `${indent.textIndent}px` : '';
+  }
+}
+
+function editorText(editor: HTMLElement): string {
+  return editor.innerText.replace(/\r\n/g, '\n').replace(/\n$/, '');
+}
+
+function setCaretToEnd(editor: HTMLElement): void {
+  const range = document.createRange();
+  range.selectNodeContents(editor);
+  range.collapse(false);
+  const selection = window.getSelection();
+  selection?.removeAllRanges();
+  selection?.addRange(range);
+}
+
 export function NoteEditor({
   value,
   onChange,
@@ -142,25 +189,47 @@ export function NoteEditor({
   onRevert?: () => void;
   canRevert?: boolean;
 }) {
-  const ref = useRef<HTMLTextAreaElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   useLineSnapScroll(ref);
 
-  function handlePaste(event: ClipboardEvent<HTMLTextAreaElement>): void {
+  useEffect(() => {
+    const editor = ref.current;
+    if (!editor) return;
+    if (!value) {
+      if (editor.innerHTML) editor.innerHTML = '';
+      return;
+    }
+    if (editorText(editor) !== value) {
+      editor.innerHTML = editorHtml(value);
+      decorateEditor(editor);
+    }
+  }, [value]);
+
+  function handleInput(): void {
+    const editor = ref.current;
+    if (!editor) return;
+    const text = editorText(editor);
+    const lineBlocks = Array.from(editor.childNodes).every(
+      (node) => node.nodeType === 1 && (node as Element).tagName === 'DIV',
+    );
+    if (text && (!lineBlocks || editor.children.length === 0)) {
+      editor.innerHTML = editorHtml(text);
+      decorateEditor(editor);
+      setCaretToEnd(editor);
+    } else {
+      decorateEditor(editor);
+    }
+    onChange(text);
+  }
+
+  function handlePaste(event: ClipboardEvent<HTMLDivElement>): void {
     const html = event.clipboardData.getData('text/html');
     if (!html.trim()) return;
     const markdown = htmlToMarkdown(html);
     if (!markdown) return;
-    const textarea = event.currentTarget;
     event.preventDefault();
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const next = `${value.slice(0, start)}${markdown}${value.slice(end)}`;
-    onChange(next);
-    requestAnimationFrame(() => {
-      textarea.focus();
-      const position = start + markdown.length;
-      textarea.setSelectionRange(position, position);
-    });
+    document.execCommand('insertText', false, markdown);
+    window.requestAnimationFrame(handleInput);
   }
 
   return (
@@ -175,14 +244,18 @@ export function NoteEditor({
           </Button>
         </div>
       ) : null}
-      <Textarea
+      <div
         ref={ref}
-        className="drawer-scroll-hidden min-h-[160px] w-full flex-1 resize-none overflow-y-auto border-0 bg-transparent px-0 pb-8 font-sans text-[15px] leading-relaxed shadow-none focus:border-0 focus:ring-0"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        onPaste={handlePaste}
-        placeholder="Пиши как в журнале: мысли, наблюдения, ссылки, списки…"
+        role="textbox"
+        aria-multiline="true"
         aria-label="Текст заметки"
+        contentEditable
+        suppressContentEditableWarning
+        data-placeholder="Пиши как в журнале: мысли, наблюдения, ссылки, списки…"
+        onInput={handleInput}
+        onBlur={handleInput}
+        onPaste={handlePaste}
+        className="note-editor-body drawer-scroll-hidden min-h-[160px] w-full flex-1 overflow-y-auto border-0 bg-transparent px-0 pb-8 font-sans text-[15px] leading-relaxed shadow-none outline-none"
       />
     </div>
   );
