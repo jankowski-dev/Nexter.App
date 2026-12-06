@@ -21,6 +21,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { TitleSaveIcon } from '@/components/ui/save-status';
 import { useRuntimeSettings } from '../settings/use-settings';
+import { useLineSnapScroll } from '@/lib/use-line-snap-scroll';
 import type { Note, NoteAudio, NoteImage } from '@nexter/contracts';
 import { NoteImageViewer } from './note-image-viewer';
 import { NoteEditor, NoteMarkdown } from './note-markdown';
@@ -143,6 +144,8 @@ export function NoteDrawer({
   }, [note?.id]);
 
   const noteIdRef = useRef<string | null>(note?.id ?? null);
+  const bodyScrollRef = useRef<HTMLDivElement>(null);
+  useLineSnapScroll(bodyScrollRef, mode === 'view');
   const savedSignatureRef = useRef<string | null>(
     note
       ? JSON.stringify({
@@ -472,7 +475,8 @@ export function NoteDrawer({
 
           {mode === 'view' ? (
             <div
-              className="drawer-scroll-hidden min-h-0 flex-1 cursor-text overflow-y-auto px-6 py-4"
+              ref={bodyScrollRef}
+              className="drawer-scroll-hidden min-h-0 flex-1 cursor-text overflow-y-auto px-6 pb-10 pt-4 text-[15px] leading-relaxed"
               onMouseDown={startEditing}
               onDoubleClick={startEditing}
               title="Двойной клик — редактировать"

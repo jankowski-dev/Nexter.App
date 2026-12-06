@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useRef, type ClipboardEvent, type ReactNode } from 'react';
+import { useLineSnapScroll } from '@/lib/use-line-snap-scroll';
 import { htmlToMarkdown } from './note-format';
 
 const INLINE_PATTERN =
@@ -164,6 +165,7 @@ export function NoteEditor({
   canRevert?: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  useLineSnapScroll(ref);
 
   function apply(before: string, after: string, placeholder: string): void {
     const textarea = ref.current;
@@ -248,7 +250,7 @@ export function NoteEditor({
       ) : null}
       <Textarea
         ref={ref}
-        className="drawer-scroll-hidden min-h-[160px] w-full flex-1 resize-none overflow-y-auto border-0 bg-transparent font-sans text-[15px] leading-relaxed shadow-none focus:border-0 focus:ring-0"
+        className="drawer-scroll-hidden min-h-[160px] w-full flex-1 resize-none overflow-y-auto border-0 bg-transparent px-3 pb-8 font-sans text-[15px] leading-relaxed shadow-none focus:border-0 focus:ring-0"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onPaste={handlePaste}

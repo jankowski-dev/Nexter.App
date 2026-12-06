@@ -223,9 +223,10 @@ test('dashboard finance, four-row blocks and expansion stay responsive', async (
   await expect(aquarium).toHaveAttribute('aria-valuenow', '100');
 
   await main.getByRole('button', { name: /Dashboard pinned note/ }).click();
-  const noteDrawer = page.getByRole('dialog').filter({ hasText: 'Изменить заметку' });
+  const noteDrawer = page.getByRole('dialog').filter({ hasText: 'Заметка' });
   await expect(noteDrawer).toBeVisible();
-  await expect(page.getByLabel('Заголовок заметки')).toHaveValue('Dashboard pinned note');
+  await expect(noteDrawer.getByRole('heading', { name: 'Dashboard pinned note' })).toBeVisible();
+  await expect(noteDrawer.getByLabel('Заголовок заметки')).toHaveCount(0);
   await page.getByLabel('Закрыть').click();
   await expect(noteDrawer).toHaveCount(0);
 

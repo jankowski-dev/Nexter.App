@@ -343,6 +343,31 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Архивные' })).toHaveCount(0);
 
   await page.getByLabel('Поиск по рабочему пространству').fill('');
+
+  await page.getByRole('button', { name: 'Новая заметка' }).first().click();
+  const longNote = page.getByRole('dialog');
+  await longNote.getByLabel('Заголовок заметки').fill('Длинная заметка');
+  await longNote
+    .getByLabel('Текст заметки')
+    .fill(Array.from({ length: 120 }, (_, index) => `Строка ${index + 1}`).join('\n'));
+  const longText = longNote.getByLabel('Текст заметки');
+  await longText.evaluate((element) => {
+    element.scrollTop = 0;
+  });
+  await longText.hover();
+  await page.mouse.wheel(0, 220);
+  await page.waitForTimeout(250);
+  const snap = await longText.evaluate((element) => {
+    const lineHeight = Number.parseFloat(window.getComputedStyle(element).lineHeight);
+    return { scrollTop: element.scrollTop, lineHeight };
+  });
+  expect(snap.scrollTop).toBeGreaterThan(0);
+  expect(
+    Math.abs(snap.scrollTop / snap.lineHeight - Math.round(snap.scrollTop / snap.lineHeight)),
+  ).toBeLessThan(0.05);
+  await longNote.getByLabel('Закрыть').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
   await page.getByRole('tab', { name: 'Files' }).click();
   await expect(page.getByText('note.pdf')).toBeVisible();
   await expect(page.getByText('dot.jpg')).toBeVisible();

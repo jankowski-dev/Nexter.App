@@ -39,6 +39,7 @@ import { compressTaskImage } from '@/lib/image';
 import { formatTaskDue, localDateKey } from '@/lib/tasks';
 import { TitleSaveIcon } from '@/components/ui/save-status';
 import { useRuntimeSettings } from '../settings/use-settings';
+import { useLineSnapScroll } from '@/lib/use-line-snap-scroll';
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { Task, TaskCreateRequest, TaskImage, TaskStatus } from '@nexter/contracts';
 
@@ -243,6 +244,10 @@ export function TaskDialog({
 
   const saveChainRef = useRef<Promise<unknown>>(Promise.resolve());
   const saveNowRef = useRef<() => Promise<boolean>>(() => Promise.resolve(true));
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  const descriptionViewRef = useRef<HTMLDivElement>(null);
+  useLineSnapScroll(descriptionRef, mode === 'edit');
+  useLineSnapScroll(descriptionViewRef, mode === 'view');
 
   function enqueue<T>(action: () => Promise<T>): Promise<T> {
     const next = saveChainRef.current.then(action, action);
@@ -544,7 +549,8 @@ export function TaskDialog({
               </div>
 
               <div
-                className="drawer-scroll-hidden min-h-0 flex-1 cursor-text overflow-y-auto px-6 py-4"
+                ref={descriptionViewRef}
+                className="drawer-scroll-hidden min-h-0 flex-1 cursor-text overflow-y-auto px-6 pb-10 pt-4 text-[15px] leading-relaxed"
                 onMouseDown={startEditing}
                 onDoubleClick={startEditing}
                 title="Двойной клик — редактировать"
@@ -628,8 +634,9 @@ export function TaskDialog({
 
               <div className="flex min-h-0 flex-1 flex-col px-6 pb-5 pt-4">
                 <Textarea
+                  ref={descriptionRef}
                   aria-label="Описание"
-                  className="drawer-scroll-hidden min-h-0 w-full max-w-none flex-1 resize-none overflow-y-auto border-0 bg-transparent px-3 leading-relaxed shadow-none focus:border-0 focus:ring-0"
+                  className="drawer-scroll-hidden min-h-0 w-full max-w-none flex-1 resize-none overflow-y-auto border-0 bg-transparent px-3 pb-8 leading-relaxed shadow-none focus:border-0 focus:ring-0"
                   value={description}
                   onChange={(event) => setDescription(event.target.value)}
                   placeholder="Детали, ссылки, следующий шаг"

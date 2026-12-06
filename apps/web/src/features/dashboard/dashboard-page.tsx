@@ -663,7 +663,6 @@ export function DashboardPage() {
       {noteDrawer ? (
         <NoteDrawer
           note={noteDrawer}
-          startInEdit
           onClose={() => setNoteDrawer(null)}
           onSaved={invalidateNotes}
           onDeleted={() => {
