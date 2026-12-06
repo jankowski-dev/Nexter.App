@@ -24,6 +24,13 @@ describe('theme preference', () => {
     expect(readTheme()).toBe('studio');
   });
 
+  it('persists and reads the financial theme', () => {
+    stubStorage();
+    writeTheme('financial');
+    expect(store.get('nexter-theme')).toBe('financial');
+    expect(readTheme()).toBe('financial');
+  });
+
   it('falls back to light for an unknown value', () => {
     stubStorage();
     store.set('nexter-theme', 'unknown');

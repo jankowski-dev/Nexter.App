@@ -214,7 +214,7 @@ export function TasksPage({ search, sectionTabs }: { search: string; sectionTabs
             </Button>
           </Card>
         ) : (
-          <div className="space-y-2">
+          <div className="tasks-collection space-y-2">
             {sortedRows.map((task) => (
               <TaskCompactRow
                 key={task.id}

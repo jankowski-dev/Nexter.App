@@ -1,6 +1,6 @@
 import { GridIcon, ListIcon } from '@/components/ui/icons';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { useStudioDesign } from '@/lib/design';
+import { useFinancialDesign, useStudioDesign } from '@/lib/design';
 import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
 
@@ -14,15 +14,18 @@ export function WorkspaceViewToggle({
   onChange: (value: WorkspaceView) => void;
 }) {
   const studio = useStudioDesign();
+  const financial = useFinancialDesign();
   return (
     <div
       role="group"
       aria-label="Вид отображения"
       className={cn(
         'flex items-center gap-1 p-1',
-        studio
-          ? 'rounded-full border border-zinc-200/70 bg-white shadow-sm'
-          : 'rounded-xl bg-zinc-100',
+        financial
+          ? 'rounded-full bg-[#f6f4fb]'
+          : studio
+            ? 'rounded-full border border-zinc-200/70 bg-white shadow-sm'
+            : 'rounded-xl bg-zinc-100',
       )}
     >
       <button
@@ -34,12 +37,16 @@ export function WorkspaceViewToggle({
         className={cn(
           'flex h-7 w-7 items-center justify-center rounded-md transition-colors',
           value === 'list'
-            ? studio
-              ? 'bg-zinc-900 text-white shadow-sm'
-              : 'bg-white text-zinc-900 shadow-sm'
-            : studio
-              ? 'text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700'
-              : 'text-zinc-400 hover:bg-white/70 hover:text-zinc-700',
+            ? financial
+              ? 'bg-white text-[#6d4aff] shadow-sm'
+              : studio
+                ? 'bg-zinc-900 text-white shadow-sm'
+                : 'bg-white text-zinc-900 shadow-sm'
+            : financial
+              ? 'text-[#8a8a93] hover:bg-white/70 hover:text-[#2f3440]'
+              : studio
+                ? 'text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700'
+                : 'text-zinc-400 hover:bg-white/70 hover:text-zinc-700',
         )}
       >
         <ListIcon />
@@ -53,12 +60,16 @@ export function WorkspaceViewToggle({
         className={cn(
           'flex h-7 w-7 items-center justify-center rounded-md transition-colors',
           value === 'grid'
-            ? studio
-              ? 'bg-zinc-900 text-white shadow-sm'
-              : 'bg-white text-zinc-900 shadow-sm'
-            : studio
-              ? 'text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700'
-              : 'text-zinc-400 hover:bg-white/70 hover:text-zinc-700',
+            ? financial
+              ? 'bg-white text-[#6d4aff] shadow-sm'
+              : studio
+                ? 'bg-zinc-900 text-white shadow-sm'
+                : 'bg-white text-zinc-900 shadow-sm'
+            : financial
+              ? 'text-[#8a8a93] hover:bg-white/70 hover:text-[#2f3440]'
+              : studio
+                ? 'text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700'
+                : 'text-zinc-400 hover:bg-white/70 hover:text-zinc-700',
         )}
       >
         <GridIcon />
@@ -91,6 +102,7 @@ export function WorkspaceToolbar<TFilter extends string, TSort extends string>({
   action?: ReactNode;
 }) {
   const studio = useStudioDesign();
+  const financial = useFinancialDesign();
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
@@ -105,8 +117,8 @@ export function WorkspaceToolbar<TFilter extends string, TSort extends string>({
               role="tablist"
               tone="amber"
               size="sm"
-              variant={studio ? 'studio' : 'default'}
-              className={studio ? undefined : 'border-0 bg-zinc-100'}
+              variant={financial ? 'financialPill' : studio ? 'studio' : 'default'}
+              className={studio || financial ? undefined : 'border-0 bg-zinc-100'}
             />
           ) : null}
           {sorts && sort !== undefined && onSort ? (
@@ -118,15 +130,17 @@ export function WorkspaceToolbar<TFilter extends string, TSort extends string>({
               role="tablist"
               tone="sky"
               size="sm"
-              variant={studio ? 'studio' : 'default'}
-              className={studio ? undefined : 'border-0 bg-zinc-100'}
+              variant={financial ? 'financialPill' : studio ? 'studio' : 'default'}
+              className={studio || financial ? undefined : 'border-0 bg-zinc-100'}
             />
           ) : null}
           {view && onView ? <WorkspaceViewToggle value={view} onChange={onView} /> : null}
         </div>
       </div>
       {action ? (
-        <div className={cn('flex flex-wrap items-center gap-2', studio ? 'mt-3' : 'mt-2')}>
+        <div
+          className={cn('flex flex-wrap items-center gap-2', studio || financial ? 'mt-3' : 'mt-2')}
+        >
           {action}
         </div>
       ) : null}

@@ -36,4 +36,33 @@ describe('SegmentedControl variants', () => {
     expect(html).toContain('rounded-full');
     expect(html).toContain('bg-[#f1edff]');
   });
+
+  it('renders a financial underline group', () => {
+    const html = renderToStaticMarkup(
+      <SegmentedControl
+        value="a"
+        options={options}
+        onChange={() => undefined}
+        ariaLabel="Tabs"
+        role="tablist"
+        variant="financial"
+      />,
+    );
+    expect(html).toContain('text-lg');
+    expect(html).toContain('border-[#6d4aff]');
+  });
+
+  it('renders a financial pill group', () => {
+    const html = renderToStaticMarkup(
+      <SegmentedControl
+        value="a"
+        options={options}
+        onChange={() => undefined}
+        ariaLabel="Filters"
+        variant="financialPill"
+      />,
+    );
+    expect(html).toContain('bg-[#f6f4fb]');
+    expect(html).toContain('bg-white');
+  });
 });

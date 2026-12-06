@@ -25,7 +25,7 @@ test.beforeAll(async () => {
   }
 });
 
-test('studio appearance toggles on and rolls back to light', async ({ page }) => {
+test('studio and financial appearances toggle and roll back to light', async ({ page }) => {
   const email = `playwright-studio-${Date.now()}@example.com`;
 
   await page.goto('/setup');
@@ -69,4 +69,33 @@ test('studio appearance toggles on and rolls back to light', async ({ page }) =>
 
   await page.goto('/workspace/notes');
   await expect(page.locator('.studio-workspace')).toHaveCount(0);
+
+  await page.goto('/settings/interface');
+  await page.getByRole('button', { name: 'Финансовый', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-design', 'financial');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-design', 'financial');
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/workspace/notes');
+  await expect(page.locator('.financial-workspace')).toHaveCount(1);
+  await expect(page.locator('.financial-rail')).toHaveCount(1);
+  await expect(page.getByRole('link', { name: 'Workspace' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Заметки' })).toHaveAttribute('aria-selected', 'true');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/workspace/notes');
+  await expect(page.locator('.financial-workspace')).toHaveCount(1);
+  await expect(page.getByRole('navigation', { name: 'Мобильная навигация' })).toBeVisible();
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/settings/interface');
+  await page.getByRole('button', { name: 'Светлая', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('html')).not.toHaveAttribute('data-design', 'financial');
+
+  await page.goto('/workspace/notes');
+  await expect(page.locator('.financial-workspace')).toHaveCount(0);
 });

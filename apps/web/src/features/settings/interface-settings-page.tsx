@@ -176,10 +176,21 @@ export function InterfaceSettingsPage() {
           >
             Студия
           </Button>
+          <Button
+            variant={theme === 'financial' ? 'primary' : 'secondary'}
+            onClick={() => changeTheme('financial')}
+            aria-pressed={theme === 'financial'}
+          >
+            Финансовый
+          </Button>
         </div>
         <p className="mt-3 text-xs text-zinc-500">
-          Студия — экспериментальное оформление меню, шапки и Workspace. Откат — «Светлая».
+          Студия — экспериментальное оформление меню, шапки и Workspace.
         </p>
+        <p className="mt-1 text-xs text-zinc-500">
+          Финансовый — светлый редакционный стиль с иконным меню и пастельными карточками.
+        </p>
+        <p className="mt-1 text-xs text-zinc-500">Откат — «Светлая».</p>
       </Card>
 
       <Card>

@@ -27,7 +27,7 @@ export function FilesPage({ search, sectionTabs }: { search: string; sectionTabs
         action={<Button onClick={() => setDialogOpen(true)}>Новый файл</Button>}
       />
 
-      <Card>
+      <Card className="financial-files-card">
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
             <FileIcon className="h-5 w-5" />

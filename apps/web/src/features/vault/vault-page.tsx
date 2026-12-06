@@ -462,7 +462,11 @@ export function VaultPage({ search, sectionTabs }: { search: string; sectionTabs
             </Card>
           ) : (
             <div
-              className={view === 'grid' ? 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3' : 'space-y-2'}
+              className={
+                view === 'grid'
+                  ? 'secrets-collection grid gap-3 sm:grid-cols-2 xl:grid-cols-3'
+                  : 'secrets-collection space-y-2'
+              }
             >
               {sortedItems.map((row) => (
                 <Card key={row.item.id} className="p-3 transition-colors hover:border-emerald-300">

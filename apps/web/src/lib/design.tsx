@@ -1,17 +1,21 @@
 import { createContext, useContext, type ReactNode } from 'react';
 
-const StudioDesignContext = createContext(false);
+export type DesignSkin = 'classic' | 'studio' | 'financial';
 
-export function StudioDesignProvider({
-  active,
-  children,
-}: {
-  active: boolean;
-  children: ReactNode;
-}) {
-  return <StudioDesignContext.Provider value={active}>{children}</StudioDesignContext.Provider>;
+const DesignContext = createContext<DesignSkin>('classic');
+
+export function DesignProvider({ skin, children }: { skin: DesignSkin; children: ReactNode }) {
+  return <DesignContext.Provider value={skin}>{children}</DesignContext.Provider>;
+}
+
+export function useDesignSkin(): DesignSkin {
+  return useContext(DesignContext);
 }
 
 export function useStudioDesign(): boolean {
-  return useContext(StudioDesignContext);
+  return useDesignSkin() === 'studio';
+}
+
+export function useFinancialDesign(): boolean {
+  return useDesignSkin() === 'financial';
 }

@@ -135,7 +135,11 @@ export function NotesPage({ search, sectionTabs }: { search: string; sectionTabs
           </Card>
         ) : (
           <div
-            className={view === 'grid' ? 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3' : 'space-y-2'}
+            className={
+              view === 'grid'
+                ? 'notes-collection grid gap-3 sm:grid-cols-2 xl:grid-cols-3'
+                : 'notes-collection space-y-2'
+            }
           >
             {sortedRows.map((note) => (
               <Card
