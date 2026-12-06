@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-06
 
-**Status:** approved for implementation as the fourth appearance option.
+**Status:** approved and deployed as `3d4248e` / `1dfd4539-6441-40a3-8421-2c3a6935ac2f`; rollback is selecting `Светлая`.
 
 ## Intent
 
