@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-06
 
-**Status:** approved for implementation (option C).
+**Status:** approved and deployed as `099a325` / `98e03a96-e373-41c0-ba34-388d487fda06`; the additive `0065_files` table can stay dormant on rollback.
 
 ## Intent
 

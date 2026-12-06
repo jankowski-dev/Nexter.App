@@ -184,6 +184,20 @@ Swap orders now expose `reconciliationState` (`PENDING`, `CHAIN_UNKNOWN`, `MATCH
 `attachmentCount`; полные `dataUrl` возвращает `GET /tasks/:id`. Лимит — 5 файлов
 по 1,5 МБ, MIME-allowlist как у заметок. UI задач больше не создаёт теги/повторы;
 старые строки и API-поля остаются дормантными.
+
+### Files
+
+| Метод  | Путь                 | Описание                                                          |
+| ------ | -------------------- | ----------------------------------------------------------------- |
+| GET    | `/files`             | список метаданных; `search`, `sort=updated\|created`, `direction` |
+| POST   | `/files`             | сохранить base64 data URL; до 10 МБ; `sourceKind`/`sourceId`      |
+| GET    | `/files/:id/content` | скачать бинарный файл; `Content-Disposition: attachment`          |
+| DELETE | `/files/:id`         | удалить файл                                                      |
+
+Файлы хранятся на сервере без клиентского шифрования по решению владельца.
+`POST /files` имеет отдельный body limit 15 МБ; сервер повторно проверяет
+декодированный размер. Сохранение из заметки/задачи/отчёта прогона передаёт
+`sourceKind` (`note`, `task`, `sandbox_report`) и `sourceId`.
 | GET | `/notes` | список (search/archive/offset/limit) |
 | GET | `/notes/:id` | детали + attachments |
 | POST | `/notes` | создать |

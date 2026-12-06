@@ -99,9 +99,10 @@
 | `task_images` | attachments tasks (data URL, 5 × 1.5 MB)                                                                                                            |
 | `notes`       | title, body Markdown, tags, pinned, relatedAssetId/TradeGroupId, archivedAt                                                                         |
 | `note_images` | attachments notes (images/files, data URL, 5 × 1.5 MB)                                                                                              |
+| `files`       | generic workspace files (data URL, 10 MB, source kind/id, owner-scoped)                                                                             |
 | `habits`      | name, startedOn, archivedAt                                                                                                                         |
 
-`tasks.seriesId` объединяет повторяющиеся occurrences; `occurrenceIndex` — номер. С 2026-11-27 UI задач не создаёт новые серии/теги; существующие строки и колонки остаются. `note_images`/`task_images` хранят MIME и data URL; лимит проверяется сервисом. Список задач отдаёт `attachmentCount` без base64, полные вложения — `GET /tasks/:id`.
+`tasks.seriesId` объединяет повторяющиеся occurrences; `occurrenceIndex` — номер. С 2026-11-27 UI задач не создаёт новые серии/теги; существующие строки и колонки остаются. `note_images`/`task_images` хранят MIME и data URL; лимит проверяется сервисом. Список задач отдаёт `attachmentCount` без base64, полные вложения — `GET /tasks/:id`. `files` — общее хранилище Workspace: до 10 МБ на файл, полный data URL в `data_url`, `source_kind`/`source_id` для происхождения, owner-scoped.
 
 ## 9. Vault
 
