@@ -10,6 +10,7 @@ import {
   UndoIcon,
 } from '@/components/ui/icons';
 import { formatTaskDue, isTaskOverdue } from '@/lib/tasks';
+import { useStudioDesign } from '@/lib/design';
 import type { Task, TaskStatus } from '@nexter/contracts';
 
 export const taskStatusLabels: Record<TaskStatus, string> = {
@@ -48,11 +49,14 @@ export function TaskCompactRow({
 }) {
   const overdue = isTaskOverdue(task, now);
   const done = task.status === 'done';
+  const studio = useStudioDesign();
 
   return (
     <Card
       data-task-id={task.id}
-      className="flex h-full items-center justify-between gap-2.5 overflow-hidden px-2.5 py-1.5 transition-colors hover:border-emerald-300"
+      className={`flex h-full items-center justify-between gap-2.5 overflow-hidden px-2.5 py-1.5 transition-colors ${
+        studio ? 'hover:border-[#d8d2ff]' : 'hover:border-emerald-300'
+      }`}
     >
       <button
         type="button"
@@ -61,12 +65,16 @@ export function TaskCompactRow({
         aria-label={`Открыть задачу ${task.title}`}
       >
         <span
-          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+          className={`flex h-8 w-8 shrink-0 items-center justify-center ${
+            studio ? 'rounded-xl' : 'rounded-lg'
+          } ${
             done
               ? 'bg-emerald-50 text-emerald-700'
               : overdue
-                ? 'bg-red-50 text-red-700'
-                : 'bg-sky-50 text-sky-700'
+                ? 'bg-rose-50 text-rose-600'
+                : studio
+                  ? 'bg-[#f1edff] text-[#6d4aff]'
+                  : 'bg-sky-50 text-sky-700'
           }`}
         >
           <ClipboardIcon />
@@ -110,7 +118,9 @@ export function TaskCompactRow({
           {onToggleStatus ? (
             <Button
               variant="ghost"
-              className={`h-8 w-8 p-0 ${done ? 'text-zinc-500' : 'text-emerald-700'}`}
+              className={`h-8 w-8 p-0 ${
+                done ? 'text-zinc-500' : studio ? 'text-[#6d4aff]' : 'text-emerald-700'
+              }`}
               aria-label={done ? 'Вернуть в работу' : 'Завершить задачу'}
               title={done ? 'Вернуть в работу' : 'Завершить'}
               onClick={onToggleStatus}

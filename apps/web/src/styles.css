@@ -1007,7 +1007,6 @@ button:focus-visible,
 
 .studio-frame {
   height: calc(100dvh - 36px);
-  border: 1px solid rgba(24, 24, 27, 0.14);
   border-radius: 26px;
   background: #f7f8fa;
   box-shadow:
@@ -1309,4 +1308,46 @@ button:focus-visible,
 
 .financial-workspace .files-collection > .ui-card:nth-child(3n) {
   background: #f7f4ff;
+}
+
+/* Studio modal surface */
+.studio-panel {
+  border: 0 !important;
+  border-radius: 26px !important;
+  background: #ffffff;
+  box-shadow:
+    0 30px 90px -30px rgba(15, 23, 42, 0.45),
+    0 8px 24px -12px rgba(15, 23, 42, 0.18) !important;
+}
+
+.studio-panel input,
+.studio-panel textarea,
+.studio-panel select {
+  border-radius: 12px;
+}
+
+.studio-panel .ui-button {
+  border-radius: 12px;
+}
+
+.studio-panel .ui-button[data-variant='primary'] {
+  border-color: #6c4cf1 !important;
+  background: #6c4cf1 !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 22px -14px rgba(108, 76, 241, 0.8);
+}
+
+.studio-panel .ui-button[data-variant='primary']:hover {
+  border-color: #5b3ee0 !important;
+  background: #5b3ee0 !important;
+}
+
+.studio-panel .ui-button[data-variant='secondary'] {
+  border-radius: 999px;
+  border-color: rgb(228 228 231 / 0.9);
+  background: #ffffff;
+}
+
+.studio-panel .ui-button[data-variant='ghost'] {
+  border-radius: 10px;
 }

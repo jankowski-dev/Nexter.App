@@ -1,5 +1,6 @@
 import { cn } from '@/lib/utils';
 import { useBodyScrollLock } from '@/lib/use-body-scroll-lock';
+import { useStudioDesign } from '@/lib/design';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -23,6 +24,7 @@ export function Dialog({
   size?: 'md' | 'lg' | 'xl';
 }) {
   const resolvedSize = size ?? (wide ? 'lg' : 'md');
+  const studio = useStudioDesign();
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
 
@@ -53,7 +55,10 @@ export function Dialog({
 
   return createPortal(
     <div
-      className="dialog-overlay-enter fixed inset-0 z-50 flex items-end justify-center bg-zinc-900/30 p-0 sm:items-center sm:p-6"
+      className={cn(
+        'dialog-overlay-enter fixed inset-0 z-50 flex items-end justify-center bg-zinc-900/30 p-0 sm:items-center sm:p-6',
+        studio && 'p-3 sm:p-6',
+      )}
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -67,6 +72,7 @@ export function Dialog({
         tabIndex={-1}
         className={cn(
           'dialog-panel-enter flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-zinc-200 bg-white shadow-2xl outline-none sm:rounded-xl',
+          studio && 'studio-panel',
           resolvedSize === 'md' && 'sm:max-w-xl',
           resolvedSize === 'lg' && 'sm:max-w-3xl',
           resolvedSize === 'xl' && 'sm:max-w-5xl',

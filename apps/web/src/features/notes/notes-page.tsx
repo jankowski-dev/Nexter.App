@@ -5,19 +5,15 @@ import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { fetchNotes, updateNote } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
 import { formatDate } from '@/lib/format';
+import { useStudioDesign } from '@/lib/design';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import type { Note } from '@nexter/contracts';
-import {
-  BookmarkIcon,
-  NotebookIcon,
-  PaperclipIcon,
-  PencilIcon,
-  TrashIcon,
-} from '@/components/ui/icons';
+import { BookmarkIcon, NotebookIcon, PaperclipIcon, TrashIcon } from '@/components/ui/icons';
 import { NoteDrawer } from './note-drawer';
 import { sortNotes } from './notes-sort';
 import { WorkspaceToolbar } from '../workspace/workspace-toolbar';
+import { WorkspaceHeader } from '../workspace/workspace-header';
 
 interface DrawerState {
   note: Note | null;
@@ -40,8 +36,17 @@ const noteSorts: ReadonlyArray<{ value: NoteSort; label: string }> = [
   { value: 'created', label: 'По созданию' },
 ];
 
-export function NotesPage({ search, sectionTabs }: { search: string; sectionTabs: ReactNode }) {
+export function NotesPage({
+  search,
+  onSearch,
+  sectionTabs,
+}: {
+  search: string;
+  onSearch: (value: string) => void;
+  sectionTabs: ReactNode;
+}) {
   const queryClient = useQueryClient();
+  const studio = useStudioDesign();
   const [filter, setFilter] = useState<NoteFilter>('all');
   const [sort, setSort] = useState<NoteSort>('updated');
   const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
@@ -91,12 +96,22 @@ export function NotesPage({ search, sectionTabs }: { search: string; sectionTabs
 
   return (
     <div className="space-y-4">
-      <WorkspaceToolbar
-        sectionTabs={sectionTabs}
+      <WorkspaceHeader
+        search={search}
+        onSearch={onSearch}
         filters={noteFilters}
         filter={filter}
         onFilter={setFilter}
         sorts={noteSorts}
+        sort={sort}
+        onSort={changeSort}
+      />
+      <WorkspaceToolbar
+        sectionTabs={sectionTabs}
+        filters={studio ? undefined : noteFilters}
+        filter={filter}
+        onFilter={setFilter}
+        sorts={studio ? undefined : noteSorts}
         sort={sort}
         onSort={changeSort}
         view={view}
@@ -144,7 +159,9 @@ export function NotesPage({ search, sectionTabs }: { search: string; sectionTabs
             {sortedRows.map((note) => (
               <Card
                 key={note.id}
-                className={`cursor-pointer p-4 transition-colors hover:border-emerald-300 ${
+                className={`cursor-pointer p-4 transition-colors ${
+                  studio ? 'hover:border-[#d8d2ff]' : 'hover:border-emerald-300'
+                } ${
                   view === 'grid'
                     ? 'flex h-full flex-col items-stretch gap-3'
                     : 'flex flex-wrap items-center justify-between gap-3'
@@ -156,7 +173,11 @@ export function NotesPage({ search, sectionTabs }: { search: string; sectionTabs
                     view === 'grid' ? 'items-start' : 'items-center'
                   }`}
                 >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                  <span
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                      studio ? 'bg-[#f1edff] text-[#6d4aff]' : 'bg-emerald-50 text-emerald-700'
+                    }`}
+                  >
                     <NotebookIcon />
                   </span>
                   <div className="min-w-0">
@@ -185,7 +206,11 @@ export function NotesPage({ search, sectionTabs }: { search: string; sectionTabs
                   <Button
                     variant="ghost"
                     className={`h-8 w-8 p-0 ${
-                      note.pinned ? 'text-emerald-700' : 'text-zinc-400 hover:text-zinc-700'
+                      note.pinned
+                        ? studio
+                          ? 'text-[#6d4aff]'
+                          : 'text-emerald-700'
+                        : 'text-zinc-400 hover:text-zinc-700'
                     }`}
                     aria-label={note.pinned ? 'Открепить заметку' : 'Закрепить заметку'}
                     title={note.pinned ? 'Открепить' : 'Закрепить'}
@@ -207,18 +232,6 @@ export function NotesPage({ search, sectionTabs }: { search: string; sectionTabs
                     }}
                   >
                     <TrashIcon />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    className="h-8 w-8 p-0"
-                    aria-label="Изменить заметку"
-                    title="Изменить"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      setDrawer({ note, startInEdit: true });
-                    }}
-                  >
-                    <PencilIcon />
                   </Button>
                 </div>
               </Card>

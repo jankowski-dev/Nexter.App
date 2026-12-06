@@ -7,12 +7,14 @@ import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { deleteFile, downloadFile, fetchFiles, saveBlobToFiles } from '@/lib/api';
 import { formatBytes } from '@/lib/attachments';
 import { useConfirm } from '@/lib/confirm';
+import { useStudioDesign } from '@/lib/design';
 import { toRussianError } from '@/lib/error-messages';
 import { formatDate } from '@/lib/format';
 import { FILE_MAX_BYTES, type FileItem } from '@nexter/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type ReactNode } from 'react';
 import { WorkspaceToolbar, type WorkspaceView } from '../workspace/workspace-toolbar';
+import { WorkspaceHeader } from '../workspace/workspace-header';
 
 type FileSort = 'updated' | 'created';
 
@@ -37,9 +39,18 @@ function fileToUpload(file: File): Promise<FileItem> {
   });
 }
 
-export function FilesPage({ search, sectionTabs }: { search: string; sectionTabs: ReactNode }) {
+export function FilesPage({
+  search,
+  onSearch,
+  sectionTabs,
+}: {
+  search: string;
+  onSearch: (value: string) => void;
+  sectionTabs: ReactNode;
+}) {
   const queryClient = useQueryClient();
   const confirm = useConfirm();
+  const studio = useStudioDesign();
   const [sort, setSort] = useState<FileSort>('updated');
   const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
   const [view, setView] = useState<WorkspaceView>('list');
@@ -155,12 +166,26 @@ export function FilesPage({ search, sectionTabs }: { search: string; sectionTabs
 
   return (
     <div className="space-y-4">
-      <WorkspaceToolbar
-        sectionTabs={sectionTabs}
+      <WorkspaceHeader
+        search={search}
+        onSearch={onSearch}
         sorts={[
           { value: 'updated', label: 'По изменению' },
           { value: 'created', label: 'По созданию' },
         ]}
+        sort={sort}
+        onSort={changeSort}
+      />
+      <WorkspaceToolbar
+        sectionTabs={sectionTabs}
+        sorts={
+          studio
+            ? undefined
+            : [
+                { value: 'updated', label: 'По изменению' },
+                { value: 'created', label: 'По созданию' },
+              ]
+        }
         sort={sort}
         onSort={changeSort}
         view={view}
@@ -209,7 +234,11 @@ export function FilesPage({ search, sectionTabs }: { search: string; sectionTabs
               view === 'grid' ? (
                 <Card key={file.id} className="flex h-full flex-col gap-4 p-4">
                   <div className="flex items-start justify-between gap-2">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+                    <span
+                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+                        studio ? 'bg-[#f1edff] text-[#6d4aff]' : 'bg-sky-50 text-sky-700'
+                      }`}
+                    >
                       {fileIcon(file)}
                     </span>
                     {actions(file)}
@@ -232,7 +261,11 @@ export function FilesPage({ search, sectionTabs }: { search: string; sectionTabs
                   className="flex flex-wrap items-center justify-between gap-3 p-4"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+                    <span
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                        studio ? 'bg-[#f1edff] text-[#6d4aff]' : 'bg-sky-50 text-sky-700'
+                      }`}
+                    >
                       {fileIcon(file)}
                     </span>
                     <div className="min-w-0">

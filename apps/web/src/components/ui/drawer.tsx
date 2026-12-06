@@ -1,5 +1,6 @@
 import { cn } from '@/lib/utils';
 import { useBodyScrollLock } from '@/lib/use-body-scroll-lock';
+import { useStudioDesign } from '@/lib/design';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -37,6 +38,7 @@ export function Drawer({
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   const closeDisabledRef = useRef(closeDisabled);
+  const studio = useStudioDesign();
   const [mounted, setMounted] = useState(open);
   const [visible, setVisible] = useState(open);
 
@@ -101,6 +103,7 @@ export function Drawer({
         tabIndex={-1}
         className={cn(
           'ml-auto flex h-full max-h-full flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl outline-none',
+          studio && 'studio-panel',
           visible ? 'drawer-panel-enter' : 'drawer-panel-exit',
           resolvedSize === 'md' && 'w-full max-w-xl',
           resolvedSize === 'lg' && 'w-full max-w-3xl',

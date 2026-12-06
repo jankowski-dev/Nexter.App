@@ -192,7 +192,7 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await page.getByRole('button', { name: 'Открыть задачу Задача для списка' }).click();
   const taskView = page.getByRole('dialog');
   await expect(taskView.getByText('Скрытое описание')).toBeVisible();
-  await taskView.getByRole('button', { name: 'Изменить' }).click();
+  await taskView.getByRole('heading', { name: 'Задача для списка' }).dblclick();
   await expect(taskView.getByLabel('Название')).toHaveValue('Задача для списка');
   await expect(taskView.getByRole('radio', { name: 'Обычный' })).toHaveAttribute(
     'aria-checked',
@@ -302,6 +302,10 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await page.getByText('Идея по портфелю').first().click();
   const noteView = page.getByRole('dialog');
   await expect(noteView.getByText('Проверить корреляцию BASED и LINK')).toBeVisible();
+  await noteView.getByRole('heading', { name: 'Идея по портфелю' }).dblclick();
+  await expect(noteView.getByLabel('Заголовок заметки')).toHaveValue('Идея по портфелю');
+  await noteView.getByRole('button', { name: 'Готово' }).click();
+  await expect(noteView.getByRole('heading', { name: 'Идея по портфелю' })).toBeVisible();
   await noteView.getByLabel('Закрыть').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 

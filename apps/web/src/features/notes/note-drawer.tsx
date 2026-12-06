@@ -425,12 +425,7 @@ export function NoteDrawer({
                 <BookmarkIcon filled={pinned} className="h-[18px] w-[18px]" />
                 {pinned ? 'Открепить' : 'Закрепить'}
               </Button>
-              {mode === 'view' ? (
-                <Button onClick={() => setMode('edit')}>
-                  <PencilIcon />
-                  Изменить
-                </Button>
-              ) : (
+              {mode === 'view' ? null : (
                 <Button variant="secondary" onClick={() => void finishEditing()}>
                   Готово
                 </Button>
@@ -449,13 +444,23 @@ export function NoteDrawer({
               className="text-lg font-semibold"
             />
           ) : (
-            <h2 className="text-2xl font-semibold tracking-tight text-zinc-900">
+            <h2
+              className="cursor-text text-2xl font-semibold tracking-tight text-zinc-900"
+              onDoubleClick={() => setMode('edit')}
+              title="Двойной клик — редактировать"
+            >
               {title || 'Без названия'}
             </h2>
           )}
 
           {mode === 'view' ? (
-            <NoteMarkdown value={body} />
+            <div
+              className="cursor-text"
+              onDoubleClick={() => setMode('edit')}
+              title="Двойной клик — редактировать"
+            >
+              <NoteMarkdown value={body} />
+            </div>
           ) : (
             <NoteEditor
               value={body}

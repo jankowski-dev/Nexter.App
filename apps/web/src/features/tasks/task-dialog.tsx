@@ -32,6 +32,7 @@ import {
   readDataUrl,
 } from '@/lib/attachments';
 import { toRussianError } from '@/lib/error-messages';
+import { useStudioDesign } from '@/lib/design';
 import { formatDate } from '@/lib/format';
 import { compressTaskImage } from '@/lib/image';
 import { formatTaskDue, localDateKey } from '@/lib/tasks';
@@ -118,6 +119,7 @@ export function TaskDialog({
     : null;
   const sourceDueAt = task?.dueAt ?? duplicatedDueAt;
   const [mode, setMode] = useState<Mode>(task && !startInEdit ? 'view' : 'edit');
+  const studio = useStudioDesign();
   const [title, setTitle] = useState(source?.title ?? '');
   const [description, setDescription] = useState(source?.description ?? '');
   const [priority, setPriority] = useState(String(source?.priority ?? 1));
@@ -501,12 +503,7 @@ export function TaskDialog({
                   {status === 'done' ? 'В работу' : 'Завершить'}
                 </Button>
               ) : null}
-              {mode === 'view' ? (
-                <Button onClick={() => setMode('edit')}>
-                  <PencilIcon />
-                  Изменить
-                </Button>
-              ) : persisted ? (
+              {mode === 'view' ? null : persisted ? (
                 <Button variant="secondary" onClick={() => void finishEditing()}>
                   Готово
                 </Button>
@@ -526,7 +523,11 @@ export function TaskDialog({
           {mode === 'view' ? (
             <>
               <div>
-                <h2 className="text-2xl font-semibold tracking-tight text-zinc-900">
+                <h2
+                  className="cursor-text text-2xl font-semibold tracking-tight text-zinc-900"
+                  onDoubleClick={() => setMode('edit')}
+                  title="Двойной клик — редактировать"
+                >
                   {title || 'Без названия'}
                 </h2>
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -546,7 +547,11 @@ export function TaskDialog({
                 {completedAt ? <div>Выполнена {formatDate(completedAt)}</div> : null}
               </div>
 
-              <p className="whitespace-pre-wrap px-3 text-[15px] leading-relaxed text-zinc-700">
+              <p
+                className="cursor-text whitespace-pre-wrap px-3 text-[15px] leading-relaxed text-zinc-700"
+                onDoubleClick={() => setMode('edit')}
+                title="Двойной клик — редактировать"
+              >
                 {description || 'Описание не заполнено.'}
               </p>
 
@@ -580,7 +585,11 @@ export function TaskDialog({
                   <div
                     role="radiogroup"
                     aria-label="Приоритет"
-                    className="mt-1 grid grid-cols-2 gap-1 rounded-xl border border-zinc-200 bg-zinc-50 p-1 sm:grid-cols-4"
+                    className={`mt-1 grid grid-cols-2 gap-1 p-1 sm:grid-cols-4 ${
+                      studio
+                        ? 'rounded-full bg-[#f6f4fb]'
+                        : 'rounded-xl border border-zinc-200 bg-zinc-50'
+                    }`}
                   >
                     {Object.entries(priorityLabels).map(([value, label]) => {
                       const active = priority === value;
@@ -591,10 +600,16 @@ export function TaskDialog({
                           role="radio"
                           aria-checked={active}
                           onClick={() => setPriority(value)}
-                          className={`rounded-lg px-2 py-1.5 text-xs font-medium transition ${
+                          className={`py-1.5 text-xs font-medium transition ${
+                            studio ? 'rounded-full px-2' : 'rounded-lg px-2'
+                          } ${
                             active
-                              ? 'bg-white text-zinc-900 shadow-sm'
-                              : 'text-zinc-500 hover:text-zinc-900'
+                              ? studio
+                                ? 'bg-white text-[#6d4aff] shadow-sm'
+                                : 'bg-white text-zinc-900 shadow-sm'
+                              : studio
+                                ? 'text-[#8a8a93] hover:text-[#2f3440]'
+                                : 'text-zinc-500 hover:text-zinc-900'
                           }`}
                         >
                           {label}

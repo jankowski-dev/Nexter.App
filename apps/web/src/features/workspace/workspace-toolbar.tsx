@@ -15,6 +15,7 @@ export function WorkspaceViewToggle({
 }) {
   const studio = useStudioDesign();
   const financial = useFinancialDesign();
+  const buttonShape = studio ? 'rounded-full' : 'rounded-md';
   return (
     <div
       role="group"
@@ -35,12 +36,13 @@ export function WorkspaceViewToggle({
         title="Список"
         onClick={() => onChange('list')}
         className={cn(
-          'flex h-7 w-7 items-center justify-center rounded-md transition-colors',
+          'flex h-7 w-7 items-center justify-center transition-colors',
+          buttonShape,
           value === 'list'
             ? financial
               ? 'bg-white text-[#6d4aff] shadow-sm'
               : studio
-                ? 'bg-zinc-900 text-white shadow-sm'
+                ? 'bg-[#6c4cf1] text-white shadow-sm'
                 : 'bg-white text-zinc-900 shadow-sm'
             : financial
               ? 'text-[#8a8a93] hover:bg-white/70 hover:text-[#2f3440]'
@@ -58,12 +60,13 @@ export function WorkspaceViewToggle({
         title="Плитка"
         onClick={() => onChange('grid')}
         className={cn(
-          'flex h-7 w-7 items-center justify-center rounded-md transition-colors',
+          'flex h-7 w-7 items-center justify-center transition-colors',
+          buttonShape,
           value === 'grid'
             ? financial
               ? 'bg-white text-[#6d4aff] shadow-sm'
               : studio
-                ? 'bg-zinc-900 text-white shadow-sm'
+                ? 'bg-[#6c4cf1] text-white shadow-sm'
                 : 'bg-white text-zinc-900 shadow-sm'
             : financial
               ? 'text-[#8a8a93] hover:bg-white/70 hover:text-[#2f3440]'
@@ -108,7 +111,7 @@ export function WorkspaceToolbar<TFilter extends string, TSort extends string>({
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-0">{sectionTabs}</div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          {filters && filter !== undefined && onFilter ? (
+          {!studio && filters && filter !== undefined && onFilter ? (
             <SegmentedControl
               value={filter}
               onChange={onFilter}
@@ -117,11 +120,11 @@ export function WorkspaceToolbar<TFilter extends string, TSort extends string>({
               role="tablist"
               tone="amber"
               size="sm"
-              variant={financial ? 'financialPill' : studio ? 'studio' : 'default'}
-              className={studio || financial ? undefined : 'border-0 bg-zinc-100'}
+              variant={financial ? 'financialPill' : 'default'}
+              className={financial ? undefined : 'border-0 bg-zinc-100'}
             />
           ) : null}
-          {sorts && sort !== undefined && onSort ? (
+          {!studio && sorts && sort !== undefined && onSort ? (
             <SegmentedControl
               value={sort}
               onChange={onSort}
@@ -130,17 +133,18 @@ export function WorkspaceToolbar<TFilter extends string, TSort extends string>({
               role="tablist"
               tone="sky"
               size="sm"
-              variant={financial ? 'financialPill' : studio ? 'studio' : 'default'}
-              className={studio || financial ? undefined : 'border-0 bg-zinc-100'}
+              variant={financial ? 'financialPill' : 'default'}
+              className={financial ? undefined : 'border-0 bg-zinc-100'}
             />
+          ) : null}
+          {studio && action ? (
+            <div className="flex flex-wrap items-center gap-2 [&_.ui-button]:h-9">{action}</div>
           ) : null}
           {view && onView ? <WorkspaceViewToggle value={view} onChange={onView} /> : null}
         </div>
       </div>
-      {action ? (
-        <div
-          className={cn('flex flex-wrap items-center gap-2', studio || financial ? 'mt-3' : 'mt-2')}
-        >
+      {!studio && action ? (
+        <div className={cn('flex flex-wrap items-center gap-2', financial ? 'mt-3' : 'mt-2')}>
           {action}
         </div>
       ) : null}

@@ -11,6 +11,8 @@ import { TaskCalendar } from './task-calendar';
 import { TaskDialog } from './task-dialog';
 import { TaskCompactRow } from './task-row';
 import { WorkspaceToolbar } from '../workspace/workspace-toolbar';
+import { WorkspaceHeader } from '../workspace/workspace-header';
+import { useStudioDesign } from '@/lib/design';
 
 type TaskFilter = 'all' | 'open' | 'done';
 type TaskView = 'list' | 'calendar';
@@ -50,8 +52,17 @@ function monthRange(month: Date): { from: string; to: string } {
   return { from: start.toISOString(), to: end.toISOString() };
 }
 
-export function TasksPage({ search, sectionTabs }: { search: string; sectionTabs: ReactNode }) {
+export function TasksPage({
+  search,
+  onSearch,
+  sectionTabs,
+}: {
+  search: string;
+  onSearch: (value: string) => void;
+  sectionTabs: ReactNode;
+}) {
   const queryClient = useQueryClient();
+  const studio = useStudioDesign();
   const [view, setView] = useState<TaskView>('list');
   const [month, setMonth] = useState(
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
@@ -159,12 +170,22 @@ export function TasksPage({ search, sectionTabs }: { search: string; sectionTabs
 
   return (
     <div className="space-y-4">
-      <WorkspaceToolbar
-        sectionTabs={sectionTabs}
+      <WorkspaceHeader
+        search={search}
+        onSearch={onSearch}
         filters={taskFilters}
         filter={filter}
         onFilter={setFilter}
         sorts={taskSorts}
+        sort={sort}
+        onSort={changeSort}
+      />
+      <WorkspaceToolbar
+        sectionTabs={sectionTabs}
+        filters={studio ? undefined : taskFilters}
+        filter={filter}
+        onFilter={setFilter}
+        sorts={studio ? undefined : taskSorts}
         sort={sort}
         onSort={changeSort}
         view={view === 'calendar' ? 'grid' : 'list'}

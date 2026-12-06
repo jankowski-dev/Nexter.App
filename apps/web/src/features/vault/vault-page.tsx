@@ -8,9 +8,11 @@ import { CopyIcon, EyeIcon } from '@/components/ui/icons';
 import { createVaultItem, fetchVault, initializeVault, updateVaultItem } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
 import { formatDateTime } from '@/lib/format';
+import { useStudioDesign } from '@/lib/design';
 import { useConfirm } from '@/lib/confirm';
 import { TitleSaveIcon } from '@/components/ui/save-status';
 import { WorkspaceToolbar, type WorkspaceView } from '../workspace/workspace-toolbar';
+import { WorkspaceHeader } from '../workspace/workspace-header';
 import { filterBySearch } from '@/lib/search';
 import {
   createSalt,
@@ -110,9 +112,18 @@ function safeUrl(value: string): string | null {
   }
 }
 
-export function VaultPage({ search, sectionTabs }: { search: string; sectionTabs: ReactNode }) {
+export function VaultPage({
+  search,
+  onSearch,
+  sectionTabs,
+}: {
+  search: string;
+  onSearch: (value: string) => void;
+  sectionTabs: ReactNode;
+}) {
   const queryClient = useQueryClient();
   const confirm = useConfirm();
+  const studio = useStudioDesign();
   const [sort, setSort] = useState<'updated' | 'created'>('updated');
   const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
   const [view, setView] = useState<WorkspaceView>('list');
@@ -369,12 +380,26 @@ export function VaultPage({ search, sectionTabs }: { search: string; sectionTabs
 
   return (
     <div className="space-y-4">
-      <WorkspaceToolbar
-        sectionTabs={sectionTabs}
+      <WorkspaceHeader
+        search={search}
+        onSearch={onSearch}
         sorts={[
           { value: 'updated', label: 'По изменению' },
           { value: 'created', label: 'По созданию' },
         ]}
+        sort={sort}
+        onSort={changeSort}
+      />
+      <WorkspaceToolbar
+        sectionTabs={sectionTabs}
+        sorts={
+          studio
+            ? undefined
+            : [
+                { value: 'updated', label: 'По изменению' },
+                { value: 'created', label: 'По созданию' },
+              ]
+        }
         sort={sort}
         onSort={changeSort}
         view={view}
@@ -469,9 +494,20 @@ export function VaultPage({ search, sectionTabs }: { search: string; sectionTabs
               }
             >
               {sortedItems.map((row) => (
-                <Card key={row.item.id} className="p-3 transition-colors hover:border-emerald-300">
+                <Card
+                  key={row.item.id}
+                  className={`p-3 transition-colors ${
+                    studio ? 'hover:border-[#d8d2ff]' : 'hover:border-emerald-300'
+                  }`}
+                >
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-700">
+                    <span
+                      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
+                        studio
+                          ? 'border-[#e6e0ff] bg-[#f1edff] text-[#6d4aff]'
+                          : 'border-zinc-200 bg-zinc-50 text-zinc-700'
+                      }`}
+                    >
                       <SafeIcon className="h-5 w-5" />
                     </span>
                     <div className="min-w-0 flex-1">

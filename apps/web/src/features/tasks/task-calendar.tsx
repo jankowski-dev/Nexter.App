@@ -2,6 +2,7 @@ import type { Task } from '@nexter/contracts';
 import { ChevronLeftIcon, ChevronRightIcon } from '@/components/ui/icons';
 import { TaskStatusLegend } from './task-legend';
 import { isTaskOverdue, taskTimeLabel } from '@/lib/tasks';
+import { useStudioDesign } from '@/lib/design';
 import { useState } from 'react';
 
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
@@ -45,6 +46,7 @@ export function TaskCalendar({
   onMove: (task: Task, date: string) => void;
   busy: boolean;
 }) {
+  const studio = useStudioDesign();
   const [dragOver, setDragOver] = useState<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
 
@@ -147,7 +149,9 @@ export function TaskCalendar({
                   <div className="flex items-center justify-between gap-1">
                     <span
                       className={`flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs ${
-                        isToday ? 'bg-emerald-700 font-semibold text-white' : 'text-zinc-500'
+                        isToday
+                          ? `${studio ? 'bg-[#6c4cf1]' : 'bg-emerald-700'} font-semibold text-white`
+                          : 'text-zinc-500'
                       }`}
                     >
                       {dayNumber}

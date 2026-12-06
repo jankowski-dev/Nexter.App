@@ -1,4 +1,5 @@
 import { Select } from '@/components/ui/select';
+import { useStudioDesign } from '@/lib/design';
 
 const hours = Array.from({ length: 24 }, (_, index) => String(index).padStart(2, '0'));
 const minutes = Array.from({ length: 60 }, (_, index) => String(index).padStart(2, '0'));
@@ -26,6 +27,7 @@ export function TimeField({
   ariaLabel?: string;
 }) {
   const { hour, minute } = splitTime(value);
+  const studio = useStudioDesign();
 
   function update(nextHour: string, nextMinute: string) {
     if (!nextHour && !nextMinute) {
@@ -81,10 +83,16 @@ export function TimeField({
           <button
             key={preset.value}
             type="button"
-            className={`h-8 rounded-md border px-2 text-[11px] transition-colors ${
+            className={`h-8 border px-2 text-[11px] transition-colors ${
+              studio ? 'rounded-full' : 'rounded-md'
+            } ${
               value === preset.value
-                ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                : 'border-zinc-200 text-zinc-500 hover:border-zinc-300 hover:text-zinc-800'
+                ? studio
+                  ? 'border-[#ddd3ff] bg-[#f1edff] text-[#5b21b6]'
+                  : 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                : studio
+                  ? 'border-transparent bg-[#f6f4fb] text-[#8a8a93] hover:text-[#2f3440]'
+                  : 'border-zinc-200 text-zinc-500 hover:border-zinc-300 hover:text-zinc-800'
             }`}
             onClick={() => onChange(preset.value)}
             disabled={disabled}

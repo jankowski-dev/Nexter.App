@@ -1,6 +1,7 @@
 import { InfoHint } from '@/components/ui/card';
 import { useRef } from 'react';
 import { CheckIcon, FileIcon, FolderDownIcon, PaperclipIcon } from '@/components/ui/icons';
+import { useStudioDesign } from '@/lib/design';
 import {
   MAX_TASK_ATTACHMENTS,
   TASK_ATTACHMENT_ACCEPT,
@@ -63,14 +64,17 @@ export function AttachmentsPanel<T extends AttachmentItem>({
   className?: string;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const studio = useStudioDesign();
   const images = items.filter((item) => isImageMime(item.mimeType));
   const files = items.filter((item) => !isImageMime(item.mimeType));
 
   return (
     <div
-      className={`rounded-xl border border-dashed border-zinc-300 bg-zinc-50/70 p-3 ${
-        editable && !adding && items.length < maxItems ? 'cursor-pointer' : ''
-      } ${className}`}
+      className={`border border-dashed p-3 ${
+        studio
+          ? 'rounded-2xl border-[#e6e0ff] bg-[#faf9ff]'
+          : 'rounded-xl border-zinc-300 bg-zinc-50/70'
+      } ${editable && !adding && items.length < maxItems ? 'cursor-pointer' : ''} ${className}`}
       onClick={() => {
         if (!editable || adding || items.length >= maxItems) return;
         fileRef.current?.click();
@@ -78,7 +82,13 @@ export function AttachmentsPanel<T extends AttachmentItem>({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-white text-emerald-700">
+          <span
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
+              studio
+                ? 'border-[#e6e0ff] bg-[#f1edff] text-[#6d4aff]'
+                : 'border-zinc-200 bg-white text-emerald-700'
+            }`}
+          >
             <PaperclipIcon />
           </span>
           <div>
@@ -101,7 +111,11 @@ export function AttachmentsPanel<T extends AttachmentItem>({
           aria-label="Загрузка файлов"
           className="mt-3 h-3 overflow-hidden rounded-full bg-zinc-200"
         >
-          <div className="upload-progress h-full w-2/3 rounded-full bg-emerald-500" />
+          <div
+            className={`upload-progress h-full w-2/3 rounded-full ${
+              studio ? 'bg-[#6d4aff]' : 'bg-emerald-500'
+            }`}
+          />
         </div>
       ) : null}
 
