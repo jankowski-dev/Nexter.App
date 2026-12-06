@@ -498,7 +498,7 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
 
   await page.goto('/workspace/files');
   await expect(page.getByRole('tab', { name: 'Файлы' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('button', { name: 'Новый файл' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Новый файл' }).first()).toBeVisible();
 
   await page.goto('/trading/tokens');
   await expect(page.getByRole('tab', { name: 'Токены' })).toHaveAttribute('aria-selected', 'true');

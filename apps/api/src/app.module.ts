@@ -8,6 +8,7 @@ import { AudioNotesModule } from './modules/audio-notes/audio-notes.module';
 import { AuditLogModule } from './modules/audit/audit-log.module';
 import { HealthModule } from './modules/health/health.module';
 import { FinanceModule } from './modules/finance/finance.module';
+import { FilesModule } from './modules/files/files.module';
 import { HabitsModule } from './modules/habits/habits.module';
 import { ImportsModule } from './modules/imports/imports.module';
 import { NotesModule } from './modules/notes/notes.module';
@@ -41,6 +42,7 @@ import { loggerModule } from './shared/logging/logger.module';
     AccountingModule,
     ImportsModule,
     FinanceModule,
+    FilesModule,
     HabitsModule,
     WatchlistModule,
     NotesModule,

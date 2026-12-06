@@ -15,7 +15,14 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { TimeField } from '@/components/ui/time-field';
-import { addTaskImage, createTask, fetchTask, removeTaskImage, updateTask } from '@/lib/api';
+import {
+  addTaskImage,
+  createTask,
+  fetchTask,
+  removeTaskImage,
+  saveDataUrlToFiles,
+  updateTask,
+} from '@/lib/api';
 import {
   MAX_TASK_ATTACHMENTS,
   MAX_TASK_ATTACHMENT_BYTES,
@@ -129,6 +136,9 @@ export function TaskDialog({
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [savingFileId, setSavingFileId] = useState<string | null>(null);
+  const [savedFileIds, setSavedFileIds] = useState<Set<string>>(new Set());
+  const [fileSaveError, setFileSaveError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(startWithDelete && Boolean(task));
 
@@ -426,6 +436,25 @@ export function TaskDialog({
     }
   }
 
+  async function handleSaveToFiles(image: TaskImage): Promise<void> {
+    setSavingFileId(image.id);
+    setFileSaveError(null);
+    try {
+      await saveDataUrlToFiles({
+        name: image.name,
+        mimeType: image.mimeType,
+        dataUrl: image.dataUrl,
+        sourceKind: 'task',
+        sourceId: taskIdRef.current ?? task?.id ?? null,
+      });
+      setSavedFileIds((current) => new Set(current).add(image.id));
+    } catch (err) {
+      setFileSaveError(toRussianError(err, 'Не удалось сохранить в Файлы'));
+    } finally {
+      setSavingFileId(null);
+    }
+  }
+
   const persisted = Boolean(taskIdRef.current);
   const overdue =
     status === 'open' &&
@@ -522,7 +551,15 @@ export function TaskDialog({
               </p>
 
               {images.length > 0 ? (
-                <AttachmentsPanel items={images} editable={false} onFiles={() => undefined} />
+                <AttachmentsPanel
+                  items={images}
+                  editable={false}
+                  onFiles={() => undefined}
+                  onSaveToFiles={(image) => void handleSaveToFiles(image)}
+                  savingToFilesId={savingFileId}
+                  savedToFilesIds={savedFileIds}
+                  saveToFilesError={fileSaveError}
+                />
               ) : null}
             </>
           ) : (
@@ -599,6 +636,10 @@ export function TaskDialog({
                 adding={uploading}
                 onFiles={(files) => void handleFiles(files)}
                 onRemove={(image) => void handleRemoveImage(image)}
+                onSaveToFiles={(image) => void handleSaveToFiles(image)}
+                savingToFilesId={savingFileId}
+                savedToFilesIds={savedFileIds}
+                saveToFilesError={fileSaveError}
                 className={mode === 'edit' ? 'mt-auto' : ''}
               />
             </>

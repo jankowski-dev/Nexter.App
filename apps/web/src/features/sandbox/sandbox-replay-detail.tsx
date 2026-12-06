@@ -4,7 +4,7 @@ import { Card, CardTitle } from '@/components/ui/card';
 import { StatCard } from '@/components/ui/stat-card';
 import { LineChart } from '@/components/charts/line-chart';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
-import { downloadSandboxReplayReport } from './sandbox-api';
+import { downloadSandboxReplayReport, saveSandboxReplayReportToFiles } from './sandbox-api';
 import { useSandboxReplay, useSandboxReplayReport } from './sandbox-hooks';
 import { SandboxReplayChart } from './sandbox-replay-chart';
 import {
@@ -215,6 +215,9 @@ function ReplayReportBody({
   const cards = sandboxReplaySummaryCards(report.metrics);
   const [pending, setPending] = useState<'json' | 'pdf' | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [saving, setSaving] = useState<'json' | 'pdf' | null>(null);
+  const [saveNotice, setSaveNotice] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const chartPoints = useMemo(
     () =>
       report.equityCurve.map((point) => ({
@@ -233,6 +236,20 @@ function ReplayReportBody({
       setDownloadError(sandboxReplayDownloadError(error));
     } finally {
       setPending(null);
+    }
+  }
+
+  async function saveToFiles(format: 'json' | 'pdf'): Promise<void> {
+    setSaving(format);
+    setSaveNotice(null);
+    setSaveError(null);
+    try {
+      await saveSandboxReplayReportToFiles(replay.id, format);
+      setSaveNotice(`${format.toUpperCase()} сохранён в Файлы.`);
+    } catch (error) {
+      setSaveError(sandboxReplayDownloadError(error));
+    } finally {
+      setSaving(null);
     }
   }
 
@@ -269,6 +286,20 @@ function ReplayReportBody({
             >
               {pending === 'pdf' ? 'Готовлю PDF…' : 'Скачать PDF'}
             </Button>
+            <Button
+              variant="ghost"
+              disabled={saving !== null || pending !== null}
+              onClick={() => void saveToFiles('pdf')}
+            >
+              {saving === 'pdf' ? 'Сохраняю…' : 'В Файлы PDF'}
+            </Button>
+            <Button
+              variant="ghost"
+              disabled={saving !== null || pending !== null}
+              onClick={() => void saveToFiles('json')}
+            >
+              {saving === 'json' ? 'Сохраняю…' : 'В Файлы JSON'}
+            </Button>
           </div>
         </div>
 
@@ -280,6 +311,15 @@ function ReplayReportBody({
             {downloadError}
           </div>
         ) : null}
+        {saveError ? (
+          <div
+            role="alert"
+            className="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          >
+            {saveError}
+          </div>
+        ) : null}
+        {saveNotice ? <p className="mt-3 text-sm text-emerald-700">{saveNotice}</p> : null}
 
         <p className="mt-3 text-[11px] text-zinc-500">
           Технические данные, хеши и полный журнал решений доступны в PDF и JSON.

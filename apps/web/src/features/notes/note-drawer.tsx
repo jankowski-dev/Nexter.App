@@ -1,4 +1,4 @@
-import { AttachmentsPanel } from '@/components/ui/attachments-panel';
+import { AttachmentsPanel, type AttachmentItem } from '@/components/ui/attachments-panel';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Drawer } from '@/components/ui/drawer';
@@ -10,6 +10,7 @@ import {
   fetchNote,
   improveNoteText,
   removeNoteImage,
+  saveDataUrlToFiles,
   updateNote,
 } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
@@ -121,6 +122,9 @@ export function NoteDrawer({
   const [confirmDelete, setConfirmDelete] = useState(startWithDelete && Boolean(note));
   const [deleting, setDeleting] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [savingFileId, setSavingFileId] = useState<string | null>(null);
+  const [savedFileIds, setSavedFileIds] = useState<Set<string>>(new Set());
+  const [fileSaveError, setFileSaveError] = useState<string | null>(null);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const [improving, setImproving] = useState(false);
   const [improvedOriginal, setImprovedOriginal] = useState<string | null>(null);
@@ -318,6 +322,25 @@ export function NoteDrawer({
     }
   }
 
+  async function handleSaveToFiles(item: AttachmentItem): Promise<void> {
+    setSavingFileId(item.id);
+    setFileSaveError(null);
+    try {
+      await saveDataUrlToFiles({
+        name: item.name,
+        mimeType: item.mimeType,
+        dataUrl: item.dataUrl,
+        sourceKind: 'note',
+        sourceId: noteIdRef.current ?? note?.id ?? null,
+      });
+      setSavedFileIds((current) => new Set(current).add(item.id));
+    } catch (err) {
+      setFileSaveError(toRussianError(err, 'Не удалось сохранить в Файлы'));
+    } finally {
+      setSavingFileId(null);
+    }
+  }
+
   async function togglePinned(): Promise<void> {
     const next = !pinned;
     setPinned(next);
@@ -452,6 +475,11 @@ export function NoteDrawer({
             className="mt-auto"
             onFiles={(files) => void handleFiles(files)}
             onRemove={(image) => void removeImage(image)}
+            onSaveToFiles={(image) => void handleSaveToFiles(image)}
+            onSaveAudioToFiles={(item) => void handleSaveToFiles(item)}
+            savingToFilesId={savingFileId}
+            savedToFilesIds={savedFileIds}
+            saveToFilesError={fileSaveError}
             onOpenImage={(image) => {
               const index = viewerImages.findIndex((item) => item.id === image.id);
               if (index >= 0) setViewerIndex(index);

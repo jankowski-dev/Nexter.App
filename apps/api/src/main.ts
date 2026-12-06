@@ -17,6 +17,7 @@ import { extname, join, resolve } from 'node:path';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import { registerAudioBodyLimit } from './modules/audio-notes/audio-body-limit';
+import { registerFilesBodyLimit } from './modules/files/files-body-limit';
 import { registerImportAuthHook } from './modules/imports/import-auth.hook';
 import { registerNotionImportBodyParser } from './modules/imports/import-body-parser';
 import { SettingsService } from './modules/settings/settings.service';
@@ -53,6 +54,7 @@ async function bootstrap(): Promise<void> {
 
   registerNotionImportBodyParser(fastify);
   registerAudioBodyLimit(fastify, () => app.get(SettingsService).getOwnerAudioMaxMb());
+  registerFilesBodyLimit(fastify);
 
   fastify.addHook('onSend', (request, reply, payload, done) => {
     void reply.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');

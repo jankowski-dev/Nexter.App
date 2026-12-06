@@ -1,4 +1,4 @@
-import { ApiError, apiFetch, apiPatch, apiPost } from '@/lib/api';
+import { ApiError, apiFetch, apiPatch, apiPost, saveBlobToFiles } from '@/lib/api';
 import { notifyUnauthorized } from '@/lib/auth-events';
 import { sandboxReplayReportFileName } from './sandbox-replay-helpers';
 import {
@@ -280,17 +280,16 @@ function triggerSandboxDownload(content: Blob, fileName: string): void {
 }
 
 /** Downloads the deterministic replay report as JSON or the detailed PDF. */
-export async function downloadSandboxReplayReport(
+async function fetchSandboxReplayReportBlob(
   replayId: string,
   format: 'json' | 'pdf',
-): Promise<void> {
+): Promise<{ blob: Blob; fileName: string }> {
   if (format === 'json') {
     const response = await fetchSandboxReplayReport(replayId);
-    triggerSandboxDownload(
-      new Blob([`${JSON.stringify(response, null, 2)}\n`], { type: 'application/json' }),
-      sandboxReplayReportFileName(replayId, 'json'),
-    );
-    return;
+    return {
+      blob: new Blob([`${JSON.stringify(response, null, 2)}\n`], { type: 'application/json' }),
+      fileName: sandboxReplayReportFileName(replayId, 'json'),
+    };
   }
 
   const response = await fetch(`/api/v1/sandbox/replays/${replayId}/report.pdf`, {
@@ -298,5 +297,30 @@ export async function downloadSandboxReplayReport(
     headers: { Accept: 'application/pdf' },
   });
   if (!response.ok) throw await sandboxDownloadError(response);
-  triggerSandboxDownload(await response.blob(), sandboxReplayReportFileName(replayId, 'pdf'));
+  return {
+    blob: await response.blob(),
+    fileName: sandboxReplayReportFileName(replayId, 'pdf'),
+  };
+}
+
+export async function downloadSandboxReplayReport(
+  replayId: string,
+  format: 'json' | 'pdf',
+): Promise<void> {
+  const { blob, fileName } = await fetchSandboxReplayReportBlob(replayId, format);
+  triggerSandboxDownload(blob, fileName);
+}
+
+export async function saveSandboxReplayReportToFiles(
+  replayId: string,
+  format: 'json' | 'pdf',
+): Promise<void> {
+  const { blob, fileName } = await fetchSandboxReplayReportBlob(replayId, format);
+  await saveBlobToFiles({
+    name: fileName,
+    mimeType: format === 'json' ? 'application/json' : 'application/pdf',
+    blob,
+    sourceKind: 'sandbox_report',
+    sourceId: replayId,
+  });
 }

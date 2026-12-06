@@ -1,6 +1,6 @@
 import { InfoHint } from '@/components/ui/card';
 import { useRef } from 'react';
-import { FileIcon, PaperclipIcon } from '@/components/ui/icons';
+import { CheckIcon, FileIcon, FolderDownIcon, PaperclipIcon } from '@/components/ui/icons';
 import {
   MAX_TASK_ATTACHMENTS,
   TASK_ATTACHMENT_ACCEPT,
@@ -36,6 +36,11 @@ export function AttachmentsPanel<T extends AttachmentItem>({
   onFiles,
   onRemove,
   onOpenImage,
+  onSaveToFiles,
+  onSaveAudioToFiles,
+  savingToFilesId = null,
+  savedToFilesIds,
+  saveToFilesError = null,
   className = '',
 }: {
   items: readonly T[];
@@ -50,6 +55,11 @@ export function AttachmentsPanel<T extends AttachmentItem>({
   onFiles: (files: FileList | null) => void;
   onRemove?: (item: T) => void;
   onOpenImage?: (item: T) => void;
+  onSaveToFiles?: (item: T) => void;
+  onSaveAudioToFiles?: (item: AudioAttachmentItem) => void;
+  savingToFilesId?: string | null;
+  savedToFilesIds?: ReadonlySet<string>;
+  saveToFilesError?: string | null;
   className?: string;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -143,6 +153,29 @@ export function AttachmentsPanel<T extends AttachmentItem>({
                   ✕
                 </button>
               ) : null}
+              {onSaveToFiles ? (
+                <button
+                  type="button"
+                  aria-label={`Сохранить ${image.name} в Файлы`}
+                  title="Сохранить в Файлы"
+                  className="absolute bottom-1 right-1 rounded bg-white/90 p-1 text-zinc-700 shadow hover:text-[#6d4aff] disabled:opacity-60"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onSaveToFiles(image);
+                  }}
+                  disabled={
+                    adding ||
+                    savingToFilesId === image.id ||
+                    Boolean(savedToFilesIds?.has(image.id))
+                  }
+                >
+                  {savedToFilesIds?.has(image.id) ? (
+                    <CheckIcon className="h-3.5 w-3.5 text-emerald-600" />
+                  ) : (
+                    <FolderDownIcon className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              ) : null}
             </div>
           ))}
         </div>
@@ -165,6 +198,27 @@ export function AttachmentsPanel<T extends AttachmentItem>({
                 {file.name}
               </a>
               <span className="shrink-0 text-xs text-zinc-500">{formatBytes(file.sizeBytes)}</span>
+              {onSaveToFiles ? (
+                <button
+                  type="button"
+                  aria-label={`Сохранить ${file.name} в Файлы`}
+                  title="Сохранить в Файлы"
+                  className="rounded p-1 text-zinc-500 hover:bg-zinc-100 hover:text-[#6d4aff] disabled:opacity-60"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onSaveToFiles(file);
+                  }}
+                  disabled={
+                    adding || savingToFilesId === file.id || Boolean(savedToFilesIds?.has(file.id))
+                  }
+                >
+                  {savedToFilesIds?.has(file.id) ? (
+                    <CheckIcon className="h-4 w-4 text-emerald-600" />
+                  ) : (
+                    <FolderDownIcon className="h-4 w-4" />
+                  )}
+                </button>
+              ) : null}
               {editable && onRemove ? (
                 <button
                   type="button"
@@ -205,6 +259,21 @@ export function AttachmentsPanel<T extends AttachmentItem>({
               >
                 Скачать оригинал
               </a>
+              {onSaveAudioToFiles ? (
+                <button
+                  type="button"
+                  className="ml-3 mt-2 inline-flex items-center gap-1 text-xs text-[#6d4aff] hover:underline disabled:opacity-60"
+                  onClick={() => onSaveAudioToFiles(item)}
+                  disabled={savingToFilesId === item.id || Boolean(savedToFilesIds?.has(item.id))}
+                >
+                  {savedToFilesIds?.has(item.id) ? (
+                    <CheckIcon className="h-3.5 w-3.5 text-emerald-600" />
+                  ) : (
+                    <FolderDownIcon className="h-3.5 w-3.5" />
+                  )}
+                  Сохранить в Файлы
+                </button>
+              ) : null}
             </div>
           ))}
         </div>
@@ -215,6 +284,12 @@ export function AttachmentsPanel<T extends AttachmentItem>({
           <FileIcon className="h-4 w-4 shrink-0" />
           {emptyText}
         </div>
+      ) : null}
+
+      {saveToFilesError ? (
+        <p className="mt-2 text-xs text-red-700" role="alert">
+          {saveToFilesError}
+        </p>
       ) : null}
     </div>
   );

@@ -1298,3 +1298,15 @@ button:focus-visible,
   background: #fbfaff;
   box-shadow: 0 18px 40px -36px rgba(47, 52, 64, 0.28);
 }
+
+.financial-workspace .files-collection > .ui-card:nth-child(3n + 1) {
+  background: #efeafd;
+}
+
+.financial-workspace .files-collection > .ui-card:nth-child(3n + 2) {
+  background: #e7f3fb;
+}
+
+.financial-workspace .files-collection > .ui-card:nth-child(3n) {
+  background: #f7f4ff;
+}

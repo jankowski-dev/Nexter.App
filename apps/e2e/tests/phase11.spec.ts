@@ -166,6 +166,10 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   const completedTaskDrawer = page.getByRole('dialog');
   await expect(completedTaskDrawer.getByText('Пересмотреть тезис')).toBeVisible();
   await expect(completedTaskDrawer.getByAltText('dot.jpg')).toBeVisible();
+  await completedTaskDrawer.getByRole('button', { name: 'Сохранить dot.jpg в Файлы' }).click();
+  await expect(
+    completedTaskDrawer.getByRole('button', { name: 'Сохранить dot.jpg в Файлы' }),
+  ).toBeDisabled();
   await completedTaskDrawer.getByRole('button', { name: 'Завершить' }).click();
   await expect(completedTaskDrawer.getByText('Выполнена', { exact: true })).toBeVisible();
   await completedTaskDrawer.getByLabel('Закрыть').click();
@@ -283,6 +287,10 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
     buffer: Buffer.from('%PDF-1.4 test'),
   });
   await expect(noteDrawer.getByText('note.pdf')).toBeVisible();
+  await noteDrawer.getByRole('button', { name: 'Сохранить note.pdf в Файлы' }).click();
+  await expect(
+    noteDrawer.getByRole('button', { name: 'Сохранить note.pdf в Файлы' }),
+  ).toBeDisabled();
   await noteDrawer.getByRole('button', { name: 'Готово' }).click();
   await expect(noteDrawer).toBeVisible();
   await expect(noteDrawer.getByRole('heading', { name: 'Идея по портфелю' })).toBeVisible();
@@ -320,4 +328,11 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText('Идея по портфелю')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Архивные' })).toHaveCount(0);
+
+  await page.getByLabel('Поиск по рабочему пространству').fill('');
+  await page.getByRole('tab', { name: 'Файлы' }).click();
+  await expect(page.getByText('note.pdf')).toBeVisible();
+  await expect(page.getByText('dot.jpg')).toBeVisible();
+  await expect(page.getByText('Из заметки')).toBeVisible();
+  await expect(page.getByText('Из задачи')).toBeVisible();
 });
