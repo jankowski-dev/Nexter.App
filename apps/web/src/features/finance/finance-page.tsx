@@ -2,6 +2,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { SectionTabs } from '@/components/section-tabs';
+import { NavIcon } from '@/components/nav-icon';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import {
   fetchFinanceAccounts,
@@ -133,7 +134,15 @@ export function FinancePage({ tab }: { tab: FinanceTab }) {
         title="Finance"
         ariaLabel="Разделы финансов"
         value={tab}
-        tabs={financeTabs}
+        tabs={financeTabs.map((item) => ({
+          value: item.value,
+          label: (
+            <span className="inline-flex items-center gap-1.5">
+              <NavIcon name={item.icon} className="h-4 w-4" />
+              {item.label}
+            </span>
+          ),
+        }))}
         onChange={(next) => void navigate({ to: routeByTab[next] })}
         actions={<Button onClick={() => openNew('expense')}>Новая операция</Button>}
       />

@@ -23,6 +23,7 @@ export function Drawer({
   bodyClassName,
   footerClassName,
   hideScrollbar = false,
+  hideCloseButton = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -42,6 +43,7 @@ export function Drawer({
   bodyClassName?: string;
   footerClassName?: string;
   hideScrollbar?: boolean;
+  hideCloseButton?: boolean;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -120,11 +122,11 @@ export function Drawer({
           placement === 'beside' && 'lg:mr-[768px] lg:w-[calc(100vw-768px)]',
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-zinc-200 px-6 py-4">
+        <div className="flex items-center justify-between gap-4 border-b border-zinc-200 px-6 py-4">
           <div className="min-w-0">
             <h2
               className={cn(
-                'flex items-center gap-2 text-lg font-semibold text-zinc-900',
+                'flex h-9 items-center gap-2 text-lg font-semibold text-zinc-900',
                 titleClassName,
               )}
             >
@@ -136,18 +138,22 @@ export function Drawer({
             </h2>
             {description ? <p className="mt-1 text-sm text-zinc-500">{description}</p> : null}
           </div>
-          <div className="flex shrink-0 items-center gap-1">
-            {headerActions}
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={closeDisabled}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-sm text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40"
-              aria-label="Закрыть"
-            >
-              ✕
-            </button>
-          </div>
+          {headerActions || !hideCloseButton ? (
+            <div className="flex h-9 shrink-0 items-center gap-1">
+              {headerActions}
+              {hideCloseButton ? null : (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  disabled={closeDisabled}
+                  className="flex h-9 w-9 items-center justify-center rounded-lg text-sm text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40"
+                  aria-label="Закрыть"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+          ) : null}
         </div>
         <div
           data-drawer-body

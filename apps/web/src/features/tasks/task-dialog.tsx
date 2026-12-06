@@ -474,27 +474,32 @@ export function TaskDialog({
         bodyClassName="flex min-h-0 flex-col overflow-hidden p-0"
         footerClassName="p-4"
         hideScrollbar
+        hideCloseButton
         inert={confirmDelete}
         headerActions={
           persisted ? (
             <>
               <Button
                 variant="ghost"
-                className="h-8 w-8 p-0"
+                className="h-9 w-9 p-0"
                 aria-label={status === 'done' ? 'Вернуть задачу в работу' : 'Завершить задачу'}
                 title={status === 'done' ? 'В работу' : 'Завершить'}
                 onClick={() => void toggleStatus()}
               >
-                {status === 'done' ? <UndoIcon /> : <CheckIcon />}
+                {status === 'done' ? (
+                  <UndoIcon className="h-5 w-5" />
+                ) : (
+                  <CheckIcon className="h-5 w-5" />
+                )}
               </Button>
               <Button
                 variant="ghost"
-                className="h-8 w-8 p-0 text-zinc-500 hover:text-red-700"
+                className="h-9 w-9 p-0 text-zinc-500 hover:text-red-700"
                 aria-label="Удалить задачу"
                 title="Удалить"
                 onClick={() => setConfirmDelete(true)}
               >
-                <TrashIcon />
+                <TrashIcon className="h-5 w-5" />
               </Button>
             </>
           ) : null
@@ -508,7 +513,7 @@ export function TaskDialog({
               emptyText="Прикреплённых файлов нет"
               onFiles={(files) => void handleFiles(files)}
               onRemove={(image) => void handleRemoveImage(image)}
-              onSaveToFiles={(image) => void handleSaveToFiles(image)}
+              onSaveToFiles={handleSaveToFiles}
               savingToFilesId={savingFileId}
               savedToFilesIds={savedFileIds}
               saveToFilesError={fileSaveError}

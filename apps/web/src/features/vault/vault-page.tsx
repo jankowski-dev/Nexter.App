@@ -590,28 +590,29 @@ export function VaultPage({
         }
         titleClassName="text-xl"
         size="lg"
+        hideCloseButton
         inert={archiveMutation.isPending}
         headerActions={
           editing ? (
             <>
               <Button
                 variant="ghost"
-                className="h-8 w-8 p-0"
+                className="h-9 w-9 p-0"
                 aria-label="Копировать пароль"
                 title="Копировать пароль"
                 onClick={() => void copyPassword(password)}
               >
-                <CopyIcon />
+                <CopyIcon className="h-5 w-5" />
               </Button>
               <Button
                 variant="ghost"
-                className="h-8 w-8 p-0 text-zinc-500 hover:text-red-700"
+                className="h-9 w-9 p-0 text-zinc-500 hover:text-red-700"
                 aria-label="Удалить запись"
                 title="Удалить"
                 onClick={() => void confirmArchiveItem()}
                 disabled={archiveMutation.isPending}
               >
-                <TrashIcon />
+                <TrashIcon className="h-5 w-5" />
               </Button>
             </>
           ) : null

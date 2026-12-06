@@ -10,6 +10,7 @@ export type NavIconName =
   | 'watchlist'
   | 'statistics'
   | 'finance'
+  | 'categories'
   | 'notes'
   | 'vault'
   | 'notifications'
@@ -77,6 +78,12 @@ const icons: Record<NavIconName, ReactNode> = {
     <>
       <rect x="3" y="6" width="18" height="12" rx="2" />
       <path d="M3 10h18M7 15h3" />
+    </>
+  ),
+  categories: (
+    <>
+      <path d="M20 13 12.5 20.5a2 2 0 0 1-2.8 0L3.5 14.3V4h10.3l6.2 6.2a2 2 0 0 1 0 2.8Z" />
+      <circle cx="8" cy="8.5" r="1.4" />
     </>
   ),
   notes: (

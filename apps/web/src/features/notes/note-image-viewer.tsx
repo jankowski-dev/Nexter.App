@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { useBodyScrollLock } from '@/lib/use-body-scroll-lock';
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import type { NoteImage } from '@nexter/contracts';
 
 export function NoteImageViewer({
@@ -41,9 +42,9 @@ export function NoteImageViewer({
 
   if (!image) return null;
 
-  return (
+  return createPortal(
     <div
-      className="dialog-overlay-enter fixed inset-0 z-[70] flex items-center justify-center bg-zinc-950/85 p-4"
+      className="dialog-overlay-enter fixed inset-0 z-[80] flex items-center justify-center bg-zinc-950/85 p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Просмотр фото"
@@ -91,6 +92,7 @@ export function NoteImageViewer({
       <div className="absolute bottom-5 left-1/2 -translate-x-1/2 rounded-full bg-white/10 px-3 py-1 text-xs text-white">
         {index + 1} / {images.length}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

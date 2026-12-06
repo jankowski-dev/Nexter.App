@@ -227,7 +227,7 @@ test('dashboard finance, four-row blocks and expansion stay responsive', async (
   await expect(noteDrawer).toBeVisible();
   await expect(noteDrawer.getByRole('heading', { name: 'Dashboard pinned note' })).toBeVisible();
   await expect(noteDrawer.getByLabel('Заголовок заметки')).toHaveCount(0);
-  await page.getByLabel('Закрыть').click();
+  await page.keyboard.press('Escape');
   await expect(noteDrawer).toHaveCount(0);
 
   await page.goto('/dashboard');

@@ -1,5 +1,6 @@
 import { PageHeader } from '@/components/ui/page-header';
 import { SegmentedControl } from '@/components/ui/segmented-control';
+import { useFinancialDesign, useStudioDesign } from '@/lib/design';
 import type { ReactNode } from 'react';
 
 export interface SectionTabOption<T extends string> {
@@ -24,6 +25,8 @@ export function SectionTabs<T extends string>({
   tabs: ReadonlyArray<SectionTabOption<T>>;
   onChange: (value: T) => void;
 }): ReactNode {
+  const studio = useStudioDesign();
+  const financial = useFinancialDesign();
   return (
     <>
       <PageHeader title={title} subtitle={subtitle} actions={actions} />
@@ -33,6 +36,7 @@ export function SectionTabs<T extends string>({
         onChange={onChange}
         ariaLabel={ariaLabel}
         role="tablist"
+        variant={studio ? 'underline' : financial ? 'financial' : 'default'}
       />
     </>
   );

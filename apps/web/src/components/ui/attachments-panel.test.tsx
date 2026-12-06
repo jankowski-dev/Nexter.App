@@ -37,6 +37,22 @@ describe('AttachmentsPanel', () => {
 
     expect(html).toContain('role="progressbar"');
     expect(html).toContain('Загрузка файлов');
+    expect(html).toContain('absolute inset-0');
+  });
+
+  it('collapses a large photo row into a plus-count tile', () => {
+    const images = Array.from({ length: 5 }, (_, index) => ({
+      ...image,
+      id: `image-${index + 1}`,
+      name: `chart-${index + 1}.jpg`,
+    }));
+    const html = renderToStaticMarkup(
+      <AttachmentsPanel items={images} editable={false} onFiles={() => undefined} />,
+    );
+
+    expect(html).toContain('+3');
+    expect(html).toContain('файла');
+    expect(html).toContain('Скачать оригинал');
   });
 
   it('renders image thumbnails and downloadable file cards', () => {
@@ -51,7 +67,7 @@ describe('AttachmentsPanel', () => {
 
     expect(html).toContain('chart.jpg');
     expect(html).toContain('report.pdf');
-    expect(html).toContain('download="report.pdf"');
+    expect(html).toContain('Скачать оригинал');
     expect(html).not.toContain('Пока нет файлов');
   });
 });

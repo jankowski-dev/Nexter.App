@@ -10,7 +10,6 @@ import type { TradeGroupSummary } from '@nexter/contracts';
 import { PortfolioTokenRow } from '../portfolio/portfolio-token-row';
 import { useRuntimeSettings } from '../settings/use-settings';
 import { SwapRecoveryPanel } from '../trade/swap-recovery-panel';
-import { SwapFailurePanel } from '../trade/swap-failure-panel';
 import { SwapReviewPanel } from '../trade/swap-review-panel';
 import { TokenTradeDrawer } from '../trade/token-trade-drawer';
 import { useWatchlistLogos } from '../watchlist/use-watchlist-logos';
@@ -85,7 +84,6 @@ export function TradingOverview() {
 
       <SwapReviewPanel />
       <SwapRecoveryPanel />
-      <SwapFailurePanel />
 
       {tokenSummaries.isPending ? <LoadingRows rows={4} /> : null}
       {tokenSummaries.isError ? (

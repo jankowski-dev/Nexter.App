@@ -90,7 +90,7 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await vaultDialog.getByLabel('Пароль', { exact: true }).fill('s3cret-password');
   await vaultDialog.getByLabel('Ссылка').fill('https://example.com');
   await vaultDialog.getByLabel('Заметки').fill('Тестовая запись vault');
-  await vaultDialog.getByLabel('Закрыть').click();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await expect(page.getByText('Test Login')).toBeVisible();
@@ -118,7 +118,7 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await page.getByText('Test Login').click();
   const editDialog = page.getByRole('dialog');
   await expect(editDialog.getByLabel('Пароль', { exact: true })).toHaveValue('s3cret-password');
-  await editDialog.getByLabel('Закрыть').click();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.getByText('Test Login').click();
@@ -166,7 +166,7 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
     ),
   });
   await expect(taskDialog.getByAltText('dot.jpg')).toBeVisible();
-  await taskDialog.getByLabel('Закрыть').click();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   const todayCell = page.locator(`[data-date="${todayKey}"]`);
@@ -175,13 +175,12 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   const completedTaskDrawer = page.getByRole('dialog');
   await expect(completedTaskDrawer.getByText('Пересмотреть тезис')).toBeVisible();
   await expect(completedTaskDrawer.getByAltText('dot.jpg')).toBeVisible();
-  await completedTaskDrawer.getByRole('button', { name: 'Сохранить dot.jpg в Файлы' }).click();
-  await expect(
-    completedTaskDrawer.getByRole('button', { name: 'Сохранить dot.jpg в Файлы' }),
-  ).toBeDisabled();
+  await completedTaskDrawer.getByRole('button', { name: 'Сохранить в Файлы' }).click();
+  await expect(completedTaskDrawer.getByRole('button', { name: 'Сохранено' })).toBeDisabled();
   await completedTaskDrawer.getByRole('button', { name: 'Завершить задачу' }).click();
   await expect(completedTaskDrawer.getByText('Выполнена', { exact: true })).toBeVisible();
-  await completedTaskDrawer.getByLabel('Закрыть').click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await chooseWorkspaceFilter(page, 'Все задачи');
   await expect(todayCell.getByRole('button', { name: /Проверить BASED/ })).toHaveClass(
     /bg-emerald-50/,
@@ -193,7 +192,7 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   const listTaskDialog = page.getByRole('dialog');
   await listTaskDialog.getByLabel('Название').fill('Задача для списка');
   await listTaskDialog.getByLabel('Описание').fill('Скрытое описание');
-  await listTaskDialog.getByLabel('Закрыть').click();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText('Задача для списка')).toBeVisible();
   await expect(page.getByText('Скрытое описание')).toHaveCount(0);
@@ -212,7 +211,8 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await taskView.getByLabel('Срок').click();
   await expect(taskView.getByRole('button', { name: todayKey })).toBeVisible();
   await taskView.getByLabel('Срок').click();
-  await taskView.getByLabel('Закрыть').click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Завершить задачу' }).click();
   await expect(page.getByText('Задача для списка')).toHaveCount(0);
@@ -240,7 +240,7 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await calendarDialog.getByLabel('Название').fill('Календарная задача');
   await calendarDialog.getByLabel('Срок').click();
   await calendarDialog.getByRole('button', { name: firstDate }).click();
-  await calendarDialog.getByLabel('Закрыть').click();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   const firstCell = page.locator(`[data-date="${firstDate}"]`);
@@ -254,7 +254,8 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await secondCell.getByRole('button', { name: /Календарная задача/ }).click();
   const movedDrawer = page.getByRole('dialog');
   await expect(movedDrawer.getByText('↻ Повтор')).toHaveCount(0);
-  await movedDrawer.getByLabel('Закрыть').click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Список' }).click();
   await chooseWorkspaceFilter(page, 'Открытые');
@@ -304,11 +305,9 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
     buffer: Buffer.from('%PDF-1.4 test'),
   });
   await expect(noteDrawer.getByText('note.pdf')).toBeVisible();
-  await noteDrawer.getByRole('button', { name: 'Сохранить note.pdf в Файлы' }).click();
-  await expect(
-    noteDrawer.getByRole('button', { name: 'Сохранить note.pdf в Файлы' }),
-  ).toBeDisabled();
-  await noteDrawer.getByLabel('Закрыть').click();
+  await noteDrawer.getByRole('button', { name: 'Сохранить в Файлы' }).click();
+  await expect(noteDrawer.getByRole('button', { name: 'Сохранено' })).toBeDisabled();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.getByText('Идея по портфелю').first().click();
@@ -320,7 +319,7 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await noteView.getByRole('heading', { name: 'Идея по портфелю' }).dblclick();
   await expect(noteView.getByLabel('Заголовок заметки')).toHaveValue('Идея по портфелю');
   expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe('');
-  await noteView.getByLabel('Закрыть').click();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await chooseWorkspaceFilter(page, 'С файлами');
@@ -370,7 +369,7 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   expect(
     Math.abs(snap.scrollTop / snap.lineHeight - Math.round(snap.scrollTop / snap.lineHeight)),
   ).toBeLessThan(0.05);
-  await longNote.getByLabel('Закрыть').click();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.getByRole('tab', { name: 'Files' }).click();

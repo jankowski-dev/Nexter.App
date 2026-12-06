@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { InfoHint } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Drawer } from '@/components/ui/drawer';
-import { BookmarkIcon, NotebookIcon, PencilIcon, TrashIcon } from '@/components/ui/icons';
+import { BookmarkIcon, NotebookIcon, TrashIcon } from '@/components/ui/icons';
 import { Input } from '@/components/ui/input';
 import {
   addNoteImage,
@@ -385,10 +385,10 @@ export function NoteDrawer({
       <Drawer
         open
         onClose={() => void attemptClose()}
-        title={mode === 'edit' ? 'Изменить заметку' : 'Заметка'}
+        title="Заметка"
         titleIcon={
           <TitleSaveIcon state={saveState}>
-            {mode === 'edit' ? <PencilIcon /> : <NotebookIcon />}
+            <NotebookIcon />
           </TitleSaveIcon>
         }
         titleAccessory={
@@ -405,22 +405,23 @@ export function NoteDrawer({
         bodyClassName="flex min-h-0 flex-col overflow-hidden p-0"
         footerClassName="p-4"
         hideScrollbar
+        hideCloseButton
         inert={confirmDelete}
         headerActions={
           <>
             {mode === 'edit' ? (
               <Button
                 variant="ghost"
-                className="h-8 w-8 p-0"
+                className="h-9 w-9 p-0"
                 onClick={() => void improveBody()}
                 aria-label={improving ? 'Улучшаю текст' : 'Улучшить текст с помощью ИИ'}
                 title={improving ? 'Улучшаю…' : 'Улучшить текст с помощью ИИ'}
                 disabled={improving || !body.trim()}
               >
                 {improving ? (
-                  <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-zinc-400 border-t-transparent" />
+                  <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-zinc-400 border-t-transparent" />
                 ) : (
-                  <NavIcon name="ai" className="h-4 w-4" />
+                  <NavIcon name="ai" className="h-5 w-5" />
                 )}
               </Button>
             ) : null}
@@ -428,21 +429,21 @@ export function NoteDrawer({
               <>
                 <Button
                   variant="ghost"
-                  className="h-8 w-8 p-0"
+                  className="h-9 w-9 p-0"
                   onClick={() => void togglePinned()}
                   aria-label={pinned ? 'Открепить заметку' : 'Закрепить заметку'}
                   title={pinned ? 'Открепить' : 'Закрепить'}
                 >
-                  <BookmarkIcon filled={pinned} className="h-[18px] w-[18px]" />
+                  <BookmarkIcon filled={pinned} className="h-5 w-5" />
                 </Button>
                 <Button
                   variant="ghost"
-                  className="h-8 w-8 p-0 text-zinc-500 hover:text-red-700"
+                  className="h-9 w-9 p-0 text-zinc-500 hover:text-red-700"
                   onClick={() => setConfirmDelete(true)}
                   aria-label="Удалить заметку"
                   title="Удалить"
                 >
-                  <TrashIcon />
+                  <TrashIcon className="h-5 w-5" />
                 </Button>
               </>
             ) : null}
@@ -458,8 +459,8 @@ export function NoteDrawer({
               emptyText="Прикреплённых файлов нет"
               onFiles={(files) => void handleFiles(files)}
               onRemove={(image) => void removeImage(image)}
-              onSaveToFiles={(image) => void handleSaveToFiles(image)}
-              onSaveAudioToFiles={(item) => void handleSaveToFiles(item)}
+              onSaveToFiles={handleSaveToFiles}
+              onSaveAudioToFiles={handleSaveToFiles}
               savingToFilesId={savingFileId}
               savedToFilesIds={savedFileIds}
               saveToFilesError={fileSaveError}
@@ -473,7 +474,7 @@ export function NoteDrawer({
       >
         <div className="flex min-h-0 flex-1 flex-col">
           <div
-            className="shrink-0 px-6 pb-4 pt-6"
+            className="shrink-0 px-6 pb-2 pt-5"
             onMouseDown={startEditing}
             onDoubleClick={startEditing}
             title={mode === 'view' ? 'Двойной клик — редактировать' : undefined}
@@ -496,7 +497,7 @@ export function NoteDrawer({
           {mode === 'view' ? (
             <div
               ref={bodyScrollRef}
-              className="drawer-scroll-hidden min-h-0 flex-1 cursor-text overflow-y-auto px-6 pb-10 pt-4 text-[15px] leading-relaxed"
+              className="drawer-scroll-hidden min-h-0 flex-1 cursor-text overflow-y-auto px-6 pb-10 pt-2 text-[15px] leading-relaxed"
               onMouseDown={startEditing}
               onDoubleClick={startEditing}
               title="Двойной клик — редактировать"
@@ -504,7 +505,7 @@ export function NoteDrawer({
               <NoteMarkdown value={body} />
             </div>
           ) : (
-            <div className="flex min-h-0 flex-1 flex-col px-6 pb-5 pt-4">
+            <div className="flex min-h-0 flex-1 flex-col px-6 pb-5 pt-2">
               <NoteEditor
                 value={body}
                 onChange={setBody}
