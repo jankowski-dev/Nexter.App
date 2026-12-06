@@ -1,3 +1,5 @@
+import { useStudioDesign } from '@/lib/design';
+import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
 
 export function PageHeader({
@@ -9,10 +11,18 @@ export function PageHeader({
   subtitle?: string;
   actions?: ReactNode;
 }) {
+  const studio = useStudioDesign();
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">{title}</h1>
+        <h1
+          className={cn(
+            'tracking-tight text-zinc-900',
+            studio ? 'text-[32px] font-medium tracking-[-0.025em]' : 'text-3xl font-semibold',
+          )}
+        >
+          {title}
+        </h1>
         {subtitle ? <p className="mt-1.5 max-w-3xl text-sm text-zinc-500">{subtitle}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}

@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils';
+import { useStudioDesign } from '@/lib/design';
 import type { ReactNode } from 'react';
 
 export interface SegmentedOption<T extends string> {
@@ -34,6 +35,8 @@ export function SegmentedControl<T extends string>({
   buttonClassName?: string;
 }) {
   const tabs = role === 'tablist';
+  const studio = useStudioDesign();
+  const resolvedVariant = studio && variant === 'default' ? 'studio' : variant;
   const activeTone = {
     emerald: 'bg-emerald-50 font-medium text-emerald-800 ring-1 ring-emerald-200',
     amber: 'bg-amber-100 font-medium text-amber-950 ring-1 ring-amber-300',
@@ -45,39 +48,39 @@ export function SegmentedControl<T extends string>({
     studio: 'rounded-full border border-zinc-200/70 bg-white p-1 shadow-sm',
     financial: 'gap-7 border-b border-[#eceaf3] p-0',
     financialPill: 'gap-1 rounded-full bg-[#f6f4fb] p-1',
-  }[variant];
+  }[resolvedVariant];
   const buttonSize =
-    variant === 'underline'
+    resolvedVariant === 'underline'
       ? 'rounded-none px-0 py-2 text-sm'
-      : variant === 'financial'
+      : resolvedVariant === 'financial'
         ? 'rounded-none px-0 py-3 text-lg'
         : size === 'sm'
           ? 'px-2.5 py-1 text-xs'
           : 'px-3 py-1.5 text-sm';
   const buttonShape =
-    variant === 'underline' || variant === 'financial'
+    resolvedVariant === 'underline' || resolvedVariant === 'financial'
       ? 'rounded-none'
-      : variant === 'studio' || variant === 'financialPill'
+      : resolvedVariant === 'studio' || resolvedVariant === 'financialPill'
         ? 'rounded-full'
         : 'rounded-lg';
   const activeClass =
-    variant === 'underline'
-      ? '-mb-px border-b-2 border-zinc-900 font-medium text-zinc-900'
-      : variant === 'financial'
+    resolvedVariant === 'underline'
+      ? '-mb-px border-b-2 border-[var(--accent)] font-medium text-zinc-900'
+      : resolvedVariant === 'financial'
         ? '-mb-px border-b-2 border-[#6d4aff] font-medium text-[#2f3440]'
-        : variant === 'studio'
+        : resolvedVariant === 'studio'
           ? 'bg-[#f1edff] font-medium text-[#5b21b6] ring-1 ring-[#ddd3ff]'
-          : variant === 'financialPill'
+          : resolvedVariant === 'financialPill'
             ? 'rounded-full bg-white font-medium text-[#6d4aff] shadow-sm'
             : activeTone;
   const inactiveClass =
-    variant === 'underline'
+    resolvedVariant === 'underline'
       ? '-mb-px border-b-2 border-transparent text-zinc-500 hover:text-zinc-900'
-      : variant === 'financial'
+      : resolvedVariant === 'financial'
         ? '-mb-px border-b-2 border-transparent text-[#8a8a93] hover:text-[#2f3440]'
-        : variant === 'studio'
+        : resolvedVariant === 'studio'
           ? 'text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900'
-          : variant === 'financialPill'
+          : resolvedVariant === 'financialPill'
             ? 'text-[#8a8a93] hover:text-[#2f3440]'
             : 'text-zinc-500 hover:bg-white hover:text-zinc-900';
 

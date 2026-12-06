@@ -24,7 +24,7 @@ const actionLabels: Record<SandboxReplayChartActionKind, string> = {
 };
 
 const actionColors: Record<SandboxReplayChartActionKind, string> = {
-  buy: '#059669',
+  buy: 'var(--accent)',
   sell: '#0284c7',
   reject: '#dc2626',
   expire: '#71717a',

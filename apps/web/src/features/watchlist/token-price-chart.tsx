@@ -88,7 +88,7 @@ export function TokenPriceChart({
           <LineChart
             points={points}
             height={220}
-            color={positive ? '#059669' : '#dc2626'}
+            color={positive ? 'var(--accent)' : '#dc2626'}
             formatValue={(value) => formatPrice(String(value))}
             formatTick={(value) => formatPrice(String(value))}
           />

@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Drawer } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
@@ -469,138 +469,119 @@ export function VaultPage({
           {unlockError ? <p className="mt-2 text-sm text-red-700">{unlockError}</p> : null}
         </div>
       ) : (
-        <>
-          {decrypted.length === 0 && decryptFailures === 0 ? (
-            <Card>
-              <CardTitle>Записей нет</CardTitle>
-              <CardDescription>
-                Добавьте первый пароль. Он будет зашифрован в браузере перед отправкой.
-              </CardDescription>
-              <Button className="mt-4" onClick={openCreate}>
-                Новая запись
-              </Button>
-            </Card>
-          ) : sortedItems.length === 0 ? (
-            <Card>
-              <CardTitle>Ничего не найдено</CardTitle>
-              <CardDescription>Попробуйте другое название, логин или сайт.</CardDescription>
-            </Card>
-          ) : (
-            <div
-              className={
-                view === 'grid'
-                  ? 'secrets-collection grid gap-3 sm:grid-cols-2 xl:grid-cols-3'
-                  : 'secrets-collection space-y-2'
-              }
+        <div
+          className={
+            view === 'grid'
+              ? 'secrets-collection grid gap-3 sm:grid-cols-2 xl:grid-cols-3'
+              : 'secrets-collection space-y-2'
+          }
+        >
+          {sortedItems.map((row) => (
+            <Card
+              key={row.item.id}
+              className={`p-3 transition-colors ${
+                studio ? 'hover:border-[#d8d2ff]' : 'hover:border-emerald-300'
+              }`}
             >
-              {sortedItems.map((row) => (
-                <Card
-                  key={row.item.id}
-                  className={`p-3 transition-colors ${
-                    studio ? 'hover:border-[#d8d2ff]' : 'hover:border-emerald-300'
+              <div className="flex flex-wrap items-center gap-3">
+                <span
+                  className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
+                    studio
+                      ? 'border-[#e6e0ff] bg-[#f1edff] text-[#6d4aff]'
+                      : 'border-zinc-200 bg-zinc-50 text-zinc-700'
                   }`}
                 >
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span
-                      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
-                        studio
-                          ? 'border-[#e6e0ff] bg-[#f1edff] text-[#6d4aff]'
-                          : 'border-zinc-200 bg-zinc-50 text-zinc-700'
-                      }`}
-                    >
-                      <SafeIcon className="h-5 w-5" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <div className="truncate text-base font-semibold text-zinc-900">
-                          {row.data.title || 'Без названия'}
-                        </div>
-                      </div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-zinc-500">
-                        <span>{formatDateTime(row.item.updatedAt)}</span>
-                        {row.data.url ? (
-                          safeUrl(row.data.url) ? (
-                            <a
-                              className="truncate text-emerald-800 hover:text-emerald-700"
-                              href={safeUrl(row.data.url) ?? undefined}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              {row.data.url}
-                            </a>
-                          ) : (
-                            <span className="truncate text-zinc-600">{row.data.url}</span>
-                          )
-                        ) : null}
-                      </div>
-                      {row.data.notes ? (
-                        <p className="mt-1 line-clamp-1 text-xs text-zinc-600">{row.data.notes}</p>
-                      ) : null}
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-end gap-1.5">
-                      {row.data.username ? (
-                        <span
-                          className="mr-2 max-w-48 truncate font-mono text-xs text-zinc-600"
-                          title={row.data.username}
-                        >
-                          {row.data.username}
-                        </span>
-                      ) : null}
-                      <code className="rounded-lg border border-zinc-200 bg-zinc-50 px-2 py-1 font-mono text-xs text-zinc-700">
-                        {revealed === row.item.id ? row.data.password : '••••••••••••'}
-                      </code>
-                      <Button
-                        variant="ghost"
-                        className="h-8 w-8 p-0"
-                        aria-label={revealed === row.item.id ? 'Скрыть пароль' : 'Показать пароль'}
-                        title={revealed === row.item.id ? 'Скрыть' : 'Показать'}
-                        onClick={() => setRevealed(revealed === row.item.id ? null : row.item.id)}
-                      >
-                        <EyeIcon />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        className="h-8 w-8 p-0"
-                        aria-label="Копировать пароль"
-                        title="Копировать"
-                        onClick={() => void copyPassword(row.data.password)}
-                      >
-                        <CopyIcon />
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        className="h-8 px-3 text-xs"
-                        onClick={() => openEdit(row)}
-                      >
-                        Изменить
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        className="h-8 px-3 text-xs text-red-700"
-                        onClick={async () => {
-                          if (
-                            await confirm({
-                              title: 'Удалить запись?',
-                              description: `Запись «${row.data.title}» будет удалена из хранилища.`,
-                              confirmLabel: 'Удалить',
-                              variant: 'danger',
-                            })
-                          ) {
-                            archiveMutation.mutate(row.item);
-                          }
-                        }}
-                        disabled={archiveMutation.isPending}
-                      >
-                        Удалить
-                      </Button>
+                  <SafeIcon className="h-5 w-5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="truncate text-base font-semibold text-zinc-900">
+                      {row.data.title || 'Без названия'}
                     </div>
                   </div>
-                </Card>
-              ))}
-            </div>
-          )}
-        </>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-zinc-500">
+                    <span>{formatDateTime(row.item.updatedAt)}</span>
+                    {row.data.url ? (
+                      safeUrl(row.data.url) ? (
+                        <a
+                          className="truncate text-emerald-800 hover:text-emerald-700"
+                          href={safeUrl(row.data.url) ?? undefined}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {row.data.url}
+                        </a>
+                      ) : (
+                        <span className="truncate text-zinc-600">{row.data.url}</span>
+                      )
+                    ) : null}
+                  </div>
+                  {row.data.notes ? (
+                    <p className="mt-1 line-clamp-1 text-xs text-zinc-600">{row.data.notes}</p>
+                  ) : null}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-1.5">
+                  {row.data.username ? (
+                    <span
+                      className="mr-2 max-w-48 truncate font-mono text-xs text-zinc-600"
+                      title={row.data.username}
+                    >
+                      {row.data.username}
+                    </span>
+                  ) : null}
+                  <code className="rounded-lg border border-zinc-200 bg-zinc-50 px-2 py-1 font-mono text-xs text-zinc-700">
+                    {revealed === row.item.id ? row.data.password : '••••••••••••'}
+                  </code>
+                  <Button
+                    variant="ghost"
+                    className="h-8 w-8 p-0"
+                    aria-label={revealed === row.item.id ? 'Скрыть пароль' : 'Показать пароль'}
+                    title={revealed === row.item.id ? 'Скрыть' : 'Показать'}
+                    onClick={() => setRevealed(revealed === row.item.id ? null : row.item.id)}
+                  >
+                    <EyeIcon />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    className="h-8 w-8 p-0"
+                    aria-label="Копировать пароль"
+                    title="Копировать"
+                    onClick={() => void copyPassword(row.data.password)}
+                  >
+                    <CopyIcon />
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    className="h-8 px-3 text-xs"
+                    onClick={() => openEdit(row)}
+                  >
+                    Изменить
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    className="h-8 px-3 text-xs text-red-700"
+                    onClick={async () => {
+                      if (
+                        await confirm({
+                          title: 'Удалить запись?',
+                          description: `Запись «${row.data.title}» будет удалена из хранилища.`,
+                          confirmLabel: 'Удалить',
+                          variant: 'danger',
+                        })
+                      ) {
+                        archiveMutation.mutate(row.item);
+                      }
+                    }}
+                    disabled={archiveMutation.isPending}
+                  >
+                    Удалить
+                  </Button>
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
       )}
 
       <Drawer

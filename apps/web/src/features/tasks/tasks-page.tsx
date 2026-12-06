@@ -1,5 +1,4 @@
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { fetchTasks, updateTask } from '@/lib/api';
@@ -63,7 +62,7 @@ export function TasksPage({
 }) {
   const queryClient = useQueryClient();
   const studio = useStudioDesign();
-  const [view, setView] = useState<TaskView>('list');
+  const [view, setView] = useState<TaskView>('calendar');
   const [month, setMonth] = useState(
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
   );
@@ -226,14 +225,6 @@ export function TasksPage({
             onMove={(task, date) => moveMutation.mutate({ task, date })}
             busy={moveMutation.isPending}
           />
-        ) : sortedRows.length === 0 ? (
-          <Card>
-            <CardTitle>Задач нет</CardTitle>
-            <CardDescription>Создайте задачу, чтобы не забыть важное действие.</CardDescription>
-            <Button className="mt-4" onClick={() => openCreate()}>
-              Новая задача
-            </Button>
-          </Card>
         ) : (
           <div className="tasks-collection space-y-2">
             {sortedRows.map((task) => (

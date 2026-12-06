@@ -91,7 +91,7 @@ export function BotEquityChart({ botId, open }: { botId: string; open: boolean }
           <LineChart
             points={points}
             height={220}
-            color={positive ? '#059669' : '#dc2626'}
+            color={positive ? 'var(--accent)' : '#dc2626'}
             strokeWidth={2}
             formatValue={(value) => formatUsd(String(value))}
           />

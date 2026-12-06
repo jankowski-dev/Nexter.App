@@ -63,8 +63,8 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   const nav = page.getByRole('navigation', { name: 'Основная навигация' });
 
   await nav.getByRole('link', { name: 'Workspace' }).click();
-  await page.getByRole('tab', { name: 'Секреты' }).click();
-  await expect(page.getByRole('tab', { name: 'Секреты' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', { name: 'Secrets' }).click();
+  await expect(page.getByRole('tab', { name: 'Secrets' })).toHaveAttribute('aria-selected', 'true');
   await page.getByLabel('Мастер-пароль').fill(masterPassword);
   await page.getByLabel('Повторите пароль').fill(masterPassword);
   await page.getByRole('button', { name: 'Создать хранилище' }).click();
@@ -120,11 +120,11 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await expect(page.getByRole('switch', { name: 'Показать архивные записи' })).toHaveCount(0);
 
   await nav.getByRole('link', { name: 'Workspace' }).click();
-  await expect(page.getByRole('tab', { name: 'Задачи', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('tab', { name: 'Tasks', exact: true })).toHaveAttribute(
     'aria-selected',
     'true',
   );
-  await expect(page.getByRole('button', { name: 'Список' })).toHaveAttribute(
+  await expect(page.getByRole('button', { name: 'Плитка' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
@@ -132,7 +132,6 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
     'aria-selected',
     'true',
   );
-  await page.getByRole('button', { name: 'Плитка' }).click();
 
   const today = new Date();
   const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(
@@ -251,12 +250,12 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await expect(page.getByText('↻ Повтор')).toHaveCount(0);
 
   await nav.getByRole('link', { name: 'Workspace' }).click();
-  await page.getByRole('tab', { name: 'Секреты' }).click();
+  await page.getByRole('tab', { name: 'Secrets' }).click();
   await expect(page.getByLabel('Мастер-пароль')).toBeVisible();
 
   await nav.getByRole('link', { name: 'Workspace' }).click();
-  await page.getByRole('tab', { name: 'Заметки' }).click();
-  await expect(page.getByRole('tab', { name: 'Заметки' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', { name: 'Notes' }).click();
+  await expect(page.getByRole('tab', { name: 'Notes' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('button', { name: 'Список' })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -334,7 +333,7 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Архивные' })).toHaveCount(0);
 
   await page.getByLabel('Поиск по рабочему пространству').fill('');
-  await page.getByRole('tab', { name: 'Файлы' }).click();
+  await page.getByRole('tab', { name: 'Files' }).click();
   await expect(page.getByText('note.pdf')).toBeVisible();
   await expect(page.getByText('dot.jpg')).toBeVisible();
   await expect(page.getByText('Из заметки')).toBeVisible();

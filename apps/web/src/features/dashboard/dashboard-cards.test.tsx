@@ -283,12 +283,12 @@ describe('NotificationsCard', () => {
     expect(html).not.toContain('Открыть');
   });
 
-  it('shows the empty state', () => {
+  it('renders no empty-state copy', () => {
     const html = renderToStaticMarkup(
       <NotificationsCard notifications={[]} onClear={() => undefined} onRetry={() => undefined} />,
     );
 
-    expect(html).toContain('Уведомлений нет');
+    expect(html).not.toContain('Уведомлений нет');
   });
 });
 
@@ -374,7 +374,7 @@ describe('NotesCard', () => {
     expect(html).not.toContain('Заметка 5');
   });
 
-  it('shows the empty state', () => {
+  it('renders no empty-state copy', () => {
     const html = renderToStaticMarkup(
       <NotesCard
         notes={[]}
@@ -384,7 +384,7 @@ describe('NotesCard', () => {
       />,
     );
 
-    expect(html).toContain('Заметок нет');
+    expect(html).not.toContain('Заметок нет');
   });
 });
 

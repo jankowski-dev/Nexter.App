@@ -432,11 +432,7 @@ export function DashboardPage() {
                       Повторить
                     </Button>
                   </div>
-                ) : todayTasks.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-zinc-200 p-4 text-sm text-zinc-500">
-                    На сегодня задач нет.
-                  </p>
-                ) : (
+                ) : todayTasks.length === 0 ? null : (
                   shownTasks.map((task) => (
                     <TaskCompactRow
                       key={task.id}

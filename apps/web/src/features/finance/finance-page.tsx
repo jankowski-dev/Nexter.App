@@ -130,7 +130,7 @@ export function FinancePage({ tab }: { tab: FinanceTab }) {
   return (
     <div className="space-y-6">
       <SectionTabs
-        title="Финансы"
+        title="Finance"
         ariaLabel="Разделы финансов"
         value={tab}
         tabs={financeTabs}

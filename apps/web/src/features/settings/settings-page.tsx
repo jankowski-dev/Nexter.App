@@ -56,7 +56,7 @@ export function SettingsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Настройки"
+        title="Settings"
         subtitle="Общие параметры, уведомления, безопасность, данные и экспорт."
       />
 

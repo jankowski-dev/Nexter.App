@@ -22,7 +22,7 @@ const BAND_PALETTE: Record<AquariumBand, BandPalette> = {
   rose: { water: '#fda4af', deep: '#fb7185', tint: 'transparent' },
   sky: { water: '#7dd3fc', deep: '#38bdf8', tint: 'transparent' },
   teal: { water: '#5eead4', deep: '#2dd4bf', tint: 'transparent' },
-  emerald: { water: '#34d399', deep: '#10b981', tint: 'transparent' },
+  emerald: { water: 'var(--accent)', deep: 'var(--accent-strong)', tint: 'transparent' },
 };
 
 const WAVE_PATH =

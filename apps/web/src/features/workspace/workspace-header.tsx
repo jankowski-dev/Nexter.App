@@ -66,7 +66,7 @@ export function WorkspaceHeader<TFilter extends string, TSort extends string>({
     return (
       <div className="financial-hero flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="financial-eyebrow">Рабочее пространство</p>
+          <p className="financial-eyebrow">Workspace</p>
           <h1 className="financial-greeting">{workspaceGreeting()}</h1>
           <p className="financial-subtitle">Задачи, заметки и доступы в одном месте.</p>
         </div>
@@ -78,7 +78,7 @@ export function WorkspaceHeader<TFilter extends string, TSort extends string>({
   if (studio) {
     return (
       <PageHeader
-        title="Рабочее пространство"
+        title="Workspace"
         actions={
           <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap">
             {filters && filter !== undefined && onFilter ? (
@@ -114,5 +114,5 @@ export function WorkspaceHeader<TFilter extends string, TSort extends string>({
     );
   }
 
-  return <PageHeader title="Рабочее пространство" actions={searchInput} />;
+  return <PageHeader title="Workspace" actions={searchInput} />;
 }

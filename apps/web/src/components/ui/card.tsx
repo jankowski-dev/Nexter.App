@@ -32,7 +32,7 @@ export function InfoHint({ text, className }: { text: string; className?: string
       </span>
       <span
         role="tooltip"
-        className="pointer-events-none invisible absolute left-1/2 top-full z-50 mt-1.5 w-64 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-lg border border-zinc-200 bg-white p-2 text-left text-[11px] font-normal leading-4 text-zinc-600 opacity-0 shadow-lg transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
+        className="pointer-events-none invisible absolute left-full top-1/2 z-50 ml-2 w-64 max-w-[min(16rem,calc(100vw-2rem))] -translate-y-1/2 rounded-lg border border-zinc-800 bg-zinc-950 p-2 text-left text-[11px] font-normal leading-4 text-white opacity-0 shadow-xl transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
       >
         {text}
       </span>

@@ -123,7 +123,7 @@ test('finance accounts, operations, transfers and overview through the UI', asyn
   });
 
   await page.goto('/finance');
-  await expect(page.getByRole('heading', { name: 'Финансы' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Finance' })).toBeVisible();
   await expect(page.getByText('Чистый капитал')).toBeVisible();
   await expect(page.getByText('Net worth')).toHaveCount(0);
   await expect(page.getByText('850,00 BYN').first()).toBeVisible();

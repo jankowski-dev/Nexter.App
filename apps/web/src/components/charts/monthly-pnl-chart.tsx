@@ -75,8 +75,8 @@ export function MonthlyPnlChart({
         >
           <defs>
             <linearGradient id={`${gradientId}-positive`} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="#34d399" stopOpacity="0.34" />
-              <stop offset="100%" stopColor="#34d399" stopOpacity="0.02" />
+              <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.34" />
+              <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.02" />
             </linearGradient>
             <linearGradient id={`${gradientId}-negative`} x1="0" x2="0" y1="0" y2="1">
               <stop offset="0%" stopColor="#fb7185" stopOpacity="0.02" />
@@ -143,7 +143,7 @@ export function MonthlyPnlChart({
                     y1={y1}
                     x2={crossX}
                     y2={zeroY}
-                    stroke={previousPositive ? '#059669' : '#e11d48'}
+                    stroke={previousPositive ? 'var(--accent)' : '#e11d48'}
                     strokeWidth="2"
                     strokeLinecap="round"
                   />
@@ -152,7 +152,7 @@ export function MonthlyPnlChart({
                     y1={zeroY}
                     x2={x2}
                     y2={y2}
-                    stroke={currentPositive ? '#059669' : '#e11d48'}
+                    stroke={currentPositive ? 'var(--accent)' : '#e11d48'}
                     strokeWidth="2"
                     strokeLinecap="round"
                   />
@@ -169,7 +169,7 @@ export function MonthlyPnlChart({
                   y1={y1}
                   x2={x2}
                   y2={y2}
-                  stroke={currentPositive ? '#059669' : '#e11d48'}
+                  stroke={currentPositive ? 'var(--accent)' : '#e11d48'}
                   strokeWidth="2"
                   strokeLinecap="round"
                 />
@@ -192,7 +192,7 @@ export function MonthlyPnlChart({
                 cx={x(index)}
                 cy={y(point.value)}
                 r={hovered === index ? 4.5 : 3.5}
-                fill={point.value >= 0 ? '#059669' : '#e11d48'}
+                fill={point.value >= 0 ? 'var(--accent)' : '#e11d48'}
                 stroke="var(--surface)"
                 strokeWidth="1.5"
               />
@@ -254,7 +254,7 @@ export function MonthlyPnlChart({
                       y={tooltipY + 33}
                       fontSize="11"
                       fontWeight="600"
-                      fill={point.value >= 0 ? '#047857' : '#be123c'}
+                      fill={point.value >= 0 ? 'var(--accent-strong)' : '#be123c'}
                     >
                       {formatSignedUsd(String(point.value))}
                     </text>

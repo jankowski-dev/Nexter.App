@@ -47,14 +47,65 @@ test('studio and financial appearances toggle and roll back to light', async ({ 
   await expect(page.locator('html')).toHaveAttribute('data-design', 'studio');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
+  const stage = await page.locator('.studio-stage').evaluate((element) => {
+    const frame = element.querySelector('.studio-frame');
+    return {
+      padding: getComputedStyle(element).padding,
+      radius: frame ? getComputedStyle(frame).borderRadius : '',
+      height: frame ? Math.round(frame.getBoundingClientRect().height) : 0,
+    };
+  });
+  expect(stage.padding).toBe('0px');
+  expect(stage.radius).toBe('0px');
+  expect(stage.height).toBe(page.viewportSize()?.height);
+
+  const sidebar = page.locator('aside').first();
+  await expect(sidebar.locator('svg.studio-logo')).toHaveCount(1);
+  await expect(sidebar.getByRole('button', { name: 'Выйти' })).toHaveCount(1);
+  await expect(sidebar.getByText('Владелец')).toHaveCount(0);
+
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-design', 'studio');
 
+  await page.goto('/workspace/tasks');
+  const activeTab = page.getByRole('tab', { name: 'Tasks', exact: true });
+  await expect(activeTab).toHaveAttribute('aria-selected', 'true');
+  const tabUnderline = await activeTab.evaluate(
+    (element) => getComputedStyle(element).borderBottomColor,
+  );
+  const primaryButton = page.getByRole('button', { name: 'Новая задача' }).first();
+  const primaryBackground = await primaryButton.evaluate(
+    (element) => getComputedStyle(element).backgroundColor,
+  );
+  expect(tabUnderline).toBe(primaryBackground);
+
+  await page.goto('/finance/categories');
+  const hint = page.getByRole('img', { name: /^Подсказка: Категории для операций/ }).first();
+  await hint.hover();
+  const tooltip = hint.locator('..').getByRole('tooltip');
+  await expect(tooltip).toBeVisible();
+  const tooltipStyle = await tooltip.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { background: style.backgroundColor, color: style.color };
+  });
+  expect(
+    tooltipStyle.background === 'rgb(9, 9, 11)' ||
+      tooltipStyle.background.startsWith('oklch(0.141'),
+  ).toBe(true);
+  expect(
+    tooltipStyle.color === 'rgb(255, 255, 255)' || tooltipStyle.color.startsWith('oklch(1 '),
+  ).toBe(true);
+  const [hintBox, tooltipBox] = await Promise.all([hint.boundingBox(), tooltip.boundingBox()]);
+  expect(hintBox).not.toBeNull();
+  expect(tooltipBox).not.toBeNull();
+  if (hintBox && tooltipBox) {
+    expect(tooltipBox.x).toBeGreaterThanOrEqual(hintBox.x + hintBox.width);
+  }
+
   await page.goto('/workspace/notes');
   await expect(page.locator('.studio-workspace')).toHaveCount(1);
-  await expect(page.getByText('Заметок нет')).toBeVisible();
   await expect(page.getByRole('status', { name: 'Загрузка страницы' })).toHaveCount(0);
-  await expect(page.getByRole('tab', { name: 'Заметки' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Notes' })).toHaveAttribute('aria-selected', 'true');
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/workspace/notes');
@@ -83,7 +134,7 @@ test('studio and financial appearances toggle and roll back to light', async ({ 
   await expect(page.locator('.financial-workspace')).toHaveCount(1);
   await expect(page.locator('.financial-rail')).toHaveCount(1);
   await expect(page.getByRole('link', { name: 'Workspace' })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Заметки' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Notes' })).toHaveAttribute('aria-selected', 'true');
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/workspace/notes');

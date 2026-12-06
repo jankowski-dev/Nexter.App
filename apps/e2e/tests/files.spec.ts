@@ -41,7 +41,7 @@ test('uploads, searches, downloads and deletes a file through the Files UI', asy
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/workspace/files');
-  await expect(page.getByRole('tab', { name: 'Файлы' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Files' })).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('button', { name: 'Новый файл' }).first().click();
 
   const dialog = page.getByRole('dialog');
@@ -57,7 +57,7 @@ test('uploads, searches, downloads and deletes a file through the Files UI', asy
   await page.getByLabel('Поиск по рабочему пространству').fill('quarterly');
   await expect(page.getByText('quarterly-report.txt')).toBeVisible();
   await page.getByLabel('Поиск по рабочему пространству').fill('missing');
-  await expect(page.getByText('Ничего не найдено')).toBeVisible();
+  await expect(page.getByText('quarterly-report.txt')).toHaveCount(0);
   await page.getByLabel('Поиск по рабочему пространству').fill('');
 
   const downloadPromise = page.waitForEvent('download');

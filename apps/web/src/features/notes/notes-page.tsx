@@ -1,6 +1,6 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { fetchNotes, updateNote } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
@@ -138,106 +138,92 @@ export function NotesPage({
       ) : null}
 
       {!notes.isPending && !notes.isError ? (
-        sortedRows.length === 0 ? (
-          <Card>
-            <CardTitle>Заметок нет</CardTitle>
-            <CardDescription>
-              Запишите идею, наблюдение или ссылку, чтобы вернуться к ней позже.
-            </CardDescription>
-            <Button className="mt-4" onClick={() => setDrawer({ note: null, startInEdit: true })}>
-              Новая заметка
-            </Button>
-          </Card>
-        ) : (
-          <div
-            className={
-              view === 'grid'
-                ? 'notes-collection grid gap-3 sm:grid-cols-2 xl:grid-cols-3'
-                : 'notes-collection space-y-2'
-            }
-          >
-            {sortedRows.map((note) => (
-              <Card
-                key={note.id}
-                className={`cursor-pointer p-4 transition-colors ${
-                  studio ? 'hover:border-[#d8d2ff]' : 'hover:border-emerald-300'
-                } ${
-                  view === 'grid'
-                    ? 'flex h-full flex-col items-stretch gap-3'
-                    : 'flex flex-wrap items-center justify-between gap-3'
-                }`}
-                onClick={() => setDrawer({ note })}
+        <div
+          className={
+            view === 'grid'
+              ? 'notes-collection grid gap-3 sm:grid-cols-2 xl:grid-cols-3'
+              : 'notes-collection space-y-2'
+          }
+        >
+          {sortedRows.map((note) => (
+            <Card
+              key={note.id}
+              className={`cursor-pointer p-4 transition-colors ${
+                studio ? 'hover:border-[#d8d2ff]' : 'hover:border-emerald-300'
+              } ${
+                view === 'grid'
+                  ? 'flex h-full flex-col items-stretch gap-3'
+                  : 'flex flex-wrap items-center justify-between gap-3'
+              }`}
+              onClick={() => setDrawer({ note })}
+            >
+              <div
+                className={`flex min-w-0 gap-3 ${view === 'grid' ? 'items-start' : 'items-center'}`}
               >
-                <div
-                  className={`flex min-w-0 gap-3 ${
-                    view === 'grid' ? 'items-start' : 'items-center'
+                <span
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                    studio ? 'bg-[#f1edff] text-[#6d4aff]' : 'bg-emerald-50 text-emerald-700'
                   }`}
                 >
-                  <span
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                      studio ? 'bg-[#f1edff] text-[#6d4aff]' : 'bg-emerald-50 text-emerald-700'
-                    }`}
-                  >
-                    <NotebookIcon />
-                  </span>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="truncate text-base font-semibold text-zinc-900">
-                        {note.title}
+                  <NotebookIcon />
+                </span>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="truncate text-base font-semibold text-zinc-900">
+                      {note.title}
+                    </span>
+                    {note.pinned ? <Badge tone="info">Закреплена</Badge> : null}
+                    {note.attachmentCount > 0 ? (
+                      <span
+                        className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-[11px] text-zinc-600"
+                        title={`Вложений: ${note.attachmentCount}`}
+                      >
+                        <PaperclipIcon className="h-4 w-4" />
+                        {note.attachmentCount}
                       </span>
-                      {note.pinned ? <Badge tone="info">Закреплена</Badge> : null}
-                      {note.attachmentCount > 0 ? (
-                        <span
-                          className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-[11px] text-zinc-600"
-                          title={`Вложений: ${note.attachmentCount}`}
-                        >
-                          <PaperclipIcon className="h-4 w-4" />
-                          {note.attachmentCount}
-                        </span>
-                      ) : null}
-                    </div>
-                    <div className="mt-1 text-xs text-zinc-500">
-                      Создана {formatDate(note.createdAt)} · обновлена {formatDate(note.updatedAt)}
-                    </div>
+                    ) : null}
+                  </div>
+                  <div className="mt-1 text-xs text-zinc-500">
+                    Создана {formatDate(note.createdAt)} · обновлена {formatDate(note.updatedAt)}
                   </div>
                 </div>
+              </div>
 
-                <div className="flex items-center gap-1">
-                  <Button
-                    variant="ghost"
-                    className={`h-8 w-8 p-0 ${
-                      note.pinned
-                        ? studio
-                          ? 'text-[#6d4aff]'
-                          : 'text-emerald-700'
-                        : 'text-zinc-400 hover:text-zinc-700'
-                    }`}
-                    aria-label={note.pinned ? 'Открепить заметку' : 'Закрепить заметку'}
-                    title={note.pinned ? 'Открепить' : 'Закрепить'}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      pinMutation.mutate(note);
-                    }}
-                  >
-                    <BookmarkIcon filled={note.pinned} className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    className="h-8 w-8 p-0 text-zinc-500 hover:text-red-700"
-                    aria-label="Удалить заметку"
-                    title="Удалить"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      setDrawer({ note, startWithDelete: true });
-                    }}
-                  >
-                    <TrashIcon />
-                  </Button>
-                </div>
-              </Card>
-            ))}
-          </div>
-        )
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  className={`h-8 w-8 p-0 ${
+                    note.pinned
+                      ? studio
+                        ? 'text-[#6d4aff]'
+                        : 'text-emerald-700'
+                      : 'text-zinc-400 hover:text-zinc-700'
+                  }`}
+                  aria-label={note.pinned ? 'Открепить заметку' : 'Закрепить заметку'}
+                  title={note.pinned ? 'Открепить' : 'Закрепить'}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    pinMutation.mutate(note);
+                  }}
+                >
+                  <BookmarkIcon filled={note.pinned} className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  className="h-8 w-8 p-0 text-zinc-500 hover:text-red-700"
+                  aria-label="Удалить заметку"
+                  title="Удалить"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setDrawer({ note, startWithDelete: true });
+                  }}
+                >
+                  <TrashIcon />
+                </Button>
+              </div>
+            </Card>
+          ))}
+        </div>
       ) : null}
 
       {notes.hasNextPage ? (

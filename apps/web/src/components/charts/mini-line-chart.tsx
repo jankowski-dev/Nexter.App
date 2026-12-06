@@ -9,7 +9,7 @@ export interface MiniLinePoint {
 export function MiniLineChart({
   points,
   height = 80,
-  color = '#059669',
+  color = 'var(--accent)',
 }: {
   points: MiniLinePoint[];
   height?: number;

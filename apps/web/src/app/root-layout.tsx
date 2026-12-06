@@ -493,9 +493,11 @@ function RootLayoutContent() {
               >
                 <Link to="/dashboard" className="mb-8 flex shrink-0 items-center gap-3 px-2">
                   {studio ? (
-                    <span className="studio-logo flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white p-1.5">
-                      <NexterLogo lit={0} refreshing={false} className="h-7 w-7" />
-                    </span>
+                    <NexterLogo
+                      lit={0}
+                      refreshing={false}
+                      className="studio-logo h-9 w-8 shrink-0"
+                    />
                   ) : (
                     <NexterLogo lit={8} refreshing={refreshing} className="h-9 w-8 shrink-0" />
                   )}
@@ -531,28 +533,15 @@ function RootLayoutContent() {
 
                 <div className="mt-4 shrink-0">
                   {studio ? (
-                    <div className="border-t border-white/10 pt-4">
-                      <div className="flex items-center gap-3 rounded-xl px-1 py-1">
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#6c4cf1] text-xs font-semibold text-white">
-                          {(me.data?.user.email ?? 'N').slice(0, 1).toUpperCase()}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate text-xs font-medium text-white">Владелец</div>
-                          <div className="truncate text-[10px] text-zinc-500">
-                            {me.data?.user.email ?? 'Аккаунт'}
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => void logout()}
-                          aria-label="Выйти"
-                          title="Выйти"
-                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-white/10 hover:text-white"
-                        >
-                          <LogoutIcon />
-                        </button>
-                      </div>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void logout()}
+                      title={me.data?.user.email ?? 'Выйти из аккаунта'}
+                      className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-zinc-300 transition hover:bg-white/10 hover:text-white"
+                    >
+                      <UserIcon />
+                      Выйти
+                    </button>
                   ) : (
                     <Button
                       className="w-full justify-center gap-2 border-red-400/40 bg-red-500/10 text-red-200 hover:border-red-300/60 hover:bg-red-500/20"
@@ -586,9 +575,9 @@ function RootLayoutContent() {
               >
                 <div className="flex shrink-0 items-center gap-3">
                   <NexterLogo
-                    lit={financial ? 0 : studio ? 0 : 8}
-                    refreshing={refreshing}
-                    className="h-8 w-7 shrink-0 md:hidden"
+                    lit={financial || studio ? 0 : 8}
+                    refreshing={studio ? false : refreshing}
+                    className={cn('h-8 w-7 shrink-0 md:hidden', studio && 'studio-logo')}
                   />
                   <HeaderClock />
                 </div>

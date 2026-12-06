@@ -24,7 +24,7 @@ export function TradingPage({ tab }: { tab: TradingTab }) {
   return (
     <div className="space-y-6">
       <SectionTabs
-        title="Трейдинг"
+        title="Trading"
         ariaLabel="Разделы трейдинга"
         value={tab}
         tabs={tradingTabs.map((item) => ({

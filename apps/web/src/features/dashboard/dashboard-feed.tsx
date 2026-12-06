@@ -92,11 +92,7 @@ export function NotificationsCard({
         <LoadingRows />
       ) : error ? (
         <ErrorRow error={error} onRetry={onRetry} />
-      ) : notifications.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-zinc-200 p-4 text-sm text-zinc-500">
-          Уведомлений нет
-        </p>
-      ) : (
+      ) : notifications.length === 0 ? null : (
         <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-5 gap-1">
           {notifications.slice(0, 5).map((notification) => (
             <NotificationRow
@@ -129,11 +125,7 @@ export function NotesCard({ notes, loading, error, onOpen, onTogglePin, onRetry 
         <LoadingRows />
       ) : error ? (
         <ErrorRow error={error} onRetry={onRetry} />
-      ) : notes.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-zinc-200 p-4 text-sm text-zinc-500">
-          Заметок нет
-        </p>
-      ) : (
+      ) : notes.length === 0 ? null : (
         <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-5 gap-1">
           {notes.slice(0, 5).map((note) => (
             <div

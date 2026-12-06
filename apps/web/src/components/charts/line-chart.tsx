@@ -9,7 +9,7 @@ export interface LinePoint {
 export function LineChart({
   points,
   height = 220,
-  color = '#059669',
+  color = 'var(--accent)',
   strokeWidth = 2,
   formatValue = (value) => formatUsd(String(value)),
   formatTick = (value) => formatUsdCompact(String(value)),

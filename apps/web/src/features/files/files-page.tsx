@@ -1,6 +1,6 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Drawer } from '@/components/ui/drawer';
 import { DownloadIcon, FileIcon, ImageIcon, TrashIcon } from '@/components/ui/icons';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
@@ -208,84 +208,63 @@ export function FilesPage({
       ) : null}
 
       {!files.isPending && !files.isError ? (
-        rows.length === 0 ? (
-          <Card>
-            <CardTitle>{search ? 'Ничего не найдено' : 'Файлов нет'}</CardTitle>
-            <CardDescription>
-              {search
-                ? `По запросу «${search}» файлов нет.`
-                : 'Загрузите первый файл или сохраните вложение из заметки, задачи или отчёта.'}
-            </CardDescription>
-            {search ? null : (
-              <Button className="mt-4" onClick={() => setUploadOpen(true)}>
-                Новый файл
-              </Button>
-            )}
-          </Card>
-        ) : (
-          <div
-            className={
-              view === 'grid'
-                ? 'files-collection grid gap-3 sm:grid-cols-2 xl:grid-cols-3'
-                : 'files-collection space-y-2'
-            }
-          >
-            {rows.map((file) =>
-              view === 'grid' ? (
-                <Card key={file.id} className="flex h-full flex-col gap-4 p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <span
-                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
-                        studio ? 'bg-[#f1edff] text-[#6d4aff]' : 'bg-sky-50 text-sky-700'
-                      }`}
-                    >
-                      {fileIcon(file)}
-                    </span>
-                    {actions(file)}
+        <div
+          className={
+            view === 'grid'
+              ? 'files-collection grid gap-3 sm:grid-cols-2 xl:grid-cols-3'
+              : 'files-collection space-y-2'
+          }
+        >
+          {rows.map((file) =>
+            view === 'grid' ? (
+              <Card key={file.id} className="flex h-full flex-col gap-4 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <span
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+                      studio ? 'bg-[#f1edff] text-[#6d4aff]' : 'bg-sky-50 text-sky-700'
+                    }`}
+                  >
+                    {fileIcon(file)}
+                  </span>
+                  {actions(file)}
+                </div>
+                <div className="min-w-0">
+                  <div className="truncate text-base font-semibold text-zinc-900">{file.name}</div>
+                  <div className="mt-1 text-xs text-zinc-500">
+                    {formatBytes(file.sizeBytes)} · {formatDate(file.updatedAt)}
                   </div>
+                  <Badge className="mt-2" tone="info">
+                    {sourceLabels[file.sourceKind]}
+                  </Badge>
+                </div>
+              </Card>
+            ) : (
+              <Card key={file.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                      studio ? 'bg-[#f1edff] text-[#6d4aff]' : 'bg-sky-50 text-sky-700'
+                    }`}
+                  >
+                    {fileIcon(file)}
+                  </span>
                   <div className="min-w-0">
-                    <div className="truncate text-base font-semibold text-zinc-900">
-                      {file.name}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="truncate text-sm font-semibold text-zinc-900">
+                        {file.name}
+                      </span>
+                      <Badge tone="info">{sourceLabels[file.sourceKind]}</Badge>
                     </div>
                     <div className="mt-1 text-xs text-zinc-500">
                       {formatBytes(file.sizeBytes)} · {formatDate(file.updatedAt)}
                     </div>
-                    <Badge className="mt-2" tone="info">
-                      {sourceLabels[file.sourceKind]}
-                    </Badge>
                   </div>
-                </Card>
-              ) : (
-                <Card
-                  key={file.id}
-                  className="flex flex-wrap items-center justify-between gap-3 p-4"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                        studio ? 'bg-[#f1edff] text-[#6d4aff]' : 'bg-sky-50 text-sky-700'
-                      }`}
-                    >
-                      {fileIcon(file)}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="truncate text-sm font-semibold text-zinc-900">
-                          {file.name}
-                        </span>
-                        <Badge tone="info">{sourceLabels[file.sourceKind]}</Badge>
-                      </div>
-                      <div className="mt-1 text-xs text-zinc-500">
-                        {formatBytes(file.sizeBytes)} · {formatDate(file.updatedAt)}
-                      </div>
-                    </div>
-                  </div>
-                  {actions(file)}
-                </Card>
-              ),
-            )}
-          </div>
-        )
+                </div>
+                {actions(file)}
+              </Card>
+            ),
+          )}
+        </div>
       ) : null}
 
       <Drawer
