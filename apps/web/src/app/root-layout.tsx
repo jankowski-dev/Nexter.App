@@ -362,6 +362,7 @@ function RootLayoutContent() {
       if (
         !isLockShortcut({
           key: event.key,
+          code: event.code,
           shiftKey: event.shiftKey,
           ctrlKey: event.ctrlKey,
           metaKey: event.metaKey,

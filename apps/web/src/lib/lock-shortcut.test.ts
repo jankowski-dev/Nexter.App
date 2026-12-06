@@ -16,6 +16,10 @@ describe('isLockShortcut', () => {
     expect(isLockShortcut({ ...base, key: 'L' })).toBe(true);
   });
 
+  it('accepts the physical L key on a non-Latin keyboard layout', () => {
+    expect(isLockShortcut({ ...base, key: 'Д', code: 'KeyL' })).toBe(true);
+  });
+
   it('ignores L without Shift and other modifiers', () => {
     expect(isLockShortcut({ ...base, shiftKey: false })).toBe(false);
     expect(isLockShortcut({ ...base, ctrlKey: true })).toBe(false);
