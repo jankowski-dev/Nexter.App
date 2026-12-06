@@ -18,7 +18,7 @@ import { toRussianError } from '@/lib/error-messages';
 import { formatDate } from '@/lib/format';
 import { compressTaskImage } from '@/lib/image';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { TitleSaveIcon } from '@/components/ui/save-status';
 import { useRuntimeSettings } from '../settings/use-settings';
 import type { Note, NoteAudio, NoteImage } from '@nexter/contracts';
@@ -239,6 +239,15 @@ export function NoteDrawer({
     setImprovedOriginal(null);
   }
 
+  function startEditing(event: MouseEvent<HTMLElement>): void {
+    if (mode !== 'view') return;
+    if (event.type === 'mousedown' && event.detail !== 2) return;
+    event.preventDefault();
+    window.getSelection()?.removeAllRanges();
+    setMode('edit');
+    window.requestAnimationFrame(() => window.getSelection()?.removeAllRanges());
+  }
+
   async function attemptClose(): Promise<void> {
     if (mode === 'view') {
       onClose();
@@ -440,7 +449,12 @@ export function NoteDrawer({
         }
       >
         <div className="flex min-h-0 flex-1 flex-col">
-          <div className="shrink-0 px-6 pt-6">
+          <div
+            className="shrink-0 px-6 pb-4 pt-6"
+            onMouseDown={startEditing}
+            onDoubleClick={startEditing}
+            title={mode === 'view' ? 'Двойной клик — редактировать' : undefined}
+          >
             {mode === 'edit' ? (
               <Input
                 value={title}
@@ -450,11 +464,7 @@ export function NoteDrawer({
                 className="text-lg font-semibold"
               />
             ) : (
-              <h2
-                className="cursor-text text-2xl font-semibold tracking-tight text-zinc-900"
-                onDoubleClick={() => setMode('edit')}
-                title="Двойной клик — редактировать"
-              >
+              <h2 className="cursor-text text-2xl font-semibold tracking-tight text-zinc-900">
                 {title || 'Без названия'}
               </h2>
             )}
@@ -463,7 +473,8 @@ export function NoteDrawer({
           {mode === 'view' ? (
             <div
               className="drawer-scroll-hidden min-h-0 flex-1 cursor-text overflow-y-auto px-6 py-4"
-              onDoubleClick={() => setMode('edit')}
+              onMouseDown={startEditing}
+              onDoubleClick={startEditing}
               title="Двойной клик — редактировать"
             >
               <NoteMarkdown value={body} />

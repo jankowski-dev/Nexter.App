@@ -39,7 +39,7 @@ import { compressTaskImage } from '@/lib/image';
 import { formatTaskDue, localDateKey } from '@/lib/tasks';
 import { TitleSaveIcon } from '@/components/ui/save-status';
 import { useRuntimeSettings } from '../settings/use-settings';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { Task, TaskCreateRequest, TaskImage, TaskStatus } from '@nexter/contracts';
 
 const priorityLabels: Record<number, string> = {
@@ -282,6 +282,14 @@ export function TaskDialog({
     };
   }, [task?.id, task?.attachmentCount, task?.images.length]);
 
+  function startEditing(event: MouseEvent<HTMLElement>): void {
+    if (event.type === 'mousedown' && event.detail !== 2) return;
+    event.preventDefault();
+    window.getSelection()?.removeAllRanges();
+    setMode('edit');
+    window.requestAnimationFrame(() => window.getSelection()?.removeAllRanges());
+  }
+
   async function attemptClose(): Promise<void> {
     if (mode === 'view') {
       onClose();
@@ -506,8 +514,9 @@ export function TaskDialog({
           {mode === 'view' ? (
             <>
               <div
-                className="shrink-0 space-y-4 px-6 pt-6"
-                onDoubleClick={() => setMode('edit')}
+                className="shrink-0 space-y-4 px-6 pb-4 pt-6"
+                onMouseDown={startEditing}
+                onDoubleClick={startEditing}
                 title="Двойной клик — редактировать"
               >
                 <div>
@@ -536,7 +545,8 @@ export function TaskDialog({
 
               <div
                 className="drawer-scroll-hidden min-h-0 flex-1 cursor-text overflow-y-auto px-6 py-4"
-                onDoubleClick={() => setMode('edit')}
+                onMouseDown={startEditing}
+                onDoubleClick={startEditing}
                 title="Двойной клик — редактировать"
               >
                 <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-zinc-700">

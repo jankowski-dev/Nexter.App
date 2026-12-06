@@ -54,6 +54,17 @@ function navItemClass(skin: DesignSkin, active: boolean, mobile = false): string
   }`;
 }
 
+function RailTooltip({ text }: { text: string }) {
+  return (
+    <span
+      role="tooltip"
+      className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-xl transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+    >
+      {text}
+    </span>
+  );
+}
+
 function LockIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="none">
@@ -482,25 +493,60 @@ function RootLayoutContent() {
                   </button>
                 </div>
               </aside>
+            ) : studio ? (
+              <aside className="hidden h-full w-[84px] shrink-0 flex-col items-center bg-[#18181b] p-3 md:flex">
+                <Link
+                  to="/dashboard"
+                  aria-label="Nexter System"
+                  className="group relative mb-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl transition-colors hover:bg-white/5"
+                >
+                  <NexterLogo lit={0} refreshing={false} className="studio-logo h-8 w-7 shrink-0" />
+                  <RailTooltip text="Nexter System" />
+                </Link>
+
+                <nav
+                  aria-label="Основная навигация"
+                  className="flex min-h-0 flex-1 flex-col items-center gap-2"
+                >
+                  {mainNavigation.map((item) => {
+                    const active = isSectionActive(pathname, item.to);
+                    return (
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        aria-label={item.label}
+                        aria-current={active ? 'page' : undefined}
+                        className={cn(
+                          'group relative flex h-11 w-11 items-center justify-center rounded-2xl transition-colors',
+                          active
+                            ? 'bg-white/10 text-white'
+                            : 'text-zinc-400 hover:bg-white/5 hover:text-white',
+                        )}
+                      >
+                        <NavIcon name={item.icon} className="h-5 w-5" />
+                        <span className="sr-only">{item.label}</span>
+                        <RailTooltip text={item.label} />
+                      </Link>
+                    );
+                  })}
+                </nav>
+
+                <div className="mt-4 flex shrink-0 flex-col items-center border-t border-white/10 pt-4">
+                  <button
+                    type="button"
+                    onClick={() => void logout()}
+                    aria-label="Выйти"
+                    className="group relative flex h-10 w-10 items-center justify-center rounded-xl text-zinc-400 transition hover:bg-white/10 hover:text-white"
+                  >
+                    <LogoutIcon />
+                    <RailTooltip text="Выйти" />
+                  </button>
+                </div>
+              </aside>
             ) : (
-              <aside
-                className={cn(
-                  'hidden shrink-0 overflow-hidden p-4 md:flex md:flex-col',
-                  studio
-                    ? 'h-full w-56 border-r-0 bg-[#18181b]'
-                    : 'sticky top-0 h-dvh w-56 border-r border-zinc-800 bg-[#202329]',
-                )}
-              >
+              <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col overflow-hidden border-r border-zinc-800 bg-[#202329] p-4 md:flex">
                 <Link to="/dashboard" className="mb-8 flex shrink-0 items-center gap-3 px-2">
-                  {studio ? (
-                    <NexterLogo
-                      lit={0}
-                      refreshing={false}
-                      className="studio-logo h-9 w-8 shrink-0"
-                    />
-                  ) : (
-                    <NexterLogo lit={8} refreshing={refreshing} className="h-9 w-8 shrink-0" />
-                  )}
+                  <NexterLogo lit={8} refreshing={refreshing} className="h-9 w-8 shrink-0" />
                   <div className="min-w-0">
                     <div className="truncate text-sm font-semibold leading-tight text-white">
                       Nexter System
@@ -532,27 +578,15 @@ function RootLayoutContent() {
                 </nav>
 
                 <div className="mt-4 shrink-0">
-                  {studio ? (
-                    <button
-                      type="button"
-                      onClick={() => void logout()}
-                      title={me.data?.user.email ?? 'Выйти из аккаунта'}
-                      className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-zinc-300 transition hover:bg-white/10 hover:text-white"
-                    >
-                      <UserIcon />
-                      Выйти
-                    </button>
-                  ) : (
-                    <Button
-                      className="w-full justify-center gap-2 border-red-400/40 bg-red-500/10 text-red-200 hover:border-red-300/60 hover:bg-red-500/20"
-                      variant="danger"
-                      title={me.data?.user.email ?? 'Выйти из аккаунта'}
-                      onClick={() => void logout()}
-                    >
-                      <UserIcon />
-                      Выйти
-                    </Button>
-                  )}
+                  <Button
+                    className="w-full justify-center gap-2 border-red-400/40 bg-red-500/10 text-red-200 hover:border-red-300/60 hover:bg-red-500/20"
+                    variant="danger"
+                    title={me.data?.user.email ?? 'Выйти из аккаунта'}
+                    onClick={() => void logout()}
+                  >
+                    <UserIcon />
+                    Выйти
+                  </Button>
                 </div>
               </aside>
             )}

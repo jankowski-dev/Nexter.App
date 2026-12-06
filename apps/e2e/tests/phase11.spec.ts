@@ -314,6 +314,7 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await expect(noteView.getByText('Проверить корреляцию BASED и LINK')).toBeVisible();
   await noteView.getByRole('heading', { name: 'Идея по портфелю' }).dblclick();
   await expect(noteView.getByLabel('Заголовок заметки')).toHaveValue('Идея по портфелю');
+  expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe('');
   await noteView.getByLabel('Закрыть').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 

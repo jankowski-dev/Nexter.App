@@ -64,6 +64,21 @@ test('studio and financial appearances toggle and roll back to light', async ({ 
   await expect(sidebar.getByRole('button', { name: 'Выйти' })).toHaveCount(1);
   await expect(sidebar.getByText('Владелец')).toHaveCount(0);
 
+  const financeLink = sidebar.getByRole('link', { name: 'Finance' });
+  await financeLink.hover();
+  await expect(financeLink.getByRole('tooltip')).toBeVisible();
+  await expect(financeLink.getByRole('tooltip')).toHaveText('Finance');
+
+  const logoLink = sidebar.getByRole('link', { name: 'Nexter System' });
+  await logoLink.hover();
+  await expect(logoLink.getByRole('tooltip')).toBeVisible();
+  await expect(logoLink.getByRole('tooltip')).toHaveText('Nexter System');
+
+  const logoutButton = sidebar.getByRole('button', { name: 'Выйти' });
+  await logoutButton.hover();
+  await expect(logoutButton.getByRole('tooltip')).toBeVisible();
+  await expect(logoutButton.getByRole('tooltip')).toHaveText('Выйти');
+
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-design', 'studio');
 
