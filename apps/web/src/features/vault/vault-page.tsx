@@ -1,10 +1,10 @@
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { Card, InfoHint } from '@/components/ui/card';
 import { Drawer } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { Textarea } from '@/components/ui/textarea';
-import { CopyIcon, EyeIcon } from '@/components/ui/icons';
+import { ChevronRightIcon, CopyIcon, EyeIcon, TrashIcon } from '@/components/ui/icons';
 import { createVaultItem, fetchVault, initializeVault, updateVaultItem } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
 import { formatDateTime } from '@/lib/format';
@@ -13,6 +13,7 @@ import { useConfirm } from '@/lib/confirm';
 import { TitleSaveIcon } from '@/components/ui/save-status';
 import { WorkspaceToolbar, type WorkspaceView } from '../workspace/workspace-toolbar';
 import { WorkspaceHeader } from '../workspace/workspace-header';
+import { useRuntimeSettings } from '../settings/use-settings';
 import { filterBySearch } from '@/lib/search';
 import {
   createSalt,
@@ -103,15 +104,6 @@ function VaultPasswordInput({
   );
 }
 
-function safeUrl(value: string): string | null {
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null;
-  } catch {
-    return null;
-  }
-}
-
 export function VaultPage({
   search,
   onSearch,
@@ -124,6 +116,7 @@ export function VaultPage({
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const studio = useStudioDesign();
+  const runtime = useRuntimeSettings();
   const [sort, setSort] = useState<'updated' | 'created'>('updated');
   const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
   const [view, setView] = useState<WorkspaceView>('list');
@@ -145,12 +138,15 @@ export function VaultPage({
   const [title, setTitle] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showItemPassword, setShowItemPassword] = useState(false);
   const [url, setUrl] = useState('');
   const [notes, setNotes] = useState('');
   const [itemError, setItemError] = useState<string | null>(null);
-  const [revealed, setRevealed] = useState<string | null>(null);
-  const [itemSaveState, setItemSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
-  const closeTimer = useRef<number | null>(null);
+  const [itemSaveState, setItemSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const itemIdRef = useRef<string | null>(null);
+  const savedSignatureRef = useRef<string | null>(null);
+  const saveChainRef = useRef<Promise<unknown>>(Promise.resolve());
+  const saveNowRef = useRef<() => Promise<boolean>>(() => Promise.resolve(true));
 
   useEffect(() => {
     if (!dataKey || !vault.data) {
@@ -184,53 +180,92 @@ export function VaultPage({
     void queryClient.invalidateQueries({ queryKey: ['vault'] });
   };
 
-  const saveItemMutation = useMutation({
-    mutationFn: async () => {
-      if (!dataKey) throw new Error('Vault is locked');
-      const payload = await encryptVaultItem(dataKey, {
-        title: title.trim(),
-        username: username.trim(),
-        password,
-        url: url.trim(),
-        notes,
-      });
+  function currentItemData(): VaultItemData {
+    return {
+      title: title.trim(),
+      username: username.trim(),
+      password,
+      url: url.trim(),
+      notes,
+    };
+  }
 
-      if (editing) {
-        return updateVaultItem(editing.item.id, {
-          ciphertext: payload.ciphertext,
-          iv: payload.iv,
-        });
+  function enqueue<T>(action: () => Promise<T>): Promise<T> {
+    const next = saveChainRef.current.then(action, action);
+    saveChainRef.current = next.catch(() => undefined);
+    return next;
+  }
+
+  async function runSave(): Promise<boolean> {
+    if (!dataKey) return false;
+    const data = currentItemData();
+
+    if (!data.title) {
+      if (itemIdRef.current) {
+        setItemError('Название записи не может быть пустым.');
+        setItemSaveState('error');
+        return false;
       }
+      return true;
+    }
 
-      return createVaultItem(payload);
-    },
-    onSuccess: () => {
+    const signature = JSON.stringify(data);
+    if (signature === savedSignatureRef.current) {
+      setItemSaveState('saved');
+      return true;
+    }
+
+    setItemSaveState('saving');
+    setItemError(null);
+
+    try {
+      const payload = await encryptVaultItem(dataKey, data);
+      const saved = itemIdRef.current
+        ? await updateVaultItem(itemIdRef.current, {
+            ciphertext: payload.ciphertext,
+            iv: payload.iv,
+          })
+        : await createVaultItem(payload);
+
+      itemIdRef.current = saved.id;
+      savedSignatureRef.current = signature;
+      setEditing({ item: saved, data });
       setItemSaveState('saved');
       invalidate();
-      if (closeTimer.current) window.clearTimeout(closeTimer.current);
-      closeTimer.current = window.setTimeout(() => {
-        closeItemDialog();
-        setItemSaveState('idle');
-      }, 2000);
-    },
-    onError: (err) => {
-      setItemSaveState('idle');
+      return true;
+    } catch (err) {
+      setItemSaveState('error');
       setItemError(
         err instanceof Error && err.message === 'VAULT_ITEM_TOO_LARGE'
           ? 'Запись слишком большая. Сократите текст заметок или другие поля.'
           : toRussianError(err, 'Не удалось сохранить запись'),
       );
-    },
-  });
+      return false;
+    }
+  }
+
+  function saveNow(): Promise<boolean> {
+    return enqueue(runSave);
+  }
+
+  saveNowRef.current = saveNow;
+
+  useEffect(() => {
+    if (!dialogOpen) return;
+    const timer = window.setInterval(() => {
+      if (itemIdRef.current || title.trim()) void saveNowRef.current();
+    }, runtime.autosaveIntervalSeconds * 1000);
+    return () => window.clearInterval(timer);
+  }, [dialogOpen, runtime.autosaveIntervalSeconds, title]);
 
   const archiveMutation = useMutation({
     mutationFn: (item: VaultItem) => updateVaultItem(item.id, { archived: true }),
     onSuccess: () => {
-      setRevealed(null);
       setError(null);
       invalidate();
+      closeItemDialog();
     },
-    onError: (err) => setError(toRussianError(err, 'Не удалось удалить запись')),
+    onError: (err) => setItemError(toRussianError(err, 'Не удалось удалить запись')),
   });
 
   async function setupVault(): Promise<void> {
@@ -293,10 +328,13 @@ export function VaultPage({
 
   function openCreate() {
     setItemSaveState('idle');
+    itemIdRef.current = null;
+    savedSignatureRef.current = null;
     setEditing(null);
     setTitle('');
     setUsername('');
     setPassword('');
+    setShowItemPassword(false);
     setUrl('');
     setNotes('');
     setItemError(null);
@@ -305,10 +343,13 @@ export function VaultPage({
 
   function openEdit(row: DecryptedItem) {
     setItemSaveState('idle');
+    itemIdRef.current = row.item.id;
+    savedSignatureRef.current = JSON.stringify(row.data);
     setEditing(row);
     setTitle(row.data.title);
     setUsername(row.data.username);
     setPassword(row.data.password);
+    setShowItemPassword(false);
     setUrl(row.data.url);
     setNotes(row.data.notes);
     setItemError(null);
@@ -326,22 +367,36 @@ export function VaultPage({
   }
 
   function closeItemDialog(): void {
-    if (closeTimer.current) {
-      window.clearTimeout(closeTimer.current);
-      closeTimer.current = null;
-    }
+    itemIdRef.current = null;
+    savedSignatureRef.current = null;
     setItemSaveState('idle');
     setDialogOpen(false);
     clearItemForm();
   }
 
+  async function attemptClose(): Promise<void> {
+    const saved = await saveNow();
+    if (saved) closeItemDialog();
+  }
+
   async function copyPassword(value: string): Promise<void> {
     try {
       await navigator.clipboard.writeText(value);
-      setError(null);
+      setItemError(null);
     } catch {
-      setError('Не удалось скопировать пароль. Браузер запретил доступ к буферу.');
+      setItemError('Не удалось скопировать пароль. Браузер запретил доступ к буферу.');
     }
+  }
+
+  async function confirmArchiveItem(): Promise<void> {
+    if (!editing) return;
+    const confirmed = await confirm({
+      title: 'Удалить запись?',
+      description: `Запись «${editing.data.title}» будет удалена из хранилища.`,
+      confirmLabel: 'Удалить',
+      variant: 'danger',
+    });
+    if (confirmed) archiveMutation.mutate(editing.item);
   }
 
   if (vault.isPending) {
@@ -389,6 +444,8 @@ export function VaultPage({
         ]}
         sort={sort}
         onSort={changeSort}
+        view={view}
+        onView={setView}
       />
       <WorkspaceToolbar
         sectionTabs={sectionTabs}
@@ -479,13 +536,20 @@ export function VaultPage({
           {sortedItems.map((row) => (
             <Card
               key={row.item.id}
-              className={`p-3 transition-colors ${
+              className={`group cursor-pointer p-4 transition-colors ${
                 studio ? 'hover:border-[#d8d2ff]' : 'hover:border-emerald-300'
               }`}
+              onClick={() => openEdit(row)}
             >
-              <div className="flex flex-wrap items-center gap-3">
+              <div
+                className={
+                  view === 'grid'
+                    ? 'flex h-full flex-col items-start gap-3'
+                    : 'flex items-center gap-3'
+                }
+              >
                 <span
-                  className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
+                  className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${
                     studio
                       ? 'border-[#e6e0ff] bg-[#f1edff] text-[#6d4aff]'
                       : 'border-zinc-200 bg-zinc-50 text-zinc-700'
@@ -494,90 +558,18 @@ export function VaultPage({
                   <SafeIcon className="h-5 w-5" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="truncate text-base font-semibold text-zinc-900">
-                      {row.data.title || 'Без названия'}
-                    </div>
+                  <div className="truncate text-base font-semibold text-zinc-900">
+                    {row.data.title || 'Без названия'}
                   </div>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-zinc-500">
+                  <div className="mt-1 truncate text-sm text-zinc-600">
+                    {row.data.username || 'Логин не указан'}
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-zinc-500">
                     <span>{formatDateTime(row.item.updatedAt)}</span>
-                    {row.data.url ? (
-                      safeUrl(row.data.url) ? (
-                        <a
-                          className="truncate text-emerald-800 hover:text-emerald-700"
-                          href={safeUrl(row.data.url) ?? undefined}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          {row.data.url}
-                        </a>
-                      ) : (
-                        <span className="truncate text-zinc-600">{row.data.url}</span>
-                      )
-                    ) : null}
+                    {row.data.url ? <span className="truncate">{row.data.url}</span> : null}
                   </div>
-                  {row.data.notes ? (
-                    <p className="mt-1 line-clamp-1 text-xs text-zinc-600">{row.data.notes}</p>
-                  ) : null}
                 </div>
-
-                <div className="flex flex-wrap items-center justify-end gap-1.5">
-                  {row.data.username ? (
-                    <span
-                      className="mr-2 max-w-48 truncate font-mono text-xs text-zinc-600"
-                      title={row.data.username}
-                    >
-                      {row.data.username}
-                    </span>
-                  ) : null}
-                  <code className="rounded-lg border border-zinc-200 bg-zinc-50 px-2 py-1 font-mono text-xs text-zinc-700">
-                    {revealed === row.item.id ? row.data.password : '••••••••••••'}
-                  </code>
-                  <Button
-                    variant="ghost"
-                    className="h-8 w-8 p-0"
-                    aria-label={revealed === row.item.id ? 'Скрыть пароль' : 'Показать пароль'}
-                    title={revealed === row.item.id ? 'Скрыть' : 'Показать'}
-                    onClick={() => setRevealed(revealed === row.item.id ? null : row.item.id)}
-                  >
-                    <EyeIcon />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    className="h-8 w-8 p-0"
-                    aria-label="Копировать пароль"
-                    title="Копировать"
-                    onClick={() => void copyPassword(row.data.password)}
-                  >
-                    <CopyIcon />
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    className="h-8 px-3 text-xs"
-                    onClick={() => openEdit(row)}
-                  >
-                    Изменить
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    className="h-8 px-3 text-xs text-red-700"
-                    onClick={async () => {
-                      if (
-                        await confirm({
-                          title: 'Удалить запись?',
-                          description: `Запись «${row.data.title}» будет удалена из хранилища.`,
-                          confirmLabel: 'Удалить',
-                          variant: 'danger',
-                        })
-                      ) {
-                        archiveMutation.mutate(row.item);
-                      }
-                    }}
-                    disabled={archiveMutation.isPending}
-                  >
-                    Удалить
-                  </Button>
-                </div>
+                <ChevronRightIcon className="shrink-0 text-zinc-300 transition-colors group-hover:text-zinc-500" />
               </div>
             </Card>
           ))}
@@ -586,30 +578,43 @@ export function VaultPage({
 
       <Drawer
         open={dialogOpen}
-        onClose={closeItemDialog}
+        onClose={() => void attemptClose()}
         title={editing ? 'Изменить запись' : 'Новая запись'}
         titleIcon={
           <TitleSaveIcon state={itemSaveState}>
             <SafeIcon className="h-5 w-5 text-emerald-700" />
           </TitleSaveIcon>
         }
-        description="Поля шифруются в браузере. Сервер получает только шифротекст."
+        titleAccessory={
+          <InfoHint text="Поля шифруются в браузере. Сервер получает только шифротекст. Изменения сохраняются автоматически." />
+        }
+        titleClassName="text-xl"
         size="lg"
-        footer={
-          <>
-            <Button variant="ghost" onClick={closeItemDialog}>
-              Отмена
-            </Button>
-            <Button
-              onClick={() => {
-                setItemSaveState('saving');
-                saveItemMutation.mutate();
-              }}
-              disabled={saveItemMutation.isPending || !title.trim()}
-            >
-              {saveItemMutation.isPending ? 'Шифрую…' : 'Сохранить'}
-            </Button>
-          </>
+        inert={archiveMutation.isPending}
+        headerActions={
+          editing ? (
+            <>
+              <Button
+                variant="ghost"
+                className="h-8 w-8 p-0"
+                aria-label="Копировать пароль"
+                title="Копировать пароль"
+                onClick={() => void copyPassword(password)}
+              >
+                <CopyIcon />
+              </Button>
+              <Button
+                variant="ghost"
+                className="h-8 w-8 p-0 text-zinc-500 hover:text-red-700"
+                aria-label="Удалить запись"
+                title="Удалить"
+                onClick={() => void confirmArchiveItem()}
+                disabled={archiveMutation.isPending}
+              >
+                <TrashIcon />
+              </Button>
+            </>
+          ) : null
         }
       >
         <div className="space-y-3">
@@ -636,14 +641,26 @@ export function VaultPage({
           <label className="block text-sm text-zinc-600">
             Пароль
             <div className="mt-1 flex gap-2">
-              <Input
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                autoComplete="new-password"
-                aria-label="Пароль"
-                className="font-mono"
-                maxLength={500}
-              />
+              <div className="relative flex-1">
+                <Input
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  autoComplete="new-password"
+                  aria-label="Пароль"
+                  className="pr-10 font-mono"
+                  type={showItemPassword ? 'text' : 'password'}
+                  maxLength={500}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowItemPassword((value) => !value)}
+                  aria-label={showItemPassword ? 'Скрыть пароль' : 'Показать пароль'}
+                  title={showItemPassword ? 'Скрыть' : 'Показать'}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+                >
+                  <EyeIcon className="h-4 w-4" />
+                </button>
+              </div>
               <Button
                 variant="secondary"
                 onClick={() => setPassword(generatePassword())}

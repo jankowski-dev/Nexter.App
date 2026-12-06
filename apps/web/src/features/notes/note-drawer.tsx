@@ -1,5 +1,6 @@
 import { AttachmentsPanel, type AttachmentItem } from '@/components/ui/attachments-panel';
 import { Button } from '@/components/ui/button';
+import { InfoHint } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Drawer } from '@/components/ui/drawer';
 import { BookmarkIcon, NotebookIcon, PencilIcon, TrashIcon } from '@/components/ui/icons';
@@ -309,7 +310,6 @@ export function NoteDrawer({
       setImages((current) => current.filter((item) => item.id !== image.id));
       return;
     }
-    setUploading(true);
     setError(null);
     try {
       await removeNoteImage(noteIdRef.current, image.id);
@@ -317,8 +317,6 @@ export function NoteDrawer({
       onImagesChanged?.();
     } catch (err) {
       setError(toRussianError(err, 'Не удалось удалить фото'));
-    } finally {
-      setUploading(false);
     }
   }
 
@@ -369,20 +367,6 @@ export function NoteDrawer({
     }
   }
 
-  async function finishEditing(): Promise<void> {
-    if (!draftRef.current.title.trim()) {
-      setError('Название заметки не может быть пустым.');
-      setSaveState('error');
-      return;
-    }
-
-    const saved = await saveNow();
-    if (saved) {
-      setError(null);
-      setMode('view');
-    }
-  }
-
   return (
     <>
       <Drawer
@@ -394,106 +378,114 @@ export function NoteDrawer({
             {mode === 'edit' ? <PencilIcon /> : <NotebookIcon />}
           </TitleSaveIcon>
         }
-        description={
-          mode === 'view'
-            ? `Создана ${formatDate(createdAt)} · обновлена ${formatDate(updatedAt)}`
-            : 'Измените текст и закройте окно — сохранится автоматически.'
+        titleAccessory={
+          <InfoHint
+            text={
+              mode === 'view'
+                ? `Создана ${formatDate(createdAt)} · обновлена ${formatDate(updatedAt)}`
+                : `Изменения сохраняются автоматически каждые ${runtime.autosaveIntervalSeconds} секунд и при закрытии.`
+            }
+          />
         }
+        titleClassName="text-xl"
         size="lg"
-        bodyClassName="flex flex-col"
+        bodyClassName="flex min-h-0 flex-col overflow-hidden p-0"
+        hideScrollbar
         inert={confirmDelete}
-        footer={
-          <div className="flex w-full flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="danger"
-                onClick={() => {
-                  if (noteIdRef.current) setConfirmDelete(true);
-                }}
-                disabled={!noteIdRef.current}
-              >
-                <TrashIcon />
-                Удалить
-              </Button>
-            </div>
-            <div className="flex flex-wrap items-center justify-end gap-2">
+        headerActions={
+          noteIdRef.current ? (
+            <>
               <Button
                 variant="ghost"
+                className="h-8 w-8 p-0"
                 onClick={() => void togglePinned()}
-                title={pinned ? 'Открепить заметку' : 'Закрепить заметку'}
+                aria-label={pinned ? 'Открепить заметку' : 'Закрепить заметку'}
+                title={pinned ? 'Открепить' : 'Закрепить'}
               >
                 <BookmarkIcon filled={pinned} className="h-[18px] w-[18px]" />
-                {pinned ? 'Открепить' : 'Закрепить'}
               </Button>
-              {mode === 'view' ? null : (
-                <Button variant="secondary" onClick={() => void finishEditing()}>
-                  Готово
-                </Button>
-              )}
-            </div>
+              <Button
+                variant="ghost"
+                className="h-8 w-8 p-0 text-zinc-500 hover:text-red-700"
+                onClick={() => setConfirmDelete(true)}
+                aria-label="Удалить заметку"
+                title="Удалить"
+              >
+                <TrashIcon />
+              </Button>
+            </>
+          ) : null
+        }
+        footer={
+          <div className="w-full">
+            <AttachmentsPanel
+              items={images}
+              audio={audio}
+              editable={mode === 'edit'}
+              adding={uploading}
+              emptyText="Прикреплённых файлов нет"
+              onFiles={(files) => void handleFiles(files)}
+              onRemove={(image) => void removeImage(image)}
+              onSaveToFiles={(image) => void handleSaveToFiles(image)}
+              onSaveAudioToFiles={(item) => void handleSaveToFiles(item)}
+              savingToFilesId={savingFileId}
+              savedToFilesIds={savedFileIds}
+              saveToFilesError={fileSaveError}
+              onOpenImage={(image) => {
+                const index = viewerImages.findIndex((item) => item.id === image.id);
+                if (index >= 0) setViewerIndex(index);
+              }}
+            />
           </div>
         }
       >
-        <div className="flex flex-1 flex-col gap-5">
-          {mode === 'edit' ? (
-            <Input
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              placeholder="Заголовок заметки"
-              aria-label="Заголовок заметки"
-              className="text-lg font-semibold"
-            />
-          ) : (
-            <h2
-              className="cursor-text text-2xl font-semibold tracking-tight text-zinc-900"
-              onDoubleClick={() => setMode('edit')}
-              title="Двойной клик — редактировать"
-            >
-              {title || 'Без названия'}
-            </h2>
-          )}
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className="shrink-0 px-6 pt-6">
+            {mode === 'edit' ? (
+              <Input
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                placeholder="Заголовок заметки"
+                aria-label="Заголовок заметки"
+                className="text-lg font-semibold"
+              />
+            ) : (
+              <h2
+                className="cursor-text text-2xl font-semibold tracking-tight text-zinc-900"
+                onDoubleClick={() => setMode('edit')}
+                title="Двойной клик — редактировать"
+              >
+                {title || 'Без названия'}
+              </h2>
+            )}
+          </div>
 
           {mode === 'view' ? (
             <div
-              className="cursor-text"
+              className="drawer-scroll-hidden min-h-0 flex-1 cursor-text overflow-y-auto px-6 py-4"
               onDoubleClick={() => setMode('edit')}
               title="Двойной клик — редактировать"
             >
               <NoteMarkdown value={body} />
             </div>
           ) : (
-            <NoteEditor
-              value={body}
-              onChange={setBody}
-              onImprove={() => void improveBody()}
-              onRevert={revertImproved}
-              improving={improving}
-              canRevert={improvedOriginal !== null}
-            />
+            <div className="flex min-h-0 flex-1 flex-col px-6 pb-5 pt-4">
+              <NoteEditor
+                value={body}
+                onChange={setBody}
+                onImprove={() => void improveBody()}
+                onRevert={revertImproved}
+                improving={improving}
+                canRevert={improvedOriginal !== null}
+              />
+            </div>
           )}
 
-          <AttachmentsPanel
-            items={images}
-            audio={audio}
-            editable={mode === 'edit'}
-            adding={uploading}
-            className="mt-auto"
-            onFiles={(files) => void handleFiles(files)}
-            onRemove={(image) => void removeImage(image)}
-            onSaveToFiles={(image) => void handleSaveToFiles(image)}
-            onSaveAudioToFiles={(item) => void handleSaveToFiles(item)}
-            savingToFilesId={savingFileId}
-            savedToFilesIds={savedFileIds}
-            saveToFilesError={fileSaveError}
-            onOpenImage={(image) => {
-              const index = viewerImages.findIndex((item) => item.id === image.id);
-              if (index >= 0) setViewerIndex(index);
-            }}
-          />
-
           {error ? (
-            <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-              {error}
+            <div className="shrink-0 px-6 pb-5">
+              <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                {error}
+              </div>
             </div>
           ) : null}
         </div>

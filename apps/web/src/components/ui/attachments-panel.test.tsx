@@ -27,7 +27,7 @@ describe('AttachmentsPanel', () => {
     expect(html).toContain('Файлы');
     expect(html).toContain('Подсказка:');
     expect(html).not.toContain('Добавить файл');
-    expect(html).toContain('Пока нет файлов');
+    expect(html).toContain('Прикреплённых файлов нет');
   });
 
   it('renders a wide progress bar while uploading', () => {

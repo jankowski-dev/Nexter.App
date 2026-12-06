@@ -1,8 +1,8 @@
-import { GridIcon, ListIcon } from '@/components/ui/icons';
-import { SegmentedControl } from '@/components/ui/segmented-control';
+import { FilterIcon, GridIcon, ListIcon, SortIcon } from '@/components/ui/icons';
 import { useFinancialDesign, useStudioDesign } from '@/lib/design';
 import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
+import { WorkspaceMenu } from './workspace-menu';
 
 export type WorkspaceView = 'list' | 'grid';
 
@@ -112,35 +112,29 @@ export function WorkspaceToolbar<TFilter extends string, TSort extends string>({
         <div className="min-w-0">{sectionTabs}</div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {!studio && filters && filter !== undefined && onFilter ? (
-            <SegmentedControl
+            <WorkspaceMenu
+              label="Фильтр"
+              icon={<FilterIcon />}
               value={filter}
-              onChange={onFilter}
               options={filters}
-              ariaLabel="Фильтр"
-              role="tablist"
-              tone="amber"
-              size="sm"
-              variant={financial ? 'financialPill' : 'default'}
-              className={financial ? undefined : 'border-0 bg-zinc-100'}
+              onChange={onFilter}
             />
           ) : null}
           {!studio && sorts && sort !== undefined && onSort ? (
-            <SegmentedControl
+            <WorkspaceMenu
+              label="Сортировка"
+              icon={<SortIcon />}
               value={sort}
-              onChange={onSort}
               options={sorts}
-              ariaLabel="Сортировка"
-              role="tablist"
-              tone="sky"
-              size="sm"
-              variant={financial ? 'financialPill' : 'default'}
-              className={financial ? undefined : 'border-0 bg-zinc-100'}
+              onChange={onSort}
             />
           ) : null}
           {studio && action ? (
             <div className="flex flex-wrap items-center gap-2 [&_.ui-button]:h-9">{action}</div>
           ) : null}
-          {view && onView ? <WorkspaceViewToggle value={view} onChange={onView} /> : null}
+          {!studio && view && onView ? (
+            <WorkspaceViewToggle value={view} onChange={onView} />
+          ) : null}
         </div>
       </div>
       {!studio && action ? (

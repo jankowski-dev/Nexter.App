@@ -357,6 +357,15 @@ button:focus-visible,
   animation: drawer-panel-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
+.drawer-scroll-hidden {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.drawer-scroll-hidden::-webkit-scrollbar {
+  display: none;
+}
+
 .image-enter {
   animation: image-in 180ms ease-out both;
 }

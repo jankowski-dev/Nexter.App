@@ -51,12 +51,12 @@ export function SegmentedControl<T extends string>({
   }[resolvedVariant];
   const buttonSize =
     resolvedVariant === 'underline'
-      ? 'rounded-none px-0 py-2 text-sm'
+      ? 'rounded-none px-0 py-2 text-[15px]'
       : resolvedVariant === 'financial'
         ? 'rounded-none px-0 py-3 text-lg'
         : size === 'sm'
           ? 'px-2.5 py-1 text-xs'
-          : 'px-3 py-1.5 text-sm';
+          : 'px-3 py-1.5 text-[15px]';
   const buttonShape =
     resolvedVariant === 'underline' || resolvedVariant === 'financial'
       ? 'rounded-none'

@@ -42,15 +42,14 @@ test('uploads, searches, downloads and deletes a file through the Files UI', asy
 
   await page.goto('/workspace/files');
   await expect(page.getByRole('tab', { name: 'Files' })).toHaveAttribute('aria-selected', 'true');
+  const fileChooserPromise = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Новый файл' }).first().click();
-
-  const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Выбрать файл').setInputFiles({
+  const fileChooser = await fileChooserPromise;
+  await fileChooser.setFiles({
     name: 'quarterly-report.txt',
     mimeType: 'text/plain',
     buffer: Buffer.from('hello files'),
   });
-  await dialog.getByRole('button', { name: 'Загрузить' }).click();
   await expect(page.getByText('quarterly-report.txt')).toBeVisible();
   await expect(page.getByText('Загружен')).toBeVisible();
 

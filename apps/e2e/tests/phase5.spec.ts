@@ -465,18 +465,18 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
     'aria-selected',
     'true',
   );
+  await expect(page.getByRole('tab', { name: 'Tasks', exact: true }).locator('svg')).toHaveCount(1);
   await expect(page.getByPlaceholder('Введите запрос для поиска')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Плитка' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
   await expect(page.getByRole('button', { name: 'Список' })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Открытые' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
-  await expect(page.getByRole('tab', { name: 'Все задачи' })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'По изменению' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Фильтр: Открытые' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Сортировка: По изменению' })).toBeVisible();
+  await page.getByRole('button', { name: /^Фильтр:/ }).click();
+  await expect(page.getByRole('menuitemradio', { name: 'Все задачи' })).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'Новая задача' }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Предыдущий месяц' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Следующий месяц' })).toBeVisible();
@@ -488,8 +488,11 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   );
   await page.getByRole('tab', { name: 'Notes' }).click();
   await expect(page.getByRole('tab', { name: 'Notes' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('tab', { name: 'С файлами' })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'С аудио' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Фильтр: Все' })).toBeVisible();
+  await page.getByRole('button', { name: /^Фильтр:/ }).click();
+  await expect(page.getByRole('menuitemradio', { name: 'С файлами' })).toBeVisible();
+  await expect(page.getByRole('menuitemradio', { name: 'С аудио' })).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'Новая заметка' }).first()).toBeVisible();
 
   await page.goto('/workspace/secrets');

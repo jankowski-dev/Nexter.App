@@ -1,6 +1,7 @@
 import { AttachmentsPanel } from '@/components/ui/attachments-panel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { InfoHint } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Drawer } from '@/components/ui/drawer';
 import {
@@ -257,7 +258,9 @@ export function TaskDialog({
 
   useEffect(() => {
     const timer = window.setInterval(() => {
-      if (mode === 'edit' && taskIdRef.current) void saveNowRef.current();
+      if (mode === 'edit' && (taskIdRef.current || draftRef.current.title.trim())) {
+        void saveNowRef.current();
+      }
     }, runtime.autosaveIntervalSeconds * 1000);
 
     return () => window.clearInterval(timer);
@@ -295,36 +298,8 @@ export function TaskDialog({
     if (saved) onClose();
   }
 
-  async function finishEditing(): Promise<void> {
-    if (!draftRef.current.title.trim()) {
-      setError('Введите название задачи.');
-      setSaveState('error');
-      return;
-    }
-
-    const saved = await saveNow();
-    if (saved) {
-      setError(null);
-      setMode('view');
-    }
-  }
-
-  async function createAndClose(): Promise<void> {
-    if (!draftRef.current.title.trim()) {
-      setError('Введите название задачи.');
-      setSaveState('error');
-      return;
-    }
-
-    const saved = await saveNow();
-    if (saved) {
-      setError(null);
-      onClose();
-    }
-  }
-
   async function toggleStatus(): Promise<void> {
-    const saved = taskIdRef.current ? true : await saveNow();
+    const saved = await saveNow();
     if (!saved || !taskIdRef.current) return;
 
     const next = status === 'done' ? 'open' : 'done';
@@ -424,7 +399,6 @@ export function TaskDialog({
       return;
     }
 
-    setUploading(true);
     setError(null);
 
     try {
@@ -433,8 +407,6 @@ export function TaskDialog({
       onSaved();
     } catch (err) {
       setError(toRussianError(err, 'Не удалось удалить файл'));
-    } finally {
-      setUploading(false);
     }
   }
 
@@ -475,194 +447,192 @@ export function TaskDialog({
             {mode === 'edit' ? <PencilIcon /> : <ClipboardIcon />}
           </TitleSaveIcon>
         }
-        description={
-          mode === 'view'
-            ? `Создана ${formatDate(createdAt)} · обновлена ${formatDate(updatedAt)}`
-            : 'Изменения сохраняются автоматически каждые 10 секунд и при закрытии.'
+        titleAccessory={
+          <InfoHint
+            text={
+              mode === 'view'
+                ? `Создана ${formatDate(createdAt)} · обновлена ${formatDate(updatedAt)}`
+                : `Изменения сохраняются автоматически каждые ${runtime.autosaveIntervalSeconds} секунд и при закрытии.`
+            }
+          />
         }
+        titleClassName="text-xl"
         size="lg"
-        bodyClassName="flex flex-col"
+        bodyClassName="flex min-h-0 flex-col overflow-hidden p-0"
+        hideScrollbar
         inert={confirmDelete}
+        headerActions={
+          persisted ? (
+            <>
+              <Button
+                variant="ghost"
+                className="h-8 w-8 p-0"
+                aria-label={status === 'done' ? 'Вернуть задачу в работу' : 'Завершить задачу'}
+                title={status === 'done' ? 'В работу' : 'Завершить'}
+                onClick={() => void toggleStatus()}
+              >
+                {status === 'done' ? <UndoIcon /> : <CheckIcon />}
+              </Button>
+              <Button
+                variant="ghost"
+                className="h-8 w-8 p-0 text-zinc-500 hover:text-red-700"
+                aria-label="Удалить задачу"
+                title="Удалить"
+                onClick={() => setConfirmDelete(true)}
+              >
+                <TrashIcon />
+              </Button>
+            </>
+          ) : null
+        }
         footer={
-          <div className="flex w-full flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              {persisted ? (
-                <Button variant="danger" onClick={() => setConfirmDelete(true)}>
-                  <TrashIcon />
-                  Удалить
-                </Button>
-              ) : null}
-            </div>
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              {persisted ? (
-                <Button
-                  variant={status === 'done' ? 'secondary' : 'ghost'}
-                  onClick={() => void toggleStatus()}
-                >
-                  {status === 'done' ? <UndoIcon /> : <CheckIcon />}
-                  {status === 'done' ? 'В работу' : 'Завершить'}
-                </Button>
-              ) : null}
-              {mode === 'view' ? null : persisted ? (
-                <Button variant="secondary" onClick={() => void finishEditing()}>
-                  Готово
-                </Button>
-              ) : (
-                <>
-                  <Button variant="secondary" onClick={onClose}>
-                    Отмена
-                  </Button>
-                  <Button onClick={() => void createAndClose()}>Создать</Button>
-                </>
-              )}
-            </div>
+          <div className="w-full">
+            <AttachmentsPanel
+              items={images}
+              editable={mode === 'edit'}
+              adding={uploading}
+              emptyText="Прикреплённых файлов нет"
+              onFiles={(files) => void handleFiles(files)}
+              onRemove={(image) => void handleRemoveImage(image)}
+              onSaveToFiles={(image) => void handleSaveToFiles(image)}
+              savingToFilesId={savingFileId}
+              savedToFilesIds={savedFileIds}
+              saveToFilesError={fileSaveError}
+            />
           </div>
         }
       >
-        <div className="flex flex-1 flex-col gap-5 [&_input]:text-[15px] [&_select]:text-[15px] [&_textarea]:text-[15px]">
+        <div className="flex min-h-0 flex-1 flex-col [&_input]:text-[15px] [&_select]:text-[15px] [&_textarea]:text-[15px]">
           {mode === 'view' ? (
             <>
-              <div>
-                <h2
-                  className="cursor-text text-2xl font-semibold tracking-tight text-zinc-900"
-                  onDoubleClick={() => setMode('edit')}
-                  title="Двойной клик — редактировать"
-                >
-                  {title || 'Без названия'}
-                </h2>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <Badge tone={statusTones[status]}>{statusLabels[status]}</Badge>
-                  <Badge tone={Number(priority) >= 2 ? 'warning' : 'neutral'}>
-                    {priorityLabels[Number(priority)] ?? 'Обычный'}
-                  </Badge>
-                  {overdue ? <Badge tone="danger">Просрочена</Badge> : null}
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-4 rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-sm text-zinc-600">
-                <div className="flex items-center gap-2">
-                  <CalendarIcon />
-                  <span>{dueLabel(due, dueTimeValue, dueHasTime, runtime.taskDefaultDueTime)}</span>
-                </div>
-                {completedAt ? <div>Выполнена {formatDate(completedAt)}</div> : null}
-              </div>
-
-              <p
-                className="cursor-text whitespace-pre-wrap px-3 text-[15px] leading-relaxed text-zinc-700"
+              <div
+                className="shrink-0 space-y-4 px-6 pt-6"
                 onDoubleClick={() => setMode('edit')}
                 title="Двойной клик — редактировать"
               >
-                {description || 'Описание не заполнено.'}
-              </p>
-
-              {images.length > 0 ? (
-                <AttachmentsPanel
-                  items={images}
-                  editable={false}
-                  onFiles={() => undefined}
-                  onSaveToFiles={(image) => void handleSaveToFiles(image)}
-                  savingToFilesId={savingFileId}
-                  savedToFilesIds={savedFileIds}
-                  saveToFilesError={fileSaveError}
-                />
-              ) : null}
-            </>
-          ) : (
-            <>
-              <label className="block text-sm text-zinc-600">
-                Название
-                <Input
-                  className="mt-1"
-                  value={title}
-                  onChange={(event) => setTitle(event.target.value)}
-                  placeholder="Проверить позицию BASED"
-                />
-              </label>
-
-              <div className="space-y-3">
                 <div>
-                  <div className="text-sm text-zinc-600">Приоритет</div>
-                  <div
-                    role="radiogroup"
-                    aria-label="Приоритет"
-                    className={`mt-1 grid grid-cols-2 gap-1 p-1 sm:grid-cols-4 ${
-                      studio
-                        ? 'rounded-full bg-[#f6f4fb]'
-                        : 'rounded-xl border border-zinc-200 bg-zinc-50'
-                    }`}
-                  >
-                    {Object.entries(priorityLabels).map(([value, label]) => {
-                      const active = priority === value;
-                      return (
-                        <button
-                          key={value}
-                          type="button"
-                          role="radio"
-                          aria-checked={active}
-                          onClick={() => setPriority(value)}
-                          className={`py-1.5 text-xs font-medium transition ${
-                            studio ? 'rounded-full px-2' : 'rounded-lg px-2'
-                          } ${
-                            active
-                              ? studio
-                                ? 'bg-white text-[#6d4aff] shadow-sm'
-                                : 'bg-white text-zinc-900 shadow-sm'
-                              : studio
-                                ? 'text-[#8a8a93] hover:text-[#2f3440]'
-                                : 'text-zinc-500 hover:text-zinc-900'
-                          }`}
-                        >
-                          {label}
-                        </button>
-                      );
-                    })}
+                  <h2 className="cursor-text text-2xl font-semibold tracking-tight text-zinc-900">
+                    {title || 'Без названия'}
+                  </h2>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Badge tone={statusTones[status]}>{statusLabels[status]}</Badge>
+                    <Badge tone={Number(priority) >= 2 ? 'warning' : 'neutral'}>
+                      {priorityLabels[Number(priority)] ?? 'Обычный'}
+                    </Badge>
+                    {overdue ? <Badge tone="danger">Просрочена</Badge> : null}
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3">
-                  <div className="min-w-[190px] flex-1">
-                    <DatePicker value={due} onChange={setDue} />
+                <div className="flex flex-wrap items-center gap-4 rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-sm text-zinc-600">
+                  <div className="flex items-center gap-2">
+                    <CalendarIcon />
+                    <span>
+                      {dueLabel(due, dueTimeValue, dueHasTime, runtime.taskDefaultDueTime)}
+                    </span>
                   </div>
-                  <div className="shrink-0">
-                    <TimeField
-                      value={dueTimeValue}
-                      onChange={(value) => {
-                        setDueTimeValue(value);
-                        setDueHasTime(Boolean(value));
-                      }}
-                      disabled={!due}
-                      ariaLabel="Время задачи"
-                    />
+                  {completedAt ? <div>Выполнена {formatDate(completedAt)}</div> : null}
+                </div>
+              </div>
+
+              <div
+                className="drawer-scroll-hidden min-h-0 flex-1 cursor-text overflow-y-auto px-6 py-4"
+                onDoubleClick={() => setMode('edit')}
+                title="Двойной клик — редактировать"
+              >
+                <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-zinc-700">
+                  {description || 'Описание не заполнено.'}
+                </p>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="shrink-0 space-y-5 px-6 pt-6">
+                <label className="block text-sm text-zinc-600">
+                  Название
+                  <Input
+                    className="mt-1"
+                    value={title}
+                    onChange={(event) => setTitle(event.target.value)}
+                    placeholder="Проверить позицию BASED"
+                  />
+                </label>
+
+                <div className="space-y-3">
+                  <div>
+                    <div className="text-sm text-zinc-600">Приоритет</div>
+                    <div
+                      role="radiogroup"
+                      aria-label="Приоритет"
+                      className={`mt-1 grid grid-cols-2 gap-1 p-1 sm:grid-cols-4 ${
+                        studio
+                          ? 'rounded-full bg-[#f6f4fb]'
+                          : 'rounded-xl border border-zinc-200 bg-zinc-50'
+                      }`}
+                    >
+                      {Object.entries(priorityLabels).map(([value, label]) => {
+                        const active = priority === value;
+                        return (
+                          <button
+                            key={value}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            onClick={() => setPriority(value)}
+                            className={`py-1.5 text-xs font-medium transition ${
+                              studio ? 'rounded-full px-2' : 'rounded-lg px-2'
+                            } ${
+                              active
+                                ? studio
+                                  ? 'bg-white text-[#6d4aff] shadow-sm'
+                                  : 'bg-white text-zinc-900 shadow-sm'
+                                : studio
+                                  ? 'text-[#8a8a93] hover:text-[#2f3440]'
+                                  : 'text-zinc-500 hover:text-zinc-900'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="min-w-[190px] flex-1">
+                      <DatePicker value={due} onChange={setDue} />
+                    </div>
+                    <div className="shrink-0">
+                      <TimeField
+                        value={dueTimeValue}
+                        onChange={(value) => {
+                          setDueTimeValue(value);
+                          setDueHasTime(Boolean(value));
+                        }}
+                        disabled={!due}
+                        ariaLabel="Время задачи"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <Textarea
-                aria-label="Описание"
-                className="min-h-[45vh] w-full max-w-none flex-1 resize-none border-0 bg-transparent px-3 leading-relaxed shadow-none focus:border-0 focus:ring-0"
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                placeholder="Детали, ссылки, следующий шаг"
-              />
-
-              <AttachmentsPanel
-                items={images}
-                editable={mode === 'edit'}
-                adding={uploading}
-                onFiles={(files) => void handleFiles(files)}
-                onRemove={(image) => void handleRemoveImage(image)}
-                onSaveToFiles={(image) => void handleSaveToFiles(image)}
-                savingToFilesId={savingFileId}
-                savedToFilesIds={savedFileIds}
-                saveToFilesError={fileSaveError}
-                className={mode === 'edit' ? 'mt-auto' : ''}
-              />
+              <div className="flex min-h-0 flex-1 flex-col px-6 pb-5 pt-4">
+                <Textarea
+                  aria-label="Описание"
+                  className="drawer-scroll-hidden min-h-0 w-full max-w-none flex-1 resize-none overflow-y-auto border-0 bg-transparent px-3 leading-relaxed shadow-none focus:border-0 focus:ring-0"
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                  placeholder="Детали, ссылки, следующий шаг"
+                />
+              </div>
             </>
           )}
 
           {error ? (
-            <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-              {error}
+            <div className="shrink-0 px-6 pb-5">
+              <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                {error}
+              </div>
             </div>
           ) : null}
         </div>

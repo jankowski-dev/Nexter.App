@@ -1,7 +1,6 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Drawer } from '@/components/ui/drawer';
 import { DownloadIcon, FileIcon, ImageIcon, TrashIcon } from '@/components/ui/icons';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { deleteFile, downloadFile, fetchFiles, saveBlobToFiles } from '@/lib/api';
@@ -54,8 +53,6 @@ export function FilesPage({
   const [sort, setSort] = useState<FileSort>('updated');
   const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
   const [view, setView] = useState<WorkspaceView>('list');
-  const [uploadOpen, setUploadOpen] = useState(false);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [pageError, setPageError] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
@@ -78,8 +75,6 @@ export function FilesPage({
   const uploadMutation = useMutation({
     mutationFn: fileToUpload,
     onSuccess: () => {
-      setUploadOpen(false);
-      setSelectedFile(null);
       setUploadError(null);
       invalidate();
     },
@@ -107,12 +102,11 @@ export function FilesPage({
   function pickFile(file: File | null): void {
     if (!file) return;
     if (file.size > FILE_MAX_BYTES) {
-      setSelectedFile(null);
       setUploadError(`Файл больше ${FILE_MAX_BYTES / (1024 * 1024)} МБ`);
       return;
     }
-    setSelectedFile(file);
     setUploadError(null);
+    uploadMutation.mutate(file);
   }
 
   async function handleDownload(file: FileItem): Promise<void> {
@@ -175,6 +169,8 @@ export function FilesPage({
         ]}
         sort={sort}
         onSort={changeSort}
+        view={view}
+        onView={setView}
       />
       <WorkspaceToolbar
         sectionTabs={sectionTabs}
@@ -190,7 +186,11 @@ export function FilesPage({
         onSort={changeSort}
         view={view}
         onView={setView}
-        action={<Button onClick={() => setUploadOpen(true)}>Новый файл</Button>}
+        action={
+          <Button onClick={() => inputRef.current?.click()} disabled={uploadMutation.isPending}>
+            {uploadMutation.isPending ? 'Загружаю…' : 'Новый файл'}
+          </Button>
+        }
       />
 
       {pageError ? (
@@ -267,79 +267,28 @@ export function FilesPage({
         </div>
       ) : null}
 
-      <Drawer
-        open={uploadOpen}
-        onClose={() => {
-          if (uploadMutation.isPending) return;
-          setUploadOpen(false);
-          setSelectedFile(null);
-          setUploadError(null);
+      <input
+        ref={inputRef}
+        type="file"
+        className="hidden"
+        aria-label="Выбрать файл"
+        onChange={(event) => {
+          pickFile(event.target.files?.[0] ?? null);
+          event.target.value = '';
         }}
-        title="Новый файл"
-        description={`До ${FILE_MAX_BYTES / (1024 * 1024)} МБ. Файл появится в разделе «Файлы».`}
-        size="md"
-        footer={
-          <>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setUploadOpen(false);
-                setSelectedFile(null);
-                setUploadError(null);
-              }}
-              disabled={uploadMutation.isPending}
-            >
-              Отмена
-            </Button>
-            <Button
-              onClick={() => {
-                if (selectedFile) uploadMutation.mutate(selectedFile);
-              }}
-              disabled={!selectedFile || uploadMutation.isPending}
-            >
-              {uploadMutation.isPending ? 'Загружаю…' : 'Загрузить'}
-            </Button>
-          </>
-        }
-      >
-        <input
-          ref={inputRef}
-          type="file"
-          className="hidden"
-          aria-label="Выбрать файл"
-          onChange={(event) => {
-            pickFile(event.target.files?.[0] ?? null);
-            event.target.value = '';
-          }}
-        />
+      />
+
+      {uploadMutation.isPending ? (
         <div
-          role="button"
-          tabIndex={0}
-          onClick={() => inputRef.current?.click()}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' || event.key === ' ') {
-              event.preventDefault();
-              inputRef.current?.click();
-            }
-          }}
-          className="cursor-pointer rounded-xl border border-dashed border-zinc-300 bg-zinc-50/70 p-6 text-center transition hover:border-zinc-400 hover:bg-zinc-50"
+          role="progressbar"
+          aria-label="Загрузка файла"
+          className="h-2 overflow-hidden rounded-full bg-zinc-200"
         >
-          <FileIcon className="mx-auto h-8 w-8 text-zinc-400" />
-          {selectedFile ? (
-            <>
-              <p className="mt-3 truncate text-sm font-medium text-zinc-800">{selectedFile.name}</p>
-              <p className="mt-1 text-xs text-zinc-500">{formatBytes(selectedFile.size)}</p>
-              <p className="mt-2 text-xs text-emerald-700">Нажмите, чтобы выбрать другой файл</p>
-            </>
-          ) : (
-            <>
-              <p className="mt-3 text-sm font-medium text-zinc-800">Выберите файл</p>
-              <p className="mt-1 text-xs text-zinc-500">Нажмите, чтобы открыть проводник</p>
-            </>
-          )}
+          <div className="upload-progress h-full w-2/3 rounded-full bg-[#6d4aff]" />
         </div>
-        {uploadError ? <p className="mt-3 text-sm text-red-700">{uploadError}</p> : null}
-      </Drawer>
+      ) : null}
+
+      {uploadError ? <p className="text-sm text-red-700">{uploadError}</p> : null}
     </div>
   );
 }

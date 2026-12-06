@@ -1,4 +1,5 @@
 import { SegmentedControl } from '@/components/ui/segmented-control';
+import { NavIcon } from '@/components/nav-icon';
 import { useFinancialDesign, useStudioDesign } from '@/lib/design';
 import { cn } from '@/lib/utils';
 import { useNavigate } from '@tanstack/react-router';
@@ -7,7 +8,7 @@ import { FilesPage } from '../files/files-page';
 import { NotesPage } from '../notes/notes-page';
 import { TasksPage } from '../tasks/tasks-page';
 import { VaultPage } from '../vault/vault-page';
-import { workspaceTabs, type WorkspaceTab } from './workspace-tabs';
+import { workspaceTabIcons, workspaceTabs, type WorkspaceTab } from './workspace-tabs';
 
 export function WorkspacePage({ tab }: { tab: WorkspaceTab }) {
   const navigate = useNavigate();
@@ -30,7 +31,15 @@ export function WorkspacePage({ tab }: { tab: WorkspaceTab }) {
                   : '/workspace/files',
         })
       }
-      options={workspaceTabs}
+      options={workspaceTabs.map((tab) => ({
+        ...tab,
+        label: (
+          <span className="inline-flex items-center gap-1.5">
+            <NavIcon name={workspaceTabIcons[tab.value]} className="h-4 w-4" />
+            {tab.label}
+          </span>
+        ),
+      }))}
       ariaLabel="Разделы рабочего пространства"
       role="tablist"
       variant={financial ? 'financial' : studio ? 'underline' : 'default'}

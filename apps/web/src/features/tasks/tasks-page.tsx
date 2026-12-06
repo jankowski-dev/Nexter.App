@@ -178,6 +178,8 @@ export function TasksPage({
         sorts={taskSorts}
         sort={sort}
         onSort={changeSort}
+        view={view === 'calendar' ? 'grid' : 'list'}
+        onView={(next) => setView(next === 'grid' ? 'calendar' : 'list')}
       />
       <WorkspaceToolbar
         sectionTabs={sectionTabs}

@@ -10,7 +10,9 @@ export function Drawer({
   title,
   titleIcon,
   titleAccessory,
+  titleClassName,
   description,
+  headerActions,
   children,
   footer,
   wide = false,
@@ -19,13 +21,16 @@ export function Drawer({
   inert = false,
   closeDisabled = false,
   bodyClassName,
+  hideScrollbar = false,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   titleIcon?: ReactNode;
   titleAccessory?: ReactNode;
+  titleClassName?: string;
   description?: string;
+  headerActions?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
   wide?: boolean;
@@ -34,6 +39,7 @@ export function Drawer({
   inert?: boolean;
   closeDisabled?: boolean;
   bodyClassName?: string;
+  hideScrollbar?: boolean;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -102,7 +108,7 @@ export function Drawer({
         aria-label={title}
         tabIndex={-1}
         className={cn(
-          'ml-auto flex h-full max-h-full flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl outline-none',
+          'ml-auto flex h-[calc(100dvh-1.5rem)] max-h-[calc(100dvh-1.5rem)] flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl outline-none sm:h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-2rem)]',
           studio && 'studio-panel',
           visible ? 'drawer-panel-enter' : 'drawer-panel-exit',
           resolvedSize === 'md' && 'w-full max-w-xl',
@@ -113,29 +119,41 @@ export function Drawer({
         )}
       >
         <div className="flex items-start justify-between gap-4 border-b border-zinc-200 px-6 py-4">
-          <div>
-            <h2 className="flex items-center gap-2 text-lg font-semibold text-zinc-900">
+          <div className="min-w-0">
+            <h2
+              className={cn(
+                'flex items-center gap-2 text-lg font-semibold text-zinc-900',
+                titleClassName,
+              )}
+            >
               {titleIcon}
-              {title}
+              <span className="min-w-0 truncate">{title}</span>
               {titleAccessory ? (
                 <span className="ml-1 inline-flex shrink-0">{titleAccessory}</span>
               ) : null}
             </h2>
             {description ? <p className="mt-1 text-sm text-zinc-500">{description}</p> : null}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={closeDisabled}
-            className="rounded-md px-2 py-1 text-sm text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40"
-            aria-label="Закрыть"
-          >
-            ✕
-          </button>
+          <div className="flex shrink-0 items-center gap-1">
+            {headerActions}
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={closeDisabled}
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-sm text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40"
+              aria-label="Закрыть"
+            >
+              ✕
+            </button>
+          </div>
         </div>
         <div
           data-drawer-body
-          className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain p-6', bodyClassName)}
+          className={cn(
+            'min-h-0 flex-1 overflow-y-auto overscroll-contain p-6',
+            hideScrollbar && 'drawer-scroll-hidden',
+            bodyClassName,
+          )}
         >
           {children}
         </div>

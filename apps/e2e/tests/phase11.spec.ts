@@ -1,7 +1,16 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { generateSync } from 'otplib';
 import { Client } from 'pg';
 
+async function chooseWorkspaceFilter(page: Page, label: string): Promise<void> {
+  await page.getByRole('button', { name: /^Фильтр:/ }).click();
+  await page.getByRole('menuitemradio', { name: label, exact: true }).click();
+}
+
+async function chooseWorkspaceSort(page: Page, label: string): Promise<void> {
+  await page.getByRole('button', { name: /^Сортировка:/ }).click();
+  await page.getByRole('menuitemradio', { name: label, exact: true }).click();
+}
 const setupToken = process.env.SETUP_TOKEN ?? '';
 const password = 'correct horse battery staple';
 const masterPassword = 'vault master password 123';
@@ -81,12 +90,12 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await vaultDialog.getByLabel('Пароль', { exact: true }).fill('s3cret-password');
   await vaultDialog.getByLabel('Ссылка').fill('https://example.com');
   await vaultDialog.getByLabel('Заметки').fill('Тестовая запись vault');
-  await vaultDialog.getByRole('button', { name: 'Сохранить' }).click();
+  await vaultDialog.getByLabel('Закрыть').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await expect(page.getByText('Test Login')).toBeVisible();
   await expect(page.getByText('user@example.com')).toBeVisible();
-  await page.getByRole('button', { name: 'Показать' }).click();
-  await expect(page.getByText('s3cret-password')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Изменить' })).toHaveCount(0);
 
   const vaultResponse = await page.request.get('/api/v1/vault');
   expect(vaultResponse.status()).toBe(200);
@@ -106,16 +115,19 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await expect(page.getByText('Test Login')).toBeVisible();
   await expect(page.getByText('user@example.com')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Изменить' }).click();
+  await page.getByText('Test Login').click();
   const editDialog = page.getByRole('dialog');
   await expect(editDialog.getByLabel('Пароль', { exact: true })).toHaveValue('s3cret-password');
   await editDialog.getByLabel('Закрыть').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Удалить' }).click();
-  const deleteVaultDialog = page.getByRole('dialog', { name: 'Удалить запись?' });
-  await expect(deleteVaultDialog).toBeVisible();
-  await deleteVaultDialog.getByRole('button', { name: 'Удалить' }).click();
+  await page.getByText('Test Login').click();
+  const deleteVaultDialog = page.getByRole('dialog', { name: 'Изменить запись' });
+  await deleteVaultDialog.getByRole('button', { name: 'Удалить запись' }).click();
+  const confirmVaultDelete = page.getByRole('dialog', { name: 'Удалить запись?' });
+  await expect(confirmVaultDelete).toBeVisible();
+  await confirmVaultDelete.getByRole('button', { name: 'Удалить' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText('Test Login')).toHaveCount(0);
   await expect(page.getByRole('switch', { name: 'Показать архивные записи' })).toHaveCount(0);
 
@@ -128,10 +140,7 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
     'aria-pressed',
     'true',
   );
-  await expect(page.getByRole('tab', { name: 'Открытые' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+  await expect(page.getByRole('button', { name: 'Фильтр: Открытые' })).toBeVisible();
 
   const today = new Date();
   const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(
@@ -141,6 +150,9 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await page.getByRole('button', { name: 'Новая задача' }).first().click();
   const taskDialog = page.getByRole('dialog');
   await taskDialog.getByLabel('Название').fill('Проверить BASED');
+  await expect(taskDialog.getByLabel('Название')).toHaveAttribute('autocomplete', 'off');
+  await expect(taskDialog.getByText('Прикреплённых файлов нет')).toBeVisible();
+  await expect(taskDialog.getByRole('button', { name: 'Готово' })).toHaveCount(0);
   await taskDialog.getByLabel('Описание').fill('Пересмотреть тезис');
   await taskDialog.getByLabel('Срок').click();
   await taskDialog.getByRole('button', { name: todayKey }).click();
@@ -154,8 +166,6 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
     ),
   });
   await expect(taskDialog.getByAltText('dot.jpg')).toBeVisible();
-  await taskDialog.getByRole('button', { name: 'Готово' }).click();
-  await expect(taskDialog.getByRole('heading', { name: 'Проверить BASED' })).toBeVisible();
   await taskDialog.getByLabel('Закрыть').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
@@ -169,21 +179,22 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await expect(
     completedTaskDrawer.getByRole('button', { name: 'Сохранить dot.jpg в Файлы' }),
   ).toBeDisabled();
-  await completedTaskDrawer.getByRole('button', { name: 'Завершить' }).click();
+  await completedTaskDrawer.getByRole('button', { name: 'Завершить задачу' }).click();
   await expect(completedTaskDrawer.getByText('Выполнена', { exact: true })).toBeVisible();
   await completedTaskDrawer.getByLabel('Закрыть').click();
-  await page.getByRole('tab', { name: 'Все задачи' }).click();
+  await chooseWorkspaceFilter(page, 'Все задачи');
   await expect(todayCell.getByRole('button', { name: /Проверить BASED/ })).toHaveClass(
     /bg-emerald-50/,
   );
 
   await page.getByRole('button', { name: 'Список' }).click();
-  await page.getByRole('tab', { name: 'Открытые' }).click();
+  await chooseWorkspaceFilter(page, 'Открытые');
   await page.getByRole('button', { name: 'Новая задача' }).first().click();
   const listTaskDialog = page.getByRole('dialog');
   await listTaskDialog.getByLabel('Название').fill('Задача для списка');
   await listTaskDialog.getByLabel('Описание').fill('Скрытое описание');
-  await listTaskDialog.getByRole('button', { name: 'Создать' }).click();
+  await listTaskDialog.getByLabel('Закрыть').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText('Задача для списка')).toBeVisible();
   await expect(page.getByText('Скрытое описание')).toHaveCount(0);
   await expect(page.getByText('тег1, тег2')).toHaveCount(0);
@@ -198,7 +209,6 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
     'true',
   );
   await expect(taskView.getByRole('combobox', { name: 'Повтор' })).toHaveCount(0);
-  await expect(taskView.getByRole('button', { name: 'Готово' })).toBeVisible();
   await taskView.getByLabel('Срок').click();
   await expect(taskView.getByRole('button', { name: todayKey })).toBeVisible();
   await taskView.getByLabel('Срок').click();
@@ -206,7 +216,7 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Завершить задачу' }).click();
   await expect(page.getByText('Задача для списка')).toHaveCount(0);
-  await page.getByRole('tab', { name: 'Выполненные' }).click();
+  await chooseWorkspaceFilter(page, 'Выполненные');
   await expect(page.getByText('Задача для списка')).toBeVisible();
 
   const listTaskRow = page.locator('[data-task-id]').filter({ hasText: 'Задача для списка' });
@@ -224,13 +234,14 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   const secondDate = `${today.getFullYear()}-${monthValue}-11`;
 
   await page.getByRole('button', { name: 'Плитка' }).click();
-  await page.getByRole('tab', { name: 'Все задачи' }).click();
+  await chooseWorkspaceFilter(page, 'Все задачи');
   await page.getByRole('button', { name: 'Новая задача' }).first().click();
   const calendarDialog = page.getByRole('dialog');
   await calendarDialog.getByLabel('Название').fill('Календарная задача');
   await calendarDialog.getByLabel('Срок').click();
   await calendarDialog.getByRole('button', { name: firstDate }).click();
-  await calendarDialog.getByRole('button', { name: 'Создать' }).click();
+  await calendarDialog.getByLabel('Закрыть').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
   const firstCell = page.locator(`[data-date="${firstDate}"]`);
   const secondCell = page.locator(`[data-date="${secondDate}"]`);
@@ -246,7 +257,7 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await movedDrawer.getByLabel('Закрыть').click();
 
   await page.getByRole('button', { name: 'Список' }).click();
-  await page.getByRole('tab', { name: 'Открытые' }).click();
+  await chooseWorkspaceFilter(page, 'Открытые');
   await expect(page.getByText('↻ Повтор')).toHaveCount(0);
 
   await nav.getByRole('link', { name: 'Workspace' }).click();
@@ -269,6 +280,8 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await page.getByRole('button', { name: 'Новая заметка' }).first().click();
   const noteDrawer = page.getByRole('dialog');
   await noteDrawer.getByLabel('Заголовок заметки').click();
+  await expect(noteDrawer.getByRole('button', { name: 'Готово' })).toHaveCount(0);
+  await expect(noteDrawer.getByRole('img', { name: /Подсказка:/ }).first()).toBeVisible();
   await noteDrawer
     .getByLabel('Заголовок заметки')
     .pressSequentially('Идея по портфелю', { delay: 20 });
@@ -290,35 +303,31 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await expect(
     noteDrawer.getByRole('button', { name: 'Сохранить note.pdf в Файлы' }),
   ).toBeDisabled();
-  await noteDrawer.getByRole('button', { name: 'Готово' }).click();
-  await expect(noteDrawer).toBeVisible();
-  await expect(noteDrawer.getByRole('heading', { name: 'Идея по портфелю' })).toBeVisible();
-  await expect(noteDrawer.getByLabel('Заголовок заметки')).toHaveCount(0);
-  await expect(noteDrawer.getByLabel('Текст заметки')).toHaveCount(0);
   await noteDrawer.getByLabel('Закрыть').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.getByText('Идея по портфелю').first().click();
   const noteView = page.getByRole('dialog');
+  await expect(noteView.getByRole('heading', { name: 'Идея по портфелю' })).toBeVisible();
+  await expect(noteView.getByLabel('Заголовок заметки')).toHaveCount(0);
+  await expect(noteView.getByLabel('Текст заметки')).toHaveCount(0);
   await expect(noteView.getByText('Проверить корреляцию BASED и LINK')).toBeVisible();
   await noteView.getByRole('heading', { name: 'Идея по портфелю' }).dblclick();
   await expect(noteView.getByLabel('Заголовок заметки')).toHaveValue('Идея по портфелю');
-  await noteView.getByRole('button', { name: 'Готово' }).click();
-  await expect(noteView.getByRole('heading', { name: 'Идея по портфелю' })).toBeVisible();
   await noteView.getByLabel('Закрыть').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await page.getByRole('tab', { name: 'С файлами' }).click();
+  await chooseWorkspaceFilter(page, 'С файлами');
   await expect(page.getByText('Идея по портфелю')).toBeVisible();
-  await page.getByRole('tab', { name: 'С аудио' }).click();
+  await chooseWorkspaceFilter(page, 'С аудио');
   await expect(page.getByText('Идея по портфелю')).toHaveCount(0);
-  await page.getByRole('tab', { name: 'Все' }).click();
+  await chooseWorkspaceFilter(page, 'Все');
 
   await page.getByLabel('Поиск по рабочему пространству').fill('корреляцию');
   await expect(page.getByText('Идея по портфелю')).toBeVisible();
-  await page.getByRole('tab', { name: 'По созданию' }).click();
+  await chooseWorkspaceSort(page, 'По созданию');
   await expect(page.getByText('Идея по портфелю')).toBeVisible();
-  await page.getByRole('tab', { name: 'По изменению' }).click();
+  await chooseWorkspaceSort(page, 'По изменению');
 
   await page.getByText('Идея по портфелю').first().click();
   const deleteDrawer = page.getByRole('dialog');

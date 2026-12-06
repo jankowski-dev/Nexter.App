@@ -6,3 +6,10 @@ export const workspaceTabs: ReadonlyArray<{ value: WorkspaceTab; label: string }
   { value: 'secrets', label: 'Secrets' },
   { value: 'files', label: 'Files' },
 ];
+
+export const workspaceTabIcons: Record<WorkspaceTab, 'tasks' | 'notes' | 'vault' | 'upload'> = {
+  tasks: 'tasks',
+  notes: 'notes',
+  secrets: 'vault',
+  files: 'upload',
+};

@@ -195,7 +195,7 @@ export function NoteEditor({
   }
 
   return (
-    <div className="space-y-2">
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="flex flex-wrap items-center gap-1 rounded-xl border border-zinc-200 bg-zinc-50 p-1">
         {[
           ['**', '**', 'жирный', 'B', 'font-semibold'],
@@ -243,12 +243,12 @@ export function NoteEditor({
       </div>
       {canRevert ? (
         <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-1.5 text-xs text-emerald-800">
-          ИИ отредактировал текст. Проверьте его и сохраните или верните исходный вариант.
+          ИИ отредактировал текст. Проверьте его и оставьте или верните исходный вариант.
         </div>
       ) : null}
       <Textarea
         ref={ref}
-        className="min-h-[45vh] w-full border-0 bg-transparent font-sans text-[15px] leading-relaxed shadow-none focus:border-0 focus:ring-0"
+        className="drawer-scroll-hidden min-h-[160px] w-full flex-1 resize-none overflow-y-auto border-0 bg-transparent font-sans text-[15px] leading-relaxed shadow-none focus:border-0 focus:ring-0"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onPaste={handlePaste}

@@ -1,9 +1,10 @@
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
-import { SearchIcon } from '@/components/ui/icons';
-import { SegmentedControl } from '@/components/ui/segmented-control';
+import { FilterIcon, SearchIcon, SortIcon } from '@/components/ui/icons';
 import { useFinancialDesign, useStudioDesign } from '@/lib/design';
 import { cn } from '@/lib/utils';
+import { WorkspaceMenu } from './workspace-menu';
+import { WorkspaceViewToggle, type WorkspaceView } from './workspace-toolbar';
 
 function workspaceGreeting(): string {
   const hour = new Date().getHours();
@@ -22,6 +23,8 @@ export function WorkspaceHeader<TFilter extends string, TSort extends string>({
   sorts,
   sort,
   onSort,
+  view,
+  onView,
 }: {
   search: string;
   onSearch: (value: string) => void;
@@ -31,6 +34,8 @@ export function WorkspaceHeader<TFilter extends string, TSort extends string>({
   sorts?: ReadonlyArray<{ value: TSort; label: string }>;
   sort?: TSort;
   onSort?: (value: TSort) => void;
+  view?: WorkspaceView;
+  onView?: (value: WorkspaceView) => void;
 }) {
   const studio = useStudioDesign();
   const financial = useFinancialDesign();
@@ -82,31 +87,24 @@ export function WorkspaceHeader<TFilter extends string, TSort extends string>({
         actions={
           <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap">
             {filters && filter !== undefined && onFilter ? (
-              <SegmentedControl
+              <WorkspaceMenu
+                label="Фильтр"
+                icon={<FilterIcon />}
                 value={filter}
-                onChange={onFilter}
                 options={filters}
-                ariaLabel="Фильтр"
-                role="tablist"
-                size="sm"
-                variant="studio"
-                className="h-10"
-                buttonClassName="h-8 px-2.5"
+                onChange={onFilter}
               />
             ) : null}
             {sorts && sort !== undefined && onSort ? (
-              <SegmentedControl
+              <WorkspaceMenu
+                label="Сортировка"
+                icon={<SortIcon />}
                 value={sort}
-                onChange={onSort}
                 options={sorts}
-                ariaLabel="Сортировка"
-                role="tablist"
-                size="sm"
-                variant="studio"
-                className="h-10"
-                buttonClassName="h-8 px-2.5"
+                onChange={onSort}
               />
             ) : null}
+            {view && onView ? <WorkspaceViewToggle value={view} onChange={onView} /> : null}
             {searchInput}
           </div>
         }

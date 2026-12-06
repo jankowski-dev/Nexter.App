@@ -33,7 +33,7 @@ export function AttachmentsPanel<T extends AttachmentItem>({
   adding = false,
   title = 'Файлы',
   description = 'До 5 файлов, до 1,5 МБ. PDF, таблицы, архивы и изображения.',
-  emptyText = 'Пока нет файлов — прикрепите PDF, таблицу, архив или изображение.',
+  emptyText = 'Прикреплённых файлов нет',
   onFiles,
   onRemove,
   onOpenImage,

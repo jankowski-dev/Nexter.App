@@ -105,6 +105,8 @@ export function NotesPage({
         sorts={noteSorts}
         sort={sort}
         onSort={changeSort}
+        view={view}
+        onView={setView}
       />
       <WorkspaceToolbar
         sectionTabs={sectionTabs}
