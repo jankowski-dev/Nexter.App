@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
-import { fetchTasks, updateTask } from '@/lib/api';
+import { createTask, fetchTasks, updateTask } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
@@ -114,6 +114,28 @@ export function TasksPage({
     onError: (err) => setError(toRussianError(err, 'Не удалось перенести задачу')),
   });
 
+  const copyMutation = useMutation({
+    mutationFn: ({ task, date }: { task: Task; date: string }) => {
+      const source = task.dueAt ? new Date(task.dueAt) : null;
+      const hours = String(source?.getHours() ?? 12).padStart(2, '0');
+      const minutes = String(source?.getMinutes() ?? 0).padStart(2, '0');
+      return createTask({
+        title: task.title,
+        description: task.description,
+        priority: task.priority,
+        tags: task.tags,
+        dueAt: new Date(`${date}T${hours}:${minutes}:00`).toISOString(),
+        dueHasTime: task.dueHasTime,
+        relatedAssetId: task.relatedAssetId,
+      });
+    },
+    onSuccess: () => {
+      setError(null);
+      invalidate();
+    },
+    onError: (err) => setError(toRussianError(err, 'Не удалось скопировать задачу')),
+  });
+
   const deleteMutation = useMutation({
     mutationFn: (task: Task) => updateTask(task.id, { archived: true }),
     onSuccess: () => {
@@ -217,7 +239,8 @@ export function TasksPage({
             onOpen={openView}
             onCreate={(date) => openCreate(date)}
             onMove={(task, date) => moveMutation.mutate({ task, date })}
-            busy={moveMutation.isPending}
+            onPaste={(task, date) => copyMutation.mutate({ task, date })}
+            busy={moveMutation.isPending || copyMutation.isPending}
           />
         ) : (
           <div className="tasks-collection space-y-2">
