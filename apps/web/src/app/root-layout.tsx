@@ -714,7 +714,7 @@ function RootLayoutContent() {
                   financial
                     ? 'financial-main p-5 md:p-8'
                     : studio
-                      ? 'studio-main p-5 md:p-8'
+                      ? 'studio-main px-5 pb-5 pt-4 md:px-8 md:pb-8 md:pt-4'
                       : 'p-4 md:p-6',
                 )}
               >

@@ -28,7 +28,7 @@ export function SectionTabs<T extends string>({
   const studio = useStudioDesign();
   const financial = useFinancialDesign();
   return (
-    <>
+    <div className="space-y-2">
       <PageHeader title={title} subtitle={subtitle} actions={actions} />
       <SegmentedControl
         value={value}
@@ -38,6 +38,6 @@ export function SectionTabs<T extends string>({
         role="tablist"
         variant={studio ? 'underline' : financial ? 'financial' : 'default'}
       />
-    </>
+    </div>
   );
 }
