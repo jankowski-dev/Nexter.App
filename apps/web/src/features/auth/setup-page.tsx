@@ -99,7 +99,7 @@ export function SetupPage() {
 
       {error ? <FormError>{error}</FormError> : null}
 
-      <form className="space-y-4" onSubmit={submit}>
+      <form className="space-y-4" onSubmit={submit} autoComplete="off">
         <Field label="Setup token">
           <Input
             type="password"
@@ -113,7 +113,7 @@ export function SetupPage() {
         <Field label="Email">
           <Input
             type="email"
-            autoComplete="username"
+            autoComplete="off"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             required
@@ -123,7 +123,7 @@ export function SetupPage() {
         <Field label="Пароль (минимум 12 символов)">
           <Input
             type="password"
-            autoComplete="new-password"
+            autoComplete="off"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             minLength={12}
@@ -134,7 +134,7 @@ export function SetupPage() {
         <Field label="Повторите пароль">
           <Input
             type="password"
-            autoComplete="new-password"
+            autoComplete="off"
             value={confirm}
             onChange={(event) => setConfirm(event.target.value)}
             minLength={12}

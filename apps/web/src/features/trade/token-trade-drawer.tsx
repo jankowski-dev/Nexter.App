@@ -1712,7 +1712,7 @@ export function TokenTradeDrawer({
             <Input
               className="mt-3 font-mono tracking-[0.3em]"
               inputMode="numeric"
-              autoComplete="one-time-code"
+              autoComplete="off"
               maxLength={6}
               value={stepUpCode}
               onChange={(event) => setStepUpCode(event.target.value.replace(/\D/g, ''))}

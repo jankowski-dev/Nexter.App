@@ -113,11 +113,11 @@ export function SecuritySettingsPage() {
 
       <Card>
         <CardTitle>Смена пароля</CardTitle>
-        <form className="mt-4 space-y-4" onSubmit={submitPassword}>
+        <form className="mt-4 space-y-4" onSubmit={submitPassword} autoComplete="off">
           <Field label="Текущий пароль">
             <Input
               type="password"
-              autoComplete="current-password"
+              autoComplete="off"
               value={currentPassword}
               onChange={(event) => setCurrentPassword(event.target.value)}
               required
@@ -126,7 +126,7 @@ export function SecuritySettingsPage() {
           <Field label="Новый пароль (минимум 12 символов)">
             <Input
               type="password"
-              autoComplete="new-password"
+              autoComplete="off"
               minLength={12}
               value={newPassword}
               onChange={(event) => setNewPassword(event.target.value)}
@@ -143,11 +143,11 @@ export function SecuritySettingsPage() {
         <CardTitle hint="Перегенерация отменит все старые коды. Потребуется пароль.">
           Recovery codes
         </CardTitle>
-        <form className="mt-4 space-y-4" onSubmit={submitRecoveryCodes}>
+        <form className="mt-4 space-y-4" onSubmit={submitRecoveryCodes} autoComplete="off">
           <Field label="Пароль">
             <Input
               type="password"
-              autoComplete="current-password"
+              autoComplete="off"
               value={recoveryPassword}
               onChange={(event) => setRecoveryPassword(event.target.value)}
               required

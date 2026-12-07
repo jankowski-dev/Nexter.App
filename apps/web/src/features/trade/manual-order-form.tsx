@@ -160,6 +160,7 @@ export function ManualOrderForm({
     <form
       id="manual-order-form"
       className="space-y-5"
+      autoComplete="off"
       onSubmit={(event) => {
         event.preventDefault();
         setError(null);

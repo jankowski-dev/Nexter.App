@@ -66,10 +66,14 @@ export function LoginPage() {
     <div className="space-y-5">
       {error ? <FormError>{error}</FormError> : null}
 
-      <form className={`space-y-4 ${shake ? 'auth-shake' : ''}`} onSubmit={submit}>
+      <form
+        className={`space-y-4 ${shake ? 'auth-shake' : ''}`}
+        onSubmit={submit}
+        autoComplete="off"
+      >
         <Input
           type="email"
-          autoComplete="username"
+          autoComplete="off"
           aria-label="Email"
           placeholder="Email"
           value={email}
@@ -79,7 +83,7 @@ export function LoginPage() {
 
         <Input
           type="password"
-          autoComplete="current-password"
+          autoComplete="off"
           aria-label="Пароль"
           placeholder="Пароль"
           value={password}

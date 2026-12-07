@@ -39,7 +39,7 @@ export function RecoveryPage() {
 
       {error ? <FormError>{error}</FormError> : null}
 
-      <form className="space-y-4" onSubmit={submit}>
+      <form className="space-y-4" onSubmit={submit} autoComplete="off">
         <Field label="Recovery code">
           <Input
             autoComplete="off"

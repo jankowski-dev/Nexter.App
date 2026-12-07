@@ -68,11 +68,11 @@ export function ResetPasswordPage() {
 
       {error ? <FormError>{error}</FormError> : null}
 
-      <form className="space-y-4" onSubmit={submit}>
+      <form className="space-y-4" onSubmit={submit} autoComplete="off">
         <Field label="Email">
           <Input
             type="email"
-            autoComplete="username"
+            autoComplete="off"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             required
@@ -91,7 +91,7 @@ export function ResetPasswordPage() {
         <Field label="Новый пароль (минимум 12 символов)">
           <Input
             type="password"
-            autoComplete="new-password"
+            autoComplete="off"
             minLength={12}
             value={newPassword}
             onChange={(event) => setNewPassword(event.target.value)}

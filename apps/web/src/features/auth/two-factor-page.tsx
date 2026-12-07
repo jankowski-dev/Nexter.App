@@ -56,14 +56,18 @@ export function TwoFactorPage() {
 
       {error ? <FormError>{error}</FormError> : null}
 
-      <form className={`space-y-4 ${shake ? 'auth-shake' : ''}`} onSubmit={submit}>
+      <form
+        className={`space-y-4 ${shake ? 'auth-shake' : ''}`}
+        onSubmit={submit}
+        autoComplete="off"
+      >
         <Field label="Код">
           <Input
             className="auth-code-input"
             inputMode="numeric"
             pattern="[0-9]{6}"
             maxLength={6}
-            autoComplete="one-time-code"
+            autoComplete="off"
             value={code}
             onChange={(event) => {
               const next = event.target.value.replace(/\D/g, '');

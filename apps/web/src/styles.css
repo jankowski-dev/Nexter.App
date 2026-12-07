@@ -454,7 +454,7 @@ button:focus-visible,
 }
 
 .nexter-logo .nexter-ray {
-  fill: #6c4cf1;
+  fill: #e11d48;
   transition: fill 180ms ease;
 }
 
@@ -463,11 +463,11 @@ button:focus-visible,
 }
 
 .nexter-logo .nexter-ray.is-lit {
-  fill: #6c4cf1;
+  fill: #e11d48;
 }
 
 .nexter-logo.is-ok .nexter-ray {
-  fill: #6c4cf1;
+  fill: #e11d48;
 }
 
 .nexter-logo.is-error .nexter-ray {
@@ -477,15 +477,15 @@ button:focus-visible,
 @keyframes nexter-ray-refresh {
   0%,
   100% {
-    fill: #6c4cf1;
+    fill: #e11d48;
     opacity: 1;
   }
   45% {
-    fill: #c4b5fd;
+    fill: #fda4af;
     opacity: 0.4;
   }
   60% {
-    fill: #6c4cf1;
+    fill: #e11d48;
     opacity: 1;
   }
 }
@@ -557,7 +557,7 @@ button:focus-visible,
 @media (prefers-reduced-motion: reduce) {
   .nexter-logo.is-refreshing .nexter-ray {
     animation: none;
-    fill: #6c4cf1;
+    fill: #e11d48;
   }
 }
 
@@ -1030,7 +1030,7 @@ button:focus-visible,
 }
 
 .studio-logo .nexter-ray {
-  fill: #6c4cf1;
+  fill: #e11d48;
 }
 
 .studio-logo .nexter-ray--soft {

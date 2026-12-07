@@ -1,7 +1,7 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { DownloadIcon, FileIcon, ImageIcon, TrashIcon } from '@/components/ui/icons';
+import { DownloadIcon, FileIcon, FolderIcon, ImageIcon, TrashIcon } from '@/components/ui/icons';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { deleteFile, downloadFile, fetchFiles, saveBlobToFiles } from '@/lib/api';
 import { formatBytes } from '@/lib/attachments';
@@ -14,6 +14,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type ReactNode } from 'react';
 import { WorkspaceToolbar, type WorkspaceView } from '../workspace/workspace-toolbar';
 import { WorkspaceHeader } from '../workspace/workspace-header';
+import { cn } from '@/lib/utils';
+import { fileGroup, fileGroupCounts, fileGroups, type FileGroup } from './file-groups';
 
 type FileSort = 'updated' | 'created';
 
@@ -53,6 +55,7 @@ export function FilesPage({
   const [sort, setSort] = useState<FileSort>('updated');
   const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
   const [view, setView] = useState<WorkspaceView>('list');
+  const [group, setGroup] = useState<FileGroup>('all');
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [pageError, setPageError] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
@@ -133,6 +136,8 @@ export function FilesPage({
   }
 
   const rows = files.data?.data ?? [];
+  const groupCounts = fileGroupCounts(rows);
+  const visibleRows = group === 'all' ? rows : rows.filter((file) => fileGroup(file) === group);
   const actions = (file: FileItem) => (
     <div className="flex items-center gap-1">
       <Button
@@ -193,6 +198,44 @@ export function FilesPage({
         }
       />
 
+      <div className="files-groups flex flex-wrap gap-2">
+        {fileGroups.map((item) => {
+          const active = item.value === group;
+          return (
+            <button
+              key={item.value}
+              type="button"
+              data-file-group={item.value}
+              aria-pressed={active}
+              onClick={() => setGroup(item.value)}
+              className={cn(
+                'inline-flex h-9 items-center gap-2 rounded-full border px-3 text-sm transition',
+                active
+                  ? studio
+                    ? 'border-[#ddd3ff] bg-[#f1edff] font-medium text-[#5b21b6]'
+                    : 'border-emerald-200 bg-emerald-50 font-medium text-emerald-800'
+                  : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-900',
+              )}
+            >
+              <FolderIcon className="h-4 w-4" />
+              {item.label}
+              <span
+                className={cn(
+                  'rounded-full px-1.5 text-[10px] tabular-nums',
+                  active
+                    ? studio
+                      ? 'bg-white/80 text-[#5b21b6]'
+                      : 'bg-white text-emerald-800'
+                    : 'bg-zinc-100 text-zinc-500',
+                )}
+              >
+                {groupCounts[item.value]}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       {pageError ? (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
           {pageError}
@@ -215,7 +258,7 @@ export function FilesPage({
               : 'files-collection space-y-2'
           }
         >
-          {rows.map((file) =>
+          {visibleRows.map((file) =>
             view === 'grid' ? (
               <Card key={file.id} className="flex h-full flex-col gap-4 p-4">
                 <div className="flex items-start justify-between gap-2">

@@ -53,6 +53,12 @@ test('uploads, searches, downloads and deletes a file through the Files UI', asy
   await expect(page.getByText('quarterly-report.txt')).toBeVisible();
   await expect(page.getByText('Загружен')).toBeVisible();
 
+  await page.getByRole('button', { name: /Документы/ }).click();
+  await expect(page.getByText('quarterly-report.txt')).toBeVisible();
+  await page.getByRole('button', { name: /Изображения/ }).click();
+  await expect(page.getByText('quarterly-report.txt')).toHaveCount(0);
+  await page.getByRole('button', { name: /Все/ }).click();
+
   await page.getByLabel('Поиск по рабочему пространству').fill('quarterly');
   await expect(page.getByText('quarterly-report.txt')).toBeVisible();
   await page.getByLabel('Поиск по рабочему пространству').fill('missing');

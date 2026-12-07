@@ -240,6 +240,7 @@ function UnlockScreen({
 
         <form
           className={`mt-5 w-full space-y-3 ${shake ? 'auth-shake' : ''}`}
+          autoComplete="off"
           onSubmit={(event) => {
             event.preventDefault();
             void submit();
@@ -343,6 +344,7 @@ function SetupScreen({
 
         <form
           className="mt-5 w-full space-y-3"
+          autoComplete="off"
           onSubmit={(event) => {
             event.preventDefault();
             void submit();

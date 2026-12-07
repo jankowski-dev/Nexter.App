@@ -86,13 +86,13 @@ export function Setup2faPage() {
         </div>
       ) : null}
 
-      <form className="space-y-4" onSubmit={submit}>
+      <form className="space-y-4" onSubmit={submit} autoComplete="off">
         <Field label="Код из приложения">
           <Input
             inputMode="numeric"
             pattern="[0-9]{6}"
             maxLength={6}
-            autoComplete="one-time-code"
+            autoComplete="off"
             value={code}
             onChange={(event) => setCode(event.target.value.replace(/\D/g, ''))}
             required

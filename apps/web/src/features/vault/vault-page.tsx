@@ -483,7 +483,7 @@ export function VaultPage({
             placeholder="Мастер-пароль"
             value={masterPassword}
             onChange={setMasterPassword}
-            autoComplete="new-password"
+            autoComplete="off"
             show={showMasterPassword}
             onToggle={() => setShowMasterPassword((value) => !value)}
           />
@@ -492,7 +492,7 @@ export function VaultPage({
             placeholder="Повторите пароль"
             className="h-11 rounded-xl border-zinc-200 bg-white shadow-sm"
             type={showMasterPassword ? 'text' : 'password'}
-            autoComplete="new-password"
+            autoComplete="off"
             value={confirmPassword}
             onChange={(event) => setConfirmPassword(event.target.value)}
           />
@@ -509,7 +509,7 @@ export function VaultPage({
               placeholder="Мастер-пароль"
               value={masterPassword}
               onChange={setMasterPassword}
-              autoComplete="current-password"
+              autoComplete="off"
               autoFocus
               show={showMasterPassword}
               onToggle={() => setShowMasterPassword((value) => !value)}
@@ -646,7 +646,7 @@ export function VaultPage({
                 <Input
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  autoComplete="new-password"
+                  autoComplete="off"
                   aria-label="Пароль"
                   className="pr-10 font-mono"
                   type={showItemPassword ? 'text' : 'password'}
