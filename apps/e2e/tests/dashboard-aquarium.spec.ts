@@ -225,8 +225,8 @@ test('dashboard finance, four-row blocks and expansion stay responsive', async (
   await main.getByRole('button', { name: /Dashboard pinned note/ }).click();
   const noteDrawer = page.getByRole('dialog').filter({ hasText: 'Заметка' });
   await expect(noteDrawer).toBeVisible();
-  await expect(noteDrawer.getByRole('heading', { name: 'Dashboard pinned note' })).toBeVisible();
-  await expect(noteDrawer.getByLabel('Заголовок заметки')).toHaveCount(0);
+  await expect(noteDrawer.getByLabel('Заголовок заметки')).toHaveValue('Dashboard pinned note');
+  await expect(noteDrawer.getByLabel('Текст заметки')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(noteDrawer).toHaveCount(0);
 

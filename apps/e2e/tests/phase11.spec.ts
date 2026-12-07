@@ -178,7 +178,9 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await completedTaskDrawer.getByRole('button', { name: 'Сохранить в Файлы' }).click();
   await expect(completedTaskDrawer.getByRole('button', { name: 'Сохранено' })).toBeDisabled();
   await completedTaskDrawer.getByRole('button', { name: 'Завершить задачу' }).click();
-  await expect(completedTaskDrawer.getByText('Выполнена', { exact: true })).toBeVisible();
+  await expect(
+    completedTaskDrawer.getByRole('button', { name: 'Вернуть задачу в работу' }),
+  ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await chooseWorkspaceFilter(page, 'Все задачи');
@@ -200,9 +202,8 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Открыть задачу Задача для списка' }).click();
   const taskView = page.getByRole('dialog');
-  await expect(taskView.getByText('Скрытое описание')).toBeVisible();
-  await taskView.getByRole('heading', { name: 'Задача для списка' }).dblclick();
   await expect(taskView.getByLabel('Название')).toHaveValue('Задача для списка');
+  await expect(taskView.getByLabel('Описание')).toContainText('Скрытое описание');
   await expect(taskView.getByRole('radio', { name: 'Обычный' })).toHaveAttribute(
     'aria-checked',
     'true',
@@ -312,13 +313,10 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
 
   await page.getByText('Идея по портфелю').first().click();
   const noteView = page.getByRole('dialog');
-  await expect(noteView.getByRole('heading', { name: 'Идея по портфелю' })).toBeVisible();
-  await expect(noteView.getByLabel('Заголовок заметки')).toHaveCount(0);
-  await expect(noteView.getByLabel('Текст заметки')).toHaveCount(0);
-  await expect(noteView.getByText('Проверить корреляцию BASED и LINK')).toBeVisible();
-  await noteView.getByRole('heading', { name: 'Идея по портфелю' }).dblclick();
   await expect(noteView.getByLabel('Заголовок заметки')).toHaveValue('Идея по портфелю');
-  expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe('');
+  await expect(noteView.getByLabel('Текст заметки')).toContainText(
+    'Проверить корреляцию BASED и LINK',
+  );
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
@@ -336,11 +334,11 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
 
   await page.getByText('Идея по портфелю').first().click();
   const deleteDrawer = page.getByRole('dialog');
-  await deleteDrawer.getByRole('button', { name: 'Удалить' }).click();
+  await deleteDrawer.getByRole('button', { name: 'Удалить заметку', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Удалить заметку?' })).toBeVisible();
   await page.getByRole('button', { name: 'Отменить удаление' }).click();
   await expect(page.getByRole('heading', { name: 'Удалить заметку?' })).toHaveCount(0);
-  await deleteDrawer.getByRole('button', { name: 'Удалить' }).click();
+  await deleteDrawer.getByRole('button', { name: 'Удалить заметку', exact: true }).click();
   await page.getByRole('button', { name: 'Подтвердить удаление' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText('Идея по портфелю')).toHaveCount(0);
@@ -371,6 +369,12 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   ).toBeLessThan(0.05);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Удалить заметку' }).first().click();
+  await expect(page.getByRole('heading', { name: 'Удалить заметку?' })).toBeVisible();
+  await expect(page.getByLabel('Заголовок заметки')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Отменить удаление' }).click();
+  await expect(page.getByRole('heading', { name: 'Удалить заметку?' })).toHaveCount(0);
 
   await page.getByRole('tab', { name: 'Files' }).click();
   await expect(page.getByText('note.pdf')).toBeVisible();

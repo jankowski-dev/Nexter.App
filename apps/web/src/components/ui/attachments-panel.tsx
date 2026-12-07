@@ -29,6 +29,7 @@ export interface AttachmentItem {
 
 export type AudioAttachmentItem = AttachmentItem;
 type DownloadStage = 'idle' | 'archiving' | 'linking' | 'downloading';
+const MIN_STAGE_MS = 1500;
 
 function dataUrlBytes(dataUrl: string): Uint8Array {
   const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
@@ -42,6 +43,15 @@ function dataUrlBytes(dataUrl: string): Uint8Array {
 
 function nextFrame(): Promise<void> {
   return new Promise((resolve) => window.requestAnimationFrame(() => resolve()));
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+async function holdStage(startedAt: number): Promise<void> {
+  const remaining = MIN_STAGE_MS - (Date.now() - startedAt);
+  if (remaining > 0) await delay(remaining);
 }
 
 function downloadDirect(item: AttachmentItem): void {
@@ -164,10 +174,14 @@ export function AttachmentsPanel<T extends AttachmentItem>({
     }
 
     setDownloadStage('archiving');
+    const archivingStarted = Date.now();
     try {
       const archive = await zipImages(images);
+      await holdStage(archivingStarted);
       setDownloadStage('linking');
+      const linkingStarted = Date.now();
       await nextFrame();
+      await holdStage(linkingStarted);
       const url = URL.createObjectURL(
         new Blob(
           [
@@ -182,6 +196,7 @@ export function AttachmentsPanel<T extends AttachmentItem>({
         ),
       );
       setDownloadStage('downloading');
+      const downloadingStarted = Date.now();
       await nextFrame();
       const link = document.createElement('a');
       link.href = url;
@@ -189,6 +204,7 @@ export function AttachmentsPanel<T extends AttachmentItem>({
       document.body.appendChild(link);
       link.click();
       link.remove();
+      await holdStage(downloadingStarted);
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {
       setDownloadError('Не удалось собрать архив с фото.');
@@ -226,14 +242,10 @@ export function AttachmentsPanel<T extends AttachmentItem>({
         <div
           role="progressbar"
           aria-label="Загрузка файлов"
-          className="pointer-events-none absolute inset-0"
-        >
-          <div
-            className={`upload-progress h-full w-2/3 ${
-              studio ? 'bg-[#6d4aff]/15' : 'bg-emerald-500/15'
-            }`}
-          />
-        </div>
+          className={`pointer-events-none absolute inset-0 ${
+            studio ? 'bg-[#6d4aff]/10' : 'bg-emerald-500/10'
+          }`}
+        />
       ) : null}
 
       <div className="relative">

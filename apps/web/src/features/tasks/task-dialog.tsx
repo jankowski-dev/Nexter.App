@@ -1,20 +1,11 @@
 import { AttachmentsPanel } from '@/components/ui/attachments-panel';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { InfoHint } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Drawer } from '@/components/ui/drawer';
-import {
-  CalendarIcon,
-  CheckIcon,
-  ClipboardIcon,
-  PencilIcon,
-  TrashIcon,
-  UndoIcon,
-} from '@/components/ui/icons';
+import { CheckIcon, ClipboardIcon, PencilIcon, TrashIcon, UndoIcon } from '@/components/ui/icons';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { TimeField } from '@/components/ui/time-field';
 import {
   addTaskImage,
@@ -34,13 +25,12 @@ import {
 } from '@/lib/attachments';
 import { toRussianError } from '@/lib/error-messages';
 import { useStudioDesign } from '@/lib/design';
-import { formatDate } from '@/lib/format';
 import { compressTaskImage } from '@/lib/image';
-import { formatTaskDue, localDateKey } from '@/lib/tasks';
+import { localDateKey } from '@/lib/tasks';
 import { TitleSaveIcon } from '@/components/ui/save-status';
 import { useRuntimeSettings } from '../settings/use-settings';
-import { useLineSnapScroll } from '@/lib/use-line-snap-scroll';
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { NoteEditor } from '../notes/note-markdown';
+import { useEffect, useRef, useState } from 'react';
 import type { Task, TaskCreateRequest, TaskImage, TaskStatus } from '@nexter/contracts';
 
 const priorityLabels: Record<number, string> = {
@@ -50,20 +40,7 @@ const priorityLabels: Record<number, string> = {
   3: 'Критичный',
 };
 
-const statusLabels: Record<TaskStatus, string> = {
-  open: 'Открыта',
-  done: 'Выполнена',
-  cancelled: 'Отменена',
-};
-
-const statusTones: Record<TaskStatus, 'neutral' | 'success' | 'info'> = {
-  open: 'info',
-  done: 'success',
-  cancelled: 'neutral',
-};
-
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
-type Mode = 'view' | 'edit';
 
 function dueDate(value: string | null): string {
   return value ? localDateKey(new Date(value)) : '';
@@ -86,20 +63,10 @@ function toIsoDate(
     : null;
 }
 
-function dueLabel(value: string, time: string, hasTime: boolean, defaultTime = '12:00'): string {
-  if (!value) return 'Без срока';
-  return formatTaskDue(
-    new Date(`${value}T${hasTime && time ? time : defaultTime}:00`).toISOString(),
-    hasTime && Boolean(time),
-  );
-}
-
 export function TaskDialog({
   task,
   duplicateFrom,
   initialDue,
-  startInEdit = false,
-  startWithDelete = false,
   onClose,
   onSaved,
   onDeleted,
@@ -107,8 +74,6 @@ export function TaskDialog({
   task: Task | null;
   duplicateFrom?: Task;
   initialDue?: string;
-  startInEdit?: boolean;
-  startWithDelete?: boolean;
   onClose: () => void;
   onSaved: () => void;
   onDeleted: () => void;
@@ -120,7 +85,6 @@ export function TaskDialog({
     ? new Date(new Date(duplicateFrom.dueAt).getTime() + 86_400_000).toISOString()
     : null;
   const sourceDueAt = task?.dueAt ?? duplicatedDueAt;
-  const [mode, setMode] = useState<Mode>(task && !startInEdit ? 'view' : 'edit');
   const studio = useStudioDesign();
   const [title, setTitle] = useState(source?.title ?? '');
   const [description, setDescription] = useState(source?.description ?? '');
@@ -131,11 +95,6 @@ export function TaskDialog({
     dueClock(sourceDueAt, Boolean(source?.dueHasTime)),
   );
   const [status, setStatus] = useState<TaskStatus>(duplicate ? 'open' : (source?.status ?? 'open'));
-  const [completedAt, setCompletedAt] = useState<string | null>(
-    duplicate ? null : (source?.completedAt ?? null),
-  );
-  const [createdAt, setCreatedAt] = useState<string | null>(task?.createdAt ?? null);
-  const [updatedAt, setUpdatedAt] = useState<string | null>(task?.updatedAt ?? null);
   const [images, setImages] = useState<TaskImage[]>(task?.images ?? []);
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -144,7 +103,7 @@ export function TaskDialog({
   const [savedFileIds, setSavedFileIds] = useState<Set<string>>(new Set());
   const [fileSaveError, setFileSaveError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(startWithDelete && Boolean(task));
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const taskIdRef = useRef<string | null>(task?.id ?? null);
   const savedSignatureRef = useRef<string | null>(
@@ -229,9 +188,6 @@ export function TaskDialog({
       taskIdRef.current = saved.id;
       savedSignatureRef.current = signature;
       setStatus(saved.status);
-      setCompletedAt(saved.completedAt);
-      setCreatedAt(saved.createdAt);
-      setUpdatedAt(saved.updatedAt);
       setSaveState('saved');
       onSaved();
       return true;
@@ -244,10 +200,6 @@ export function TaskDialog({
 
   const saveChainRef = useRef<Promise<unknown>>(Promise.resolve());
   const saveNowRef = useRef<() => Promise<boolean>>(() => Promise.resolve(true));
-  const descriptionRef = useRef<HTMLTextAreaElement>(null);
-  const descriptionViewRef = useRef<HTMLDivElement>(null);
-  useLineSnapScroll(descriptionRef, mode === 'edit');
-  useLineSnapScroll(descriptionViewRef, mode === 'view');
 
   function enqueue<T>(action: () => Promise<T>): Promise<T> {
     const next = saveChainRef.current.then(action, action);
@@ -263,13 +215,13 @@ export function TaskDialog({
 
   useEffect(() => {
     const timer = window.setInterval(() => {
-      if (mode === 'edit' && (taskIdRef.current || draftRef.current.title.trim())) {
+      if (taskIdRef.current || draftRef.current.title.trim()) {
         void saveNowRef.current();
       }
     }, runtime.autosaveIntervalSeconds * 1000);
 
     return () => window.clearInterval(timer);
-  }, [mode, runtime.autosaveIntervalSeconds]);
+  }, [runtime.autosaveIntervalSeconds]);
 
   useEffect(() => {
     const id = task?.id;
@@ -287,20 +239,7 @@ export function TaskDialog({
     };
   }, [task?.id, task?.attachmentCount, task?.images.length]);
 
-  function startEditing(event: MouseEvent<HTMLElement>): void {
-    if (event.type === 'mousedown' && event.detail !== 2) return;
-    event.preventDefault();
-    window.getSelection()?.removeAllRanges();
-    setMode('edit');
-    window.requestAnimationFrame(() => window.getSelection()?.removeAllRanges());
-  }
-
   async function attemptClose(): Promise<void> {
-    if (mode === 'view') {
-      onClose();
-      return;
-    }
-
     if (!draftRef.current.title.trim() && taskIdRef.current) {
       setError('Название задачи не может быть пустым.');
       setSaveState('error');
@@ -319,8 +258,6 @@ export function TaskDialog({
     try {
       const updated = await updateTask(taskIdRef.current, { status: next, applyToSeries: false });
       setStatus(updated.status);
-      setCompletedAt(updated.completedAt);
-      setUpdatedAt(updated.updatedAt);
       setError(null);
       onSaved();
     } catch (err) {
@@ -355,6 +292,7 @@ export function TaskDialog({
       return;
     }
 
+    const uploadStartedAt = Date.now();
     setUploading(true);
     setError(null);
 
@@ -402,6 +340,10 @@ export function TaskDialog({
         toRussianError(err, err instanceof Error ? err.message : 'Не удалось добавить файл'),
       );
     } finally {
+      const remaining = 1500 - (Date.now() - uploadStartedAt);
+      if (remaining > 0) {
+        await new Promise((resolve) => window.setTimeout(resolve, remaining));
+      }
       setUploading(false);
     }
   }
@@ -443,30 +385,21 @@ export function TaskDialog({
   }
 
   const persisted = Boolean(taskIdRef.current);
-  const overdue =
-    status === 'open' &&
-    (dueTimeValue
-      ? Boolean(due) && new Date(`${due}T${dueTimeValue}:00`).getTime() < Date.now()
-      : Boolean(due) && due < localDateKey(new Date()));
 
   return (
     <>
       <Drawer
         open
         onClose={() => void attemptClose()}
-        title={mode === 'edit' ? (persisted ? 'Изменить задачу' : 'Новая задача') : 'Задача'}
+        title={persisted ? 'Изменить задачу' : 'Новая задача'}
         titleIcon={
           <TitleSaveIcon state={saveState}>
-            {mode === 'edit' ? <PencilIcon /> : <ClipboardIcon />}
+            {persisted ? <PencilIcon /> : <ClipboardIcon />}
           </TitleSaveIcon>
         }
         titleAccessory={
           <InfoHint
-            text={
-              mode === 'view'
-                ? `Создана ${formatDate(createdAt)} · обновлена ${formatDate(updatedAt)}`
-                : `Изменения сохраняются автоматически каждые ${runtime.autosaveIntervalSeconds} секунд и при закрытии.`
-            }
+            text={`Изменения сохраняются автоматически каждые ${runtime.autosaveIntervalSeconds} секунд и при закрытии.`}
           />
         }
         titleClassName="text-xl"
@@ -508,7 +441,7 @@ export function TaskDialog({
           <div className="w-full">
             <AttachmentsPanel
               items={images}
-              editable={mode === 'edit'}
+              editable
               adding={uploading}
               emptyText="Прикреплённых файлов нет"
               onFiles={(files) => void handleFiles(files)}
@@ -521,135 +454,85 @@ export function TaskDialog({
           </div>
         }
       >
-        <div className="flex min-h-0 flex-1 flex-col [&_input]:text-[15px] [&_select]:text-[15px] [&_textarea]:text-[15px]">
-          {mode === 'view' ? (
-            <>
-              <div
-                className="shrink-0 space-y-4 px-6 pb-4 pt-6"
-                onMouseDown={startEditing}
-                onDoubleClick={startEditing}
-                title="Двойной клик — редактировать"
-              >
-                <div>
-                  <h2 className="cursor-text text-2xl font-semibold tracking-tight text-zinc-900">
-                    {title || 'Без названия'}
-                  </h2>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <Badge tone={statusTones[status]}>{statusLabels[status]}</Badge>
-                    <Badge tone={Number(priority) >= 2 ? 'warning' : 'neutral'}>
-                      {priorityLabels[Number(priority)] ?? 'Обычный'}
-                    </Badge>
-                    {overdue ? <Badge tone="danger">Просрочена</Badge> : null}
-                  </div>
-                </div>
+        <div className="flex min-h-0 flex-1 flex-col [&_input]:text-[15px] [&_select]:text-[15px]">
+          <div className="shrink-0 space-y-5 px-6 pt-6">
+            <label className="block text-sm text-zinc-600">
+              Название
+              <Input
+                className="mt-1"
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                placeholder="Проверить позицию BASED"
+              />
+            </label>
 
-                <div className="flex flex-wrap items-center gap-4 rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-sm text-zinc-600">
-                  <div className="flex items-center gap-2">
-                    <CalendarIcon />
-                    <span>
-                      {dueLabel(due, dueTimeValue, dueHasTime, runtime.taskDefaultDueTime)}
-                    </span>
-                  </div>
-                  {completedAt ? <div>Выполнена {formatDate(completedAt)}</div> : null}
+            <div className="space-y-3">
+              <div>
+                <div className="text-sm text-zinc-600">Приоритет</div>
+                <div
+                  role="radiogroup"
+                  aria-label="Приоритет"
+                  className={`mt-1 grid grid-cols-2 gap-1 p-1 sm:grid-cols-4 ${
+                    studio
+                      ? 'rounded-full bg-[#f6f4fb]'
+                      : 'rounded-xl border border-zinc-200 bg-zinc-50'
+                  }`}
+                >
+                  {Object.entries(priorityLabels).map(([value, label]) => {
+                    const active = priority === value;
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => setPriority(value)}
+                        className={`py-1.5 text-xs font-medium transition ${
+                          studio ? 'rounded-full px-2' : 'rounded-lg px-2'
+                        } ${
+                          active
+                            ? studio
+                              ? 'bg-white text-[#6d4aff] shadow-sm'
+                              : 'bg-white text-zinc-900 shadow-sm'
+                            : studio
+                              ? 'text-[#8a8a93] hover:text-[#2f3440]'
+                              : 'text-zinc-500 hover:text-zinc-900'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              <div
-                ref={descriptionViewRef}
-                className="drawer-scroll-hidden min-h-0 flex-1 cursor-text overflow-y-auto px-6 pb-10 pt-4 text-[15px] leading-relaxed"
-                onMouseDown={startEditing}
-                onDoubleClick={startEditing}
-                title="Двойной клик — редактировать"
-              >
-                <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-zinc-700">
-                  {description || 'Описание не заполнено.'}
-                </p>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="shrink-0 space-y-5 px-6 pt-6">
-                <label className="block text-sm text-zinc-600">
-                  Название
-                  <Input
-                    className="mt-1"
-                    value={title}
-                    onChange={(event) => setTitle(event.target.value)}
-                    placeholder="Проверить позицию BASED"
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="min-w-[190px] flex-1">
+                  <DatePicker value={due} onChange={setDue} />
+                </div>
+                <div className="shrink-0">
+                  <TimeField
+                    value={dueTimeValue}
+                    onChange={(value) => {
+                      setDueTimeValue(value);
+                      setDueHasTime(Boolean(value));
+                    }}
+                    disabled={!due}
+                    ariaLabel="Время задачи"
                   />
-                </label>
-
-                <div className="space-y-3">
-                  <div>
-                    <div className="text-sm text-zinc-600">Приоритет</div>
-                    <div
-                      role="radiogroup"
-                      aria-label="Приоритет"
-                      className={`mt-1 grid grid-cols-2 gap-1 p-1 sm:grid-cols-4 ${
-                        studio
-                          ? 'rounded-full bg-[#f6f4fb]'
-                          : 'rounded-xl border border-zinc-200 bg-zinc-50'
-                      }`}
-                    >
-                      {Object.entries(priorityLabels).map(([value, label]) => {
-                        const active = priority === value;
-                        return (
-                          <button
-                            key={value}
-                            type="button"
-                            role="radio"
-                            aria-checked={active}
-                            onClick={() => setPriority(value)}
-                            className={`py-1.5 text-xs font-medium transition ${
-                              studio ? 'rounded-full px-2' : 'rounded-lg px-2'
-                            } ${
-                              active
-                                ? studio
-                                  ? 'bg-white text-[#6d4aff] shadow-sm'
-                                  : 'bg-white text-zinc-900 shadow-sm'
-                                : studio
-                                  ? 'text-[#8a8a93] hover:text-[#2f3440]'
-                                  : 'text-zinc-500 hover:text-zinc-900'
-                            }`}
-                          >
-                            {label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-3">
-                    <div className="min-w-[190px] flex-1">
-                      <DatePicker value={due} onChange={setDue} />
-                    </div>
-                    <div className="shrink-0">
-                      <TimeField
-                        value={dueTimeValue}
-                        onChange={(value) => {
-                          setDueTimeValue(value);
-                          setDueHasTime(Boolean(value));
-                        }}
-                        disabled={!due}
-                        ariaLabel="Время задачи"
-                      />
-                    </div>
-                  </div>
                 </div>
               </div>
+            </div>
+          </div>
 
-              <div className="flex min-h-0 flex-1 flex-col px-6 pb-5 pt-4">
-                <Textarea
-                  ref={descriptionRef}
-                  aria-label="Описание"
-                  className="drawer-scroll-hidden min-h-0 w-full max-w-none flex-1 resize-none overflow-y-auto border-0 bg-transparent px-3 pb-8 leading-relaxed shadow-none focus:border-0 focus:ring-0"
-                  value={description}
-                  onChange={(event) => setDescription(event.target.value)}
-                  placeholder="Детали, ссылки, следующий шаг"
-                />
-              </div>
-            </>
-          )}
+          <div className="flex min-h-0 flex-1 flex-col px-6 pb-5 pt-4">
+            <NoteEditor
+              value={description}
+              onChange={setDescription}
+              ariaLabel="Описание"
+              placeholder="Детали, ссылки, следующий шаг"
+            />
+          </div>
 
           {error ? (
             <div className="shrink-0 px-6 pb-5">

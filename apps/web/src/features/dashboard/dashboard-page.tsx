@@ -63,10 +63,8 @@ export function DashboardPage() {
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const { open: openNotifications } = useNotificationsPanel();
-  const [taskDrawer, setTaskDrawer] = useState<{
-    task: Task;
-    startWithDelete?: boolean;
-  } | null>(null);
+  const [taskDrawer, setTaskDrawer] = useState<{ task: Task } | null>(null);
+  const [taskToDelete, setTaskToDelete] = useState<Task | null>(null);
   const [noteDrawer, setNoteDrawer] = useState<Note | null>(null);
   const [habitForm, setHabitForm] = useState<{ habit?: Habit } | null>(null);
   const [habitName, setHabitName] = useState('');
@@ -169,6 +167,15 @@ export function DashboardPage() {
       invalidateTasks();
     },
     onError: (err) => setError(toRussianError(err, 'Не удалось изменить задачу')),
+  });
+  const deleteTaskMutation = useMutation({
+    mutationFn: (task: Task) => updateTask(task.id, { archived: true }),
+    onSuccess: () => {
+      setError(null);
+      setTaskToDelete(null);
+      invalidateTasks();
+    },
+    onError: (err) => setError(toRussianError(err, 'Не удалось удалить задачу')),
   });
   const clearAllNotifications = useMutation({
     mutationFn: clearNotifications,
@@ -440,7 +447,7 @@ export function DashboardPage() {
                       now={new Date()}
                       onOpen={() => setTaskDrawer({ task })}
                       onToggleStatus={() => statusMutation.mutate(task)}
-                      onDelete={() => setTaskDrawer({ task, startWithDelete: true })}
+                      onDelete={() => setTaskToDelete(task)}
                       busy={statusMutation.isPending}
                     />
                   ))
@@ -647,10 +654,21 @@ export function DashboardPage() {
         onCancel={() => setHabitToDelete(null)}
       />
 
+      <ConfirmDialog
+        open={Boolean(taskToDelete)}
+        title="Удалить задачу?"
+        description="Задача переместится в архив, откуда её можно вернуть."
+        busy={deleteTaskMutation.isPending}
+        error={taskToDelete ? error : null}
+        onConfirm={() => {
+          if (taskToDelete) deleteTaskMutation.mutate(taskToDelete);
+        }}
+        onCancel={() => setTaskToDelete(null)}
+      />
+
       {taskDrawer ? (
         <TaskDialog
           task={taskDrawer.task}
-          startWithDelete={taskDrawer.startWithDelete}
           onClose={() => setTaskDrawer(null)}
           onSaved={invalidateTasks}
           onDeleted={() => {

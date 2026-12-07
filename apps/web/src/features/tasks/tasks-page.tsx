@@ -33,8 +33,6 @@ interface TaskDrawerState {
   task: Task | null;
   duplicateFrom?: Task;
   initialDue?: string;
-  startInEdit?: boolean;
-  startWithDelete?: boolean;
 }
 
 function dateInputValue(date: Date): string {
@@ -128,7 +126,7 @@ export function TasksPage({
   });
 
   function openCreate(date?: string) {
-    setDrawer({ task: null, initialDue: date, startInEdit: true });
+    setDrawer({ task: null, initialDue: date });
   }
 
   function openView(task: Task) {
@@ -136,7 +134,7 @@ export function TasksPage({
   }
 
   function openDuplicate(task: Task) {
-    setDrawer({ task: null, duplicateFrom: task, startInEdit: true });
+    setDrawer({ task: null, duplicateFrom: task });
   }
 
   function closeDrawer() {
@@ -272,8 +270,6 @@ export function TasksPage({
           task={drawer.task}
           duplicateFrom={drawer.duplicateFrom}
           initialDue={drawer.initialDue}
-          startInEdit={drawer.startInEdit}
-          startWithDelete={drawer.startWithDelete}
           onClose={closeDrawer}
           onSaved={invalidate}
           onDeleted={() => {

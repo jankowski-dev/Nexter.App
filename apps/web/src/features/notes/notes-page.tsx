@@ -1,6 +1,7 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { fetchNotes, updateNote } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
@@ -17,8 +18,6 @@ import { WorkspaceHeader } from '../workspace/workspace-header';
 
 interface DrawerState {
   note: Note | null;
-  startInEdit?: boolean;
-  startWithDelete?: boolean;
 }
 
 type NoteFilter = 'all' | 'files' | 'audio';
@@ -52,6 +51,7 @@ export function NotesPage({
   const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
   const [view, setView] = useState<NoteView>('list');
   const [drawer, setDrawer] = useState<DrawerState | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Note | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const notes = useInfiniteQuery({
@@ -80,6 +80,16 @@ export function NotesPage({
       invalidate();
     },
     onError: (err) => setError(toRussianError(err, 'Не удалось изменить заметку')),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (note: Note) => updateNote(note.id, { archived: true }),
+    onSuccess: () => {
+      setError(null);
+      setDeleteTarget(null);
+      invalidate();
+    },
+    onError: (err) => setError(toRussianError(err, 'Не удалось удалить заметку')),
   });
 
   const rows = notes.data?.pages.flatMap((page) => page.data) ?? [];
@@ -118,11 +128,7 @@ export function NotesPage({
         onSort={changeSort}
         view={view}
         onView={setView}
-        action={
-          <Button onClick={() => setDrawer({ note: null, startInEdit: true })}>
-            Новая заметка
-          </Button>
-        }
+        action={<Button onClick={() => setDrawer({ note: null })}>Новая заметка</Button>}
       />
 
       {error ? (
@@ -217,7 +223,7 @@ export function NotesPage({
                   title="Удалить"
                   onClick={(event) => {
                     event.stopPropagation();
-                    setDrawer({ note, startWithDelete: true });
+                    setDeleteTarget(note);
                   }}
                 >
                   <TrashIcon />
@@ -243,8 +249,6 @@ export function NotesPage({
       {drawer ? (
         <NoteDrawer
           note={drawer.note}
-          startInEdit={drawer.startInEdit}
-          startWithDelete={drawer.startWithDelete}
           onClose={() => setDrawer(null)}
           onSaved={() => invalidate()}
           onImagesChanged={invalidate}
@@ -254,6 +258,20 @@ export function NotesPage({
           }}
         />
       ) : null}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Удалить заметку?"
+        description="Заметка переместится в архив, откуда её можно вернуть."
+        confirmAriaLabel="Подтвердить удаление"
+        cancelAriaLabel="Отменить удаление"
+        busy={deleteMutation.isPending}
+        error={error}
+        onConfirm={() => {
+          if (deleteTarget) deleteMutation.mutate(deleteTarget);
+        }}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

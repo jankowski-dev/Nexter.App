@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { InfoHint } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Drawer } from '@/components/ui/drawer';
-import { BookmarkIcon, NotebookIcon, TrashIcon } from '@/components/ui/icons';
+import { BookmarkIcon, CheckIcon, NotebookIcon, TrashIcon } from '@/components/ui/icons';
 import { Input } from '@/components/ui/input';
 import {
   addNoteImage,
@@ -16,16 +16,14 @@ import {
   updateNote,
 } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
-import { formatDate } from '@/lib/format';
 import { compressTaskImage } from '@/lib/image';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { TitleSaveIcon } from '@/components/ui/save-status';
 import { useRuntimeSettings } from '../settings/use-settings';
-import { useLineSnapScroll } from '@/lib/use-line-snap-scroll';
 import type { Note, NoteAudio, NoteImage } from '@nexter/contracts';
 import { NoteImageViewer } from './note-image-viewer';
-import { NoteEditor, NoteMarkdown } from './note-markdown';
+import { NoteEditor } from './note-markdown';
 
 const IMAGE_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const ATTACHMENT_MIME_TYPES = new Set([
@@ -90,23 +88,18 @@ function payloadFrom(note: { title: string; body: string; pinned: boolean }): {
 
 export function NoteDrawer({
   note,
-  startInEdit = false,
-  startWithDelete = false,
   onClose,
   onSaved,
   onDeleted,
   onImagesChanged,
 }: {
   note: Note | null;
-  startInEdit?: boolean;
-  startWithDelete?: boolean;
   onClose: () => void;
   onSaved: (note: Note) => void;
   onDeleted: () => void;
   onImagesChanged?: () => void;
 }) {
   const runtime = useRuntimeSettings();
-  const [mode, setMode] = useState<'view' | 'edit'>(note && !startInEdit ? 'view' : 'edit');
   const [title, setTitle] = useState(note?.title ?? '');
   const [body, setBody] = useState(note?.body ?? '');
   const [pinned, setPinned] = useState(note?.pinned ?? false);
@@ -118,11 +111,9 @@ export function NoteDrawer({
     enabled: Boolean(note?.id && note.attachmentCount > note.images.length),
   });
   const viewerImages = images.filter((image) => isImageAttachment(image.mimeType));
-  const [createdAt, setCreatedAt] = useState<string | null>(note?.createdAt ?? null);
-  const [updatedAt, setUpdatedAt] = useState<string | null>(note?.updatedAt ?? null);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [error, setError] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(startWithDelete && Boolean(note));
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [savingFileId, setSavingFileId] = useState<string | null>(null);
@@ -130,7 +121,7 @@ export function NoteDrawer({
   const [fileSaveError, setFileSaveError] = useState<string | null>(null);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const [improving, setImproving] = useState(false);
-  const [improvedOriginal, setImprovedOriginal] = useState<string | null>(null);
+  const [aiSaved, setAiSaved] = useState(false);
 
   useEffect(() => {
     if (attachments.data) {
@@ -140,13 +131,11 @@ export function NoteDrawer({
   }, [attachments.data]);
 
   useEffect(() => {
-    setImprovedOriginal(null);
+    setAiSaved(false);
     setImproving(false);
   }, [note?.id]);
 
   const noteIdRef = useRef<string | null>(note?.id ?? null);
-  const bodyScrollRef = useRef<HTMLDivElement>(null);
-  useLineSnapScroll(bodyScrollRef, mode === 'view');
   const savedSignatureRef = useRef<string | null>(
     note
       ? JSON.stringify({
@@ -187,8 +176,6 @@ export function NoteDrawer({
         : await createNote(payload);
       noteIdRef.current = saved.id;
       savedSignatureRef.current = signature;
-      setCreatedAt(saved.createdAt);
-      setUpdatedAt(saved.updatedAt);
       setSaveState('saved');
       onSaved(saved);
       return true;
@@ -216,20 +203,22 @@ export function NoteDrawer({
 
   useEffect(() => {
     const timer = window.setInterval(() => {
-      if (mode === 'edit') void saveNowRef.current();
+      void saveNowRef.current();
     }, runtime.autosaveIntervalSeconds * 1000);
     return () => window.clearInterval(timer);
-  }, [mode, runtime.autosaveIntervalSeconds]);
+  }, [runtime.autosaveIntervalSeconds]);
 
   async function improveBody(): Promise<void> {
     const current = draftRef.current.body;
     if (!current.trim() || improving) return;
     setImproving(true);
+    setAiSaved(false);
     setError(null);
     try {
       const result = await improveNoteText(current);
-      setImprovedOriginal((previous) => previous ?? current);
       setBody(result.text);
+      setAiSaved(true);
+      window.setTimeout(() => setAiSaved(false), 2000);
     } catch (err) {
       setError(toRussianError(err, 'Не удалось улучшить текст'));
     } finally {
@@ -237,27 +226,7 @@ export function NoteDrawer({
     }
   }
 
-  function revertImproved(): void {
-    if (improvedOriginal === null) return;
-    setBody(improvedOriginal);
-    setImprovedOriginal(null);
-  }
-
-  function startEditing(event: MouseEvent<HTMLElement>): void {
-    if (mode !== 'view') return;
-    if (event.type === 'mousedown' && event.detail !== 2) return;
-    event.preventDefault();
-    window.getSelection()?.removeAllRanges();
-    setMode('edit');
-    window.requestAnimationFrame(() => window.getSelection()?.removeAllRanges());
-  }
-
   async function attemptClose(): Promise<void> {
-    if (mode === 'view') {
-      onClose();
-      return;
-    }
-
     if (!draftRef.current.title.trim() && noteIdRef.current) {
       setError('Название заметки не может быть пустым. Верните заголовок или удалите заметку.');
       setSaveState('error');
@@ -279,6 +248,7 @@ export function NoteDrawer({
       return;
     }
 
+    const uploadStartedAt = Date.now();
     setUploading(true);
     setError(null);
 
@@ -314,6 +284,10 @@ export function NoteDrawer({
         toRussianError(err, err instanceof Error ? err.message : 'Не удалось добавить вложение'),
       );
     } finally {
+      const remaining = 1500 - (Date.now() - uploadStartedAt);
+      if (remaining > 0) {
+        await new Promise((resolve) => window.setTimeout(resolve, remaining));
+      }
       setUploading(false);
     }
   }
@@ -393,11 +367,7 @@ export function NoteDrawer({
         }
         titleAccessory={
           <InfoHint
-            text={
-              mode === 'view'
-                ? `Создана ${formatDate(createdAt)} · обновлена ${formatDate(updatedAt)}`
-                : `Изменения сохраняются автоматически каждые ${runtime.autosaveIntervalSeconds} секунд и при закрытии.`
-            }
+            text={`Изменения сохраняются автоматически каждые ${runtime.autosaveIntervalSeconds} секунд и при закрытии.`}
           />
         }
         titleClassName="text-xl"
@@ -409,22 +379,28 @@ export function NoteDrawer({
         inert={confirmDelete}
         headerActions={
           <>
-            {mode === 'edit' ? (
-              <Button
-                variant="ghost"
-                className="h-9 w-9 p-0"
-                onClick={() => void improveBody()}
-                aria-label={improving ? 'Улучшаю текст' : 'Улучшить текст с помощью ИИ'}
-                title={improving ? 'Улучшаю…' : 'Улучшить текст с помощью ИИ'}
-                disabled={improving || !body.trim()}
-              >
-                {improving ? (
-                  <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-zinc-400 border-t-transparent" />
-                ) : (
-                  <NavIcon name="ai" className="h-5 w-5" />
-                )}
-              </Button>
-            ) : null}
+            <Button
+              variant="ghost"
+              className="h-9 w-9 p-0"
+              onClick={() => void improveBody()}
+              aria-label={
+                improving
+                  ? 'Улучшаю текст'
+                  : aiSaved
+                    ? 'Текст улучшен'
+                    : 'Улучшить текст с помощью ИИ'
+              }
+              title={improving ? 'Улучшаю…' : aiSaved ? 'Улучшено' : 'Улучшить текст с помощью ИИ'}
+              disabled={improving || !body.trim()}
+            >
+              {improving ? (
+                <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-zinc-400 border-t-transparent" />
+              ) : aiSaved ? (
+                <CheckIcon className="h-5 w-5 text-emerald-600" />
+              ) : (
+                <NavIcon name="ai" className="h-5 w-5" />
+              )}
+            </Button>
             {noteIdRef.current ? (
               <>
                 <Button
@@ -454,7 +430,7 @@ export function NoteDrawer({
             <AttachmentsPanel
               items={images}
               audio={audio}
-              editable={mode === 'edit'}
+              editable
               adding={uploading}
               emptyText="Прикреплённых файлов нет"
               onFiles={(files) => void handleFiles(files)}
@@ -473,47 +449,19 @@ export function NoteDrawer({
         }
       >
         <div className="flex min-h-0 flex-1 flex-col">
-          <div
-            className="shrink-0 px-6 pb-2 pt-5"
-            onMouseDown={startEditing}
-            onDoubleClick={startEditing}
-            title={mode === 'view' ? 'Двойной клик — редактировать' : undefined}
-          >
-            {mode === 'edit' ? (
-              <Input
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-                placeholder="Заголовок заметки"
-                aria-label="Заголовок заметки"
-                className="border-0 bg-transparent px-0 text-2xl font-semibold tracking-tight shadow-none focus:border-0 focus:ring-0"
-              />
-            ) : (
-              <h2 className="cursor-text text-2xl font-semibold tracking-tight text-zinc-900">
-                {title || 'Без названия'}
-              </h2>
-            )}
+          <div className="shrink-0 px-6 pb-2 pt-5">
+            <Input
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder="Заголовок заметки"
+              aria-label="Заголовок заметки"
+              className="border-0 bg-transparent px-0 text-2xl font-semibold tracking-tight shadow-none focus:border-0 focus:ring-0"
+            />
           </div>
 
-          {mode === 'view' ? (
-            <div
-              ref={bodyScrollRef}
-              className="drawer-scroll-hidden min-h-0 flex-1 cursor-text overflow-y-auto px-6 pb-10 pt-2 text-[15px] leading-relaxed"
-              onMouseDown={startEditing}
-              onDoubleClick={startEditing}
-              title="Двойной клик — редактировать"
-            >
-              <NoteMarkdown value={body} />
-            </div>
-          ) : (
-            <div className="flex min-h-0 flex-1 flex-col px-6 pb-5 pt-2">
-              <NoteEditor
-                value={body}
-                onChange={setBody}
-                onRevert={revertImproved}
-                canRevert={improvedOriginal !== null}
-              />
-            </div>
-          )}
+          <div className="flex min-h-0 flex-1 flex-col px-6 pb-5 pt-2">
+            <NoteEditor value={body} onChange={setBody} />
+          </div>
 
           {error ? (
             <div className="shrink-0 px-6 pb-5">

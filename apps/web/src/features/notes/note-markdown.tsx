@@ -1,4 +1,3 @@
-import { Button } from '@/components/ui/button';
 import { useEffect, useRef, type ClipboardEvent, type ReactNode } from 'react';
 import { useLineSnapScroll } from '@/lib/use-line-snap-scroll';
 import { htmlToMarkdown } from './note-format';
@@ -181,13 +180,13 @@ function setCaretToEnd(editor: HTMLElement): void {
 export function NoteEditor({
   value,
   onChange,
-  onRevert,
-  canRevert = false,
+  ariaLabel = 'Текст заметки',
+  placeholder = 'Пиши как в журнале: мысли, наблюдения, ссылки, списки…',
 }: {
   value: string;
   onChange: (value: string) => void;
-  onRevert?: () => void;
-  canRevert?: boolean;
+  ariaLabel?: string;
+  placeholder?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useLineSnapScroll(ref);
@@ -234,24 +233,14 @@ export function NoteEditor({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
-      {canRevert && onRevert ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-1.5 text-xs text-emerald-800">
-          <span>
-            ИИ отредактировал текст. Проверьте его и оставьте или верните исходный вариант.
-          </span>
-          <Button type="button" variant="ghost" className="h-7 px-2 text-xs" onClick={onRevert}>
-            Вернуть исходный
-          </Button>
-        </div>
-      ) : null}
       <div
         ref={ref}
         role="textbox"
         aria-multiline="true"
-        aria-label="Текст заметки"
+        aria-label={ariaLabel}
         contentEditable
         suppressContentEditableWarning
-        data-placeholder="Пиши как в журнале: мысли, наблюдения, ссылки, списки…"
+        data-placeholder={placeholder}
         onInput={handleInput}
         onBlur={handleInput}
         onPaste={handlePaste}
