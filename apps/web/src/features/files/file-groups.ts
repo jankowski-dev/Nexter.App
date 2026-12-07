@@ -68,3 +68,12 @@ export function fileGroupCounts(
   for (const file of files) counts[fileGroup(file)] += 1;
   return counts;
 }
+
+/** Keeps the extension when shortening a file name for the compact grid cards. */
+export function truncateFileName(name: string, maxLength = 20): string {
+  if (name.length <= maxLength) return name;
+  const dot = name.lastIndexOf('.');
+  const extension = dot > 0 && name.length - dot <= 6 ? name.slice(dot) : '';
+  const headLength = Math.max(1, maxLength - extension.length - 1);
+  return `${name.slice(0, headLength).trimEnd()}…${extension}`;
+}

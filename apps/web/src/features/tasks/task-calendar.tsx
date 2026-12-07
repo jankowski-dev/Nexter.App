@@ -19,10 +19,10 @@ function monthTitle(date: Date): string {
 }
 
 function taskTone(task: Task, now: Date): string {
-  if (task.status === 'done') return 'border-emerald-300 bg-emerald-50 text-emerald-800';
-  if (task.status === 'cancelled') return 'border-zinc-200 bg-zinc-50 text-zinc-500';
-  if (isTaskOverdue(task, now)) return 'border-red-300 bg-red-50 text-red-800';
-  return 'border-sky-300 bg-sky-50 text-sky-800';
+  if (task.status === 'done') return 'border-[#a7f3d0] bg-[#ecfdf5] text-[#047857]';
+  if (task.status === 'cancelled') return 'border-zinc-200 bg-zinc-100 text-zinc-500';
+  if (isTaskOverdue(task, now)) return 'border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]';
+  return 'border-[#bae6fd] bg-[#f0f9ff] text-[#0369a1]';
 }
 
 export function TaskCalendar({
@@ -231,6 +231,7 @@ export function TaskCalendar({
                           type="button"
                           draggable
                           data-task-id={task.id}
+                          data-task-status={task.status}
                           title={`${task.title} · Alt/Ctrl + перетаскивание — копия`}
                           className={`w-full rounded border px-1.5 py-1 text-left text-xs ${taskTone(
                             task,

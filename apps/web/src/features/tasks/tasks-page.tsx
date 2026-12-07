@@ -233,7 +233,9 @@ export function TasksPage({
         view === 'calendar' ? (
           <TaskCalendar
             month={month}
-            tasks={sortedRows}
+            // The calendar always shows every task in the month: completed rows stay visible
+            // in their own green tone instead of disappearing behind the status filter.
+            tasks={rows}
             onPrevMonth={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
             onNextMonth={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
             onOpen={openView}

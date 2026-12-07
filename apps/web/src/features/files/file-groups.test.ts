@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fileGroup, fileGroupCounts } from './file-groups';
+import { fileGroup, fileGroupCounts, truncateFileName } from './file-groups';
 
 const file = (name: string, mimeType: string) => ({ name, mimeType });
 
@@ -29,5 +29,11 @@ describe('fileGroup', () => {
       archives: 0,
       other: 0,
     });
+  });
+
+  it('shortens long names while keeping the extension', () => {
+    expect(truncateFileName('quarterly-report.txt')).toBe('quarterly-report.txt');
+    expect(truncateFileName('very-long-financial-report.pdf')).toBe('very-long-finan….pdf');
+    expect(truncateFileName('archive-without-extension')).toBe('archive-without-ext…');
   });
 });

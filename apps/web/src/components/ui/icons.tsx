@@ -258,6 +258,85 @@ export function FolderIcon({ className }: IconProps) {
   );
 }
 
+export function DocumentIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={cn('h-4 w-4', className)} fill="none">
+      <path
+        d="M6 3.5h7l5 5V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinejoin="round"
+      />
+      <path d="M13 3.5V9h5" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+      <path
+        d="M8 12.5h7M8 15.5h7M8 18h4"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+export function AudioIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={cn('h-4 w-4', className)} fill="none">
+      <path
+        d="M9 18V6.5l9-2V16"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="6.5" cy="18" r="2.5" stroke="currentColor" strokeWidth="1.7" />
+      <circle cx="15.5" cy="16" r="2.5" stroke="currentColor" strokeWidth="1.7" />
+    </svg>
+  );
+}
+
+export function ArchiveIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={cn('h-4 w-4', className)} fill="none">
+      <rect
+        x="3.5"
+        y="4.5"
+        width="17"
+        height="4"
+        rx="1.2"
+        stroke="currentColor"
+        strokeWidth="1.7"
+      />
+      <path
+        d="M5 8.5v10a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-10"
+        stroke="currentColor"
+        strokeWidth="1.7"
+      />
+      <path d="M9.5 12.5h5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function DataIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={cn('h-4 w-4', className)} fill="none">
+      <path
+        d="M9 4.5c-2 0-3 1-3 3v2.2c0 1.1-.6 1.8-1.5 2.3.9.5 1.5 1.2 1.5 2.3V18c0 2 1 3 3 3"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+      <path
+        d="M15 4.5c2 0 3 1 3 3v2.2c0 1.1.6 1.8 1.5 2.3-.9.5-1.5 1.2-1.5 2.3V18c0 2-1 3-3 3"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+      <circle cx="12" cy="9" r="1" fill="currentColor" />
+      <circle cx="12" cy="15" r="1" fill="currentColor" />
+    </svg>
+  );
+}
+
 export function FileIcon({ className }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className={cn('h-4 w-4', className)} fill="none">

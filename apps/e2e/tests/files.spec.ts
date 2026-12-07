@@ -52,6 +52,8 @@ test('uploads, searches, downloads and deletes a file through the Files UI', asy
   });
   await expect(page.getByText('quarterly-report.txt')).toBeVisible();
   await expect(page.getByText('Загружен')).toBeVisible();
+  await expect(page.locator('[data-file-card]')).toHaveCount(1);
+  await expect(page.locator('[data-file-kind="documents"]')).toBeVisible();
 
   await page.getByRole('button', { name: /Документы/ }).click();
   await expect(page.getByText('quarterly-report.txt')).toBeVisible();

@@ -1,7 +1,17 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { DownloadIcon, FileIcon, FolderIcon, ImageIcon, TrashIcon } from '@/components/ui/icons';
+import {
+  ArchiveIcon,
+  AudioIcon,
+  DataIcon,
+  DocumentIcon,
+  DownloadIcon,
+  FileIcon,
+  FolderIcon,
+  ImageIcon,
+  TrashIcon,
+} from '@/components/ui/icons';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { deleteFile, downloadFile, fetchFiles, saveBlobToFiles } from '@/lib/api';
 import { formatBytes } from '@/lib/attachments';
@@ -15,7 +25,13 @@ import { useRef, useState, type ReactNode } from 'react';
 import { WorkspaceToolbar, type WorkspaceView } from '../workspace/workspace-toolbar';
 import { WorkspaceHeader } from '../workspace/workspace-header';
 import { cn } from '@/lib/utils';
-import { fileGroup, fileGroupCounts, fileGroups, type FileGroup } from './file-groups';
+import {
+  fileGroup,
+  fileGroupCounts,
+  fileGroups,
+  truncateFileName,
+  type FileGroup,
+} from './file-groups';
 
 type FileSort = 'updated' | 'created';
 
@@ -27,8 +43,21 @@ const sourceLabels: Record<FileItem['sourceKind'], string> = {
   export: 'Экспорт',
 };
 
-function fileIcon(file: FileItem) {
-  return file.mimeType.startsWith('image/') ? <ImageIcon /> : <FileIcon />;
+function fileIcon(file: FileItem, className = '') {
+  switch (fileGroup(file)) {
+    case 'documents':
+      return <DocumentIcon className={className} />;
+    case 'images':
+      return <ImageIcon className={className} />;
+    case 'audio':
+      return <AudioIcon className={className} />;
+    case 'data':
+      return <DataIcon className={className} />;
+    case 'archives':
+      return <ArchiveIcon className={className} />;
+    default:
+      return <FileIcon className={className} />;
+  }
 }
 
 function fileToUpload(file: File): Promise<FileItem> {
@@ -54,7 +83,7 @@ export function FilesPage({
   const studio = useStudioDesign();
   const [sort, setSort] = useState<FileSort>('updated');
   const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
-  const [view, setView] = useState<WorkspaceView>('list');
+  const [view, setView] = useState<WorkspaceView>('grid');
   const [group, setGroup] = useState<FileGroup>('all');
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [pageError, setPageError] = useState<string | null>(null);
@@ -138,11 +167,11 @@ export function FilesPage({
   const rows = files.data?.data ?? [];
   const groupCounts = fileGroupCounts(rows);
   const visibleRows = group === 'all' ? rows : rows.filter((file) => fileGroup(file) === group);
-  const actions = (file: FileItem) => (
-    <div className="flex items-center gap-1">
+  const actions = (file: FileItem, compact = false) => (
+    <div className="flex items-center gap-0.5">
       <Button
         variant="ghost"
-        className="h-8 w-8 p-0"
+        className={cn('p-0', compact ? 'h-7 w-7' : 'h-8 w-8')}
         aria-label={`Скачать ${file.name}`}
         title="Скачать"
         disabled={downloadingId === file.id}
@@ -152,7 +181,7 @@ export function FilesPage({
       </Button>
       <Button
         variant="ghost"
-        className="h-8 w-8 p-0 text-zinc-500 hover:text-red-700"
+        className={cn('text-zinc-500 hover:text-red-700', compact ? 'h-7 w-7 p-0' : 'h-8 w-8 p-0')}
         aria-label={`Удалить ${file.name}`}
         title="Удалить"
         disabled={deleteMutation.isPending}
@@ -254,33 +283,50 @@ export function FilesPage({
         <div
           className={
             view === 'grid'
-              ? 'files-collection grid gap-3 sm:grid-cols-2 xl:grid-cols-3'
+              ? 'files-collection grid grid-cols-[repeat(auto-fill,minmax(168px,1fr))] gap-2.5'
               : 'files-collection space-y-2'
           }
         >
           {visibleRows.map((file) =>
             view === 'grid' ? (
-              <Card key={file.id} className="flex h-full flex-col gap-4 p-4">
-                <div className="flex items-start justify-between gap-2">
+              <div
+                key={file.id}
+                data-file-card
+                data-file-kind={fileGroup(file)}
+                className={cn(
+                  'group flex h-[156px] min-w-0 flex-col overflow-hidden rounded-2xl border border-zinc-200/80 bg-white p-3 shadow-sm transition',
+                  studio ? 'hover:border-[#d8d2ff]' : 'hover:border-zinc-300',
+                )}
+              >
+                <div className="flex items-start justify-between gap-1">
                   <span
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
-                      studio ? 'bg-[#f1edff] text-[#6d4aff]' : 'bg-sky-50 text-sky-700'
-                    }`}
+                    className={cn(
+                      'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl',
+                      studio ? 'bg-[#f1edff] text-[#6c4cf1]' : 'bg-sky-50 text-sky-700',
+                    )}
                   >
-                    {fileIcon(file)}
+                    {fileIcon(file, 'h-5 w-5')}
                   </span>
-                  {actions(file)}
+                  {actions(file, true)}
                 </div>
-                <div className="min-w-0">
-                  <div className="truncate text-base font-semibold text-zinc-900">{file.name}</div>
-                  <div className="mt-1 text-xs text-zinc-500">
+                <div className="mt-auto min-w-0 pt-2">
+                  <div
+                    className="truncate text-[13px] font-semibold leading-5 text-zinc-900"
+                    title={file.name}
+                  >
+                    {truncateFileName(file.name, 20)}
+                  </div>
+                  <div className="mt-0.5 truncate text-[11px] text-zinc-500">
                     {formatBytes(file.sizeBytes)} · {formatDate(file.updatedAt)}
                   </div>
-                  <Badge className="mt-2" tone="info">
+                  <Badge
+                    tone="neutral"
+                    className="mt-2 max-w-full truncate border-zinc-200 bg-zinc-50 px-2 py-0 text-[10px] text-zinc-500"
+                  >
                     {sourceLabels[file.sourceKind]}
                   </Badge>
                 </div>
-              </Card>
+              </div>
             ) : (
               <Card key={file.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
                 <div className="flex min-w-0 items-center gap-3">
@@ -289,7 +335,7 @@ export function FilesPage({
                       studio ? 'bg-[#f1edff] text-[#6d4aff]' : 'bg-sky-50 text-sky-700'
                     }`}
                   >
-                    {fileIcon(file)}
+                    {fileIcon(file, 'h-4 w-4')}
                   </span>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
