@@ -203,7 +203,7 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await page.getByRole('button', { name: 'Открыть задачу Задача для списка' }).click();
   const taskView = page.getByRole('dialog');
   await expect(taskView.getByLabel('Название')).toHaveValue('Задача для списка');
-  await expect(taskView.getByLabel('Описание')).toContainText('Скрытое описание');
+  await expect(taskView.getByLabel('Описание')).toHaveValue('Скрытое описание');
   await expect(taskView.getByRole('radio', { name: 'Обычный' })).toHaveAttribute(
     'aria-checked',
     'true',
@@ -297,7 +297,7 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await noteDrawer
     .getByLabel('Текст заметки')
     .pressSequentially('Проверить корреляцию BASED и LINK', { delay: 20 });
-  await expect(noteDrawer.getByLabel('Текст заметки')).toContainText(
+  await expect(noteDrawer.getByLabel('Текст заметки')).toHaveValue(
     'Проверить корреляцию BASED и LINK',
   );
   await noteDrawer.locator('input[type="file"]').setInputFiles({
@@ -314,7 +314,7 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await page.getByText('Идея по портфелю').first().click();
   const noteView = page.getByRole('dialog');
   await expect(noteView.getByLabel('Заголовок заметки')).toHaveValue('Идея по портфелю');
-  await expect(noteView.getByLabel('Текст заметки')).toContainText(
+  await expect(noteView.getByLabel('Текст заметки')).toHaveValue(
     'Проверить корреляцию BASED и LINK',
   );
   await page.keyboard.press('Escape');

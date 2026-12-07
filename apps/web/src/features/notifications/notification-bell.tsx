@@ -18,7 +18,7 @@ export function NotificationBell({ unreadCount }: { unreadCount: number }) {
     >
       <NavIcon name="notifications" className="h-4 w-4" />
       {unreadCount > 0 ? (
-        <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-emerald-500 px-1 text-center text-[9px] font-semibold leading-4 text-zinc-950">
+        <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-white px-1 text-center text-[9px] font-semibold leading-4 text-[#5b21b6] shadow-sm ring-1 ring-[#c4b5fd]">
           {unreadCount > 99 ? '99+' : unreadCount}
         </span>
       ) : null}

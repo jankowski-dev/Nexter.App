@@ -124,17 +124,11 @@ function UserIcon() {
 
 function LogoutIcon() {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="none">
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none">
       <path
-        d="M14 5h3.5A1.5 1.5 0 0 1 19 6.5v11a1.5 1.5 0 0 1-1.5 1.5H14"
+        d="M4 12h14M13 7l5 5-5 5"
         stroke="currentColor"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-      />
-      <path
-        d="m9 8-4 4 4 4M5 12h9"
-        stroke="currentColor"
-        strokeWidth="1.7"
+        strokeWidth="1.8"
         strokeLinecap="round"
         strokeLinejoin="round"
       />

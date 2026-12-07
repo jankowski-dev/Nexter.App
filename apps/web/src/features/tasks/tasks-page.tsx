@@ -31,7 +31,6 @@ const taskSorts: ReadonlyArray<{ value: TaskSort; label: string }> = [
 
 interface TaskDrawerState {
   task: Task | null;
-  duplicateFrom?: Task;
   initialDue?: string;
 }
 
@@ -133,10 +132,6 @@ export function TasksPage({
     setDrawer({ task });
   }
 
-  function openDuplicate(task: Task) {
-    setDrawer({ task: null, duplicateFrom: task });
-  }
-
   function closeDrawer() {
     setDrawer(null);
   }
@@ -220,7 +215,6 @@ export function TasksPage({
             onPrevMonth={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
             onNextMonth={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
             onOpen={openView}
-            onDuplicate={openDuplicate}
             onCreate={(date) => openCreate(date)}
             onMove={(task, date) => moveMutation.mutate({ task, date })}
             busy={moveMutation.isPending}
@@ -268,7 +262,6 @@ export function TasksPage({
       {drawer ? (
         <TaskDialog
           task={drawer.task}
-          duplicateFrom={drawer.duplicateFrom}
           initialDue={drawer.initialDue}
           onClose={closeDrawer}
           onSaved={invalidate}

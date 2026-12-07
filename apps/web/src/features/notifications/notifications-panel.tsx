@@ -30,7 +30,7 @@ export function NotificationsPanelContent({
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-semibold text-zinc-900">Уведомления</h2>
           {unread > 0 ? (
-            <span className="rounded-full bg-emerald-500 px-1.5 text-[10px] font-semibold leading-5 text-zinc-950">
+            <span className="rounded-full bg-white px-1.5 text-[10px] font-semibold leading-5 text-[#5b21b6] shadow-sm ring-1 ring-[#c4b5fd]">
               {unread > 99 ? '99+' : unread}
             </span>
           ) : null}

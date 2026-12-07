@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 
 export type NavIconName =
   | 'dashboard'
+  | 'trading'
+  | 'workspace'
   | 'tasks'
   | 'testing'
   | 'crypto'
@@ -33,6 +35,19 @@ const icons: Record<NavIconName, ReactNode> = {
       <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
       <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
       <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+    </>
+  ),
+  trading: (
+    <>
+      <path d="M4 19V5M4 19h16" />
+      <path d="m7 15 3.5-4 3 2.5L20 7" />
+      <path d="M16.5 7H20v3.5" />
+    </>
+  ),
+  workspace: (
+    <>
+      <rect x="3.5" y="7.5" width="17" height="12" rx="2.5" />
+      <path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M3.5 12h17M10 12v2h4v-2" />
     </>
   ),
   tasks: (
@@ -169,9 +184,10 @@ const icons: Record<NavIconName, ReactNode> = {
   ),
   settings: (
     <>
-      <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
-      <circle cx="16" cy="7" r="2" />
-      <circle cx="8" cy="17" r="2" />
+      <path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h9M17 17h3" />
+      <circle cx="15" cy="7" r="2" />
+      <circle cx="9" cy="12" r="2" />
+      <circle cx="15" cy="17" r="2" />
     </>
   ),
 };

@@ -10,8 +10,8 @@ export interface MainNavigationItem {
 
 export const mainNavigation: readonly MainNavigationItem[] = [
   { to: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
-  { to: '/trading', label: 'Trading', icon: 'crypto' },
-  { to: '/finance', label: 'Finance', icon: 'finance' },
-  { to: '/workspace', label: 'Workspace', icon: 'tasks' },
+  { to: '/trading', label: 'Trading', icon: 'trading' },
+  { to: '/finance', label: 'Finance', icon: 'wallet' },
+  { to: '/workspace', label: 'Workspace', icon: 'workspace' },
   { to: '/settings', label: 'Settings', icon: 'settings' },
 ];
