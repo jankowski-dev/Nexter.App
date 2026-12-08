@@ -67,6 +67,12 @@ export interface KyberSwapClientOptions {
 
 const KYBER_GATEWAY_BASE_URL = 'https://api.kyberswap.com/swap';
 const KYBER_PUBLIC_BASE_URL = 'https://aggregator-api.kyberswap.com';
+/**
+ * Nomiswap stable routes put the pool itself in `srcReceivers`, while the calldata guard
+ * only trusts the configured executor. Exclude that source on BSC so Kyber builds a route
+ * with the normal executor receiver.
+ */
+const BSC_EXCLUDED_SOURCES = 'nomiswap-stable';
 
 function normalizeBaseUrl(value: string): string {
   return value.replace(/\/+$/, '');
@@ -183,6 +189,9 @@ export class KyberSwapClient {
 
     if (input.walletAddress) {
       params.set('to', input.walletAddress);
+    }
+    if (input.chain === 'bsc') {
+      params.set('excludedSources', BSC_EXCLUDED_SOURCES);
     }
 
     const data = await this.scheduleRoute(() =>

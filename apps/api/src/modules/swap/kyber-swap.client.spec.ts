@@ -90,6 +90,34 @@ describe('KyberSwapClient', () => {
     );
   });
 
+  it('excludes nomiswap-stable from BSC route requests', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(routeResponse());
+    const client = new KyberSwapClient(
+      fakeCalls(),
+      fetchMock as unknown as typeof fetch,
+      noKeyOptions,
+    );
+
+    await client.getRoutes({ ...routeRequest(), chain: 'bsc' });
+
+    const [url] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(new URL(url).searchParams.get('excludedSources')).toBe('nomiswap-stable');
+  });
+
+  it('does not send the BSC source exclusion on ethereum', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(routeResponse());
+    const client = new KyberSwapClient(
+      fakeCalls(),
+      fetchMock as unknown as typeof fetch,
+      noKeyOptions,
+    );
+
+    await client.getRoutes({ ...routeRequest(), chain: 'ethereum' });
+
+    const [url] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(new URL(url).searchParams.has('excludedSources')).toBe(false);
+  });
+
   it('sends only the API key and uses the gateway when a key is configured', async () => {
     const fetchMock = vi.fn().mockResolvedValue(routeResponse());
     const client = new KyberSwapClient(fakeCalls(), fetchMock as unknown as typeof fetch, {
