@@ -241,7 +241,7 @@ export function TaskCalendar({
                           data-task-id={task.id}
                           data-task-status={task.status}
                           title={`${task.title}${time ? ` · ${time}` : ''} · Alt/Ctrl + перетаскивание — копия`}
-                          className={`flex min-h-[58px] w-full items-stretch gap-1.5 rounded-lg border px-1.5 py-1.5 text-xs ${taskTone(
+                          className={`flex min-h-[50px] w-full items-center gap-1.5 rounded-lg border px-1.5 py-1 text-xs ${taskTone(
                             task,
                             now,
                           )} ${draggingId === task.id ? 'opacity-50' : ''} ${
@@ -261,11 +261,27 @@ export function TaskCalendar({
                         >
                           <button
                             type="button"
+                            className="flex min-w-0 flex-1 flex-col items-start text-left"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              onOpen(task);
+                            }}
+                          >
+                            <span className="line-clamp-2 text-[11px] font-medium leading-[14px]">
+                              {task.title}
+                            </span>
+                            <span className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-normal leading-3 opacity-75">
+                              <ClockIcon className="h-3 w-3 shrink-0" />
+                              {time || 'Без времени'}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
                             data-task-complete
                             aria-label={done ? 'Вернуть задачу в работу' : 'Завершить задачу'}
                             title={done ? 'Вернуть в работу' : 'Завершить'}
                             disabled={busy}
-                            className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-current transition ${
+                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-current transition ${
                               done ? 'bg-white/80' : 'bg-white/50 opacity-70 hover:opacity-100'
                             }`}
                             onClick={(event) => {
@@ -274,22 +290,6 @@ export function TaskCalendar({
                             }}
                           >
                             {done ? <CheckIcon className="h-3 w-3" /> : null}
-                          </button>
-                          <button
-                            type="button"
-                            className="flex min-w-0 flex-1 flex-col items-start text-left"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              onOpen(task);
-                            }}
-                          >
-                            <span className="line-clamp-2 text-[11px] font-medium leading-4">
-                              {task.title}
-                            </span>
-                            <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-normal opacity-75">
-                              <ClockIcon className="h-3 w-3 shrink-0" />
-                              {time || 'Без времени'}
-                            </span>
                           </button>
                         </div>
                       );
