@@ -339,7 +339,10 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(page.getByText('Избранное')).toHaveCount(0);
   await expect(page.getByText('Свободный капитал', { exact: true })).toHaveCount(0);
   await page.getByRole('tab', { name: 'Токены' }).click();
-  await expect(page.getByLabel('Группа токенов').locator('option:checked')).toHaveText(/Избранное/);
+  await expect(page.getByRole('tab', { name: /^Избранное/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
   await expect(page.getByText('за всё время').first()).toBeVisible();
   await page.getByTestId('token-block-XNY').getByRole('button', { name: 'Купить' }).click();
   const tradeDialog = page.getByRole('dialog');
@@ -363,7 +366,7 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
 
   await page.goto('/trading/tokens');
   await expect(page.getByRole('tab', { name: 'Токены' })).toHaveAttribute('aria-selected', 'true');
-  await page.getByRole('button', { name: 'Добавить актив' }).click();
+  await page.getByRole('button', { name: 'Новый актив' }).click();
   const addTokenDrawer = page.getByRole('dialog');
   await expect(addTokenDrawer.getByRole('heading', { name: 'Добавить токен' })).toBeVisible();
   await expect(addTokenDrawer.getByLabel('Адрес контракта')).toBeVisible();
@@ -372,7 +375,8 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
 
   await page.getByTestId('token-block-BASED').click();
   const existingTokenDrawer = page.getByRole('dialog');
-  await existingTokenDrawer.getByRole('button', { name: 'Изменить' }).click();
+  await expect(existingTokenDrawer).toHaveAttribute('aria-label', 'Токен BASED');
+  await existingTokenDrawer.getByRole('button', { name: 'Изменить токен' }).click();
   const watchDialog = page.getByRole('dialog');
   await watchDialog.getByLabel('Описание').fill('Playwright thesis');
   await expect(watchDialog.getByLabel('Теги (через запятую)')).toHaveCount(0);
@@ -384,17 +388,19 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
 
   await page.getByTestId('token-block-BASED').click();
   const tokenDrawer = page.getByRole('dialog');
-  await expect(tokenDrawer.getByRole('heading', { name: 'BASED' })).toBeVisible();
+  await expect(tokenDrawer).toHaveAttribute('aria-label', 'Токен BASED');
   await expect(tokenDrawer.getByText('Playwright thesis')).toBeVisible();
+  await tokenDrawer.getByRole('button', { name: 'Контракты токена' }).click();
   await expect(tokenDrawer.getByText(based?.contractAddress ?? '')).toBeVisible();
-  await expect(
-    tokenDrawer.getByRole('button', { name: 'Скопировать контракт BNB Smart Chain' }),
-  ).toBeVisible();
+  await expect(tokenDrawer.getByRole('menuitem', { name: /BNB Smart Chain/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(tokenDrawer.getByText(based?.contractAddress ?? '')).toHaveCount(0);
+  await expect(tokenDrawer).toBeVisible();
   await expect(tokenDrawer.getByText('Ссылки')).toHaveCount(0);
   await expect(tokenDrawer.getByText('Инвесторы')).toHaveCount(0);
   await expect(tokenDrawer.getByText('Приоритет')).toHaveCount(0);
 
-  await tokenDrawer.getByRole('button', { name: 'Изменить' }).click();
+  await tokenDrawer.getByRole('button', { name: 'Изменить токен' }).click();
   const editDialog = page.getByRole('dialog');
   await editDialog.getByLabel('Описание').fill('Updated Playwright thesis');
   await editDialog.getByLabel('Файл иконки токена').setInputFiles({
@@ -411,7 +417,8 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await page.getByTestId('token-block-BASED').click();
   const updatedDrawer = page.getByRole('dialog');
   await expect(updatedDrawer.getByText('Updated Playwright thesis')).toBeVisible();
-  await updatedDrawer.getByLabel('Закрыть').click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('img[src^="data:image/"]').first()).toBeVisible();
 
   await page.goto('/settings/general');
@@ -453,7 +460,7 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await page.getByTestId('token-block-BASED').click();
   const drawerToDelete = page.getByRole('dialog');
   await expect(drawerToDelete.getByText('Updated Playwright thesis')).toBeVisible();
-  await drawerToDelete.getByRole('button', { name: 'Удалить' }).click();
+  await drawerToDelete.getByRole('button', { name: 'Удалить токен' }).click();
   const deleteTokenDialog = page.getByRole('dialog', { name: 'Удалить токен из базы?' });
   await expect(deleteTokenDialog).toBeVisible();
   await deleteTokenDialog.getByRole('button', { name: 'Удалить' }).click();

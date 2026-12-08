@@ -2,19 +2,19 @@ import { Badge } from '@/components/ui/badge';
 import { ChainToggle } from '@/components/chain-toggle';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
-import { ListToolbar, TabGroup } from '@/components/ui/list-toolbar';
 import { Drawer } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
-import { Select } from '@/components/ui/select';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
-import { TrashIcon } from '@/components/ui/icons';
+import { SortIcon, TrashIcon } from '@/components/ui/icons';
 import { TokenIcon } from '@/components/token-icon';
 import { selectDrawerEntry } from './drawer-entry';
-import { selectGroupBadges } from './group-badges';
 import { GroupChecklist } from './group-checklist';
-import { TokenBlock } from './token-block';
+import { TokenBlock, TokenMetricsHeader } from './token-block';
+import { TokenGroupTabs } from './token-groups';
 import { Textarea } from '@/components/ui/textarea';
+import { WorkspaceMenu } from '../workspace/workspace-menu';
+import { useStudioDesign } from '@/lib/design';
 import {
   archiveWatchlist,
   createWatchlistFromContract,
@@ -32,7 +32,7 @@ import { filterBySearch } from '@/lib/search';
 import { compressTokenIcon } from '@/lib/image';
 import { useConfirm } from '@/lib/confirm';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Asset, WatchlistEntry, WatchlistTokenSearchResult } from '@nexter/contracts';
 import { TokenDrawer } from './token-drawer';
 import { TokenTradeDrawer } from '../trade/token-trade-drawer';
@@ -69,9 +69,16 @@ function sortValue(entry: WatchlistEntry, key: Exclude<TokenSortKey, 'default'>)
   return Number.isFinite(value) ? value : null;
 }
 
-export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
+export function WatchlistPage({
+  embedded = false,
+  sectionTabs,
+}: {
+  embedded?: boolean;
+  sectionTabs?: ReactNode;
+}) {
   const queryClient = useQueryClient();
   const confirm = useConfirm();
+  const studio = useStudioDesign();
   const [search, setSearch] = useState('');
   const [sortKey, setSortKey] = useState<TokenSortKey>('default');
   const [sortDirection, setSortDirection] = useState<'desc' | 'asc'>('desc');
@@ -338,7 +345,6 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
   }
 
   const groupsToRender = groups.data?.groups ?? [];
-  const groupById = new Map(groupsToRender.map((group) => [group.id, group]));
   const canSearch = /^0x[0-9a-fA-F]{40}$/.test(searchAddress.trim()) && !searchMutation.isPending;
   const drawerEntry = selectDrawerEntry(entries, drawerSnapshot, drawerEntryId);
   const bscContractInvalid =
@@ -356,62 +362,63 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
         : (editGroupIds[0] ?? null);
 
   return (
-    <div className="space-y-6">
-      {embedded ? null : (
-        <PageHeader
-          title="Токены"
-          subtitle="База токенов: контракты, описание, группы и покупка из «Избранного»."
-          actions={
-            <>
-              <Button variant="secondary" onClick={() => setGroupDialogOpen(true)}>
-                Новая группа
-              </Button>
-              <Button onClick={openAddToken}>Добавить актив</Button>
-            </>
-          }
-        />
-      )}
-
-      {error && !dialogOpen ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {error}
-        </div>
-      ) : null}
-
-      <ListToolbar
-        search={search}
-        onSearch={setSearch}
-        searchPlaceholder="Поиск по символу, названию, контракту или сети"
-        searchAriaLabel="Поиск по базе токенов"
-        searchPlacement="end"
+    <div className="space-y-4">
+      <PageHeader
+        title={embedded ? 'Trading' : 'Токены'}
         actions={
-          embedded ? (
-            <>
-              <Button variant="secondary" onClick={() => setGroupDialogOpen(true)}>
-                Новая группа
-              </Button>
-              <Button onClick={openAddToken}>Добавить актив</Button>
-            </>
-          ) : undefined
+          <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap">
+            <WorkspaceMenu
+              label="Сортировка"
+              icon={<SortIcon />}
+              value={sortKey}
+              options={(Object.keys(TOKEN_SORT_LABELS) as TokenSortKey[]).map((key) => ({
+                value: key,
+                label: TOKEN_SORT_LABELS[key],
+              }))}
+              onChange={setSortKey}
+            />
+            <Button
+              variant="secondary"
+              className="h-9 px-3"
+              aria-label={sortDirection === 'desc' ? 'По убыванию' : 'По возрастанию'}
+              title={sortDirection === 'desc' ? 'По убыванию' : 'По возрастанию'}
+              disabled={sortKey === 'default'}
+              onClick={() => setSortDirection((value) => (value === 'desc' ? 'asc' : 'desc'))}
+            >
+              {sortDirection === 'desc' ? '↓' : '↑'}
+            </Button>
+            <Input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Введите запрос для поиска"
+              aria-label="Поиск по базе токенов"
+              className={
+                studio
+                  ? 'h-9 w-full rounded-full border-zinc-200/70 bg-white px-5 shadow-sm sm:w-[300px] xl:w-[340px] 2xl:w-[380px]'
+                  : 'h-9 w-full sm:w-[360px]'
+              }
+            />
+            <Button variant="secondary" onClick={() => setGroupDialogOpen(true)}>
+              Новая группа
+            </Button>
+            <Button onClick={openAddToken}>Новый актив</Button>
+          </div>
         }
-      >
-        <Select
-          className="w-48"
-          value={selectedGroupId ?? ''}
-          onChange={(event) => setSelectedGroupId(event.target.value || null)}
-          aria-label="Группа токенов"
-        >
-          <option value="">Все группы</option>
-          {groupsToRender.map((group) => (
-            <option key={group.id} value={group.id}>
-              {group.name} · {group.entryCount}
-            </option>
-          ))}
-        </Select>
+      />
+
+      {sectionTabs}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <TokenGroupTabs
+          groups={groupsToRender}
+          value={selectedGroupId}
+          onChange={setSelectedGroupId}
+        />
         {selectedGroupId && selectedGroupId !== defaultGroup?.id ? (
           <Button
             variant="ghost"
-            className="h-10 px-3 text-zinc-500 hover:text-red-700"
+            className="h-9 px-3 text-zinc-500 hover:text-red-700"
             aria-label="Удалить группу"
             title="Удалить группу"
             disabled={deleteGroupMutation.isPending}
@@ -433,26 +440,13 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
             <TrashIcon />
           </Button>
         ) : null}
-        <TabGroup
-          value={sortKey}
-          onChange={setSortKey}
-          ariaLabel="Сортировка базы токенов"
-          options={(Object.keys(TOKEN_SORT_LABELS) as TokenSortKey[]).map((key) => ({
-            value: key,
-            label: TOKEN_SORT_LABELS[key],
-          }))}
-        />
-        <Button
-          variant="secondary"
-          className="h-10 px-3"
-          aria-label={sortDirection === 'desc' ? 'По убыванию' : 'По возрастанию'}
-          title={sortDirection === 'desc' ? 'По убыванию' : 'По возрастанию'}
-          disabled={sortKey === 'default'}
-          onClick={() => setSortDirection((value) => (value === 'desc' ? 'asc' : 'desc'))}
-        >
-          {sortDirection === 'desc' ? '↓' : '↑'}
-        </Button>
-      </ListToolbar>
+      </div>
+
+      {error && !dialogOpen ? (
+        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          {error}
+        </div>
+      ) : null}
 
       {watchlist.isPending ? <LoadingRows rows={5} /> : null}
       {watchlist.isError ? (
@@ -468,39 +462,31 @@ export function WatchlistPage({ embedded = false }: { embedded?: boolean }) {
             <CardTitle>Список пуст</CardTitle>
             <CardDescription>Найди токен по контракту и добавь его в группу.</CardDescription>
             <Button className="mt-4" onClick={openAddToken}>
-              Добавить актив
+              Новый актив
             </Button>
           </Card>
         ) : (
           <div className="space-y-2">
-            {sortedEntries.map((entry) => {
-              const badges = selectGroupBadges(entry.groupIds, groupById);
-              return (
-                <TokenBlock
-                  key={entry.id}
-                  entry={entry}
-                  onOpen={() => openDrawer(entry)}
-                  onBuy={
-                    !entry.groupId || entry.groupId === defaultGroup?.id
-                      ? (asset, marketPriceUsd) => setBuyTarget({ asset, marketPriceUsd })
-                      : undefined
-                  }
-                  realizedPnlUsd={realizedPnlByAsset.get(entry.asset.id) ?? null}
-                  meta={
-                    badges.names.length > 0 ? (
-                      <span className="inline-flex flex-wrap items-center gap-1">
-                        {badges.names.map((name) => (
-                          <Badge key={name} tone="info">
-                            {name}
-                          </Badge>
-                        ))}
-                        {badges.more > 0 ? <Badge tone="neutral">+{badges.more}</Badge> : null}
-                      </span>
-                    ) : undefined
-                  }
-                />
-              );
-            })}
+            <div className="flex justify-end px-2.5">
+              <TokenMetricsHeader />
+            </div>
+            <div className="space-y-2">
+              {sortedEntries.map((entry) => {
+                return (
+                  <TokenBlock
+                    key={entry.id}
+                    entry={entry}
+                    onOpen={() => openDrawer(entry)}
+                    onBuy={
+                      !entry.groupId || entry.groupId === defaultGroup?.id
+                        ? (asset, marketPriceUsd) => setBuyTarget({ asset, marketPriceUsd })
+                        : undefined
+                    }
+                    realizedPnlUsd={realizedPnlByAsset.get(entry.asset.id) ?? null}
+                  />
+                );
+              })}
+            </div>
           </div>
         )
       ) : null}

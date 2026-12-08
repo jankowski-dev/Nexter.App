@@ -6,9 +6,11 @@ const setupToken = process.env.SETUP_TOKEN ?? '';
 const password = 'correct horse battery staple';
 const LINK_BSC_CONTRACT = '0xf8a0bf9cf54bb92f17374d9e9a321e6a111a51bd';
 
-async function selectGroupFilter(page: Page, groupId: string): Promise<void> {
-  const filter = page.locator('select[aria-label="Группа токенов"]');
-  await filter.selectOption(groupId);
+async function selectGroupTab(page: Page, name: string): Promise<void> {
+  await page
+    .getByRole('tablist', { name: 'Группы токенов' })
+    .getByRole('tab', { name: new RegExp(`^${name}`) })
+    .click();
 }
 
 test.skip(
@@ -59,7 +61,6 @@ test('adds one token to two groups from the contract search', async ({ page }) =
     data: { name: 'Роботы' },
   });
   expect(robotsResponse.ok()).toBeTruthy();
-  const robots = (await robotsResponse.json()) as { id: string };
 
   const groupsResponse = await page.request.get('/api/v1/watchlist/groups');
   const groups = (
@@ -85,7 +86,7 @@ test('adds one token to two groups from the contract search', async ({ page }) =
   expect(link).toBeDefined();
 
   await page.goto('/trading/tokens');
-  await page.getByRole('button', { name: 'Добавить актив' }).first().click();
+  await page.getByRole('button', { name: 'Новый актив' }).first().click();
 
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading', { name: 'Добавить токен' })).toBeVisible();
@@ -102,12 +103,13 @@ test('adds one token to two groups from the contract search', async ({ page }) =
 
   const tokenBlock = page.getByTestId('token-block-LINK');
   await expect(tokenBlock).toBeVisible();
-  await expect(tokenBlock.getByText('Избранное', { exact: true })).toBeVisible();
-  await expect(tokenBlock.getByText('Роботы', { exact: true })).toBeVisible();
+  const groupTabs = page.getByRole('tablist', { name: 'Группы токенов' });
+  await expect(groupTabs.getByRole('tab', { name: /^Избранное/ })).toBeVisible();
+  await expect(groupTabs.getByRole('tab', { name: /^Роботы/ })).toBeVisible();
 
-  await selectGroupFilter(page, defaultGroup?.id ?? '');
+  await selectGroupTab(page, 'Избранное');
   await expect(tokenBlock).toBeVisible();
 
-  await selectGroupFilter(page, robots.id);
+  await selectGroupTab(page, 'Роботы');
   await expect(tokenBlock).toBeVisible();
 });

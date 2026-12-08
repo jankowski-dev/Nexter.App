@@ -40,6 +40,7 @@ import { decodeCursor, encodeCursor, isUuid, makePage } from '../../shared/pagin
 import { MarketDataService } from '../market-data/market-data.service';
 import { PricingService, type PriceQuote } from '../accounting/pricing.service';
 import { SwapTokenRegistryService } from '../swap/swap-token-registry.service';
+import { EMPTY_CHART_METRICS, chartMetricsFromHistory, type ChartMetrics } from './chart-metrics';
 
 interface WatchlistMeta {
   ip?: string;
@@ -628,6 +629,12 @@ export class WatchlistService {
       this.pricing.latestForAssets([...new Set(page.data.map((row) => row.entry.assetId))]),
       this.loadGroupIds(page.data.map((row) => row.entry.id)),
     ]);
+    const chartMetricsByEntry = new Map<string, ChartMetrics>();
+    await Promise.all(
+      page.data.map(async (row) => {
+        chartMetricsByEntry.set(row.entry.id, await this.chartMetrics(row));
+      }),
+    );
 
     return {
       data: page.data.map((row) =>
@@ -635,6 +642,7 @@ export class WatchlistService {
           row,
           priceByAsset.get(row.entry.assetId),
           groupIdsByWatchlist.get(row.entry.id) ?? [],
+          chartMetricsByEntry.get(row.entry.id) ?? EMPTY_CHART_METRICS,
         ),
       ),
       page: { nextCursor: page.nextCursor, hasMore: page.hasMore },
@@ -1021,7 +1029,31 @@ export class WatchlistService {
       row,
       priceByAsset.get(row.entry.assetId),
       groupIdsByWatchlist.get(id) ?? [],
+      await this.chartMetrics(row),
     );
+  }
+
+  private async chartMetrics(row: {
+    entry: typeof watchlist.$inferSelect;
+    asset: typeof assets.$inferSelect;
+    chainCode: string;
+  }): Promise<ChartMetrics> {
+    const chainAddress =
+      row.chainCode === 'bsc'
+        ? row.entry.bscContractAddress
+        : row.chainCode === 'ethereum'
+          ? row.entry.ethereumContractAddress
+          : null;
+    const history = await this.marketData
+      .getCachedPriceHistory(
+        row.chainCode,
+        chainAddress ?? row.asset.contractAddress,
+        row.asset.coingeckoId,
+      )
+      .catch(() => null);
+    if (!history || history.points.length < 2) return EMPTY_CHART_METRICS;
+
+    return chartMetricsFromHistory(history.points);
   }
 
   private async loadGroupIds(watchlistIds: string[]): Promise<Map<string, string[]>> {
@@ -1070,6 +1102,7 @@ export class WatchlistService {
     },
     quote: PriceQuote | undefined,
     groupIds: string[],
+    chartMetrics: ChartMetrics = EMPTY_CHART_METRICS,
   ): WatchlistEntry {
     const latest = quote?.priceUsd ?? null;
     const change = quote?.change24hPct ?? null;
@@ -1118,8 +1151,10 @@ export class WatchlistService {
       change24hPct: change,
       change7dPct: quote?.change7dPct ?? null,
       change30dPct: quote?.change30dPct ?? null,
+      change90dPct: chartMetrics.change90dPct,
       change1yPct: quote?.change1yPct ?? null,
       marketCapUsd: quote?.marketCapUsd ?? null,
+      sparkline: chartMetrics.sparkline,
       priceUpdatedAt: quote?.changedAt.toISOString() ?? null,
       priceFetchedAt: quote?.fetchedAt.toISOString() ?? null,
       priceSource: quote?.source ?? null,

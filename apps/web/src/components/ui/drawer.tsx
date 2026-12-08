@@ -12,6 +12,7 @@ export function Drawer({
   titleAccessory,
   titleClassName,
   description,
+  headerStart,
   headerActions,
   children,
   footer,
@@ -32,6 +33,7 @@ export function Drawer({
   titleAccessory?: ReactNode;
   titleClassName?: string;
   description?: string;
+  headerStart?: ReactNode;
   headerActions?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
@@ -123,21 +125,25 @@ export function Drawer({
         )}
       >
         <div className="flex items-center justify-between gap-4 border-b border-zinc-200 px-6 py-4">
-          <div className="min-w-0">
-            <h2
-              className={cn(
-                'flex h-9 items-center gap-2 text-lg font-semibold text-zinc-900',
-                titleClassName,
-              )}
-            >
-              {titleIcon}
-              <span className="min-w-0 truncate">{title}</span>
-              {titleAccessory ? (
-                <span className="ml-1 inline-flex shrink-0">{titleAccessory}</span>
-              ) : null}
-            </h2>
-            {description ? <p className="mt-1 text-sm text-zinc-500">{description}</p> : null}
-          </div>
+          {headerStart ? (
+            <div className="min-w-0">{headerStart}</div>
+          ) : (
+            <div className="min-w-0">
+              <h2
+                className={cn(
+                  'flex h-9 items-center gap-2 text-lg font-semibold text-zinc-900',
+                  titleClassName,
+                )}
+              >
+                {titleIcon}
+                <span className="min-w-0 truncate">{title}</span>
+                {titleAccessory ? (
+                  <span className="ml-1 inline-flex shrink-0">{titleAccessory}</span>
+                ) : null}
+              </h2>
+              {description ? <p className="mt-1 text-sm text-zinc-500">{description}</p> : null}
+            </div>
+          )}
           {headerActions || !hideCloseButton ? (
             <div className="flex h-9 shrink-0 items-center gap-1">
               {headerActions}

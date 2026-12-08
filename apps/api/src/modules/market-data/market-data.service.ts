@@ -35,7 +35,7 @@ const HISTORY_RETRY_MS = [
   24 * 60 * 60 * 1000,
 ];
 
-interface PriceHistoryPoint {
+export interface PriceHistoryPoint {
   date: string;
   priceUsd: string;
 }
@@ -46,6 +46,11 @@ interface CachedHistory {
   fetchedAt: Date;
   nextAttemptAt: Date | null;
   failures: number;
+}
+
+export interface PriceHistory {
+  source: string;
+  points: PriceHistoryPoint[];
 }
 
 function sliceHistory(points: PriceHistoryPoint[], days: number): PriceHistoryPoint[] {
@@ -176,10 +181,11 @@ export class MarketDataService {
     contractAddress: string | null,
     coingeckoId: string | null,
     days: number,
-  ): Promise<{ source: string; points: PriceHistoryPoint[] }> {
-    const key = `${chainCode}:${contractAddress ?? ''}:${coingeckoId ?? ''}`;
+    options: { maxAgeMs?: number } = {},
+  ): Promise<PriceHistory> {
+    const key = this.historyKey(chainCode, contractAddress, coingeckoId);
     const runtime = await this.settings.getRuntime().catch(() => null);
-    const freshMs = (runtime?.chartHistoryRefreshHours ?? 24) * 60 * 60 * 1000;
+    const freshMs = options.maxAgeMs ?? (runtime?.chartHistoryRefreshHours ?? 24) * 60 * 60 * 1000;
     const cached = await this.readHistory(key).catch(() => null);
     const now = Date.now();
 
@@ -216,6 +222,26 @@ export class MarketDataService {
     );
 
     return { source, points: sliceHistory(points, days) };
+  }
+
+  async getCachedPriceHistory(
+    chainCode: string,
+    contractAddress: string | null,
+    coingeckoId: string | null,
+  ): Promise<PriceHistory | null> {
+    const cached = await this.readHistory(
+      this.historyKey(chainCode, contractAddress, coingeckoId),
+    ).catch(() => null);
+    if (!cached || cached.points.length === 0) return null;
+    return { source: cached.source, points: cached.points };
+  }
+
+  private historyKey(
+    chainCode: string,
+    contractAddress: string | null,
+    coingeckoId: string | null,
+  ): string {
+    return `${chainCode}:${contractAddress ?? ''}:${coingeckoId ?? ''}`;
   }
 
   private async fetchDailyHistory(

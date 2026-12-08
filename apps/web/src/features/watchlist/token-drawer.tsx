@@ -1,33 +1,44 @@
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Drawer } from '@/components/ui/drawer';
-import { CheckIcon, CopyIcon } from '@/components/ui/icons';
+import { CheckIcon, ChevronDownIcon, CopyIcon, PencilIcon, TrashIcon } from '@/components/ui/icons';
 import { Switch } from '@/components/ui/switch';
 import { TokenIcon } from '@/components/token-icon';
+import { BnbIcon, EthIcon } from '@/components/chain-toggle';
 import { searchWatchlistToken } from '@/lib/api';
-import { formatPct, formatPrice, formatUsdCompact, pnlTone } from '@/lib/format';
+import { formatPct, formatPrice, formatUsdCompact } from '@/lib/format';
 import type { WatchlistEntry, WatchlistGroup } from '@nexter/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
-import { GroupChecklist } from './group-checklist';
+import { useEffect, useRef, useState } from 'react';
+import { TokenGroupPicker } from './token-groups';
 import { TokenPriceChart } from './token-price-chart';
 
-function changeTone(value: string | null): 'emerald' | 'rose' {
-  return value && Number(value) < 0 ? 'rose' : 'emerald';
+function changeTone(value: string | null): 'sky' | 'rose' | 'neutral' {
+  if (!value) return 'neutral';
+  return Number(value) < 0 ? 'rose' : 'sky';
 }
 
-function TokenStat({
-  label,
-  value,
-  tone = 'sky',
-}: {
-  label: string;
-  value: string;
-  tone?: 'emerald' | 'rose' | 'sky' | 'violet' | 'amber';
-}) {
+function ChangeStat({ label, value }: { label: string; value: string | null }) {
+  const tone = changeTone(value);
+  const toneClass =
+    tone === 'sky'
+      ? 'tone-surface tone-surface-sky text-sky-900'
+      : tone === 'rose'
+        ? 'tone-surface tone-surface-rose text-rose-900'
+        : 'border-zinc-200 bg-transparent text-zinc-500';
   return (
-    <div className={`tone-surface tone-surface-${tone} rounded-xl border p-2.5`}>
-      <div className="text-[9px] font-medium uppercase tracking-wide text-zinc-600">{label}</div>
+    <div className={`rounded-xl border p-2.5 ${toneClass}`}>
+      <div className="text-[9px] font-medium uppercase tracking-wide opacity-70">{label}</div>
+      <div className="mt-0.5 font-mono text-base font-semibold tabular-nums">
+        {value ? formatPct(value) : '—'}
+      </div>
+    </div>
+  );
+}
+
+function PlainStat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl border border-zinc-200/70 p-2.5">
+      <div className="text-[9px] font-medium uppercase tracking-wide text-zinc-500">{label}</div>
       <div className="mt-0.5 font-mono text-base font-semibold tabular-nums text-zinc-900">
         {value}
       </div>
@@ -35,65 +46,111 @@ function TokenStat({
   );
 }
 
-function ContractBlock({
-  label,
-  address,
-  href,
+function ContractMenu({
+  bscAddress,
+  ethereumAddress,
 }: {
-  label: string;
-  address: string | null;
-  href: (address: string) => string;
+  bscAddress: string | null;
+  ethereumAddress: string | null;
 }) {
-  const [copied, setCopied] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
 
-  async function copyAddress(): Promise<void> {
-    if (!address) return;
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(event: MouseEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+    }
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [open]);
+
+  const contracts = [
+    { key: 'bsc', label: 'BNB Smart Chain', icon: <BnbIcon />, address: bscAddress },
+    { key: 'ethereum', label: 'Ethereum', icon: <EthIcon />, address: ethereumAddress },
+  ].filter((item) => Boolean(item.address));
+
+  async function copy(key: string, address: string): Promise<void> {
     try {
       await navigator.clipboard.writeText(address);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1500);
+      setCopied(key);
+      window.setTimeout(() => setCopied(null), 1500);
     } catch {
-      setCopied(false);
+      setCopied(null);
     }
   }
 
   return (
-    <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          <div className="text-[11px] font-medium text-zinc-500">{label}</div>
-          {address ? (
-            <a
-              className="mt-0.5 block break-all font-mono text-xs text-emerald-800 hover:underline"
-              href={href(address)}
-              target="_blank"
-              rel="noreferrer noopener"
-            >
-              {address}
-            </a>
+    <div ref={rootRef} className="relative">
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label="Контракты токена"
+        onClick={() => setOpen((value) => !value)}
+        className="inline-flex h-7 items-center gap-1 rounded-full border border-zinc-200 bg-white px-2.5 text-[11px] text-zinc-600 transition hover:border-zinc-300 hover:text-zinc-900"
+      >
+        Контракты
+        <ChevronDownIcon
+          className={`h-3.5 w-3.5 text-zinc-400 transition-transform ${open ? 'rotate-180' : ''}`}
+        />
+      </button>
+
+      {open ? (
+        <div
+          role="menu"
+          aria-label="Контракты токена"
+          className="absolute left-0 top-full z-50 mt-2 w-[360px] rounded-xl border border-zinc-200 bg-white p-1.5 shadow-xl"
+        >
+          {contracts.length === 0 ? (
+            <div className="px-2.5 py-2 text-xs text-zinc-500">Контракты не указаны</div>
           ) : (
-            <div className="mt-0.5 text-xs text-zinc-500">Не указан</div>
+            contracts.map((item) => {
+              const address = item.address as string;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => void copy(item.key, address)}
+                  className="flex w-full items-start gap-2 rounded-lg px-2 py-2 text-left transition-colors hover:bg-zinc-50"
+                  title="Скопировать адрес"
+                >
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center">
+                    {item.icon}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[10px] font-medium text-zinc-500">
+                      {item.label}
+                    </span>
+                    <span className="block break-all font-mono text-[10px] text-zinc-800">
+                      {address}
+                    </span>
+                  </span>
+                  <span className="mt-0.5 shrink-0 text-zinc-400">
+                    {copied === item.key ? (
+                      <CheckIcon className="h-3.5 w-3.5 text-emerald-600" />
+                    ) : (
+                      <CopyIcon className="h-3.5 w-3.5" />
+                    )}
+                  </span>
+                </button>
+              );
+            })
           )}
         </div>
-        {address ? (
-          <button
-            type="button"
-            onClick={() => void copyAddress()}
-            aria-label={`Скопировать контракт ${label}`}
-            title={copied ? 'Скопировано' : 'Скопировать адрес'}
-            className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border transition-colors ${
-              copied
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                : 'border-zinc-200 bg-white text-zinc-500 hover:text-zinc-900'
-            }`}
-          >
-            {copied ? <CheckIcon className="h-3.5 w-3.5" /> : <CopyIcon className="h-3.5 w-3.5" />}
-            <span className="sr-only" aria-live="polite">
-              {copied ? 'Скопировано' : ''}
-            </span>
-          </button>
-        ) : null}
-      </div>
+      ) : null}
     </div>
   );
 }
@@ -150,16 +207,6 @@ export function TokenDrawer({
 
   if (!entry) return null;
 
-  const chainLabel =
-    chain === 'bsc'
-      ? 'BNB Smart Chain'
-      : chain === 'ethereum'
-        ? 'Ethereum'
-        : chain === 'tron'
-          ? 'TRON'
-          : chain === 'solana'
-            ? 'Solana'
-            : chain;
   const bscAddress =
     entry.bscContractAddress ??
     (entry.asset.chainCode === 'bsc' ? entry.asset.contractAddress : null);
@@ -168,47 +215,56 @@ export function TokenDrawer({
     (entry.asset.chainCode === 'ethereum' ? entry.asset.contractAddress : null);
   const volume = market.data?.volume24hUsd ?? null;
   const liquidity = market.data?.liquidityUsd ?? null;
-  const groupById = new Map(groups.map((group) => [group.id, group]));
   const membershipGroupIds =
     entry.groupIds.length > 0 ? entry.groupIds : defaultGroupId ? [defaultGroupId] : [];
-  const membershipGroups = membershipGroupIds.flatMap((groupId) => {
-    const group = groupById.get(groupId);
-    return group ? [group] : [];
-  });
-  const primaryGroupId =
-    entry.groupId && membershipGroupIds.includes(entry.groupId)
-      ? entry.groupId
-      : defaultGroupId && membershipGroupIds.includes(defaultGroupId)
-        ? defaultGroupId
-        : (membershipGroupIds[0] ?? null);
 
   return (
     <Drawer
       open
       onClose={onClose}
-      title={entry.asset.symbol}
-      description={`${entry.asset.name} · ${chainLabel}`}
-      footer={
-        <div className="flex w-full flex-wrap items-center justify-between gap-2">
-          <div>
-            {onDelete ? (
-              <Button variant="danger" onClick={() => onDelete(entry)} disabled={deleteBusy}>
-                Удалить
-              </Button>
-            ) : null}
+      title={`Токен ${entry.asset.symbol}`}
+      headerStart={
+        onSwapChange ? (
+          <div className="flex items-center gap-2 text-sm font-medium text-zinc-700">
+            <span>Swap</span>
+            <Switch
+              checked={entry.swapEnabled}
+              onChange={(checked) => onSwapChange(entry, checked)}
+              label={`Разрешить свопы ${entry.asset.symbol}`}
+              disabled={swapBusy}
+            />
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <Button variant="secondary" onClick={onClose}>
-              Готово
-            </Button>
-            {onEdit ? (
-              <Button onClick={() => onEdit(entry)} disabled={groupBusy}>
-                Изменить
-              </Button>
-            ) : null}
-          </div>
-        </div>
+        ) : undefined
       }
+      headerActions={
+        <>
+          {onDelete ? (
+            <Button
+              variant="ghost"
+              className="h-9 w-9 p-0 text-zinc-500 hover:text-red-700"
+              aria-label="Удалить токен"
+              title="Удалить"
+              disabled={deleteBusy}
+              onClick={() => onDelete(entry)}
+            >
+              <TrashIcon className="h-5 w-5" />
+            </Button>
+          ) : null}
+          {onEdit ? (
+            <Button
+              variant="ghost"
+              className="h-9 w-9 p-0"
+              aria-label="Изменить токен"
+              title="Изменить"
+              disabled={groupBusy}
+              onClick={() => onEdit(entry)}
+            >
+              <PencilIcon className="h-5 w-5" />
+            </Button>
+          ) : null}
+        </>
+      }
+      hideCloseButton
     >
       <div className="space-y-5">
         {error ? (
@@ -218,21 +274,16 @@ export function TokenDrawer({
         ) : null}
 
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             <TokenIcon
               logoUrl={entry.logoUrl}
               symbol={entry.asset.symbol}
               className="h-12 w-12 text-sm"
             />
-            <div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xl font-semibold text-zinc-900">{entry.asset.symbol}</span>
-                <Badge tone="neutral">{entry.asset.chainCode}</Badge>
-                {membershipGroups.map((group) => (
-                  <Badge key={group.id} tone="info">
-                    {group.name}
-                  </Badge>
-                ))}
+                <ContractMenu bscAddress={bscAddress} ethereumAddress={ethereumAddress} />
               </div>
               <div className="text-sm text-zinc-500">{entry.asset.name}</div>
             </div>
@@ -241,7 +292,15 @@ export function TokenDrawer({
             <div className="font-mono text-xl font-semibold text-zinc-900">
               {formatPrice(entry.priceUsd)}
             </div>
-            <div className={`text-sm ${pnlTone(entry.change24hPct)}`}>
+            <div
+              className={`text-sm ${
+                changeTone(entry.change24hPct) === 'rose'
+                  ? 'text-rose-600'
+                  : changeTone(entry.change24hPct) === 'sky'
+                    ? 'text-sky-600'
+                    : 'text-zinc-500'
+              }`}
+            >
               {entry.change24hPct ? formatPct(entry.change24hPct) : '24ч: —'}
             </div>
           </div>
@@ -251,43 +310,23 @@ export function TokenDrawer({
           <TokenPriceChart entryId={entry.id} />
         </div>
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <TokenStat label="Курс" value={formatPrice(entry.priceUsd)} />
-          <TokenStat
-            label="Капитализация"
-            value={entry.marketCapUsd ? formatUsdCompact(entry.marketCapUsd) : '—'}
-            tone="violet"
-          />
-          <TokenStat
-            label="Объём 24ч"
-            value={volume ? formatUsdCompact(volume) : '—'}
-            tone="amber"
-          />
-          <TokenStat
-            label="Ликвидность"
-            value={liquidity ? formatUsdCompact(liquidity) : '—'}
-            tone="amber"
-          />
-          <TokenStat
-            label="24ч"
-            value={entry.change24hPct ? formatPct(entry.change24hPct) : '—'}
-            tone={changeTone(entry.change24hPct)}
-          />
-          <TokenStat
-            label="7д"
-            value={entry.change7dPct ? formatPct(entry.change7dPct) : '—'}
-            tone={changeTone(entry.change7dPct)}
-          />
-          <TokenStat
-            label="30д"
-            value={entry.change30dPct ? formatPct(entry.change30dPct) : '—'}
-            tone={changeTone(entry.change30dPct)}
-          />
-          <TokenStat
-            label="1г"
-            value={entry.change1yPct ? formatPct(entry.change1yPct) : '—'}
-            tone={changeTone(entry.change1yPct)}
-          />
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            <ChangeStat label="24ч" value={entry.change24hPct} />
+            <ChangeStat label="7д" value={entry.change7dPct} />
+            <ChangeStat label="30д" value={entry.change30dPct} />
+            <ChangeStat label="3 мес" value={entry.change90dPct} />
+            <ChangeStat label="1г" value={entry.change1yPct} />
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <PlainStat label="Курс" value={formatPrice(entry.priceUsd)} />
+            <PlainStat
+              label="Капитализация"
+              value={entry.marketCapUsd ? formatUsdCompact(entry.marketCapUsd) : '—'}
+            />
+            <PlainStat label="Объём 24ч" value={volume ? formatUsdCompact(volume) : '—'} />
+            <PlainStat label="Ликвидность" value={liquidity ? formatUsdCompact(liquidity) : '—'} />
+          </div>
         </div>
 
         <div>
@@ -297,78 +336,19 @@ export function TokenDrawer({
           </p>
         </div>
 
-        {onSwapChange || onGroupsChange ? (
-          <div className="grid gap-2 sm:grid-cols-2">
-            {onSwapChange ? (
-              <div
-                className={`flex h-full flex-col rounded-xl border px-3 py-2 ${
-                  entry.swapEnabled
-                    ? 'border-emerald-200 bg-emerald-50/70'
-                    : 'border-rose-200 bg-rose-50/70'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div
-                    className={`text-xs font-medium uppercase tracking-wide ${
-                      entry.swapEnabled ? 'text-emerald-800' : 'text-rose-800'
-                    }`}
-                  >
-                    Ончейн-свопы
-                  </div>
-                  <Switch
-                    checked={entry.swapEnabled}
-                    onChange={(checked) => onSwapChange(entry, checked)}
-                    label={`Разрешить свопы ${entry.asset.symbol}`}
-                    disabled={swapBusy}
-                    offTone="danger"
-                  />
-                </div>
-                <div
-                  className={`mt-1 text-[11px] leading-4 ${
-                    entry.swapEnabled ? 'text-emerald-800/75' : 'text-rose-800/75'
-                  }`}
-                >
-                  {entry.swapEnabled ? 'Свопы разрешены.' : 'Свопы запрещены.'} Только для группы
-                  «Избранное»; проверки router/selector/approval остаются.
-                </div>
-              </div>
-            ) : null}
-
-            {onGroupsChange ? (
-              <div className="flex h-full flex-col rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2">
-                <div className="text-[11px] leading-4 text-zinc-500">
-                  Токен может быть в нескольких группах. Основная группа отмечена.
-                </div>
-                <div className="mt-2">
-                  <GroupChecklist
-                    groups={groups}
-                    value={membershipGroupIds}
-                    onChange={(groupIds) => onGroupsChange(entry, groupIds)}
-                    primaryId={primaryGroupId}
-                    disabled={groupBusy}
-                    label="Группы"
-                  />
-                </div>
-              </div>
-            ) : null}
+        {onGroupsChange ? (
+          <div>
+            <div className="text-xs font-medium uppercase tracking-wide text-zinc-500">Группы</div>
+            <div className="mt-2">
+              <TokenGroupPicker
+                groups={groups}
+                value={membershipGroupIds}
+                onChange={(groupIds) => onGroupsChange(entry, groupIds)}
+                disabled={groupBusy}
+              />
+            </div>
           </div>
         ) : null}
-
-        <div>
-          <div className="text-xs font-medium uppercase tracking-wide text-zinc-500">Контракты</div>
-          <div className="mt-1 space-y-2">
-            <ContractBlock
-              label="BNB Smart Chain"
-              address={bscAddress}
-              href={(address) => `https://bscscan.com/address/${address}`}
-            />
-            <ContractBlock
-              label="Ethereum"
-              address={ethereumAddress}
-              href={(address) => `https://etherscan.io/address/${address}`}
-            />
-          </div>
-        </div>
       </div>
     </Drawer>
   );

@@ -49,6 +49,11 @@ export const watchlistGroupUpdateRequestSchema = z.object({
   sortOrder: z.number().int().min(0).max(10_000).optional(),
 });
 
+export const watchlistChartPointSchema = z.object({
+  date: z.string(),
+  priceUsd: z.string(),
+});
+
 export const watchlistEntrySchema = z.object({
   id: z.uuid(),
   asset: assetSchema,
@@ -74,8 +79,10 @@ export const watchlistEntrySchema = z.object({
   change24hPct: z.string().nullable(),
   change7dPct: z.string().nullable(),
   change30dPct: z.string().nullable(),
+  change90dPct: z.string().nullable(),
   change1yPct: z.string().nullable(),
   marketCapUsd: z.string().nullable(),
+  sparkline: z.array(watchlistChartPointSchema),
   priceUpdatedAt: z.iso.datetime().nullable(),
   priceFetchedAt: z.iso.datetime().nullable(),
   priceSource: z.string().nullable(),
@@ -214,11 +221,6 @@ export const watchlistChartQuerySchema = z.object({
       message: 'days must be one of 30, 90, 180, 365',
     })
     .default(90),
-});
-
-export const watchlistChartPointSchema = z.object({
-  date: z.string(),
-  priceUsd: z.string(),
 });
 
 export const watchlistChartResponseSchema = z.object({
