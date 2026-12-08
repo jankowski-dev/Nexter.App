@@ -1,5 +1,11 @@
 import type { Task } from '@nexter/contracts';
-import { ChevronLeftIcon, ChevronRightIcon, CopyIcon } from '@/components/ui/icons';
+import {
+  CheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ClockIcon,
+  CopyIcon,
+} from '@/components/ui/icons';
 import { TaskStatusLegend } from './task-legend';
 import { isTaskOverdue, taskTimeLabel } from '@/lib/tasks';
 import { useStudioDesign } from '@/lib/design';
@@ -34,6 +40,7 @@ export function TaskCalendar({
   onCreate,
   onMove,
   onPaste,
+  onToggleStatus,
   busy,
 }: {
   month: Date;
@@ -44,6 +51,7 @@ export function TaskCalendar({
   onCreate: (date: string) => void;
   onMove: (task: Task, date: string) => void;
   onPaste: (task: Task, date: string) => void;
+  onToggleStatus: (task: Task) => void;
   busy: boolean;
 }) {
   const studio = useStudioDesign();
@@ -225,24 +233,20 @@ export function TaskCalendar({
                   <div className="mt-1 space-y-1">
                     {dayTasks.map((task) => {
                       const time = taskTimeLabel(task.dueAt, task.dueHasTime);
+                      const done = task.status === 'done';
                       return (
-                        <button
+                        <div
                           key={task.id}
-                          type="button"
                           draggable
                           data-task-id={task.id}
                           data-task-status={task.status}
-                          title={`${task.title} · Alt/Ctrl + перетаскивание — копия`}
-                          className={`w-full rounded border px-1.5 py-1 text-left text-xs ${taskTone(
+                          title={`${task.title}${time ? ` · ${time}` : ''} · Alt/Ctrl + перетаскивание — копия`}
+                          className={`flex min-h-[58px] w-full items-stretch gap-1.5 rounded-lg border px-1.5 py-1.5 text-xs ${taskTone(
                             task,
                             now,
                           )} ${draggingId === task.id ? 'opacity-50' : ''} ${
                             busy ? 'cursor-wait' : 'cursor-grab'
                           }`}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            onOpen(task);
-                          }}
                           onContextMenu={(event) => {
                             event.preventDefault();
                             event.stopPropagation();
@@ -255,18 +259,39 @@ export function TaskCalendar({
                           }}
                           onDragEnd={() => setDraggingId(null)}
                         >
-                          <span className="flex items-start gap-1">
-                            {time ? (
-                              <span className="mt-px shrink-0 rounded bg-white/80 px-1 font-mono text-[10px] font-semibold text-zinc-800 shadow-sm">
-                                {time}
-                              </span>
-                            ) : null}
-                            <span className="min-w-0 flex-1 truncate">
-                              {task.status === 'done' ? '✓ ' : ''}
+                          <button
+                            type="button"
+                            data-task-complete
+                            aria-label={done ? 'Вернуть задачу в работу' : 'Завершить задачу'}
+                            title={done ? 'Вернуть в работу' : 'Завершить'}
+                            disabled={busy}
+                            className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-current transition ${
+                              done ? 'bg-white/80' : 'bg-white/50 opacity-70 hover:opacity-100'
+                            }`}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              onToggleStatus(task);
+                            }}
+                          >
+                            {done ? <CheckIcon className="h-3 w-3" /> : null}
+                          </button>
+                          <button
+                            type="button"
+                            className="flex min-w-0 flex-1 flex-col items-start text-left"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              onOpen(task);
+                            }}
+                          >
+                            <span className="line-clamp-2 text-[11px] font-medium leading-4">
                               {task.title}
                             </span>
-                          </span>
-                        </button>
+                            <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-normal opacity-75">
+                              <ClockIcon className="h-3 w-3 shrink-0" />
+                              {time || 'Без времени'}
+                            </span>
+                          </button>
+                        </div>
                       );
                     })}
                   </div>

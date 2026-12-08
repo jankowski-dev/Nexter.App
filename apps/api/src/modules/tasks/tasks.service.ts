@@ -97,7 +97,6 @@ function toContract(
     title: row.title,
     description: row.description,
     status: row.status,
-    priority: row.priority,
     tags: row.tags,
     images,
     attachmentCount,
@@ -174,7 +173,6 @@ export class TasksService {
       .where(and(...conditions))
       .orderBy(
         sql`case when ${tasks.status} = 'open' then 0 else 1 end`,
-        sql`${tasks.priority} desc`,
         sql`${tasks.dueAt} asc nulls last`,
         sql`${tasks.createdAt} desc`,
       )
@@ -248,7 +246,6 @@ export class TasksService {
             userId,
             title: input.title,
             description: input.description ?? null,
-            priority: input.priority ?? 0,
             tags: input.tags ?? [],
             dueAt: occurrence.dueAt,
             dueHasTime,
@@ -273,7 +270,6 @@ export class TasksService {
           after: {
             title: first.title,
             status: first.status,
-            priority: first.priority,
             dueAt: first.dueAt?.toISOString() ?? null,
             relatedAssetId: first.relatedAssetId,
             seriesId,
@@ -357,7 +353,6 @@ export class TasksService {
           .set({
             title: input.title ?? existing.title,
             description: input.description !== undefined ? input.description : existing.description,
-            priority: input.priority ?? existing.priority,
             tags: input.tags ?? existing.tags,
             dueAt: first.dueAt,
             dueHasTime,
@@ -381,7 +376,6 @@ export class TasksService {
               userId,
               title: firstRow.title,
               description: firstRow.description,
-              priority: firstRow.priority,
               tags: firstRow.tags,
               dueAt: occurrence.dueAt,
               dueHasTime,
@@ -458,7 +452,6 @@ export class TasksService {
             .set({
               ...(input.title !== undefined ? { title: input.title } : {}),
               ...(input.description !== undefined ? { description: input.description } : {}),
-              ...(input.priority !== undefined ? { priority: input.priority } : {}),
               ...(input.tags !== undefined ? { tags: input.tags } : {}),
               ...(input.relatedAssetId !== undefined
                 ? { relatedAssetId: input.relatedAssetId }
@@ -510,13 +503,11 @@ export class TasksService {
             entityId: id,
             before: {
               title: existing.title,
-              priority: existing.priority,
               dueAt: existing.dueAt?.toISOString() ?? null,
               archivedAt: existing.archivedAt?.toISOString() ?? null,
             },
             after: {
               title: refreshed.title,
-              priority: refreshed.priority,
               dueAt: refreshed.dueAt?.toISOString() ?? null,
               archivedAt: refreshed.archivedAt?.toISOString() ?? null,
               seriesId,
@@ -550,7 +541,6 @@ export class TasksService {
       .set({
         ...(input.title !== undefined ? { title: input.title } : {}),
         ...(input.description !== undefined ? { description: input.description } : {}),
-        ...(input.priority !== undefined ? { priority: input.priority } : {}),
         ...(input.tags !== undefined ? { tags: input.tags } : {}),
         ...(input.dueAt !== undefined ? { dueAt: input.dueAt ? new Date(input.dueAt) : null } : {}),
         ...(input.dueHasTime !== undefined
@@ -578,13 +568,11 @@ export class TasksService {
         before: {
           title: existing.title,
           status: existing.status,
-          priority: existing.priority,
           archivedAt: existing.archivedAt?.toISOString() ?? null,
         },
         after: {
           title: updated.title,
           status: updated.status,
-          priority: updated.priority,
           archivedAt: updated.archivedAt?.toISOString() ?? null,
         },
         ip: meta.ip,
@@ -716,7 +704,6 @@ export class TasksService {
       id: string;
       title: string;
       dueAt: string;
-      priority: number;
       tags: string[];
     }>;
   }> {
@@ -730,7 +717,6 @@ export class TasksService {
         id: tasks.id,
         title: tasks.title,
         dueAt: tasks.dueAt,
-        priority: tasks.priority,
         tags: tasks.tags,
       })
       .from(tasks)
@@ -755,7 +741,6 @@ export class TasksService {
                 id: row.id,
                 title: row.title,
                 dueAt: row.dueAt.toISOString(),
-                priority: row.priority,
                 tags: row.tags,
               },
             ]

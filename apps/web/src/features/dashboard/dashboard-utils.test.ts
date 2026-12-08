@@ -43,7 +43,6 @@ function task(overrides: Partial<Task> = {}): Task {
     title: 'Task',
     description: null,
     status: 'open',
-    priority: 1,
     tags: [],
     images: [],
     dueAt: null,

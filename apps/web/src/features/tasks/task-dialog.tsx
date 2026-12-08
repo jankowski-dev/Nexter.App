@@ -33,15 +33,7 @@ import { NoteEditor } from '../notes/note-markdown';
 import { useEffect, useRef, useState } from 'react';
 import type { Task, TaskCreateRequest, TaskImage, TaskStatus } from '@nexter/contracts';
 
-const priorityLabels: Record<number, string> = {
-  0: 'Низкий',
-  1: 'Обычный',
-  2: 'Высокий',
-  3: 'Критичный',
-};
-
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
-
 function dueDate(value: string | null): string {
   return value ? localDateKey(new Date(value)) : '';
 }
@@ -49,7 +41,9 @@ function dueDate(value: string | null): string {
 function dueClock(value: string | null, hasTime: boolean): string {
   if (!value || !hasTime) return '';
   const date = new Date(value);
-  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+  // The task time picker offers minutes in 10-minute steps.
+  const minutes = Math.floor(date.getMinutes() / 10) * 10;
+  return `${String(date.getHours()).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
 }
 
 function toIsoDate(
@@ -88,7 +82,6 @@ export function TaskDialog({
   const studio = useStudioDesign();
   const [title, setTitle] = useState(source?.title ?? '');
   const [description, setDescription] = useState(source?.description ?? '');
-  const [priority, setPriority] = useState(String(source?.priority ?? 1));
   const [due, setDue] = useState(dueDate(sourceDueAt) || initialDue || '');
   const [dueHasTime, setDueHasTime] = useState(Boolean(source?.dueHasTime));
   const [dueTimeValue, setDueTimeValue] = useState(
@@ -111,7 +104,6 @@ export function TaskDialog({
       ? JSON.stringify({
           title: task.title,
           description: task.description,
-          priority: task.priority,
           dueAt: task.dueAt,
           dueHasTime: task.dueHasTime,
         })
@@ -120,7 +112,6 @@ export function TaskDialog({
   const draftRef = useRef({
     title,
     description,
-    priority,
     due,
     dueTime: dueTimeValue,
     dueHasTime,
@@ -128,7 +119,6 @@ export function TaskDialog({
   draftRef.current = {
     title,
     description,
-    priority,
     due,
     dueTime: dueTimeValue,
     dueHasTime,
@@ -137,14 +127,12 @@ export function TaskDialog({
   function basePayload(draft: typeof draftRef.current): {
     title: string;
     description: string | null;
-    priority: number;
     dueAt: string | null;
     dueHasTime: boolean;
   } {
     return {
       title: draft.title.trim(),
       description: draft.description.trim() || null,
-      priority: Number.parseInt(draft.priority, 10) || 0,
       dueAt: toIsoDate(draft.due, draft.dueTime, draft.dueHasTime, runtime.taskDefaultDueTime),
       dueHasTime: Boolean(draft.due && draft.dueHasTime),
     };
@@ -385,6 +373,26 @@ export function TaskDialog({
   }
 
   const persisted = Boolean(taskIdRef.current);
+  const todayDate = localDateKey(new Date());
+  const tomorrowDate = localDateKey(new Date(Date.now() + 86_400_000));
+
+  function changeDue(next: string): void {
+    setDue(next);
+    if (!next) {
+      setDueTimeValue('');
+      setDueHasTime(false);
+    }
+  }
+
+  function quickDateClass(active: boolean): string {
+    if (active)
+      return `h-7 rounded-full px-2 text-[11px] font-medium ${studio ? 'bg-[#6c4cf1] text-white' : 'bg-emerald-700 text-white'}`;
+    return `h-7 rounded-full px-2 text-[11px] font-medium ${
+      studio
+        ? 'bg-white text-[#5b21b6] hover:bg-[#f1edff]'
+        : 'bg-white text-zinc-600 hover:bg-zinc-100'
+    }`;
+  }
 
   return (
     <>
@@ -454,78 +462,68 @@ export function TaskDialog({
           </div>
         }
       >
-        <div className="flex min-h-0 flex-1 flex-col [&_input]:text-[15px] [&_select]:text-[15px]">
-          <div className="shrink-0 space-y-5 px-6 pt-6">
-            <label className="block text-sm text-zinc-600">
-              Название
-              <Input
-                className="mt-1"
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-                placeholder="Проверить позицию BASED"
-              />
-            </label>
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className="shrink-0 px-6 pb-2 pt-5">
+            <Input
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder="Название задачи"
+              aria-label="Название"
+              className="border-0 bg-transparent px-0 text-2xl font-semibold tracking-tight shadow-none focus:border-0 focus:ring-0"
+            />
+          </div>
 
-            <div className="space-y-3">
-              <div>
-                <div className="text-sm text-zinc-600">Приоритет</div>
-                <div
-                  role="radiogroup"
-                  aria-label="Приоритет"
-                  className={`mt-1 grid grid-cols-2 gap-1 p-1 sm:grid-cols-4 ${
-                    studio
-                      ? 'rounded-full bg-[#f6f4fb]'
-                      : 'rounded-xl border border-zinc-200 bg-zinc-50'
-                  }`}
-                >
-                  {Object.entries(priorityLabels).map(([value, label]) => {
-                    const active = priority === value;
-                    return (
-                      <button
-                        key={value}
-                        type="button"
-                        role="radio"
-                        aria-checked={active}
-                        onClick={() => setPriority(value)}
-                        className={`py-1.5 text-xs font-medium transition ${
-                          studio ? 'rounded-full px-2' : 'rounded-lg px-2'
-                        } ${
-                          active
-                            ? studio
-                              ? 'bg-white text-[#6d4aff] shadow-sm'
-                              : 'bg-white text-zinc-900 shadow-sm'
-                            : studio
-                              ? 'text-[#8a8a93] hover:text-[#2f3440]'
-                              : 'text-zinc-500 hover:text-zinc-900'
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="min-w-[190px] flex-1">
-                  <DatePicker value={due} onChange={setDue} />
-                </div>
-                <div className="shrink-0">
-                  <TimeField
-                    value={dueTimeValue}
-                    onChange={(value) => {
-                      setDueTimeValue(value);
-                      setDueHasTime(Boolean(value));
-                    }}
-                    disabled={!due}
-                    ariaLabel="Время задачи"
-                  />
+          <div className="shrink-0 px-6 pt-2">
+            <div
+              className={`rounded-2xl border p-2 ${
+                studio ? 'border-[#eceaf3] bg-[#fbfaff]' : 'border-zinc-200 bg-zinc-50/70'
+              }`}
+            >
+              <div className="flex flex-wrap items-center gap-1.5">
+                <DatePicker compact value={due} onChange={changeDue} />
+                <TimeField
+                  value={dueTimeValue}
+                  onChange={(value) => {
+                    setDueTimeValue(value);
+                    setDueHasTime(Boolean(value));
+                  }}
+                  disabled={!due}
+                  ariaLabel="Время задачи"
+                />
+                <div className="ml-auto flex items-center gap-1">
+                  <button
+                    type="button"
+                    aria-pressed={due === todayDate}
+                    onClick={() => changeDue(todayDate)}
+                    className={quickDateClass(due === todayDate)}
+                  >
+                    Сегодня
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={due === tomorrowDate}
+                    onClick={() => changeDue(tomorrowDate)}
+                    className={quickDateClass(due === tomorrowDate)}
+                  >
+                    Завтра
+                  </button>
+                  {due ? (
+                    <button
+                      type="button"
+                      aria-label="Убрать дату"
+                      title="Убрать дату"
+                      onClick={() => changeDue('')}
+                      className="flex h-7 w-7 items-center justify-center rounded-full text-base text-zinc-400 transition hover:bg-white hover:text-zinc-700"
+                    >
+                      ×
+                    </button>
+                  ) : null}
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="flex min-h-0 flex-1 flex-col px-6 pb-5 pt-4">
+          <div className="flex min-h-0 flex-1 flex-col px-6 pb-5 pt-3">
             <NoteEditor
               value={description}
               onChange={setDescription}

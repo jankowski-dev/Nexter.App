@@ -87,7 +87,7 @@ describe.runIf(canRun)('Bot task reminders API', () => {
     const soonTask = await agent
       .post('/api/v1/tasks')
       .set('x-csrf-token', owner.csrf)
-      .send({ title: 'Скоро важная задача', dueAt: soon, priority: 2, tags: ['bot'] })
+      .send({ title: 'Скоро важная задача', dueAt: soon, tags: ['bot'] })
       .expect(201);
     await agent
       .post('/api/v1/tasks')
@@ -110,7 +110,6 @@ describe.runIf(canRun)('Bot task reminders API', () => {
     expect(five.body.data[0]).toMatchObject({
       id: soonTask.body.id,
       title: 'Скоро важная задача',
-      priority: 2,
       tags: ['bot'],
     });
 

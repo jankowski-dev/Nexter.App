@@ -122,7 +122,6 @@ export function TasksPage({
       return createTask({
         title: task.title,
         description: task.description,
-        priority: task.priority,
         tags: task.tags,
         dueAt: new Date(`${date}T${hours}:${minutes}:00`).toISOString(),
         dueHasTime: task.dueHasTime,
@@ -242,7 +241,13 @@ export function TasksPage({
             onCreate={(date) => openCreate(date)}
             onMove={(task, date) => moveMutation.mutate({ task, date })}
             onPaste={(task, date) => copyMutation.mutate({ task, date })}
-            busy={moveMutation.isPending || copyMutation.isPending}
+            onToggleStatus={(task) =>
+              statusMutation.mutate({
+                task,
+                status: task.status === 'done' ? 'open' : 'done',
+              })
+            }
+            busy={moveMutation.isPending || copyMutation.isPending || statusMutation.isPending}
           />
         ) : (
           <div className="tasks-collection space-y-2">

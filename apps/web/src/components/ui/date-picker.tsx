@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { cn } from '@/lib/utils';
 import { CalendarIcon } from './icons';
 
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
@@ -203,6 +204,7 @@ export function DatePicker({
   disabled = false,
   min,
   max,
+  compact = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -210,6 +212,7 @@ export function DatePicker({
   disabled?: boolean;
   min?: string;
   max?: string;
+  compact?: boolean;
 }) {
   const selected = parseDateKey(value);
   const [open, setOpen] = useState(false);
@@ -253,7 +256,9 @@ export function DatePicker({
         month: '2-digit',
         year: 'numeric',
       }).format(selected)
-    : 'Выберите дату';
+    : compact
+      ? 'Дата'
+      : 'Выберите дату';
 
   return (
     <div ref={rootRef} className="relative">
@@ -265,10 +270,15 @@ export function DatePicker({
         aria-expanded={open}
         disabled={disabled}
         onClick={() => setOpen((current) => !current)}
-        className="flex h-10 w-full items-center justify-between rounded-xl border border-zinc-200 bg-white px-3 text-left text-sm text-zinc-800 transition hover:border-zinc-300 disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:text-zinc-400"
+        className={cn(
+          'flex h-10 w-full items-center justify-between rounded-xl border border-zinc-200 bg-white px-3 text-left text-sm text-zinc-800 transition hover:border-zinc-300 disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:text-zinc-400',
+          compact && 'h-9 w-auto justify-start gap-1.5 rounded-full px-3 text-xs text-zinc-700',
+          compact && open && 'border-emerald-400 ring-4 ring-emerald-500/10',
+        )}
       >
+        {compact ? <CalendarIcon className="h-3.5 w-3.5 text-zinc-400" /> : null}
         <span className={value ? '' : 'text-zinc-400'}>{display}</span>
-        <CalendarIcon className="h-4 w-4 text-zinc-500" />
+        {compact ? null : <CalendarIcon className="h-4 w-4 text-zinc-500" />}
       </button>
 
       {open ? (

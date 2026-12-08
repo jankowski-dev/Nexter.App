@@ -25,13 +25,6 @@ export const taskStatusTones: Record<TaskStatus, 'neutral' | 'success' | 'info'>
   cancelled: 'neutral',
 };
 
-export const taskPriorityLabels: Record<number, string> = {
-  0: 'Низкий',
-  1: 'Обычный',
-  2: 'Высокий',
-  3: 'Критичный',
-};
-
 export function TaskCompactRow({
   task,
   now,
@@ -102,7 +95,6 @@ export function TaskCompactRow({
               <CalendarIcon className="h-3.5 w-3.5" />
               {formatTaskDue(task.dueAt, task.dueHasTime)}
             </span>
-            <span>{taskPriorityLabels[task.priority] ?? 'Обычный'}</span>
             {(task.attachmentCount ?? task.images.length) > 0 ? (
               <span className="flex items-center gap-1">
                 <PaperclipIcon />

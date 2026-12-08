@@ -32,7 +32,6 @@ export const taskSchema = z.object({
   title: z.string(),
   description: z.string().nullable(),
   status: taskStatusSchema,
-  priority: z.number().int().min(0).max(3),
   tags: z.array(z.string()),
   images: z.array(taskImageSchema),
   /** Present on list rows; full images are returned by GET /tasks/:id. */
@@ -76,7 +75,6 @@ export const taskCreateRequestSchema = z
   .object({
     title: z.string().trim().min(1).max(200),
     description: z.string().max(5000).nullable().optional(),
-    priority: z.number().int().min(0).max(3).optional(),
     tags: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
     dueAt: z.iso.datetime().nullable().optional(),
     dueHasTime: z.boolean().optional(),
@@ -105,7 +103,6 @@ export const taskUpdateRequestSchema = z
     title: z.string().trim().min(1).max(200).optional(),
     description: z.string().max(5000).nullable().optional(),
     status: taskStatusSchema.optional(),
-    priority: z.number().int().min(0).max(3).optional(),
     tags: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
     dueAt: z.iso.datetime().nullable().optional(),
     dueHasTime: z.boolean().optional(),
@@ -120,7 +117,6 @@ export const taskUpdateRequestSchema = z
       value.title !== undefined ||
       value.description !== undefined ||
       value.status !== undefined ||
-      value.priority !== undefined ||
       value.tags !== undefined ||
       value.dueAt !== undefined ||
       value.dueHasTime !== undefined ||
@@ -147,7 +143,6 @@ export const botUpcomingTaskSchema = z.object({
   id: z.uuid(),
   title: z.string(),
   dueAt: z.iso.datetime(),
-  priority: z.number().int(),
   tags: z.array(z.string()),
 });
 export const botUpcomingTasksResponseSchema = z.object({

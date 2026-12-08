@@ -151,12 +151,14 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   const taskDialog = page.getByRole('dialog');
   await taskDialog.getByLabel('Название').fill('Проверить BASED');
   await expect(taskDialog.getByLabel('Название')).toHaveAttribute('autocomplete', 'off');
+  await expect(taskDialog.getByLabel('Название')).toHaveCSS('border-bottom-width', '0px');
+  await expect(taskDialog.getByLabel('Название')).toHaveCSS('font-size', '24px');
+  await expect(taskDialog.getByText('Приоритет')).toHaveCount(0);
   await expect(taskDialog.getByText('Прикреплённых файлов нет')).toBeVisible();
   await expect(taskDialog.getByRole('button', { name: 'Готово' })).toHaveCount(0);
   await taskDialog.getByLabel('Описание').fill('Пересмотреть тезис');
   await taskDialog.getByLabel('Срок').click();
   await taskDialog.getByRole('button', { name: todayKey }).click();
-  await taskDialog.getByRole('radio', { name: 'Высокий' }).click();
   await taskDialog.locator('input[type="file"]').setInputFiles({
     name: 'dot.png',
     mimeType: 'image/png',
@@ -183,8 +185,8 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  const completedChip = todayCell.getByRole('button', { name: /Проверить BASED/ });
-  await expect(completedChip).toBeVisible();
+  const completedChip = todayCell.locator('[data-task-id]').filter({ hasText: 'Проверить BASED' });
+  await expect(completedChip.getByRole('button', { name: /Проверить BASED/ })).toBeVisible();
   await expect(completedChip).toHaveAttribute('data-task-status', 'done');
   await expect(completedChip).toHaveCSS('background-color', 'rgb(236, 253, 245)');
 
@@ -204,10 +206,6 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   const taskView = page.getByRole('dialog');
   await expect(taskView.getByLabel('Название')).toHaveValue('Задача для списка');
   await expect(taskView.getByLabel('Описание')).toHaveValue('Скрытое описание');
-  await expect(taskView.getByRole('radio', { name: 'Обычный' })).toHaveAttribute(
-    'aria-checked',
-    'true',
-  );
   await expect(taskView.getByRole('combobox', { name: 'Повтор' })).toHaveCount(0);
   await taskView.getByLabel('Срок').click();
   await expect(taskView.getByRole('button', { name: todayKey })).toBeVisible();
@@ -246,14 +244,20 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
 
   const firstCell = page.locator(`[data-date="${firstDate}"]`);
   const secondCell = page.locator(`[data-date="${secondDate}"]`);
-  const chip = firstCell.getByRole('button', { name: /Календарная задача/ });
-  await expect(chip).toBeVisible();
+  const chip = firstCell.locator('[data-task-id]');
+  await expect(chip.getByRole('button', { name: /Календарная задача/ })).toBeVisible();
   await chip.dragTo(secondCell);
 
   await expect(secondCell.getByRole('button', { name: /Календарная задача/ })).toBeVisible();
   await expect(firstCell.getByRole('button', { name: /Календарная задача/ })).toHaveCount(0);
+
+  const movedChip = secondCell.locator('[data-task-id]');
+  await movedChip.getByRole('button', { name: 'Завершить задачу' }).click();
+  await expect(movedChip).toHaveAttribute('data-task-status', 'done');
+
   await secondCell.getByRole('button', { name: /Календарная задача/ }).click();
   const movedDrawer = page.getByRole('dialog');
+  await expect(movedDrawer.getByRole('button', { name: 'Вернуть задачу в работу' })).toBeVisible();
   await expect(movedDrawer.getByText('↻ Повтор')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);

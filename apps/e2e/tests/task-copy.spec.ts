@@ -67,7 +67,7 @@ test('copy task', async ({ page }) => {
   await page.getByRole('button', { name: 'Отмена' }).click();
   await expect(page.getByText(/скопирована/)).toHaveCount(0);
 
-  const source = todayCell.getByRole('button', { name: /Копируемая задача/ }).first();
+  const source = todayCell.locator('[data-task-id]').first();
   await page.keyboard.down('Alt');
   await source.dragTo(targetCell);
   await page.keyboard.up('Alt');

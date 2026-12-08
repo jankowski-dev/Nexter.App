@@ -177,7 +177,6 @@ describe.runIf(canRun)('Phase 11 e2e', () => {
       .send({
         title: 'Проверить BASED',
         description: 'Пересмотреть тезис',
-        priority: 2,
         tags: ['риск', 'портфель'],
         dueAt: '2026-12-01T12:00:00.000Z',
       })
@@ -185,11 +184,11 @@ describe.runIf(canRun)('Phase 11 e2e', () => {
     expect(task.body).toMatchObject({
       title: 'Проверить BASED',
       status: 'open',
-      priority: 2,
       tags: ['риск', 'портфель'],
       images: [],
       completedAt: null,
     });
+    expect(task.body.priority).toBeUndefined();
 
     const dataUrl =
       'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Z0ZkAAAAASUVORK5CYII=';
