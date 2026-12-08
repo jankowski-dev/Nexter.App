@@ -1,15 +1,9 @@
 import type { Task } from '@nexter/contracts';
-import {
-  CheckIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ClockIcon,
-  CopyIcon,
-} from '@/components/ui/icons';
+import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon } from '@/components/ui/icons';
 import { TaskStatusLegend } from './task-legend';
 import { isTaskOverdue, taskTimeLabel } from '@/lib/tasks';
 import { useStudioDesign } from '@/lib/design';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 
@@ -57,33 +51,6 @@ export function TaskCalendar({
   const studio = useStudioDesign();
   const [dragOver, setDragOver] = useState<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
-  const [copiedTask, setCopiedTask] = useState<Task | null>(null);
-  const [menu, setMenu] = useState<{ task: Task; x: number; y: number } | null>(null);
-
-  useEffect(() => {
-    if (!menu) return;
-    function onPointerDown() {
-      setMenu(null);
-    }
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') setMenu(null);
-    }
-    document.addEventListener('mousedown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [menu]);
-
-  useEffect(() => {
-    if (!copiedTask) return;
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') setCopiedTask(null);
-    }
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [copiedTask]);
 
   const year = month.getFullYear();
   const monthIndex = month.getMonth();
@@ -115,21 +82,6 @@ export function TaskCalendar({
 
   return (
     <div className="ui-calendar rounded-xl bg-white p-3 shadow-sm">
-      {copiedTask ? (
-        <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-[#ddd3ff] bg-[#f7f4ff] px-3 py-2 text-xs text-[#5b21b6]">
-          <CopyIcon className="h-4 w-4 shrink-0" />
-          <span className="min-w-0 flex-1">
-            Задача «{copiedTask.title}» скопирована. Нажмите на день, чтобы вставить.
-          </span>
-          <button
-            type="button"
-            className="rounded-md px-2 py-1 font-medium hover:bg-[#ede9fe]"
-            onClick={() => setCopiedTask(null)}
-          >
-            Отмена
-          </button>
-        </div>
-      ) : null}
       <div className="mb-2 flex flex-wrap items-center gap-3">
         <button
           type="button"
@@ -178,12 +130,7 @@ export function TaskCalendar({
               data-date={key ?? undefined}
               className={`min-h-28 border-b border-r border-zinc-200 p-1.5 align-top ${
                 inMonth ? 'bg-white' : 'bg-zinc-50/60'
-              } ${dragOver === key ? 'bg-emerald-50' : ''} ${
-                copiedTask && inMonth ? 'cursor-copy' : ''
-              }`}
-              onClick={() => {
-                if (key && inMonth && copiedTask) onPaste(copiedTask, key);
-              }}
+              } ${dragOver === key ? 'bg-emerald-50' : ''}`}
               onDragOver={(event) => {
                 if (!key || !inMonth) return;
                 event.preventDefault();
@@ -247,11 +194,6 @@ export function TaskCalendar({
                           )} ${draggingId === task.id ? 'opacity-50' : ''} ${
                             busy ? 'cursor-wait' : 'cursor-grab'
                           }`}
-                          onContextMenu={(event) => {
-                            event.preventDefault();
-                            event.stopPropagation();
-                            setMenu({ task, x: event.clientX, y: event.clientY });
-                          }}
                           onDragStart={(event) => {
                             event.dataTransfer.setData('text/task-id', task.id);
                             event.dataTransfer.effectAllowed = 'copyMove';
@@ -301,26 +243,6 @@ export function TaskCalendar({
           );
         })}
       </div>
-
-      {menu ? (
-        <div
-          className="fixed z-[80] min-w-40 rounded-xl border border-zinc-200 bg-white p-1 shadow-xl"
-          style={{ left: menu.x, top: menu.y }}
-          onMouseDown={(event) => event.stopPropagation()}
-        >
-          <button
-            type="button"
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900"
-            onClick={() => {
-              setCopiedTask(menu.task);
-              setMenu(null);
-            }}
-          >
-            <CopyIcon className="h-4 w-4" />
-            Копировать задачу
-          </button>
-        </div>
-      ) : null}
     </div>
   );
 }

@@ -58,18 +58,10 @@ test('copy task', async ({ page }) => {
   const targetCell = page.locator(`[data-date="${tomorrowKey}"]`);
   await expect(todayCell.getByRole('button', { name: /Копируемая задача/ })).toBeVisible();
 
-  await todayCell.getByRole('button', { name: /Копируемая задача/ }).click({ button: 'right' });
-  await page.getByRole('button', { name: 'Копировать задачу' }).click();
-  await expect(page.getByText(/скопирована/)).toBeVisible();
-  await todayCell.click({ position: { x: 10, y: 105 } });
-  await expect(todayCell.getByRole('button', { name: /Копируемая задача/ })).toHaveCount(2);
-
-  await page.getByRole('button', { name: 'Отмена' }).click();
-  await expect(page.getByText(/скопирована/)).toHaveCount(0);
-
   const source = todayCell.locator('[data-task-id]').first();
   await page.keyboard.down('Alt');
   await source.dragTo(targetCell);
   await page.keyboard.up('Alt');
   await expect(targetCell.getByRole('button', { name: /Копируемая задача/ })).toBeVisible();
+  await expect(todayCell.getByRole('button', { name: /Копируемая задача/ })).toHaveCount(1);
 });
