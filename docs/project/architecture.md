@@ -125,6 +125,7 @@ sequenceDiagram
 - `market_quotes.fetched_at` — время последней проверки; `changed_at` — время изменения цены.
 - `PricingService.latestForAssets` сначала читает `market_quotes`, затем fallback на manual `prices`.
 - 7d/30d/1y и market cap приходят из CoinGecko; у токенов без CoinGecko поля `null`.
+- `MarketHistoryRefreshService` раз в час проверяет watchlist и обновляет 90-дневную историю каждого токена не чаще раза в 6 часов; `GET /watchlist` отдаёт `change90dPct` и 12-точечный `sparkline` из `market_history`, поэтому карточки не грузят отдельный график на каждый токен.
 - Иконки проксируются через `/api/v1/watchlist/icon` (allowlist CoinGecko hosts), кэш 24ч на сервере + 24ч в браузере; ошибки icon-route — `no-store`.
 - 3-месячный период намеренно не показывается: CoinGecko не отдаёт ровно 90 дней.
 
