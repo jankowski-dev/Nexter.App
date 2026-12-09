@@ -6,7 +6,7 @@ import type { Asset, WatchlistEntry } from '@nexter/contracts';
 import { WeeklyPriceChart } from './weekly-price-chart';
 
 export const TOKEN_METRIC_GRID =
-  'grid grid-cols-2 gap-x-3 gap-y-1 text-right sm:grid-cols-[62px_62px_66px_62px_104px]';
+  'grid grid-cols-2 gap-x-4 gap-y-1 text-right sm:grid-cols-[78px_78px_84px_78px_108px]';
 
 const TOKEN_METRIC_LABELS = ['7д', '30д', '3 мес', '1г', 'Кап.'] as const;
 
@@ -81,7 +81,7 @@ export function TokenBlock({
       className="cursor-pointer rounded-xl border border-zinc-200 px-2.5 py-2 text-left transition-colors hover:border-emerald-300 hover:bg-emerald-50/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 xl:flex-nowrap">
-        <div className="flex min-w-[250px] max-w-[430px] flex-1 items-center gap-2.5">
+        <div className="flex w-[320px] min-w-[320px] max-w-[320px] shrink-0 items-center gap-2.5">
           <TokenIcon
             logoUrl={entry.logoUrl ?? entry.asset.logoUrl}
             symbol={entry.asset.symbol}
@@ -94,7 +94,7 @@ export function TokenBlock({
               </span>
               <span className="truncate text-[11px] text-zinc-500">[{entry.asset.name}]</span>
             </div>
-            <div className="mt-0.5 flex items-center gap-2">
+            <div className="mt-0.5 flex items-baseline gap-2">
               <LiveValue value={formatPrice(entry.priceUsd)}>
                 <span className="font-mono text-[16px] font-semibold tracking-tight text-zinc-900">
                   {formatPrice(entry.priceUsd)}
@@ -103,19 +103,22 @@ export function TokenBlock({
               <span className={`text-[12px] font-medium ${changeTextTone(entry.change24hPct)}`}>
                 {change24h}
               </span>
-              {onBuy ? (
-                <Button
-                  className="ml-1 h-7 shrink-0 px-2.5 text-[11px]"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onBuy(tradeAsset, entry.priceUsd);
-                  }}
-                >
-                  Купить
-                </Button>
-              ) : null}
             </div>
           </div>
+        </div>
+
+        <div className="flex w-[92px] shrink-0 justify-start">
+          {onBuy ? (
+            <Button
+              className="h-8 px-3 text-xs"
+              onClick={(event) => {
+                event.stopPropagation();
+                onBuy(tradeAsset, entry.priceUsd);
+              }}
+            >
+              Купить
+            </Button>
+          ) : null}
         </div>
 
         <div className="w-[140px] shrink-0">

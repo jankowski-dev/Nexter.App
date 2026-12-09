@@ -14,6 +14,7 @@ import { TokenBlock, TokenMetricsHeader } from './token-block';
 import { TokenGroupTabs } from './token-groups';
 import { Textarea } from '@/components/ui/textarea';
 import { WorkspaceMenu } from '../workspace/workspace-menu';
+import { WorkspaceToolbar } from '../workspace/workspace-toolbar';
 import { useStudioDesign } from '@/lib/design';
 import {
   archiveWatchlist,
@@ -399,15 +400,21 @@ export function WatchlistPage({
                   : 'h-9 w-full sm:w-[360px]'
               }
             />
-            <Button variant="secondary" onClick={() => setGroupDialogOpen(true)}>
-              Новая группа
-            </Button>
-            <Button onClick={openAddToken}>Новый актив</Button>
           </div>
         }
       />
 
-      {sectionTabs}
+      <WorkspaceToolbar
+        sectionTabs={sectionTabs}
+        action={
+          <>
+            <Button variant="secondary" onClick={() => setGroupDialogOpen(true)}>
+              Новая группа
+            </Button>
+            <Button onClick={openAddToken}>Новый актив</Button>
+          </>
+        }
+      />
 
       <div className="flex flex-wrap items-center gap-2">
         <TokenGroupTabs

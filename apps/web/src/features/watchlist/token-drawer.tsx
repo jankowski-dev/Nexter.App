@@ -238,18 +238,6 @@ export function TokenDrawer({
       }
       headerActions={
         <>
-          {onDelete ? (
-            <Button
-              variant="ghost"
-              className="h-9 w-9 p-0 text-zinc-500 hover:text-red-700"
-              aria-label="Удалить токен"
-              title="Удалить"
-              disabled={deleteBusy}
-              onClick={() => onDelete(entry)}
-            >
-              <TrashIcon className="h-5 w-5" />
-            </Button>
-          ) : null}
           {onEdit ? (
             <Button
               variant="ghost"
@@ -260,6 +248,18 @@ export function TokenDrawer({
               onClick={() => onEdit(entry)}
             >
               <PencilIcon className="h-5 w-5" />
+            </Button>
+          ) : null}
+          {onDelete ? (
+            <Button
+              variant="ghost"
+              className="h-9 w-9 p-0 text-zinc-500 hover:text-red-700"
+              aria-label="Удалить токен"
+              title="Удалить"
+              disabled={deleteBusy}
+              onClick={() => onDelete(entry)}
+            >
+              <TrashIcon className="h-5 w-5" />
             </Button>
           ) : null}
         </>
@@ -327,13 +327,6 @@ export function TokenDrawer({
             <PlainStat label="Объём 24ч" value={volume ? formatUsdCompact(volume) : '—'} />
             <PlainStat label="Ликвидность" value={liquidity ? formatUsdCompact(liquidity) : '—'} />
           </div>
-        </div>
-
-        <div>
-          <div className="text-xs font-medium uppercase tracking-wide text-zinc-500">Описание</div>
-          <p className="mt-1 whitespace-pre-wrap text-sm text-zinc-700">
-            {entry.thesis ?? 'Описание не заполнено.'}
-          </p>
         </div>
 
         {onGroupsChange ? (
