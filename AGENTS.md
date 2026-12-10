@@ -17,7 +17,9 @@ Current product areas:
 
 Removed (ADR 0090): `ИИ-торговля` module/UI/contracts/API/tab and the bot backtest module/UI/API/contracts/`backtestDefault*` settings. Do not reintroduce them. `ai_*` and `bot_backtest_runs` tables and AI-origin bot columns remain dormant; do not drop them without a separate approved destructive migration and backup.
 
-## Current state (2026-12-09)
+## Current state (2026-12-11)
+
+- Token metric typography and sort toggle (2026-12-11, no migration) are deployed as `a95e707` / `94e6bbfe-559e-423e-af45-c176eab3006c`: the right-side period and market-cap values are normal weight instead of bold, and the separate sort-direction button is removed. Selecting a sort option applies descending order; selecting the same option again switches to ascending (the active label shows `↓`/`↑`). Production has 66 migrations, `/health`/`/ready` 200, bundle `assets/index-C8AAXL_g.js`. Rollback image `749a4a5a-e594-403a-b82f-1f0e7a2d510f` (`91584cd`); no migration. Checks: web 357; format/lint/typecheck/build green; Playwright phase5 1/1.
 
 - Tokens page alignment refinements (2026-12-09, no migration) are deployed as `91584cd` / `749a4a5a-e594-403a-b82f-1f0e7a2d510f`: `Купить` is now a fixed column between the token name and the chart, so every row lines up; `Новая группа` and `Новый актив` moved onto the section-tabs row, while sort/search stay on the title row at the right. Period columns were widened (`7д / 30д / 3 мес / 1г / кап.`) with more gap. The token modal now shows edit before delete, opens the chart on `30д` by default, and no longer renders the description block. Production has 66 migrations, `/health`/`/ready` 200, bundle `assets/index-Dp9F56GT.js`. Rollback image `4f1cc1cb-9b32-439e-a72b-0e9a942d6124` (`3966446`); no migration. Checks: web 357; format/lint/typecheck/build green; Playwright phase5/token-groups/task-copy 3/3 plus tokens page/modal screenshots.
 
