@@ -24,7 +24,7 @@ export function TokenMetricsHeader() {
 
 function TokenMetric({ value, tone }: { value: string; tone?: string }) {
   return (
-    <div className={`font-mono text-base font-semibold tabular-nums ${tone ?? 'text-zinc-700'}`}>
+    <div className={`font-mono text-base font-normal tabular-nums ${tone ?? 'text-zinc-700'}`}>
       {value}
     </div>
   );

@@ -156,6 +156,28 @@ export function WatchlistPage({
           return sortDirection === 'desc' ? b - a : a - b;
         });
 
+  function changeSort(next: TokenSortKey): void {
+    if (next === 'default') {
+      setSortKey('default');
+      setSortDirection('desc');
+      return;
+    }
+    if (next === sortKey) {
+      setSortDirection((current) => (current === 'desc' ? 'asc' : 'desc'));
+      return;
+    }
+    setSortKey(next);
+    setSortDirection('desc');
+  }
+
+  const sortOptions = (Object.keys(TOKEN_SORT_LABELS) as TokenSortKey[]).map((key) => ({
+    value: key,
+    label:
+      key === sortKey && key !== 'default'
+        ? `${TOKEN_SORT_LABELS[key]} ${sortDirection === 'desc' ? '↓' : '↑'}`
+        : TOKEN_SORT_LABELS[key],
+  }));
+
   useEffect(() => {
     if (!defaultGroup || defaultGroupApplied.current) return;
     defaultGroupApplied.current = true;
@@ -372,22 +394,9 @@ export function WatchlistPage({
               label="Сортировка"
               icon={<SortIcon />}
               value={sortKey}
-              options={(Object.keys(TOKEN_SORT_LABELS) as TokenSortKey[]).map((key) => ({
-                value: key,
-                label: TOKEN_SORT_LABELS[key],
-              }))}
-              onChange={setSortKey}
+              options={sortOptions}
+              onChange={changeSort}
             />
-            <Button
-              variant="secondary"
-              className="h-9 px-3"
-              aria-label={sortDirection === 'desc' ? 'По убыванию' : 'По возрастанию'}
-              title={sortDirection === 'desc' ? 'По убыванию' : 'По возрастанию'}
-              disabled={sortKey === 'default'}
-              onClick={() => setSortDirection((value) => (value === 'desc' ? 'asc' : 'desc'))}
-            >
-              {sortDirection === 'desc' ? '↓' : '↑'}
-            </Button>
             <Input
               type="search"
               value={search}
