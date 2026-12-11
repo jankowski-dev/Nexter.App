@@ -1,7 +1,14 @@
 import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { TokenIcon } from '@/components/token-icon';
-import { fetchTradingBot, fetchTradingBots, fetchWatchlist, fetchWatchlistGroups } from '@/lib/api';
+import {
+  fetchTradingBot,
+  fetchTradingBotStats,
+  fetchTradingBots,
+  fetchWatchlist,
+  fetchWatchlistGroups,
+} from '@/lib/api';
 import { formatPct, formatPrice, formatSignedUsd, formatUsd, formatUsdCompact } from '@/lib/format';
 import { Decimal } from 'decimal.js';
 import { useQueries, useQuery } from '@tanstack/react-query';
@@ -64,15 +71,30 @@ function PercentScale({ percent }: { percent: number | null }) {
   );
 }
 
-function Stat({ label, value, tone }: { label: string; value: ReactNode; tone?: string }) {
+function Stat({
+  label,
+  value,
+  tone,
+  align = 'left',
+  hint,
+}: {
+  label: string;
+  value: ReactNode;
+  tone?: string;
+  align?: 'left' | 'center' | 'right';
+  hint?: ReactNode;
+}) {
+  const alignClass =
+    align === 'center' ? 'text-center' : align === 'right' ? 'text-right' : 'text-left';
   return (
-    <div>
+    <div className={alignClass}>
       <div className="text-[11px] text-zinc-500">{label}</div>
       <div
         className={`mt-1 font-mono text-[15px] font-medium tabular-nums ${tone ?? 'text-zinc-800'}`}
       >
         {value}
       </div>
+      {hint ? <div className="mt-0.5 text-[10px]">{hint}</div> : null}
     </div>
   );
 }
@@ -90,10 +112,12 @@ export function TradingPnlCard({
   summaries,
   cashUsd,
   depositsUsd,
+  closedPnl24hUsd,
 }: {
   summaries: PortfolioTokenSummary[];
   cashUsd: string;
   depositsUsd: string;
+  closedPnl24hUsd: string;
 }) {
   const invested = sumUsd(summaries.map((item) => item.investedUsd));
   const currentValue = sumUsd(summaries.map((item) => item.currentValueUsd));
@@ -109,11 +133,19 @@ export function TradingPnlCard({
   const pnlPercent = new Decimal(invested).gt(0)
     ? new Decimal(total).div(invested).mul(100).toNumber()
     : 0;
-  const activeOrders = summaries.reduce((count, item) => count + item.openOrdersCount, 0);
   const activeTokens = summaries.filter((item) => item.openOrdersCount > 0);
+  const daily = new Decimal(closedPnl24hUsd || '0');
+  const capitalDiffTone =
+    capitalDiff === null
+      ? 'text-zinc-400'
+      : new Decimal(capitalDiff).lt(0)
+        ? 'text-negative'
+        : new Decimal(capitalDiff).gt(0)
+          ? 'text-positive'
+          : 'text-zinc-400';
 
   return (
-    <Card className="flex h-full flex-col p-5">
+    <Card className="flex min-h-[340px] h-full flex-col p-5">
       <PanelHeader title="Ручная торговля" />
       <div className="mt-2 flex items-start justify-between gap-4">
         <div
@@ -124,22 +156,14 @@ export function TradingPnlCard({
           {formatSignedUsd(total)}
         </div>
         <div className="-mt-1 text-right">
-          <div className="text-[10px] uppercase tracking-wide text-zinc-400">Капитал</div>
-          <div className="font-mono text-2xl font-semibold tabular-nums text-zinc-800">
-            {formatUsd(capital)}
-          </div>
+          <div className="text-[10px] uppercase tracking-wide text-zinc-400">PL за сегодня</div>
           <div
-            className={`text-[10px] ${
-              capitalDiff === null
-                ? 'text-zinc-400'
-                : Number(capitalDiff) < 0
-                  ? 'text-negative'
-                  : Number(capitalDiff) > 0
-                    ? 'text-positive'
-                    : 'text-zinc-400'
+            data-testid="pl-today-manual"
+            className={`font-mono text-2xl font-semibold tabular-nums ${
+              daily.lt(0) ? 'text-negative' : daily.gt(0) ? 'text-positive' : 'text-zinc-800'
             }`}
           >
-            {capitalDiff !== null ? `${formatPct(capitalDiff)} к пополнению` : '—'}
+            {formatSignedUsd(daily.toFixed(2))}
           </div>
         </div>
       </div>
@@ -148,6 +172,7 @@ export function TradingPnlCard({
 
       <div className="mt-5 grid grid-cols-3 gap-x-4 gap-y-4">
         <Stat
+          align="left"
           label="Текущий плюс / минус"
           value={
             <span>
@@ -159,14 +184,23 @@ export function TradingPnlCard({
             </span>
           }
         />
-        <Stat label="Инвестиции" value={formatUsd(invested)} />
-        <Stat label="Текущая стоимость" value={formatUsd(currentValue)} />
-        <Stat label="Свободные стейблы" value={formatUsd(cashUsd)} />
-        <Stat label="Общие инвестиции" value={formatUsd(deposits.toFixed(2))} />
-        <Stat label="Активных ордеров" value={String(activeOrders)} />
+        <Stat align="center" label="Инвестиции" value={formatUsd(invested)} />
+        <Stat align="right" label="Текущая стоимость" value={formatUsd(currentValue)} />
+        <Stat align="left" label="Свободные стейблы" value={formatUsd(cashUsd)} />
+        <Stat align="center" label="Общие инвестиции" value={formatUsd(deposits.toFixed(2))} />
+        <Stat
+          align="right"
+          label="Капитал"
+          value={formatUsd(capital)}
+          hint={
+            <span className={capitalDiffTone}>
+              {capitalDiff !== null ? `${formatPct(capitalDiff)} к пополнению` : '—'}
+            </span>
+          }
+        />
       </div>
 
-      <div className="mt-auto border-t border-zinc-100 pt-3">
+      <div className="mt-auto border-t border-zinc-100 pt-4">
         <div className="text-[11px] text-zinc-500">Токены в текущих сделках</div>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {activeTokens.length === 0 ? (
@@ -185,7 +219,78 @@ export function TradingPnlCard({
   );
 }
 
-export function MarketTodayCard({ onOpen }: { onOpen: (entry: WatchlistEntry) => void }) {
+export function MarketTokenRow({
+  entry,
+  onOpen,
+  onBuy,
+}: {
+  entry: WatchlistEntry;
+  onOpen: () => void;
+  onBuy?: (entry: WatchlistEntry) => void;
+}) {
+  const value = entry.change24hPct;
+  const positive = value !== null && new Decimal(value).gte(0);
+
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={onOpen}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onOpen();
+        }
+      }}
+      className="grid cursor-pointer grid-cols-[minmax(0,1fr)_72px_minmax(0,1fr)] items-center gap-2 rounded-lg px-1 py-1.5 text-left transition-colors hover:bg-zinc-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--positive)]"
+    >
+      <div className="flex min-w-0 items-center gap-2">
+        <TokenIcon
+          logoUrl={entry.logoUrl ?? entry.asset.logoUrl}
+          symbol={entry.asset.symbol}
+          className="h-7 w-7 shrink-0 text-[8px]"
+        />
+        <div className="min-w-0">
+          <div className="truncate text-xs font-semibold text-zinc-800">{entry.asset.symbol}</div>
+          <div className="truncate text-[10px] text-zinc-500">
+            {entry.marketCapUsd ? formatUsdCompact(entry.marketCapUsd) : '—'}
+          </div>
+        </div>
+        {onBuy ? (
+          <Button
+            variant="info"
+            data-testid={`market-buy-${entry.asset.symbol}`}
+            className="ml-auto h-7 shrink-0 px-2.5 text-[11px]"
+            onClick={(event) => {
+              event.stopPropagation();
+              onBuy(entry);
+            }}
+          >
+            Купить
+          </Button>
+        ) : null}
+      </div>
+      <div
+        className={`text-center font-mono text-sm tabular-nums ${
+          positive ? 'text-positive' : 'text-negative'
+        }`}
+      >
+        {formatPct(value)}
+      </div>
+      <div className="truncate text-right font-mono text-sm tabular-nums text-zinc-700">
+        {formatPrice(entry.priceUsd)}
+      </div>
+    </div>
+  );
+}
+
+export function MarketTodayCard({
+  onOpen,
+  onBuy,
+}: {
+  onOpen: (entry: WatchlistEntry) => void;
+  onBuy?: (entry: WatchlistEntry) => void;
+}) {
   const [side, setSide] = useState<'gainers' | 'losers'>('gainers');
   const market = useQuery({
     queryKey: ['overview-market'],
@@ -241,49 +346,14 @@ export function MarketTodayCard({ onOpen }: { onOpen: (entry: WatchlistEntry) =>
         ) : rows.length === 0 ? (
           <div className="py-6 text-center text-xs text-zinc-400">Нет данных</div>
         ) : (
-          rows.map((entry) => {
-            const value = entry.change24hPct;
-            const positive = value !== null && Number(value) >= 0;
-            return (
-              <div
-                key={entry.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => onOpen(entry)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    onOpen(entry);
-                  }
-                }}
-                className="flex cursor-pointer items-center gap-3 rounded-lg px-1 py-1.5 text-left transition-colors hover:bg-zinc-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--positive)]"
-              >
-                <TokenIcon
-                  logoUrl={entry.logoUrl ?? entry.asset.logoUrl}
-                  symbol={entry.asset.symbol}
-                  className="h-7 w-7 shrink-0 text-[8px]"
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-xs font-semibold text-zinc-800">
-                    {entry.asset.symbol}
-                  </div>
-                  <div className="truncate text-[10px] text-zinc-500">
-                    {entry.marketCapUsd ? formatUsdCompact(entry.marketCapUsd) : '—'}
-                  </div>
-                </div>
-                <div
-                  className={`w-16 shrink-0 text-right font-mono text-sm tabular-nums ${
-                    positive ? 'text-positive' : 'text-negative'
-                  }`}
-                >
-                  {formatPct(value)}
-                </div>
-                <div className="w-20 shrink-0 truncate text-right font-mono text-sm tabular-nums text-zinc-700">
-                  {formatPrice(entry.priceUsd)}
-                </div>
-              </div>
-            );
-          })
+          rows.map((entry) => (
+            <MarketTokenRow
+              key={entry.id}
+              entry={entry}
+              onOpen={() => onOpen(entry)}
+              onBuy={onBuy}
+            />
+          ))
         )}
       </div>
     </Card>
@@ -294,6 +364,11 @@ export function BotsPnlCard() {
   const bots = useQuery({
     queryKey: ['trading-bots', 'today', 'overview'],
     queryFn: () => fetchTradingBots(false, 'today'),
+    staleTime: 60_000,
+  });
+  const dailyStats = useQuery({
+    queryKey: ['trading-bot-stats', '24h', 'overview'],
+    queryFn: () => fetchTradingBotStats('24h'),
     staleTime: 60_000,
   });
 
@@ -338,9 +413,10 @@ export function BotsPnlCard() {
   const activeBots = allBots.filter((bot) => bot.status === 'running').length;
   const openPositions = positions.length;
   const freeCash = sumUsd(allBots.map((bot) => bot.cashUsd));
+  const daily = new Decimal(dailyStats.data?.plUsd ?? '0');
 
   return (
-    <Card className="flex h-full flex-col p-5">
+    <Card className="flex min-h-[340px] h-full flex-col p-5">
       <PanelHeader title="Автоматическая торговля" />
       <div className="mt-2 flex items-start justify-between gap-4">
         <div
@@ -351,9 +427,14 @@ export function BotsPnlCard() {
           {formatSignedUsd(total)}
         </div>
         <div className="-mt-1 text-right">
-          <div className="text-[10px] uppercase tracking-wide text-zinc-400">Инвестиции</div>
-          <div className="font-mono text-2xl font-semibold tabular-nums text-zinc-800">
-            {formatUsd(invested)}
+          <div className="text-[10px] uppercase tracking-wide text-zinc-400">PL за сегодня</div>
+          <div
+            data-testid="pl-today-bots"
+            className={`font-mono text-2xl font-semibold tabular-nums ${
+              daily.lt(0) ? 'text-negative' : daily.gt(0) ? 'text-positive' : 'text-zinc-800'
+            }`}
+          >
+            {formatSignedUsd(daily.toFixed(2))}
           </div>
         </div>
       </div>
@@ -362,6 +443,7 @@ export function BotsPnlCard() {
 
       <div className="mt-5 grid grid-cols-3 gap-x-4 gap-y-4">
         <Stat
+          align="left"
           label="Текущий плюс / минус"
           value={
             <span>
@@ -373,24 +455,14 @@ export function BotsPnlCard() {
             </span>
           }
         />
-        <Stat label="Инвестиции" value={formatUsd(invested)} />
-        <Stat label="Текущая стоимость" value={formatUsd(currentValue)} />
-      </div>
-      <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4">
-        <Stat label="Свободные стейблы" value={formatUsd(freeCash)} />
-        <Stat
-          label="Активных ордеров / роботов"
-          value={
-            <span>
-              <span className="text-positive">{openPositions}</span>
-              <span className="mx-1 text-zinc-300">/</span>
-              <span className="text-positive">{activeBots}</span>
-            </span>
-          }
-        />
+        <Stat align="center" label="Инвестиции" value={formatUsd(invested)} />
+        <Stat align="right" label="Текущая стоимость" value={formatUsd(currentValue)} />
+        <Stat align="left" label="Свободные стейблы" value={formatUsd(freeCash)} />
+        <Stat align="center" label="Активные ордера" value={String(openPositions)} />
+        <Stat align="right" label="Запущенные роботы" value={String(activeBots)} />
       </div>
 
-      <div className="mt-auto border-t border-zinc-100 pt-3">
+      <div className="mt-auto border-t border-zinc-100 pt-4">
         <div className="text-[11px] text-zinc-500">Токены в сделках роботов</div>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {positionAssets.length === 0 ? (
@@ -411,17 +483,26 @@ export function TradingOverviewCards({
   summaries,
   cashUsd,
   depositsUsd,
+  closedPnl24hUsd,
   onOpenMarketToken,
+  onBuy,
 }: {
   summaries: PortfolioTokenSummary[];
   cashUsd: string;
   depositsUsd: string;
+  closedPnl24hUsd: string;
   onOpenMarketToken: (entry: WatchlistEntry) => void;
+  onBuy: (entry: WatchlistEntry) => void;
 }) {
   return (
     <div className="grid gap-4 xl:grid-cols-3">
-      <TradingPnlCard summaries={summaries} cashUsd={cashUsd} depositsUsd={depositsUsd} />
-      <MarketTodayCard onOpen={onOpenMarketToken} />
+      <TradingPnlCard
+        summaries={summaries}
+        cashUsd={cashUsd}
+        depositsUsd={depositsUsd}
+        closedPnl24hUsd={closedPnl24hUsd}
+      />
+      <MarketTodayCard onOpen={onOpenMarketToken} onBuy={onBuy} />
       <BotsPnlCard />
     </div>
   );

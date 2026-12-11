@@ -92,7 +92,9 @@ export function TradingOverview() {
         summaries={tokenSummaries.data?.data ?? []}
         cashUsd={data.cashUsd}
         depositsUsd={dashboard.data?.depositsUsd ?? '0'}
+        closedPnl24hUsd={dashboard.data?.closedPnl24hUsd ?? '0'}
         onOpenMarketToken={setMarketToken}
+        onBuy={(entry) => setBuyTarget({ asset: entry.asset, marketPriceUsd: entry.priceUsd })}
       />
 
       <SwapReviewPanel />
