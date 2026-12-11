@@ -1,26 +1,34 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
-import { ListToolbar, TabGroup } from '@/components/ui/list-toolbar';
+import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
+import { SortIcon } from '@/components/ui/icons';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { TokenIcon } from '@/components/token-icon';
 import { fetchAccounts, fetchAssets, fetchTransactions } from '@/lib/api';
+import { useStudioDesign } from '@/lib/design';
 import { toRussianError } from '@/lib/error-messages';
 import { formatDateTime, formatTokenAmount, formatUsd } from '@/lib/format';
 import { filterBySearch } from '@/lib/search';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
+import { WorkspaceMenu } from '../workspace/workspace-menu';
 import { ManualOperationDialog } from './manual-operation-dialog';
 
 type OperationFilter = 'all' | 'deposit' | 'withdrawal' | 'swap';
 
 const filterLabels: Record<OperationFilter, string> = {
   all: 'Все',
-  deposit: 'Пополнения',
-  withdrawal: 'Выводы',
   swap: 'Обмены',
+  withdrawal: 'Выводы',
+  deposit: 'Пополнения',
 };
+
+const filterOptions = (Object.keys(filterLabels) as OperationFilter[]).map((value) => ({
+  value,
+  label: filterLabels[value],
+}));
 
 const typeLabels: Record<string, string> = {
   trade: 'Сделка',
@@ -44,7 +52,14 @@ const subtypeLabels: Record<string, string> = {
   adjustment: 'Корректировка',
 };
 
-export function OperationsPage({ embedded = false }: { embedded?: boolean }) {
+export function OperationsPage({
+  embedded = false,
+  sectionTabs,
+}: {
+  embedded?: boolean;
+  sectionTabs?: ReactNode;
+}) {
+  const studio = useStudioDesign();
   const [filter, setFilter] = useState<OperationFilter>('all');
   const [search, setSearch] = useState('');
   const [manualOpen, setManualOpen] = useState(false);
@@ -93,35 +108,35 @@ export function OperationsPage({ embedded = false }: { embedded?: boolean }) {
   }, [transactions.refetch]);
 
   return (
-    <div className="space-y-6">
-      {embedded ? null : (
-        <PageHeader
-          title="Операции"
-          subtitle="Обмен, пополнение, вывод и корректировка. Только ручной ввод."
-          actions={<Button onClick={() => setManualOpen(true)}>Новая операция</Button>}
-        />
-      )}
+    <div className="space-y-4">
+      <PageHeader title={embedded ? 'Trading' : 'Операции'} />
 
-      <ListToolbar
-        search={search}
-        onSearch={setSearch}
-        searchPlaceholder="Поиск по операциям"
-        searchAriaLabel="Поиск по операциям"
-        searchPlacement="end"
-        actions={
-          embedded ? <Button onClick={() => setManualOpen(true)}>Новая операция</Button> : undefined
-        }
-      >
-        <TabGroup
-          value={filter}
-          onChange={setFilter}
-          ariaLabel="Тип операций"
-          options={(Object.keys(filterLabels) as OperationFilter[]).map((item) => ({
-            value: item,
-            label: filterLabels[item],
-          }))}
-        />
-      </ListToolbar>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-0">{sectionTabs}</div>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <WorkspaceMenu
+            label="Сортировка"
+            triggerLabel="Сортировка"
+            icon={<SortIcon />}
+            value={filter}
+            options={filterOptions}
+            onChange={setFilter}
+          />
+          <Input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Введите запрос для поиска"
+            aria-label="Поиск по операциям"
+            className={
+              studio
+                ? 'h-9 w-full rounded-full border-zinc-200/70 bg-white px-5 shadow-sm sm:w-[320px] xl:w-[360px]'
+                : 'h-9 w-full sm:w-[380px]'
+            }
+          />
+          <Button onClick={() => setManualOpen(true)}>Новая операция</Button>
+        </div>
+      </div>
 
       {transactions.isPending ? <LoadingRows rows={8} /> : null}
       {transactions.isError ? (

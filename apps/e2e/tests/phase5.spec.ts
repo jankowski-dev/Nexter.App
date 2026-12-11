@@ -192,7 +192,8 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await page.goto('/trading/operations');
   await expect(page.getByRole('heading', { name: 'Журнал операций' })).toBeVisible();
   await expect(page.getByText('Все движения по кошелькам.')).toHaveCount(0);
-  await page.getByRole('tab', { name: 'Пополнения' }).click();
+  await page.getByRole('button', { name: /^Сортировка:/ }).click();
+  await page.getByRole('menuitemradio', { name: 'Пополнения' }).click();
   await expect(page.getByText('Пополнение').first()).toBeVisible();
 
   await page.goto('/finance/statistics?view=crypto');

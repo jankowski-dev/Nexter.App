@@ -48,6 +48,10 @@ export function TradingPage({ tab }: { tab: TradingTab }) {
     return <WatchlistPage embedded sectionTabs={sectionTabs} />;
   }
 
+  if (tab === 'operations') {
+    return <OperationsPage embedded sectionTabs={sectionTabs} />;
+  }
+
   return (
     <div className="space-y-6">
       <SectionTabs
@@ -58,7 +62,6 @@ export function TradingPage({ tab }: { tab: TradingTab }) {
         onChange={(next) => void navigate({ to: routeByTab[next] })}
       />
       {tab === 'overview' ? <TradingOverview /> : null}
-      {tab === 'operations' ? <OperationsPage embedded /> : null}
       {tab === 'robots' ? <TestingPage /> : null}
       {tab === 'sandbox' ? <SandboxPage embedded /> : null}
     </div>

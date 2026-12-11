@@ -10,6 +10,7 @@ export function WorkspaceMenu<T extends string>({
   options,
   onChange,
   className,
+  triggerLabel,
 }: {
   label: string;
   icon: ReactNode;
@@ -17,6 +18,7 @@ export function WorkspaceMenu<T extends string>({
   options: ReadonlyArray<{ value: T; label: string }>;
   onChange: (value: T) => void;
   className?: string;
+  triggerLabel?: string;
 }) {
   const studio = useStudioDesign();
   const [open, setOpen] = useState(false);
@@ -58,7 +60,7 @@ export function WorkspaceMenu<T extends string>({
         )}
       >
         <span className="text-zinc-400">{icon}</span>
-        <span className="max-w-40 truncate">{current?.label ?? label}</span>
+        <span className="max-w-40 truncate">{triggerLabel ?? current?.label ?? label}</span>
         <ChevronDownIcon
           className={cn('h-3.5 w-3.5 text-zinc-400 transition-transform', open && 'rotate-180')}
         />
