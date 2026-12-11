@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { tradingTabs } from './trading-tabs';
 
 describe('tradingTabs', () => {
-  it('contains the five operational tabs and no Orders or Statistics tab', () => {
+  it('contains overview, tokens, orders, operations, robots and sandbox', () => {
     expect(tradingTabs.map((tab) => tab.value)).toEqual([
       'overview',
       'tokens',
+      'orders',
       'operations',
       'robots',
       'sandbox',
@@ -13,6 +14,7 @@ describe('tradingTabs', () => {
     expect(tradingTabs.map((tab) => tab.label)).toEqual([
       'Обзор',
       'Токены',
+      'Ордера',
       'Операции',
       'Роботы',
       'Песочница',

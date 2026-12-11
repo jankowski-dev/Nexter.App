@@ -13,7 +13,27 @@ import {
   pnlTone,
 } from '@/lib/format';
 import { useQuery } from '@tanstack/react-query';
-import type { Account, Asset } from '@nexter/contracts';
+import { Decimal } from 'decimal.js';
+import type { Account, Asset, Transaction } from '@nexter/contracts';
+
+export function countOrderLegs(
+  legs: ReadonlyArray<Pick<Transaction, 'subtype' | 'postings'>>,
+  assetId: string,
+): { buys: number; sells: number } {
+  let buys = 0;
+  let sells = 0;
+
+  for (const leg of legs) {
+    const amount = leg.postings
+      .filter((posting) => posting.assetId === assetId)
+      .reduce((total, posting) => total.plus(posting.amount), new Decimal(0));
+
+    if (amount.gt(0)) buys += 1;
+    else if (amount.lt(0)) sells += 1;
+  }
+
+  return { buys, sells };
+}
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
@@ -54,7 +74,8 @@ export function TradeGroupDrawer({
   });
 
   const group = detail.data?.group;
-  const title = group ? `Сделка · ${group.asset.symbol}` : 'Сделка';
+  const counts = group && detail.data ? countOrderLegs(detail.data.legs, group.asset.id) : null;
+  const title = group ? `Ордер · ${group.asset.symbol}` : 'Ордер';
 
   return (
     <Drawer
@@ -146,6 +167,14 @@ export function TradeGroupDrawer({
                 {group.stopLossPct ? `${group.stopLossPct}%` : '—'} /{' '}
                 {group.takeProfitPct ? `${group.takeProfitPct}%` : '—'}
               </div>
+            </div>
+            <div>
+              <div className="text-[10px] text-zinc-500">Покупок</div>
+              <div className="mt-0.5 text-zinc-800">{counts?.buys ?? 0}</div>
+            </div>
+            <div>
+              <div className="text-[10px] text-zinc-500">Продаж</div>
+              <div className="mt-0.5 text-zinc-800">{counts?.sells ?? 0}</div>
             </div>
           </div>
 

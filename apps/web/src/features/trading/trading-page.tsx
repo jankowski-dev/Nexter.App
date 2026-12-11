@@ -3,6 +3,7 @@ import { SectionTabs } from '@/components/section-tabs';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useFinancialDesign, useStudioDesign } from '@/lib/design';
 import { OperationsPage } from '../operations/operations-page';
+import { OrdersPage } from '../orders/orders-page';
 import { SandboxPage } from '../sandbox/sandbox-page';
 import { TestingPage } from '../testing/testing-page';
 import { WatchlistPage } from '../watchlist/watchlist-page';
@@ -16,10 +17,16 @@ export function TradingPage({ tab }: { tab: TradingTab }) {
   const financial = useFinancialDesign();
   const routeByTab: Record<
     TradingTab,
-    '/trading' | '/trading/tokens' | '/trading/operations' | '/trading/robots' | '/trading/sandbox'
+    | '/trading'
+    | '/trading/tokens'
+    | '/trading/orders'
+    | '/trading/operations'
+    | '/trading/robots'
+    | '/trading/sandbox'
   > = {
     overview: '/trading',
     tokens: '/trading/tokens',
+    orders: '/trading/orders',
     operations: '/trading/operations',
     robots: '/trading/robots',
     sandbox: '/trading/sandbox',
@@ -46,6 +53,10 @@ export function TradingPage({ tab }: { tab: TradingTab }) {
 
   if (tab === 'tokens') {
     return <WatchlistPage embedded sectionTabs={sectionTabs} />;
+  }
+
+  if (tab === 'orders') {
+    return <OrdersPage embedded sectionTabs={sectionTabs} />;
   }
 
   if (tab === 'operations') {
