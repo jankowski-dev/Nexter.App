@@ -391,9 +391,7 @@ describe.runIf(canRun)('Accounting e2e', () => {
       chainCode: string;
     }>;
     const asset = (symbol: string) => {
-      const found = allAssets.find(
-        (item) => item.chainCode === 'bsc' && item.symbol === symbol,
-      );
+      const found = allAssets.find((item) => item.chainCode === 'bsc' && item.symbol === symbol);
       expect(found).toBeDefined();
       return found as { id: string; symbol: string; chainCode: string };
     };
@@ -650,9 +648,7 @@ describe.runIf(canRun)('Accounting e2e', () => {
       chainCode: string;
     }>;
     const asset = (symbol: string) => {
-      const found = allAssets.find(
-        (item) => item.chainCode === 'bsc' && item.symbol === symbol,
-      );
+      const found = allAssets.find((item) => item.chainCode === 'bsc' && item.symbol === symbol);
       expect(found).toBeDefined();
       return found as { id: string; symbol: string; chainCode: string };
     };
