@@ -129,10 +129,10 @@ export class TradeGroupsService {
 
     if (!query.view) return true;
 
-    const active = summary.status !== 'closed' && decimal(summary.remainingAmount).gt(0);
     if (query.view === 'closed') return summary.status === 'closed';
-    if (!active) return false;
-    if (query.view === 'active') return true;
+    if (query.view === 'active') {
+      return summary.status !== 'closed' && decimal(summary.remainingAmount).gt(0);
+    }
     if (!summary.totalPnlUsd) return false;
     const pnl = decimal(summary.totalPnlUsd);
     return query.view === 'profitable' ? pnl.gt(0) : pnl.lt(0);
@@ -551,7 +551,7 @@ export class TradeGroupsService {
     if (query.view) {
       if (query.view === 'closed') {
         conditions.push(eq(tradeGroups.status, 'closed'));
-      } else {
+      } else if (query.view === 'active') {
         conditions.push(ne(tradeGroups.status, 'closed'));
         conditions.push(
           sql`exists (
@@ -560,6 +560,8 @@ export class TradeGroupsService {
               and ${lots.remainingAmount} > 0
           )`,
         );
+      } else if (query.view === 'profitable' || query.view === 'losing') {
+        conditions.push(eq(tradeGroups.status, 'closed'));
       }
     }
     if (query.cursor) {

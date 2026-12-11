@@ -732,6 +732,36 @@ describe.runIf(canRun)('Accounting e2e', () => {
       winningTrades: 0,
       losingTrades: 1,
     });
+
+    const groups = await agent.get('/api/v1/trade-groups?limit=100').expect(200);
+    const groupRows = groups.body.data as Array<{
+      id: string;
+      asset: { symbol: string };
+      status: string;
+    }>;
+    const linkGroup = groupRows.find((group) => group.asset.symbol === 'LINK');
+    const popGroup = groupRows.find((group) => group.asset.symbol === 'POP');
+    if (!linkGroup || !popGroup) throw new Error('Expected closed groups');
+
+    const ids = async (view: string) => {
+      const rows = await agent.get(`/api/v1/trade-groups?view=${view}&limit=100`).expect(200);
+      return (rows.body.data as Array<{ id: string }>).map((row) => row.id);
+    };
+
+    const profitableIds = await ids('profitable');
+    expect(profitableIds).toContain(linkGroup.id);
+    expect(profitableIds).not.toContain(popGroup.id);
+
+    const losingIds = await ids('losing');
+    expect(losingIds).toContain(popGroup.id);
+    expect(losingIds).not.toContain(linkGroup.id);
+
+    const closedIds = await ids('closed');
+    expect(closedIds).toEqual(expect.arrayContaining([linkGroup.id, popGroup.id]));
+
+    const activeIds = await ids('active');
+    expect(activeIds).not.toContain(linkGroup.id);
+    expect(activeIds).not.toContain(popGroup.id);
   }, 60_000);
 
   it('captures a daily portfolio snapshot and uses it in the equity curve', async () => {
