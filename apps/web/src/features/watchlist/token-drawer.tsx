@@ -104,13 +104,13 @@ export function TokenMetricsRow({
         {cells.map((cell, index) => (
           <div
             key={cell.label}
-            className={`px-2.5 py-2 ${index > 0 ? 'border-l border-zinc-100' : ''}`}
+            className={`px-1.5 py-2 ${index > 0 ? 'border-l border-zinc-100' : ''}`}
           >
             <div className="text-[9px] font-medium uppercase tracking-wide text-zinc-400">
               {cell.label}
             </div>
             <div
-              className={`mt-0.5 truncate font-mono text-[13px] font-semibold tabular-nums ${cell.tone ?? 'text-zinc-800'}`}
+              className={`mt-0.5 truncate font-mono text-[11px] font-semibold tabular-nums ${cell.tone ?? 'text-zinc-800'}`}
             >
               {cell.value}
             </div>

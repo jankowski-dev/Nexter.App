@@ -250,25 +250,29 @@ export function MarketTokenRow({
           symbol={entry.asset.symbol}
           className="h-7 w-7 shrink-0 text-[8px]"
         />
-        <div className="min-w-0">
-          <div className="truncate text-xs font-semibold text-zinc-800">{entry.asset.symbol}</div>
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-xs font-semibold text-zinc-800">
+              {entry.asset.symbol}
+            </span>
+            {onBuy ? (
+              <Button
+                variant="info"
+                data-testid={`market-buy-${entry.asset.symbol}`}
+                className="h-7 shrink-0 px-2 text-[11px]"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onBuy(entry);
+                }}
+              >
+                Купить
+              </Button>
+            ) : null}
+          </div>
           <div className="truncate text-[10px] text-zinc-500">
             {entry.marketCapUsd ? formatUsdCompact(entry.marketCapUsd) : '—'}
           </div>
         </div>
-        {onBuy ? (
-          <Button
-            variant="info"
-            data-testid={`market-buy-${entry.asset.symbol}`}
-            className="ml-auto h-7 shrink-0 px-2.5 text-[11px]"
-            onClick={(event) => {
-              event.stopPropagation();
-              onBuy(entry);
-            }}
-          >
-            Купить
-          </Button>
-        ) : null}
       </div>
       <div
         className={`text-center font-mono text-sm tabular-nums ${

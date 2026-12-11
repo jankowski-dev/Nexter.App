@@ -19,13 +19,18 @@ import type { Account, Asset, Transaction } from '@nexter/contracts';
 export function countOrderLegs(
   legs: ReadonlyArray<Pick<Transaction, 'subtype' | 'postings'>>,
   assetId: string,
+  accounts?: Map<string, { type: string }>,
 ): { buys: number; sells: number } {
   let buys = 0;
   let sells = 0;
 
   for (const leg of legs) {
     const amount = leg.postings
-      .filter((posting) => posting.assetId === assetId)
+      .filter(
+        (posting) =>
+          posting.assetId === assetId &&
+          (!accounts || accounts.get(posting.accountId)?.type === 'wallet'),
+      )
       .reduce((total, posting) => total.plus(posting.amount), new Decimal(0));
 
     if (amount.gt(0)) buys += 1;
@@ -74,7 +79,8 @@ export function TradeGroupDrawer({
   });
 
   const group = detail.data?.group;
-  const counts = group && detail.data ? countOrderLegs(detail.data.legs, group.asset.id) : null;
+  const counts =
+    group && detail.data ? countOrderLegs(detail.data.legs, group.asset.id, accounts) : null;
   const title = group ? `Ордер · ${group.asset.symbol}` : 'Ордер';
 
   return (
