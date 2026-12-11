@@ -2,7 +2,7 @@ import { formatPct } from '@/lib/format';
 
 /**
  * Centered loss/profit scale for an active order. The center tick is 0%;
- * losses fill left in red, profits fill right in green, and profits above
+ * losses fill left in red, profits fill right in blue, and profits above
  * 100% cap the bar at the right edge and turn it violet.
  */
 export function OrderReturnBar({ value }: { value: number | null }) {
@@ -11,12 +11,11 @@ export function OrderReturnBar({ value }: { value: number | null }) {
     value === null
       ? 'bg-zinc-300'
       : value < 0
-        ? 'bg-red-500'
+        ? 'bg-[#e11d48]'
         : value > 100
           ? 'bg-violet-500'
-          : 'bg-emerald-500';
-  const valueTone =
-    value === null ? 'text-zinc-500' : value < 0 ? 'text-red-600' : 'text-emerald-700';
+          : 'bg-sky-500';
+  const valueTone = value === null ? 'text-zinc-500' : value < 0 ? 'text-rose-600' : 'text-sky-600';
   const fillStyle =
     value !== null && value !== 0
       ? value > 0
@@ -26,13 +25,18 @@ export function OrderReturnBar({ value }: { value: number | null }) {
 
   return (
     <div className="w-[180px] shrink-0" data-testid="order-return-bar">
-      <div className="relative h-3 w-full overflow-hidden rounded-full bg-zinc-100">
+      <div className="relative h-3 w-full rounded-full border border-zinc-300 bg-zinc-100">
         {fillStyle ? (
-          <span className={`absolute top-0 h-full ${barTone}`} style={fillStyle} />
+          <span
+            className={`absolute top-0 h-full ${
+              value !== null && value > 0 ? 'rounded-r-full' : 'rounded-l-full'
+            } ${barTone}`}
+            style={fillStyle}
+          />
         ) : null}
         <span
           aria-hidden
-          className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-zinc-400"
+          className="absolute -top-1 -bottom-1 left-1/2 z-10 w-px -translate-x-1/2 bg-zinc-500"
         />
       </div>
       <div className={`mt-1 text-center font-mono text-[10px] font-semibold ${valueTone}`}>

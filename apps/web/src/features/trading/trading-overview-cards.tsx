@@ -1,14 +1,19 @@
-import { MiniLineChart } from '@/components/charts/mini-line-chart';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { TokenIcon } from '@/components/token-icon';
-import { fetchTradingBotStats, fetchTradingBots, fetchWatchlist } from '@/lib/api';
-import { formatPct, formatPrice, formatSignedUsd, formatUsd } from '@/lib/format';
-import { sampleWeeklyPoints } from '@/lib/weekly-chart';
+import {
+  fetchTradingBot,
+  fetchTradingBotStats,
+  fetchTradingBots,
+  fetchWatchlist,
+  fetchWatchlistGroups,
+} from '@/lib/api';
+import { formatPct, formatPrice, formatSignedUsd, formatUsd, formatUsdCompact } from '@/lib/format';
 import { Decimal } from 'decimal.js';
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { useMemo, useState, type ReactNode } from 'react';
-import type { PortfolioTokenSummary, WatchlistEntry } from '@nexter/contracts';
+import type { Asset, PortfolioTokenSummary, WatchlistEntry } from '@nexter/contracts';
 
 function sumUsd(values: readonly string[]): string {
   return values
@@ -32,7 +37,7 @@ function PnlBadge({ value, labels }: { value: number; labels: [string, string, s
     <span
       className={`rounded-md px-2 py-1 text-[11px] font-medium ${
         positive
-          ? 'bg-[#ecfdf5] text-[#047857]'
+          ? 'bg-[#eff6ff] text-[#1d4ed8]'
           : negative
             ? 'bg-rose-50 text-rose-700'
             : 'bg-zinc-100 text-zinc-600'
@@ -43,25 +48,37 @@ function PnlBadge({ value, labels }: { value: number; labels: [string, string, s
   );
 }
 
-function PnlScale({ loss, profit }: { loss: string; profit: string }) {
-  const lossValue = Math.max(0, Number(loss) || 0);
-  const profitValue = Math.max(0, Number(profit) || 0);
-  const max = Math.max(lossValue, profitValue, 0.01);
-  const lossWidth = (lossValue / max) * 50;
-  const profitWidth = (profitValue / max) * 50;
+function PercentScale({ percent }: { percent: number | null }) {
+  const value = Number.isFinite(percent ?? NaN) ? (percent as number) : 0;
+  const ratio = Math.min(Math.abs(value), 100) / 100;
+  const lossWidth = value < 0 ? ratio * 50 : 0;
+  const profitWidth = value > 0 ? ratio * 50 : 0;
+  const rawMarker = value < 0 ? 50 - lossWidth : 50 + profitWidth;
+  const marker = Math.min(97, Math.max(3, rawMarker));
+  const label = `${value > 0 ? '+' : ''}${value.toFixed(2)}%`;
+  const tone = value < 0 ? 'text-rose-600' : value > 0 ? 'text-[#1d4ed8]' : 'text-zinc-500';
 
   return (
-    <div className="mt-4">
-      <div className="relative h-2.5 overflow-hidden rounded-full bg-zinc-100">
-        <div
+    <div className="mt-6">
+      <div className="relative h-3 rounded-full border border-zinc-300 bg-zinc-100">
+        <span
           className="absolute right-1/2 top-0 h-full rounded-l-full bg-[#e11d48]"
           style={{ width: `${lossWidth}%` }}
         />
-        <div
-          className="absolute left-1/2 top-0 h-full rounded-r-full bg-[#059669]"
+        <span
+          className="absolute left-1/2 top-0 h-full rounded-r-full bg-[#3b82f6]"
           style={{ width: `${profitWidth}%` }}
         />
-        <div className="absolute left-1/2 top-1/2 h-3 w-px -translate-x-1/2 -translate-y-1/2 bg-white/90" />
+        <span
+          aria-hidden
+          className="absolute -top-1 bottom-[-4px] left-1/2 z-10 w-px -translate-x-1/2 bg-zinc-500"
+        />
+        <span
+          className={`absolute -top-5 -translate-x-1/2 whitespace-nowrap font-mono text-[10px] font-medium ${tone}`}
+          style={{ left: `${marker}%` }}
+        >
+          {label}
+        </span>
       </div>
       <div className="mt-1 flex justify-between text-[10px] text-zinc-400">
         <span>Убыток</span>
@@ -71,28 +88,25 @@ function PnlScale({ loss, profit }: { loss: string; profit: string }) {
   );
 }
 
-function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
+function Stat({ label, value, tone }: { label: string; value: ReactNode; tone?: string }) {
   return (
     <div>
       <div className="text-[11px] text-zinc-500">{label}</div>
-      <div className={`mt-0.5 font-mono text-sm tabular-nums ${tone ?? 'text-zinc-800'}`}>
+      <div
+        className={`mt-1 font-mono text-[15px] font-medium tabular-nums ${tone ?? 'text-zinc-800'}`}
+      >
         {value}
       </div>
     </div>
   );
 }
 
-function MarketSparkline({ entry }: { entry: WatchlistEntry }) {
-  const points = sampleWeeklyPoints(entry.sparkline ?? []).map((point) => ({
-    label: point.date,
-    value: Number(point.priceUsd),
-  }));
-  if (points.length < 2) return <span className="text-xs text-zinc-300">—</span>;
-  const positive = (points.at(-1)?.value ?? 0) >= (points[0]?.value ?? 0);
+function TokenChip({ asset }: { asset: Asset }) {
   return (
-    <div className="w-14">
-      <MiniLineChart points={points} height={24} color={positive ? '#059669' : '#e11d48'} />
-    </div>
+    <span className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 text-[11px] text-zinc-600">
+      <TokenIcon logoUrl={asset.logoUrl} symbol={asset.symbol} className="h-4 w-4 text-[6px]" />
+      {asset.symbol}
+    </span>
   );
 }
 
@@ -109,10 +123,16 @@ export function TradingPnlCard({
   const negative = sumUsd(summaries.map((item) => item.negativeUnrealizedUsd));
   const total = new Decimal(positive).minus(negative).toFixed(2);
   const totalNumber = Number(total);
+  const capital = new Decimal(cashUsd).plus(currentValue).toFixed(2);
+  const totalFunds = new Decimal(cashUsd).plus(invested);
+  const capitalDiff = totalFunds.gt(0)
+    ? new Decimal(capital).div(totalFunds).minus(1).mul(100).toFixed(2)
+    : null;
+  const pnlPercent = new Decimal(invested).gt(0)
+    ? new Decimal(total).div(invested).mul(100).toNumber()
+    : 0;
   const activeOrders = summaries.reduce((count, item) => count + item.openOrdersCount, 0);
-  const activeSymbols = summaries
-    .filter((item) => item.openOrdersCount > 0)
-    .map((item) => item.asset.symbol);
+  const activeTokens = summaries.filter((item) => item.openOrdersCount > 0);
 
   return (
     <Card className="flex h-full flex-col p-5">
@@ -120,24 +140,49 @@ export function TradingPnlCard({
         title="Текущий P&L по всем сделкам"
         actions={<PnlBadge value={totalNumber} labels={['В плюсе', 'В убытке', 'Без P&L']} />}
       />
-      <div
-        className={`mt-3 font-mono text-4xl font-semibold tracking-tight tabular-nums ${
-          totalNumber < 0 ? 'text-[#e11d48]' : totalNumber > 0 ? 'text-[#059669]' : 'text-zinc-800'
-        }`}
-      >
-        {formatSignedUsd(total)}
-      </div>
-      <PnlScale loss={negative} profit={positive} />
 
-      <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3">
+      <div className="mt-2 flex items-start justify-between gap-4">
+        <div
+          className={`font-mono text-4xl font-semibold tracking-tight tabular-nums ${
+            totalNumber < 0
+              ? 'text-[#e11d48]'
+              : totalNumber > 0
+                ? 'text-[#1d4ed8]'
+                : 'text-zinc-800'
+          }`}
+        >
+          {formatSignedUsd(total)}
+        </div>
+        <div className="-mt-1 text-right">
+          <div className="text-[10px] uppercase tracking-wide text-zinc-400">Капитал</div>
+          <div className="font-mono text-2xl font-semibold tabular-nums text-zinc-800">
+            {formatUsd(capital)}
+          </div>
+          <div className="text-[10px] text-zinc-400">
+            {capitalDiff !== null ? `${formatPct(capitalDiff)} к вложенному` : '—'}
+          </div>
+        </div>
+      </div>
+
+      <PercentScale percent={pnlPercent} />
+
+      <div className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4">
         <Stat label="Инвестировано" value={formatUsd(invested)} />
         <Stat label="Текущая стоимость" value={formatUsd(currentValue)} />
-        <Stat label="Текущий плюс" value={formatSignedUsd(positive)} tone="text-[#047857]" />
-        <Stat
-          label="Текущий минус"
-          value={formatSignedUsd(new Decimal(negative).neg().toFixed(2))}
-          tone="text-[#be123c]"
-        />
+        <div className="col-span-2">
+          <Stat
+            label="Текущий плюс / минус"
+            value={
+              <span>
+                <span className="text-[#1d4ed8]">{formatSignedUsd(positive)}</span>
+                <span className="mx-1.5 text-zinc-300">/</span>
+                <span className="text-[#be123c]">
+                  {formatSignedUsd(new Decimal(negative).neg().toFixed(2))}
+                </span>
+              </span>
+            }
+          />
+        </div>
         <Stat label="Свободные стейблы" value={formatUsd(cashUsd)} />
         <Stat label="Активных ордеров" value={String(activeOrders)} />
       </div>
@@ -145,20 +190,15 @@ export function TradingPnlCard({
       <div className="mt-auto border-t border-zinc-100 pt-3">
         <div className="text-[11px] text-zinc-500">Токены в текущих сделках</div>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
-          {activeSymbols.length === 0 ? (
+          {activeTokens.length === 0 ? (
             <span className="text-xs text-zinc-400">Нет</span>
           ) : (
-            activeSymbols.slice(0, 8).map((symbol) => (
-              <span
-                key={symbol}
-                className="rounded-md border border-zinc-200 bg-zinc-50 px-2 py-0.5 font-mono text-[11px] text-zinc-600"
-              >
-                {symbol}
-              </span>
-            ))
+            activeTokens
+              .slice(0, 8)
+              .map((item) => <TokenChip key={item.asset.id} asset={item.asset} />)
           )}
-          {activeSymbols.length > 8 ? (
-            <span className="px-1 text-[11px] text-zinc-400">+{activeSymbols.length - 8}</span>
+          {activeTokens.length > 8 ? (
+            <span className="px-1 text-[11px] text-zinc-400">+{activeTokens.length - 8}</span>
           ) : null}
         </div>
       </div>
@@ -166,16 +206,33 @@ export function TradingPnlCard({
   );
 }
 
-export function MarketTodayCard() {
+export function MarketTodayCard({
+  onOpen,
+  onBuy,
+}: {
+  onOpen: (entry: WatchlistEntry) => void;
+  onBuy: (asset: Asset, marketPriceUsd: string | null) => void;
+}) {
   const [side, setSide] = useState<'gainers' | 'losers'>('gainers');
   const market = useQuery({
     queryKey: ['overview-market'],
     queryFn: () => fetchWatchlist(false),
     staleTime: 60_000,
   });
+  const groups = useQuery({
+    queryKey: ['watchlist-groups'],
+    queryFn: fetchWatchlistGroups,
+    staleTime: 60_000,
+  });
+  const defaultGroupId = groups.data?.groups.find((group) => group.isDefault)?.id ?? null;
 
   const rows = useMemo(() => {
-    const entries = (market.data?.data ?? []).filter((item) => item.change24hPct !== null);
+    const entries = (market.data?.data ?? []).filter(
+      (item) =>
+        item.change24hPct !== null &&
+        defaultGroupId !== null &&
+        (item.groupId === defaultGroupId || item.groupIds.includes(defaultGroupId)),
+    );
     const filtered = entries.filter((item) =>
       side === 'gainers' ? Number(item.change24hPct) >= 0 : Number(item.change24hPct) < 0,
     );
@@ -185,8 +242,8 @@ export function MarketTodayCard() {
           ? Number(right.change24hPct) - Number(left.change24hPct)
           : Number(left.change24hPct) - Number(right.change24hPct),
       )
-      .slice(0, 4);
-  }, [market.data, side]);
+      .slice(0, 7);
+  }, [market.data, defaultGroupId, side]);
 
   return (
     <Card className="flex h-full flex-col p-5">
@@ -197,8 +254,8 @@ export function MarketTodayCard() {
             value={side}
             onChange={setSide}
             options={[
-              { value: 'gainers', label: 'Gainers' },
-              { value: 'losers', label: 'Losers' },
+              { value: 'gainers', label: 'Растущие' },
+              { value: 'losers', label: 'Падающие' },
             ]}
             ariaLabel="Рынок сегодня"
             size="sm"
@@ -206,7 +263,7 @@ export function MarketTodayCard() {
         }
       />
       <div className="mt-2 flex-1 divide-y divide-zinc-100">
-        {market.isPending ? (
+        {market.isPending || groups.isPending ? (
           <div className="py-6 text-center text-xs text-zinc-400">Загружаю…</div>
         ) : rows.length === 0 ? (
           <div className="py-6 text-center text-xs text-zinc-400">Нет данных</div>
@@ -215,7 +272,19 @@ export function MarketTodayCard() {
             const value = entry.change24hPct;
             const positive = value !== null && Number(value) >= 0;
             return (
-              <div key={entry.id} className="flex items-center gap-2 py-2">
+              <div
+                key={entry.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => onOpen(entry)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    onOpen(entry);
+                  }
+                }}
+                className="flex cursor-pointer items-center gap-2 rounded-lg px-1 py-1.5 text-left transition-colors hover:bg-zinc-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/30"
+              >
                 <TokenIcon
                   logoUrl={entry.logoUrl ?? entry.asset.logoUrl}
                   symbol={entry.asset.symbol}
@@ -225,18 +294,31 @@ export function MarketTodayCard() {
                   <div className="truncate text-xs font-semibold text-zinc-800">
                     {entry.asset.symbol}
                   </div>
-                  <div className="truncate font-mono text-[11px] text-zinc-500">
-                    {formatPrice(entry.priceUsd)}
+                  <div className="flex min-w-0 items-center gap-1.5 text-[10px] text-zinc-500">
+                    <span className="font-mono">{formatPrice(entry.priceUsd)}</span>
+                    <span>·</span>
+                    <span className="truncate">
+                      Кап. {entry.marketCapUsd ? formatUsdCompact(entry.marketCapUsd) : '—'}
+                    </span>
                   </div>
                 </div>
-                <MarketSparkline entry={entry} />
                 <div
-                  className={`w-16 text-right font-mono text-xs tabular-nums ${
+                  className={`w-14 shrink-0 text-right font-mono text-xs tabular-nums ${
                     positive ? 'text-sky-600' : 'text-rose-600'
                   }`}
                 >
                   {formatPct(value)}
                 </div>
+                <Button
+                  variant="secondary"
+                  className="h-7 shrink-0 px-2 text-[11px]"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onBuy(entry.asset, entry.priceUsd);
+                  }}
+                >
+                  Купить
+                </Button>
               </div>
             );
           })
@@ -258,20 +340,40 @@ export function BotsPnlCard() {
     staleTime: 60_000,
   });
 
-  const botRows = useMemo(() => {
-    const order: Record<string, number> = { running: 0, draft: 1, stopped: 2 };
-    return [...(bots.data?.data ?? [])]
-      .sort((left, right) => (order[left.status] ?? 9) - (order[right.status] ?? 9))
-      .slice(0, 4);
-  }, [bots.data]);
+  const allBots = bots.data?.data ?? [];
+  const botsWithPositions = allBots.filter((bot) => bot.stats.openPositions > 0);
+  const botDetails = useQueries({
+    queries: botsWithPositions.map((bot) => ({
+      queryKey: ['bot-overview', bot.id],
+      queryFn: () => fetchTradingBot(bot.id),
+      staleTime: 60_000,
+    })),
+  });
 
-  const runningBots = (bots.data?.data ?? []).filter((bot) => bot.status === 'running').length;
-  const openPositions = (bots.data?.data ?? []).reduce(
-    (count, bot) => count + bot.stats.openPositions,
-    0,
-  );
+  const positionAssets = useMemo(() => {
+    const byId = new Map<string, Asset>();
+    for (const detail of botDetails) {
+      for (const position of detail.data?.positions ?? []) {
+        byId.set(position.asset.id, position.asset);
+      }
+    }
+    return [...byId.values()];
+  }, [botDetails]);
+
+  const runningBots = allBots.filter((bot) => bot.status === 'running').length;
+  const inactiveBots = allBots.length - runningBots;
+  const openPositions = allBots.reduce((count, bot) => count + bot.stats.openPositions, 0);
+  const freeCash = sumUsd(allBots.map((bot) => bot.cashUsd));
+  const positionsValue = sumUsd(allBots.map((bot) => bot.stats.positionsValueUsd));
   const plUsd = stats.data?.plUsd ?? '0';
   const totalNumber = Number(plUsd);
+  const budget = stats.data?.budgetUsd ?? '0';
+  const plPercent =
+    stats.data?.plPct !== null && stats.data?.plPct !== undefined
+      ? Number(stats.data.plPct)
+      : Number(budget) > 0
+        ? (totalNumber / Number(budget)) * 100
+        : 0;
 
   return (
     <Card className="flex h-full flex-col p-5">
@@ -280,60 +382,53 @@ export function BotsPnlCard() {
         actions={<PnlBadge value={totalNumber} labels={['В плюсе', 'В убытке', 'Без P&L']} />}
       />
       <div
-        className={`mt-3 font-mono text-4xl font-semibold tracking-tight tabular-nums ${
-          totalNumber > 0 ? 'text-[#059669]' : totalNumber < 0 ? 'text-[#e11d48]' : 'text-zinc-800'
+        className={`mt-2 font-mono text-4xl font-semibold tracking-tight tabular-nums ${
+          totalNumber > 0 ? 'text-[#1d4ed8]' : totalNumber < 0 ? 'text-[#e11d48]' : 'text-zinc-800'
         }`}
       >
         {stats.data ? formatSignedUsd(plUsd) : '—'}
       </div>
-      <PnlScale loss={stats.data?.grossLossUsd ?? '0'} profit={stats.data?.grossProfitUsd ?? '0'} />
+      <PercentScale percent={plPercent} />
       <div className="mt-1 text-center text-[11px] text-zinc-500">
         PF: <span className="font-mono text-zinc-700">{stats.data?.profitFactor ?? '—'}</span>
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3">
-        <Stat label="Активных ботов" value={String(runningBots)} />
-        <Stat label="Закрыто сегодня" value={String(stats.data?.closedTradesCount ?? 0)} />
-        <Stat label="Открытых позиций" value={String(openPositions)} />
-        <Stat label="Бюджет" value={formatUsd(stats.data?.budgetUsd ?? '0')} />
+      <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4">
+        <Stat
+          label="Активные / Неактивные"
+          value={
+            <span>
+              <span className="text-[#1d4ed8]">{runningBots}</span>
+              <span className="mx-1.5 text-zinc-300">/</span>
+              <span className="text-[#e11d48]">{inactiveBots}</span>
+            </span>
+          }
+        />
+        <Stat
+          label="Открытые / Закрыто сегодня"
+          value={
+            <span>
+              {openPositions}
+              <span className="mx-1.5 text-zinc-300">/</span>
+              {stats.data?.closedTradesCount ?? 0}
+            </span>
+          }
+        />
+        <Stat label="Свободный кэш" value={formatUsd(freeCash)} />
+        <Stat label="В позициях" value={formatUsd(positionsValue)} />
       </div>
 
       <div className="mt-auto border-t border-zinc-100 pt-3">
-        <div className="text-[11px] text-zinc-500">Статус ботов</div>
-        <div className="mt-1.5 space-y-1">
-          {bots.isPending ? (
-            <div className="text-xs text-zinc-400">Загружаю…</div>
-          ) : botRows.length === 0 ? (
-            <div className="text-xs text-zinc-400">Ботов нет</div>
+        <div className="text-[11px] text-zinc-500">Токены в сделках роботов</div>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {positionAssets.length === 0 ? (
+            <span className="text-xs text-zinc-400">Нет</span>
           ) : (
-            botRows.map((bot) => {
-              const pnl = bot.periodStats?.realizedPnlUsd ?? '0';
-              const negative = Number(pnl) < 0;
-              return (
-                <div key={bot.id} className="flex items-center justify-between gap-3 text-xs">
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span
-                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                        bot.status === 'running'
-                          ? 'bg-[#059669]'
-                          : bot.status === 'draft'
-                            ? 'bg-amber-500'
-                            : 'bg-zinc-400'
-                      }`}
-                    />
-                    <span className="truncate text-zinc-600">{bot.name}</span>
-                  </span>
-                  <span
-                    className={`shrink-0 font-mono tabular-nums ${
-                      negative ? 'text-rose-600' : 'text-[#047857]'
-                    }`}
-                  >
-                    {formatSignedUsd(pnl)}
-                  </span>
-                </div>
-              );
-            })
+            positionAssets.slice(0, 6).map((asset) => <TokenChip key={asset.id} asset={asset} />)
           )}
+          {positionAssets.length > 6 ? (
+            <span className="px-1 text-[11px] text-zinc-400">+{positionAssets.length - 6}</span>
+          ) : null}
         </div>
       </div>
     </Card>
@@ -343,14 +438,18 @@ export function BotsPnlCard() {
 export function TradingOverviewCards({
   summaries,
   cashUsd,
+  onOpenMarketToken,
+  onBuy,
 }: {
   summaries: PortfolioTokenSummary[];
   cashUsd: string;
+  onOpenMarketToken: (entry: WatchlistEntry) => void;
+  onBuy: (asset: Asset, marketPriceUsd: string | null) => void;
 }) {
   return (
     <div className="grid gap-4 xl:grid-cols-3">
       <TradingPnlCard summaries={summaries} cashUsd={cashUsd} />
-      <MarketTodayCard />
+      <MarketTodayCard onOpen={onOpenMarketToken} onBuy={onBuy} />
       <BotsPnlCard />
     </div>
   );

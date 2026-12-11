@@ -1,24 +1,30 @@
 import { Card, CardTitle } from '@/components/ui/card';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
-import { fetchPortfolioTokenSummaries, fetchPositions } from '@/lib/api';
+import { fetchPortfolioTokenSummaries, fetchPositions, updateWatchlist } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useState } from 'react';
-import type { TradeGroupSummary } from '@nexter/contracts';
+import type { Asset, TradeGroupSummary, WatchlistEntry } from '@nexter/contracts';
 import { PortfolioTokenRow } from '../portfolio/portfolio-token-row';
 import { useRuntimeSettings } from '../settings/use-settings';
 import { SwapRecoveryPanel } from '../trade/swap-recovery-panel';
 import { SwapReviewPanel } from '../trade/swap-review-panel';
 import { TokenTradeDrawer } from '../trade/token-trade-drawer';
+import { TokenDrawer } from '../watchlist/token-drawer';
 import { useWatchlistLogos } from '../watchlist/use-watchlist-logos';
 import { TradingOverviewCards } from './trading-overview-cards';
 
 export function TradingOverview() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const runtime = useRuntimeSettings();
   const portfolioPoll = runtime.portfolioPollSeconds * 1000;
-  const [buyToken, setBuyToken] = useState<string | null>(null);
+  const [buyTarget, setBuyTarget] = useState<{
+    asset: Asset;
+    marketPriceUsd: string | null;
+  } | null>(null);
+  const [marketToken, setMarketToken] = useState<WatchlistEntry | null>(null);
   const [sellGroups, setSellGroups] = useState<TradeGroupSummary[] | null>(null);
   const positions = useQuery({
     queryKey: ['positions'],
@@ -37,6 +43,14 @@ export function TradingOverview() {
   const activeTokenRows = (tokenSummaries.data?.data ?? []).filter(
     (item) => item.openOrdersCount > 0,
   );
+  const swapMutation = useMutation({
+    mutationFn: ({ id, swapEnabled }: { id: string; swapEnabled: boolean }) =>
+      updateWatchlist(id, { swapEnabled }),
+    onSuccess: (updated) => {
+      setMarketToken(updated);
+      void queryClient.invalidateQueries({ queryKey: ['overview-market'] });
+    },
+  });
 
   function openTradeGroup(group: TradeGroupSummary): void {
     if (group.status === 'closed') {
@@ -61,13 +75,15 @@ export function TradingOverview() {
 
   const data = positions.data;
   const positionByAsset = new Map(data.positions.map((position) => [position.asset.id, position]));
-  const buyAsset = buyToken
-    ? (data.positions.find((position) => position.asset.id === buyToken)?.asset ?? null)
-    : null;
 
   return (
     <div className="space-y-4">
-      <TradingOverviewCards summaries={tokenSummaries.data?.data ?? []} cashUsd={data.cashUsd} />
+      <TradingOverviewCards
+        summaries={tokenSummaries.data?.data ?? []}
+        cashUsd={data.cashUsd}
+        onOpenMarketToken={setMarketToken}
+        onBuy={(asset, marketPriceUsd) => setBuyTarget({ asset, marketPriceUsd })}
+      />
 
       <SwapReviewPanel />
       <SwapRecoveryPanel />
@@ -92,7 +108,12 @@ export function TradingOverview() {
                   item={item}
                   logoFallback={watchlistLogos.get(item.asset.id) ?? null}
                   marketPriceUsd={positionByAsset.get(item.asset.id)?.priceUsd ?? item.priceUsd}
-                  onBuy={(asset) => setBuyToken(asset.id)}
+                  onBuy={(asset) =>
+                    setBuyTarget({
+                      asset,
+                      marketPriceUsd: positionByAsset.get(asset.id)?.priceUsd ?? null,
+                    })
+                  }
                   onOpenOrder={(group) => openTradeGroup(group)}
                   onSellOrders={(groups) => setSellGroups(groups)}
                 />
@@ -102,13 +123,22 @@ export function TradingOverview() {
         </Card>
       ) : null}
 
-      {buyAsset ? (
+      {buyTarget ? (
         <TokenTradeDrawer
-          token={buyAsset}
+          token={buyTarget.asset}
           initialMode="buy"
-          marketPriceUsd={positionByAsset.get(buyAsset.id)?.priceUsd ?? null}
-          onClose={() => setBuyToken(null)}
+          marketPriceUsd={buyTarget.marketPriceUsd}
+          onClose={() => setBuyTarget(null)}
           onCompleted={refetchPositions}
+        />
+      ) : null}
+
+      {marketToken ? (
+        <TokenDrawer
+          entry={marketToken}
+          onClose={() => setMarketToken(null)}
+          onSwapChange={(entry, swapEnabled) => swapMutation.mutate({ id: entry.id, swapEnabled })}
+          swapBusy={swapMutation.isPending}
         />
       ) : null}
 

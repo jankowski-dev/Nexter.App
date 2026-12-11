@@ -17,7 +17,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { Decimal } from 'decimal.js';
 import { formatTokenAmountForPrice } from '@/lib/token-amount';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { OrderReturnBar } from './order-return-bar';
 import type { Asset, PortfolioTokenSummary, TradeGroupSummary } from '@nexter/contracts';
 
@@ -78,6 +78,8 @@ export function PortfolioTokenRow({
 }) {
   const [expanded, setExpanded] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const rootRef = useRef<HTMLDivElement>(null);
+  const anchorIndexRef = useRef<number | null>(null);
   const detail = useQuery({
     queryKey: ['portfolio-token-orders', item.asset.id],
     queryFn: () => fetchPortfolioAsset(item.asset.id),
@@ -98,34 +100,71 @@ export function PortfolioTokenRow({
     setSelectedIds((current) => {
       const active = new Set(orders.map((group) => group.id));
       const next = new Set([...current].filter((id) => active.has(id)));
+      if (next.size === 0) anchorIndexRef.current = null;
       return next.size === current.size ? current : next;
     });
   }, [orders]);
 
-  function toggleOrder(groupId: string): void {
+  useEffect(() => {
+    if (!expanded || selectedIds.size === 0) return;
+
+    function onPointerDown(event: MouseEvent) {
+      if (rootRef.current?.contains(event.target as Node)) return;
+      setSelectedIds(new Set());
+      anchorIndexRef.current = null;
+    }
+
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, [expanded, selectedIds.size]);
+
+  function toggleExpanded(): void {
+    if (expanded) {
+      setSelectedIds(new Set());
+      anchorIndexRef.current = null;
+    }
+    setExpanded(!expanded);
+  }
+
+  function selectOrder(groupId: string, index: number, shiftKey: boolean): void {
     setSelectedIds((current) => {
       const next = new Set(current);
+      const anchor = anchorIndexRef.current;
+      if (shiftKey && anchor !== null) {
+        const start = Math.min(anchor, index);
+        const end = Math.max(anchor, index);
+        for (let item = start; item <= end; item += 1) {
+          const group = orders[item];
+          if (group) next.add(group.id);
+        }
+        return next;
+      }
+
       if (next.has(groupId)) next.delete(groupId);
       else next.add(groupId);
+      anchorIndexRef.current = index;
       return next;
     });
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-zinc-200 transition-colors hover:border-emerald-300">
+    <div
+      ref={rootRef}
+      className="overflow-hidden rounded-xl border border-zinc-200 transition-colors hover:border-sky-300"
+    >
       <div
         role="button"
         tabIndex={0}
         aria-expanded={expanded}
         aria-label={`${expanded ? 'Свернуть' : 'Раскрыть'} ордера ${item.asset.symbol}`}
-        onClick={() => setExpanded((value) => !value)}
+        onClick={toggleExpanded}
         onKeyDown={(event) => {
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
-            setExpanded((value) => !value);
+            toggleExpanded();
           }
         }}
-        className="block w-full cursor-pointer p-3.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
+        className="block w-full cursor-pointer p-3.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40"
       >
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 min-[1850px]:flex-nowrap">
           <div className="flex w-[190px] shrink-0 items-center gap-2.5 min-[1850px]:w-[210px]">
@@ -176,13 +215,11 @@ export function PortfolioTokenRow({
             className="flex w-[120px] shrink-0 items-center gap-2"
             title="Паритет прибыльных и убыточных активных ордеров"
           >
-            <span className="font-mono text-[10px] text-emerald-700">
-              {item.positiveOrdersCount}
-            </span>
+            <span className="font-mono text-[10px] text-sky-600">{item.positiveOrdersCount}</span>
             <div className="flex h-2 flex-1 overflow-hidden rounded-full bg-zinc-200">
               {totalOrders > 0 ? (
                 <>
-                  <span className="h-full bg-emerald-500" style={{ width: `${positiveShare}%` }} />
+                  <span className="h-full bg-sky-500" style={{ width: `${positiveShare}%` }} />
                   <span className="h-full flex-1 bg-red-500" />
                 </>
               ) : null}
@@ -203,7 +240,7 @@ export function PortfolioTokenRow({
             <Metric
               label="Плюс"
               value={formatUsd(item.positiveUnrealizedUsd)}
-              tone="text-emerald-700"
+              tone="text-sky-600"
             />
             <Metric
               label="Минус"
@@ -273,7 +310,7 @@ export function PortfolioTokenRow({
                     const purchaseTone =
                       purchasePrice && price
                         ? purchasePrice.lt(price)
-                          ? 'text-emerald-700'
+                          ? 'text-sky-600'
                           : purchasePrice.gt(price)
                             ? 'text-red-600'
                             : 'text-zinc-800'
@@ -286,17 +323,17 @@ export function PortfolioTokenRow({
                         tabIndex={0}
                         aria-pressed={selected}
                         aria-label={`Ордер ${item.asset.symbol} №${index + 1}`}
-                        onClick={() => toggleOrder(group.id)}
+                        onClick={(event) => selectOrder(group.id, index, event.shiftKey)}
                         onKeyDown={(event) => {
                           if (event.key === 'Enter' || event.key === ' ') {
                             event.preventDefault();
-                            toggleOrder(group.id);
+                            selectOrder(group.id, index, event.shiftKey);
                           }
                         }}
                         className={`cursor-pointer rounded-lg border p-2.5 text-sm transition-colors min-[1850px]:-mx-[9px] ${
                           selected
-                            ? 'border-emerald-400 bg-emerald-50/70'
-                            : 'border-zinc-200 bg-white hover:border-emerald-300'
+                            ? 'border-sky-400 bg-sky-50/70'
+                            : 'border-zinc-200 bg-white hover:border-sky-300'
                         }`}
                       >
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-[1850px]:flex-nowrap">
@@ -311,13 +348,13 @@ export function PortfolioTokenRow({
                               }
                               onClick={(event) => {
                                 event.stopPropagation();
-                                toggleOrder(group.id);
+                                selectOrder(group.id, index, event.shiftKey);
                               }}
                               onKeyDown={(event) => event.stopPropagation()}
-                              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                              className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors ${
                                 selected
-                                  ? 'border-emerald-500 bg-emerald-500 text-white'
-                                  : 'border-zinc-300 bg-white text-zinc-300 hover:border-emerald-400 hover:text-emerald-500'
+                                  ? 'border-sky-500 bg-sky-500 text-white'
+                                  : 'border-zinc-300 bg-white text-zinc-300 hover:border-sky-400 hover:text-sky-500'
                               }`}
                             >
                               <CheckIcon className="h-4 w-4" />
@@ -345,13 +382,6 @@ export function PortfolioTokenRow({
                               )}`}
                             >
                               {formatSignedUsd(group.totalPnlUsd)}
-                            </div>
-                          </div>
-
-                          <div className="w-[150px] shrink-0 text-right">
-                            <div className="text-[10px] text-zinc-500">Текущий курс</div>
-                            <div className="mt-0.5 font-mono text-[13px] font-semibold text-zinc-800">
-                              {formatPrice(price)}
                             </div>
                           </div>
 

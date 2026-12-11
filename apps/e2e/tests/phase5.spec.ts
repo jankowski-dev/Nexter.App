@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { generateSync } from 'otplib';
 import { Client } from 'pg';
 
@@ -261,7 +261,9 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await page.getByRole('dialog').getByLabel('Закрыть').click();
   await basedRow.click();
   const firstOrder = page.getByRole('button', { name: 'Ордер BASED №1', exact: true });
+  const secondOrder = page.getByRole('button', { name: 'Ордер BASED №2', exact: true });
   await expect(firstOrder).toBeVisible();
+  await expect(secondOrder).toBeVisible();
   await expect(firstOrder.getByText('Курс покупки')).toBeVisible();
   await expect(firstOrder.getByText('Токены')).toBeVisible();
   await expect(firstOrder.getByText(/^[+-]\d+,\d{2}%$/)).toBeVisible();
@@ -269,22 +271,7 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(page.getByText('График стоимости')).toHaveCount(0);
 
   await page.setViewportSize({ width: 1920, height: 1080 });
-  const rightEdge = async (row: Locator, metric: string): Promise<number> => {
-    const box = await row.locator(`[data-metric="${metric}"]`).boundingBox();
-    if (!box) throw new Error(`Metric ${metric} is not visible`);
-    return box.x + box.width;
-  };
-  for (const [parentMetric, orderMetric] of [
-    ['Кол-во', 'Токены'],
-    ['Инвестировано', 'Инвестировано'],
-    ['Капитал', 'Капитал'],
-  ] as const) {
-    expect(
-      Math.abs(
-        (await rightEdge(basedRow, parentMetric)) - (await rightEdge(firstOrder, orderMetric)),
-      ),
-    ).toBeLessThan(2);
-  }
+  await expect(firstOrder.getByText('Текущий курс')).toHaveCount(0);
   const buyBox = await basedRow.getByRole('button', { name: 'Купить' }).boundingBox();
   const sellBox = await firstOrder.getByRole('button', { name: 'Продать' }).boundingBox();
   if (!buyBox || !sellBox) throw new Error('Action button is not visible');
@@ -313,8 +300,8 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await firstOrder.click();
   await expect(page.getByRole('button', { name: 'Продать · 1' })).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Выбрать ордер BASED №1' }).click();
-  await page.getByRole('button', { name: 'Выбрать ордер BASED №2' }).click();
+  await firstOrder.click();
+  await secondOrder.click({ modifiers: ['Shift'] });
   await expect(page.getByRole('button', { name: 'Продать · 2' })).toBeVisible();
   await page.getByRole('button', { name: 'Продать · 2' }).click();
   const sellDrawer = page.getByRole('dialog').last();
