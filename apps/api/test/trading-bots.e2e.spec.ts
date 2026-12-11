@@ -873,15 +873,15 @@ describe.runIf(canRun)('Trading bots e2e', () => {
     const afterBuy = await stats('today');
     expect(afterBuy.body.closedTradesCount).toBe(4);
 
-    for (const period of ['7d', 'month'] as const) {
+    for (const period of ['24h', '7d', 'month'] as const) {
       const boundary = await stats(period);
       const periodFrom = new Date(boundary.body.from as string);
       await db.delete(botTrades);
       await db
         .insert(botTrades)
         .values([
-          trade(botA.id, '-100', new Date(periodFrom.getTime() - 1)),
-          trade(botA.id, '40', new Date(periodFrom.getTime() + 1)),
+          trade(botA.id, '-100', new Date(periodFrom.getTime() - 60_000)),
+          trade(botA.id, '40', new Date(periodFrom.getTime() + 60_000)),
         ]);
 
       const body = await stats(period);

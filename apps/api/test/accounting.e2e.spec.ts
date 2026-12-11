@@ -381,6 +381,105 @@ describe.runIf(canRun)('Accounting e2e', () => {
     expect((unbalanced.rows[0] as { n: number } | undefined)?.n).toBe(0);
   }, 60_000);
 
+  it('sums lifetime realized pnl for groups closed in the last 24 hours', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+
+    const allAssets = (await agent.get('/api/v1/assets').expect(200)).body.assets as Array<{
+      id: string;
+      symbol: string;
+      chainCode: string;
+    }>;
+    const asset = (symbol: string) => {
+      const found = allAssets.find(
+        (item) => item.chainCode === 'bsc' && item.symbol === symbol,
+      );
+      expect(found).toBeDefined();
+      return found as { id: string; symbol: string; chainCode: string };
+    };
+    const usdc = asset('USDC');
+    const link = asset('LINK');
+    const bnb = asset('BNB');
+    const wallet = (
+      (await agent.get('/api/v1/accounts').expect(200)).body.accounts as Array<{
+        id: string;
+        name: string;
+      }>
+    ).find((account) => account.name === 'Tangem BSC');
+    expect(wallet).toBeDefined();
+
+    await create(agent, owner.csrf, {
+      type: 'deposit',
+      accountId: wallet?.id,
+      assetId: usdc.id,
+      amount: '2000',
+      usdValue: '2000',
+      occurredAt: '2026-01-05T12:00:00.000Z',
+    });
+    await create(agent, owner.csrf, {
+      type: 'buy',
+      accountId: wallet?.id,
+      assetId: link.id,
+      amount: '10',
+      quoteAssetId: usdc.id,
+      quoteAmount: '100',
+      occurredAt: '2026-01-05T12:00:00.000Z',
+    });
+    await create(agent, owner.csrf, {
+      type: 'sell',
+      accountId: wallet?.id,
+      assetId: link.id,
+      amount: '4',
+      proceedsAssetId: usdc.id,
+      proceedsAmount: '60',
+      occurredAt: '2026-02-10T12:00:00.000Z',
+    });
+    await create(agent, owner.csrf, {
+      type: 'sell',
+      accountId: wallet?.id,
+      assetId: link.id,
+      amount: '6',
+      proceedsAssetId: usdc.id,
+      proceedsAmount: '90',
+    });
+
+    await create(agent, owner.csrf, {
+      type: 'buy',
+      accountId: wallet?.id,
+      assetId: bnb.id,
+      amount: '1',
+      quoteAssetId: usdc.id,
+      quoteAmount: '600',
+      occurredAt: '2026-01-05T12:00:00.000Z',
+    });
+    await create(agent, owner.csrf, {
+      type: 'sell',
+      accountId: wallet?.id,
+      assetId: bnb.id,
+      amount: '1',
+      proceedsAssetId: usdc.id,
+      proceedsAmount: '605',
+      occurredAt: '2026-02-10T12:00:00.000Z',
+    });
+
+    const groups = await agent.get('/api/v1/trade-groups?limit=100').expect(200);
+    const linkGroup = (
+      groups.body.data as Array<{ id: string; asset: { symbol: string }; status: string }>
+    ).find((group) => group.asset.symbol === 'LINK');
+    const bnbGroup = (
+      groups.body.data as Array<{ id: string; asset: { symbol: string }; status: string }>
+    ).find((group) => group.asset.symbol === 'BNB');
+    expect(linkGroup?.status).toBe('closed');
+    expect(bnbGroup?.status).toBe('closed');
+    await db
+      .update(tradeGroups)
+      .set({ closedAt: new Date(Date.now() - 3 * 86_400_000) })
+      .where(eq(tradeGroups.id, bnbGroup?.id as string));
+
+    const summary = await agent.get('/api/v1/dashboard/summary').expect(200);
+    expect(summary.body.closedPnl24hUsd).toBe('50.00000000');
+  }, 60_000);
+
   it('reports period statistics, asset breakdown and period-scoped export', async () => {
     const agent = request.agent(app.getHttpServer());
     const owner = await setupOwner(agent);

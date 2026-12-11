@@ -258,6 +258,7 @@ export class ReportingService {
     );
     const netDeposits = await this.netDeposits(userId);
     const deposits = await this.deposits(userId);
+    const closedPnl24h = await this.closedPnl24h(userId);
     const lastPriceUpdatedAt = positions.positions.reduce<string | null>(
       (latest, position) =>
         position.priceUpdatedAt && (!latest || position.priceUpdatedAt > latest)
@@ -390,6 +391,7 @@ export class ReportingService {
       cashByAsset,
       positionsValueUsd: positions.positionsValueUsd,
       equityUsd: positions.equityUsd,
+      closedPnl24hUsd: usdString(closedPnl24h),
       priceUpdatedAt: lastPriceUpdatedAt,
       priceFetchedAt: lastPriceFetchedAt,
       depositsUsd: usdString(deposits),
@@ -940,6 +942,25 @@ export class ReportingService {
           eq(transactions.userId, userId),
           eq(accounts.type, 'wallet'),
           inArray(transactions.type, ['deposit', 'withdrawal']),
+        ),
+      );
+
+    return decimal(row?.total ?? '0');
+  }
+
+  private async closedPnl24h(userId: string): Promise<Decimal> {
+    const [row] = await this.db
+      .select({
+        total: sql<string>`coalesce(sum(${lotConsumptions.realizedPnlUsd}), 0)::text`,
+      })
+      .from(lotConsumptions)
+      .innerJoin(lots, eq(lotConsumptions.lotId, lots.id))
+      .innerJoin(tradeGroups, eq(lots.tradeGroupId, tradeGroups.id))
+      .where(
+        and(
+          eq(lots.userId, userId),
+          eq(tradeGroups.status, 'closed'),
+          sql`${tradeGroups.closedAt} >= now() - interval '24 hours'`,
         ),
       );
 

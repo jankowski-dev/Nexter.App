@@ -195,6 +195,7 @@ describe.runIf(canRun)('Phase 5 MVP-1 UI API', () => {
       positionsValueUsd: '120.00000000',
       equityUsd: '1135.00000000',
       depositsUsd: '1000.00000000',
+      closedPnl24hUsd: '0.00000000',
       netDepositsUsd: '1000.00000000',
       incomeUsd: '10.00000000',
       adjustmentsUsd: '5.00000000',

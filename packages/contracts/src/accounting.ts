@@ -304,6 +304,7 @@ export const dashboardSummarySchema = z.object({
   cashByAsset: z.array(cashAssetSchema),
   positionsValueUsd: z.string(),
   equityUsd: z.string(),
+  closedPnl24hUsd: z.string(),
   depositsUsd: z.string(),
   netDepositsUsd: z.string(),
   incomeUsd: z.string(),

@@ -291,11 +291,13 @@ export class TradingBotsService {
     const timezone = resolveTimezone(settingsRow?.timezone);
     const timezoneLiteral = sql.raw(`'${timezone.replaceAll("'", "''")}'`);
     const start =
-      period === 'today'
-        ? sql`date_trunc('day', now() at time zone ${timezoneLiteral}) at time zone ${timezoneLiteral}`
-        : period === '7d'
-          ? sql`(date_trunc('day', now() at time zone ${timezoneLiteral}) - interval '6 days') at time zone ${timezoneLiteral}`
-          : sql`date_trunc('month', now() at time zone ${timezoneLiteral}) at time zone ${timezoneLiteral}`;
+      period === '24h'
+        ? sql`now() - interval '24 hours'`
+        : period === 'today'
+          ? sql`date_trunc('day', now() at time zone ${timezoneLiteral}) at time zone ${timezoneLiteral}`
+          : period === '7d'
+            ? sql`(date_trunc('day', now() at time zone ${timezoneLiteral}) - interval '6 days') at time zone ${timezoneLiteral}`
+            : sql`date_trunc('month', now() at time zone ${timezoneLiteral}) at time zone ${timezoneLiteral}`;
     const boundaries = await this.db.execute(sql`select ${start} as from_ts, now() as to_ts`);
     const boundary = boundaries.rows[0] as
       { from_ts: Date | string; to_ts: Date | string } | undefined;

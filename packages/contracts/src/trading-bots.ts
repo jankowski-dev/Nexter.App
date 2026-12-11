@@ -97,7 +97,7 @@ export const botPeriodStatsSchema = z.object({
   losses: z.number().int().nonnegative(),
 });
 
-export const botStatsPeriods = ['today', '7d', 'month'] as const;
+export const botStatsPeriods = ['24h', 'today', '7d', 'month'] as const;
 export const botStatsPeriodSchema = z.enum(botStatsPeriods);
 
 export const botAggregateStatsQuerySchema = z.object({
