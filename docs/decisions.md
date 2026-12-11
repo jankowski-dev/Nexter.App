@@ -599,6 +599,8 @@ Format: date — decision — reason.
 
 ## 2026-12-11
 
+- **Trading Overview summary cards deployed as `1dc462a` / `2c99b23e-3c49-41b2-8093-491729f65e64`, bundle `assets/index-DR23hI79.js`, 66 migrations, no schema change.** Three equal-height cards now sit above the existing consolidated order blocks: the current P&L card sums open token summaries (invested, current value, positive/negative unrealized, free stablecoins, active orders, token chips) with a loss/profit scale; the market card shows four watchlist gainers or losers with sparkline; the bots card uses today’s bot aggregate and bot list (P&L, PF, active bots, closed trades, open positions, budget, status rows). The old capital/free strip is removed; the existing portfolio card remains below. Production `/health`/`/ready` 200. Rollback image `94e6bbfe-559e-423e-af45-c176eab3006c` (`a95e707`); no migration. Web 357, format/lint/typecheck/build green; Playwright phase5 1/1 plus overview screenshot.
+
 - **Token metric typography and sort toggle deployed as `a95e707` / `94e6bbfe-559e-423e-af45-c176eab3006c`, bundle `assets/index-C8AAXL_g.js`, 66 migrations, no schema change.** Period and market-cap values use normal weight instead of bold. The direction button is removed; selecting a sort applies descending, selecting the same option again switches to ascending, and the active label shows `↓`/`↑`. Production `/health`/`/ready` 200. Rollback image `749a4a5a-e594-403a-b82f-1f0e7a2d510f` (`91584cd`); no migration. Web 357, format/lint/typecheck/build green; Playwright phase5 1/1.
 
 ## 2026-12-09
