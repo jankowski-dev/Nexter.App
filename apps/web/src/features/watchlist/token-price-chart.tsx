@@ -6,7 +6,23 @@ import { formatPrice } from '@/lib/format';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
-const RANGES = [30, 90, 180, 365] as const;
+const RANGES = [1, 7, 30, 90, 180, 365] as const;
+
+export const TOKEN_CHART_RANGES = RANGES;
+
+export function tokenChartRangeLabel(days: number): string {
+  return days === 365 ? '1г' : `${days}д`;
+}
+
+function chartPointLabel(date: string, days: number): string {
+  if (days <= 7 && date.includes('T')) {
+    return new Intl.DateTimeFormat('ru-RU', {
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(date));
+  }
+  return date;
+}
 
 export function TokenPriceChart({
   entryId,
@@ -30,7 +46,7 @@ export function TokenPriceChart({
 
   const points =
     chart.data?.points.map((point) => ({
-      label: point.date,
+      label: chartPointLabel(point.date, days),
       value: Number(point.priceUsd),
     })) ?? [];
   const positive = points.length > 1 && (points.at(-1)?.value ?? 0) >= (points[0]?.value ?? 0);
@@ -59,7 +75,7 @@ export function TokenPriceChart({
               className="h-7 px-2 text-xs"
               onClick={() => setDays(range)}
             >
-              {range === 365 ? '1г' : `${range}д`}
+              {tokenChartRangeLabel(range)}
             </Button>
           ))}
         </div>
