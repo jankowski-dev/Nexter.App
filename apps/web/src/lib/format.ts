@@ -171,7 +171,7 @@ export function pnlTone(value: string | null | undefined): string {
   if (value === null || value === undefined || value === '') return 'text-zinc-500';
   const number = Number(value);
   if (!Number.isFinite(number) || number === 0) return 'text-zinc-500';
-  return number > 0 ? 'text-emerald-700' : 'text-red-700';
+  return number > 0 ? 'text-sky-600' : 'text-rose-600';
 }
 
 export function formatPrice(value: string | number | null | undefined): string {

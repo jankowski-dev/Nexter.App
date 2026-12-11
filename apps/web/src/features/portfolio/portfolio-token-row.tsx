@@ -253,7 +253,7 @@ export function PortfolioTokenRow({
 
           <div className="ml-auto flex shrink-0 items-center gap-1">
             <Button
-              variant="secondary"
+              variant="info"
               className="h-8 px-2.5 text-xs"
               onClick={(event) => {
                 event.stopPropagation();
@@ -291,6 +291,7 @@ export function PortfolioTokenRow({
                   </span>
                   {selectedGroups.length > 0 ? (
                     <Button
+                      variant="info"
                       className="h-8 px-3 text-xs"
                       onClick={() => onSellOrders(selectedGroups)}
                     >
@@ -330,9 +331,9 @@ export function PortfolioTokenRow({
                             selectOrder(group.id, index, event.shiftKey);
                           }
                         }}
-                        className={`cursor-pointer rounded-lg border p-2.5 text-sm transition-colors min-[1850px]:-mx-[9px] ${
+                        className={`cursor-pointer select-none rounded-lg border p-2.5 text-sm transition-colors min-[1850px]:-mx-[9px] ${
                           selected
-                            ? 'border-sky-400 bg-sky-50/70'
+                            ? 'border-sky-600 bg-sky-50/70'
                             : 'border-zinc-200 bg-white hover:border-sky-300'
                         }`}
                       >
@@ -353,7 +354,7 @@ export function PortfolioTokenRow({
                               onKeyDown={(event) => event.stopPropagation()}
                               className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors ${
                                 selected
-                                  ? 'border-sky-500 bg-sky-500 text-white'
+                                  ? 'border-sky-600 bg-sky-600 text-white'
                                   : 'border-zinc-300 bg-white text-zinc-300 hover:border-sky-400 hover:text-sky-500'
                               }`}
                             >
@@ -417,7 +418,7 @@ export function PortfolioTokenRow({
 
                           <div className="ml-auto flex shrink-0 items-center gap-1">
                             <Button
-                              variant="secondary"
+                              variant="danger"
                               className="h-8 px-2.5 text-xs"
                               onClick={(event) => {
                                 event.stopPropagation();

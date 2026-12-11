@@ -6,7 +6,7 @@ describe('OrderReturnBar', () => {
   it('fills right in blue for a profit', () => {
     const html = renderToStaticMarkup(<OrderReturnBar value={50} />);
 
-    expect(html).toContain('bg-sky-500');
+    expect(html).toContain('bg-sky-600');
     expect(html).toContain('left:50%');
     expect(html).toContain('width:25%');
     expect(html).toContain('+50,00%');
@@ -36,7 +36,7 @@ describe('OrderReturnBar', () => {
     const html = renderToStaticMarkup(<OrderReturnBar value={null} />);
 
     expect(html).toContain('—');
-    expect(html).not.toContain('bg-sky-500');
+    expect(html).not.toContain('bg-sky-600');
     expect(html).not.toContain('bg-[#e11d48]');
     expect(html).not.toContain('bg-violet-500');
   });

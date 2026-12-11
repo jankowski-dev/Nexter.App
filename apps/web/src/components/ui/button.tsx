@@ -12,6 +12,7 @@ const buttonVariants = cva(
           'border border-emerald-200 bg-emerald-50 text-emerald-800 shadow-sm shadow-emerald-900/5 hover:border-emerald-300 hover:bg-emerald-100 active:scale-[0.99]',
         secondary:
           'border border-zinc-200 bg-white text-zinc-700 shadow-sm hover:border-zinc-300 hover:bg-zinc-50',
+        info: 'border border-sky-200 bg-sky-50 text-sky-600 shadow-sm hover:border-sky-300 hover:bg-sky-100',
         ghost: 'bg-transparent text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900',
         danger:
           'border border-red-200 bg-red-50 text-red-700 hover:border-red-300 hover:bg-red-100',

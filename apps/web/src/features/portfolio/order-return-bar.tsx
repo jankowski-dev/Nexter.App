@@ -14,8 +14,9 @@ export function OrderReturnBar({ value }: { value: number | null }) {
         ? 'bg-[#e11d48]'
         : value > 100
           ? 'bg-violet-500'
-          : 'bg-sky-500';
+          : 'bg-sky-600';
   const valueTone = value === null ? 'text-zinc-500' : value < 0 ? 'text-rose-600' : 'text-sky-600';
+  const dividerTone = value === null ? 'bg-zinc-500' : value < 0 ? 'bg-[#e11d48]' : 'bg-sky-600';
   const fillStyle =
     value !== null && value !== 0
       ? value > 0
@@ -24,7 +25,7 @@ export function OrderReturnBar({ value }: { value: number | null }) {
       : undefined;
 
   return (
-    <div className="w-[180px] shrink-0" data-testid="order-return-bar">
+    <div className="relative w-[180px] shrink-0" data-testid="order-return-bar">
       <div className="relative h-3 w-full rounded-full border border-zinc-300 bg-zinc-100">
         {fillStyle ? (
           <span
@@ -36,10 +37,12 @@ export function OrderReturnBar({ value }: { value: number | null }) {
         ) : null}
         <span
           aria-hidden
-          className="absolute -top-1 -bottom-1 left-1/2 z-10 w-px -translate-x-1/2 bg-zinc-500"
+          className={`absolute -top-1 -bottom-1 left-1/2 z-10 w-px -translate-x-1/2 ${dividerTone}`}
         />
       </div>
-      <div className={`mt-1 text-center font-mono text-[10px] font-semibold ${valueTone}`}>
+      <div
+        className={`absolute left-0 right-0 top-full mt-0.5 text-center font-mono text-[10px] font-semibold ${valueTone}`}
+      >
         {value !== null ? formatPct(value.toFixed(2)) : '—'}
       </div>
     </div>

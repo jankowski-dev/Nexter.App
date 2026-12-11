@@ -37,7 +37,7 @@ function PnlBadge({ value, labels }: { value: number; labels: [string, string, s
     <span
       className={`rounded-md px-2 py-1 text-[11px] font-medium ${
         positive
-          ? 'bg-[#eff6ff] text-[#1d4ed8]'
+          ? 'bg-sky-50 text-sky-600'
           : negative
             ? 'bg-rose-50 text-rose-700'
             : 'bg-zinc-100 text-zinc-600'
@@ -56,7 +56,8 @@ function PercentScale({ percent }: { percent: number | null }) {
   const rawMarker = value < 0 ? 50 - lossWidth : 50 + profitWidth;
   const marker = Math.min(97, Math.max(3, rawMarker));
   const label = `${value > 0 ? '+' : ''}${value.toFixed(2)}%`;
-  const tone = value < 0 ? 'text-rose-600' : value > 0 ? 'text-[#1d4ed8]' : 'text-zinc-500';
+  const tone = value < 0 ? 'text-rose-600' : value > 0 ? 'text-[#0284c7]' : 'text-zinc-500';
+  const dividerTone = value < 0 ? 'bg-[#e11d48]' : value > 0 ? 'bg-[#0284c7]' : 'bg-zinc-500';
 
   return (
     <div className="mt-6">
@@ -66,12 +67,12 @@ function PercentScale({ percent }: { percent: number | null }) {
           style={{ width: `${lossWidth}%` }}
         />
         <span
-          className="absolute left-1/2 top-0 h-full rounded-r-full bg-[#3b82f6]"
+          className="absolute left-1/2 top-0 h-full rounded-r-full bg-[#0284c7]"
           style={{ width: `${profitWidth}%` }}
         />
         <span
           aria-hidden
-          className="absolute -top-1 bottom-[-4px] left-1/2 z-10 w-px -translate-x-1/2 bg-zinc-500"
+          className={`absolute -top-1 bottom-[-4px] left-1/2 z-10 w-px -translate-x-1/2 ${dividerTone}`}
         />
         <span
           className={`absolute -top-5 -translate-x-1/2 whitespace-nowrap font-mono text-[10px] font-medium ${tone}`}
@@ -147,7 +148,7 @@ export function TradingPnlCard({
             totalNumber < 0
               ? 'text-[#e11d48]'
               : totalNumber > 0
-                ? 'text-[#1d4ed8]'
+                ? 'text-[#0284c7]'
                 : 'text-zinc-800'
           }`}
         >
@@ -174,7 +175,7 @@ export function TradingPnlCard({
             label="Текущий плюс / минус"
             value={
               <span>
-                <span className="text-[#1d4ed8]">{formatSignedUsd(positive)}</span>
+                <span className="text-[#0284c7]">{formatSignedUsd(positive)}</span>
                 <span className="mx-1.5 text-zinc-300">/</span>
                 <span className="text-[#be123c]">
                   {formatSignedUsd(new Decimal(negative).neg().toFixed(2))}
@@ -310,7 +311,7 @@ export function MarketTodayCard({
                   {formatPct(value)}
                 </div>
                 <Button
-                  variant="secondary"
+                  variant="info"
                   className="h-7 shrink-0 px-2 text-[11px]"
                   onClick={(event) => {
                     event.stopPropagation();
@@ -383,7 +384,7 @@ export function BotsPnlCard() {
       />
       <div
         className={`mt-2 font-mono text-4xl font-semibold tracking-tight tabular-nums ${
-          totalNumber > 0 ? 'text-[#1d4ed8]' : totalNumber < 0 ? 'text-[#e11d48]' : 'text-zinc-800'
+          totalNumber > 0 ? 'text-[#0284c7]' : totalNumber < 0 ? 'text-[#e11d48]' : 'text-zinc-800'
         }`}
       >
         {stats.data ? formatSignedUsd(plUsd) : '—'}
@@ -398,7 +399,7 @@ export function BotsPnlCard() {
           label="Активные / Неактивные"
           value={
             <span>
-              <span className="text-[#1d4ed8]">{runningBots}</span>
+              <span className="text-[#0284c7]">{runningBots}</span>
               <span className="mx-1.5 text-zinc-300">/</span>
               <span className="text-[#e11d48]">{inactiveBots}</span>
             </span>
