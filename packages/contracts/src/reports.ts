@@ -48,6 +48,11 @@ export const reportMonthSchema = z.object({
 export const reportAssetSchema = z.object({
   asset: assetSchema,
   realizedPnlUsd: z.string(),
+  grossProfitUsd: z.string(),
+  grossLossUsd: z.string(),
+  profitFactor: z.string().nullable(),
+  winningTrades: z.number().int().nonnegative(),
+  losingTrades: z.number().int().nonnegative(),
   proceedsUsd: z.string(),
   costBasisUsd: z.string(),
   consumptionsCount: z.number().int().nonnegative(),

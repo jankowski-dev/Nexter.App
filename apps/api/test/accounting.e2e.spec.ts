@@ -570,6 +570,11 @@ describe.runIf(canRun)('Accounting e2e', () => {
       expect.objectContaining({
         asset: expect.objectContaining({ symbol: 'LINK' }),
         realizedPnlUsd: '19.16000000',
+        grossProfitUsd: '19.16000000',
+        grossLossUsd: '0.00000000',
+        profitFactor: null,
+        winningTrades: 1,
+        losingTrades: 0,
         proceedsUsd: '80.00000000',
         costBasisUsd: '60.24000000',
         consumptionsCount: 1,
@@ -633,6 +638,99 @@ describe.runIf(canRun)('Accounting e2e', () => {
       format: 'csv',
       from: '2026-02-01',
       to: '2026-02-28',
+    });
+  }, 60_000);
+
+  it('reports gross profit, loss and winning/losing trades per asset', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const allAssets = (await agent.get('/api/v1/assets').expect(200)).body.assets as Array<{
+      id: string;
+      symbol: string;
+      chainCode: string;
+    }>;
+    const asset = (symbol: string) => {
+      const found = allAssets.find(
+        (item) => item.chainCode === 'bsc' && item.symbol === symbol,
+      );
+      expect(found).toBeDefined();
+      return found as { id: string; symbol: string; chainCode: string };
+    };
+    const usdc = asset('USDC');
+    const link = asset('LINK');
+    const pop = asset('POP');
+    const wallet = (
+      (await agent.get('/api/v1/accounts').expect(200)).body.accounts as Array<{
+        id: string;
+        name: string;
+      }>
+    ).find((account) => account.name === 'Tangem BSC');
+    expect(wallet).toBeDefined();
+
+    await create(agent, owner.csrf, {
+      type: 'deposit',
+      accountId: wallet?.id,
+      assetId: usdc.id,
+      amount: '1000',
+      usdValue: '1000',
+    });
+    await create(agent, owner.csrf, {
+      type: 'buy',
+      accountId: wallet?.id,
+      assetId: link.id,
+      amount: '10',
+      quoteAssetId: usdc.id,
+      quoteAmount: '100',
+    });
+    await create(agent, owner.csrf, {
+      type: 'sell',
+      accountId: wallet?.id,
+      assetId: link.id,
+      amount: '10',
+      proceedsAssetId: usdc.id,
+      proceedsAmount: '120',
+    });
+    await create(agent, owner.csrf, {
+      type: 'buy',
+      accountId: wallet?.id,
+      assetId: pop.id,
+      amount: '1000',
+      quoteAssetId: usdc.id,
+      quoteAmount: '100',
+    });
+    await create(agent, owner.csrf, {
+      type: 'sell',
+      accountId: wallet?.id,
+      assetId: pop.id,
+      amount: '1000',
+      proceedsAssetId: usdc.id,
+      proceedsAmount: '70',
+    });
+
+    const reports = await agent.get('/api/v1/reports').expect(200);
+    const byAsset = reports.body.byAsset as Array<{
+      asset: { symbol: string };
+      grossProfitUsd: string;
+      grossLossUsd: string;
+      profitFactor: string | null;
+      winningTrades: number;
+      losingTrades: number;
+    }>;
+    const linkStats = byAsset.find((row) => row.asset.symbol === 'LINK');
+    const popStats = byAsset.find((row) => row.asset.symbol === 'POP');
+    expect(linkStats).toMatchObject({
+      grossProfitUsd: '20.00000000',
+      grossLossUsd: '0.00000000',
+      profitFactor: null,
+      winningTrades: 1,
+      losingTrades: 0,
+    });
+    expect(popStats).toMatchObject({
+      grossProfitUsd: '0.00000000',
+      grossLossUsd: '30.00000000',
+      profitFactor: '0.0000',
+      winningTrades: 0,
+      losingTrades: 1,
     });
   }, 60_000);
 

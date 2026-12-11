@@ -49,6 +49,10 @@ interface MonthBucket {
 interface AssetBucket {
   asset: AssetContract;
   realized: Decimal;
+  grossProfit: Decimal;
+  grossLoss: Decimal;
+  winningTrades: number;
+  losingTrades: number;
   proceeds: Decimal;
   costBasis: Decimal;
   consumptionsCount: number;
@@ -186,6 +190,7 @@ export class ReportsService {
       .groupBy(transactions.subtype);
 
     const groupPnl = new Map<string, Decimal>();
+    const groupAsset = new Map<string, string>();
     const assetMap = new Map<string, AssetBucket>();
     let realized = new Decimal(0);
 
@@ -198,6 +203,7 @@ export class ReportsService {
           row.tradeGroupId,
           (groupPnl.get(row.tradeGroupId) ?? new Decimal(0)).plus(value),
         );
+        groupAsset.set(row.tradeGroupId, row.assetId);
       }
 
       // Fee-asset lots are reduced without proceeds or realized P&L. They are
@@ -222,6 +228,10 @@ export class ReportsService {
       assetMap.set(row.assetId, {
         asset: assetContract(row.asset, row.chainCode),
         realized: decimal(row.realized),
+        grossProfit: new Decimal(0),
+        grossLoss: new Decimal(0),
+        winningTrades: 0,
+        losingTrades: 0,
         proceeds: decimal(row.proceeds),
         costBasis: decimal(row.costBasis),
         consumptionsCount: Number(row.consumptionsCount),
@@ -242,6 +252,19 @@ export class ReportsService {
       } else if (value.lt(0)) {
         grossLoss = grossLoss.plus(value.abs());
         losingTrades += 1;
+      }
+    }
+
+    for (const [groupId, value] of groupPnl.entries()) {
+      const assetId = groupAsset.get(groupId);
+      const entry = assetId ? assetMap.get(assetId) : undefined;
+      if (!entry) continue;
+      if (value.gt(0)) {
+        entry.grossProfit = entry.grossProfit.plus(value);
+        entry.winningTrades += 1;
+      } else if (value.lt(0)) {
+        entry.grossLoss = entry.grossLoss.plus(value.abs());
+        entry.losingTrades += 1;
       }
     }
 
@@ -332,6 +355,13 @@ export class ReportsService {
       .map((entry) => ({
         asset: entry.asset,
         realizedPnlUsd: usdString(entry.realized),
+        grossProfitUsd: usdString(entry.grossProfit),
+        grossLossUsd: usdString(entry.grossLoss),
+        profitFactor: entry.grossLoss.gt(0)
+          ? entry.grossProfit.div(entry.grossLoss).toFixed(4)
+          : null,
+        winningTrades: entry.winningTrades,
+        losingTrades: entry.losingTrades,
         proceedsUsd: usdString(entry.proceeds),
         costBasisUsd: usdString(entry.costBasis),
         consumptionsCount: entry.consumptionsCount,
