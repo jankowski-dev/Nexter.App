@@ -1,8 +1,16 @@
 import { Button } from '@/components/ui/button';
 import { LiveValue } from '@/components/ui/live-value';
 import { TokenIcon } from '@/components/token-icon';
-import { formatPct, formatPrice, formatSignedUsd, formatUsdCompact, pnlTone } from '@/lib/format';
-import type { Asset, WatchlistEntry } from '@nexter/contracts';
+import {
+  formatPct,
+  formatPrice,
+  formatRatio,
+  formatSignedUsd,
+  formatUsd,
+  formatUsdCompact,
+  pnlTone,
+} from '@/lib/format';
+import type { Asset, ReportAsset, WatchlistEntry } from '@nexter/contracts';
 import { WeeklyPriceChart } from './weekly-price-chart';
 
 export const TOKEN_METRIC_GRID =
@@ -24,7 +32,7 @@ export function TokenMetricsHeader() {
 
 function TokenMetric({ value, tone }: { value: string; tone?: string }) {
   return (
-    <div className={`font-mono text-base font-normal tabular-nums ${tone ?? 'text-zinc-700'}`}>
+    <div className={`font-mono text-[14px] font-semibold tabular-nums ${tone ?? 'text-zinc-700'}`}>
       {value}
     </div>
   );
@@ -40,12 +48,14 @@ export function TokenBlock({
   onOpen,
   onBuy,
   realizedPnlUsd = null,
+  tradeStats = null,
   testId,
 }: {
   entry: WatchlistEntry;
   onOpen: () => void;
   onBuy?: (asset: Asset, marketPriceUsd: string | null) => void;
   realizedPnlUsd?: string | null;
+  tradeStats?: ReportAsset | null;
   testId?: string;
 }) {
   const chainAddress =
@@ -145,6 +155,38 @@ export function TokenBlock({
           <TokenMetric value={change1y} tone={changeTextTone(entry.change1yPct)} />
           <TokenMetric value={entry.marketCapUsd ? formatUsdCompact(entry.marketCapUsd) : '—'} />
         </div>
+      </div>
+
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-zinc-100 pt-1.5 text-[10px] text-zinc-500">
+        <span className="text-zinc-400">За всё время</span>
+        <span>
+          Убыток{' '}
+          <span className="font-mono font-semibold text-negative">
+            {tradeStats ? formatUsd(tradeStats.grossLossUsd) : '—'}
+          </span>
+        </span>
+        <span>
+          Прибыль{' '}
+          <span className="font-mono font-semibold text-positive">
+            {tradeStats ? formatUsd(tradeStats.grossProfitUsd) : '—'}
+          </span>
+        </span>
+        <span>
+          PF{' '}
+          <span className="font-mono font-semibold text-zinc-700">
+            {tradeStats ? formatRatio(tradeStats.profitFactor) : '—'}
+          </span>
+        </span>
+        <span>
+          Сделки{' '}
+          <span data-testid="token-trades-win" className="font-mono font-semibold text-positive">
+            {tradeStats ? tradeStats.winningTrades : '—'}
+          </span>
+          <span className="mx-0.5 text-zinc-300">/</span>
+          <span data-testid="token-trades-loss" className="font-mono font-semibold text-negative">
+            {tradeStats ? tradeStats.losingTrades : '—'}
+          </span>
+        </span>
       </div>
     </div>
   );

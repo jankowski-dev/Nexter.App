@@ -134,6 +134,7 @@ export function WatchlistPage({
   const realizedPnlByAsset = new Map(
     reports.data?.byAsset.map((row) => [row.asset.id, row.realizedPnlUsd]) ?? [],
   );
+  const assetStatsByAsset = new Map(reports.data?.byAsset.map((row) => [row.asset.id, row]) ?? []);
   const entries = watchlist.data?.pages.flatMap((page) => page.data) ?? [];
   const searchEntries = filterBySearch(entries, search, (entry) => [
     entry.asset.symbol,
@@ -499,6 +500,7 @@ export function WatchlistPage({
                         : undefined
                     }
                     realizedPnlUsd={realizedPnlByAsset.get(entry.asset.id) ?? null}
+                    tradeStats={assetStatsByAsset.get(entry.asset.id) ?? null}
                   />
                 );
               })}
