@@ -59,6 +59,7 @@ export const tradeGroupSummarySchema = z.object({
   priceSource: z.string().nullable(),
   gasUsd: z.string(),
   remainingAmount: z.string(),
+  initialAmount: z.string(),
   costBasisUsd: z.string(),
   remainingCostBasisUsd: z.string(),
   returnPct: z.string().nullable(),

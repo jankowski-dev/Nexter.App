@@ -43,6 +43,7 @@ interface GroupRow {
   chainCode: string;
   buyUsd: string | null;
   remainingAmount: string | null;
+  initialAmount: string | null;
   remainingCost: string | null;
   sellUsd: string | null;
   realized: string | null;
@@ -646,6 +647,7 @@ export class TradeGroupsService {
           groupId: lots.tradeGroupId,
           buyUsd: sql<string>`coalesce(sum(${lots.costBasisUsd}), 0)::text`,
           remainingAmount: sql<string>`coalesce(sum(${lots.remainingAmount}), 0)::text`,
+          initialAmount: sql<string>`coalesce(sum(${lots.amount}), 0)::text`,
           remainingCost: sql<string>`coalesce(sum(${lots.remainingCostBasisUsd}), 0)::text`,
         })
         .from(lots)
@@ -735,6 +737,7 @@ export class TradeGroupsService {
       chainCode: row.chainCode,
       buyUsd: lotByGroup.get(row.group.id)?.buyUsd ?? '0',
       remainingAmount: lotByGroup.get(row.group.id)?.remainingAmount ?? '0',
+      initialAmount: lotByGroup.get(row.group.id)?.initialAmount ?? '0',
       remainingCost: lotByGroup.get(row.group.id)?.remainingCost ?? '0',
       sellUsd: consumptionByGroup.get(row.group.id)?.sellUsd ?? '0',
       realized: consumptionByGroup.get(row.group.id)?.realized ?? '0',
@@ -801,6 +804,7 @@ export class TradeGroupsService {
       priceSource: quote?.source ?? null,
       gasUsd: usdString(decimal(row.gasUsd ?? '0')),
       remainingAmount: remainingAmount.toFixed(18),
+      initialAmount: decimal(row.initialAmount ?? '0').toFixed(18),
       costBasisUsd: usdString(buyUsd),
       remainingCostBasisUsd: usdString(remainingCost),
       returnPct,

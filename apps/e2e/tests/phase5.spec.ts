@@ -190,10 +190,23 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(page.getByRole('button', { name: 'Прочитать все' })).toHaveCount(0);
 
   await page.goto('/trading/operations');
-  await expect(page.getByRole('heading', { name: 'Журнал операций' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Сделка' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('heading', { name: 'Сделки' })).toBeVisible();
   await expect(page.getByText('Все движения по кошелькам.')).toHaveCount(0);
-  await page.getByRole('button', { name: /^Сортировка:/ }).click();
-  await page.getByRole('menuitemradio', { name: 'Пополнения' }).click();
+  await page
+    .getByRole('button', { name: /Открыть сделку BASED/ })
+    .first()
+    .click();
+  const tradeDrawer = page.getByRole('dialog');
+  await expect(tradeDrawer.getByRole('heading', { name: /Сделка · BASED/ })).toBeVisible();
+  await tradeDrawer.getByLabel('Закрыть').click();
+  await page.getByRole('tab', { name: 'Пополнение' }).click();
+  const depositRow = page.locator('[role="button"]').filter({ hasText: 'Пополнение' }).first();
+  await expect(depositRow).toBeVisible();
+  await depositRow.click();
+  const depositDrawer = page.getByRole('dialog');
+  await expect(depositDrawer.getByRole('heading', { name: 'Пополнение' })).toBeVisible();
+  await depositDrawer.getByLabel('Закрыть').click();
   await expect(page.getByText('Пополнение').first()).toBeVisible();
 
   await page.goto('/finance/statistics?view=crypto');

@@ -37,6 +37,7 @@ function group(token: Asset, overrides: Partial<TradeGroupSummary> = {}): TradeG
     priceSource: null,
     gasUsd: '0',
     remainingAmount: '0',
+    initialAmount: '0',
     costBasisUsd: '0',
     remainingCostBasisUsd: '0',
     returnPct: null,
