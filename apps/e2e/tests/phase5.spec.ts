@@ -338,6 +338,9 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await page.goto('/trading');
   await expect(page.getByText('Избранное')).toHaveCount(0);
   await expect(page.getByText('Свободный капитал', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Текущий P&L по всем сделкам')).toBeVisible();
+  await expect(page.getByText('Рынок сегодня')).toBeVisible();
+  await expect(page.getByText('P&L роботов (сегодня)')).toBeVisible();
   await page.getByRole('tab', { name: 'Токены' }).click();
   await expect(page.getByRole('tab', { name: /^Избранное/ })).toHaveAttribute(
     'aria-selected',

@@ -2,7 +2,6 @@ import { Card, CardTitle } from '@/components/ui/card';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { fetchPortfolioTokenSummaries, fetchPositions } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
-import { formatUsd } from '@/lib/format';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useState } from 'react';
@@ -13,6 +12,7 @@ import { SwapRecoveryPanel } from '../trade/swap-recovery-panel';
 import { SwapReviewPanel } from '../trade/swap-review-panel';
 import { TokenTradeDrawer } from '../trade/token-trade-drawer';
 import { useWatchlistLogos } from '../watchlist/use-watchlist-logos';
+import { TradingOverviewCards } from './trading-overview-cards';
 
 export function TradingOverview() {
   const navigate = useNavigate();
@@ -67,20 +67,7 @@ export function TradingOverview() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm">
-        <span className="text-zinc-500">
-          Капитал{' '}
-          <span className="font-mono font-semibold tabular-nums text-zinc-900">
-            {formatUsd(data.equityUsd)}
-          </span>
-        </span>
-        <span className="text-zinc-500">
-          Свободно{' '}
-          <span className="font-mono font-semibold tabular-nums text-zinc-900">
-            {formatUsd(data.cashUsd)}
-          </span>
-        </span>
-      </div>
+      <TradingOverviewCards summaries={tokenSummaries.data?.data ?? []} cashUsd={data.cashUsd} />
 
       <SwapReviewPanel />
       <SwapRecoveryPanel />
