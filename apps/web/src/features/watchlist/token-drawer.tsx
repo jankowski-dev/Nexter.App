@@ -163,6 +163,7 @@ export function TokenDrawer({
   groupBusy = false,
   onSwapChange,
   swapBusy = false,
+  onBuy,
   onClose,
   onEdit,
   onDelete,
@@ -176,6 +177,7 @@ export function TokenDrawer({
   groupBusy?: boolean;
   onSwapChange?: (entry: WatchlistEntry, swapEnabled: boolean) => void;
   swapBusy?: boolean;
+  onBuy?: (entry: WatchlistEntry) => void;
   onClose: () => void;
   onEdit?: (entry: WatchlistEntry) => void;
   onDelete?: (entry: WatchlistEntry) => void;
@@ -238,6 +240,11 @@ export function TokenDrawer({
       }
       headerActions={
         <>
+          {onBuy ? (
+            <Button variant="info" className="h-9 px-3 text-xs" onClick={() => onBuy(entry)}>
+              Купить
+            </Button>
+          ) : null}
           {onEdit ? (
             <Button
               variant="ghost"

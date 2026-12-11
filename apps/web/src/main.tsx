@@ -3,7 +3,10 @@ import { RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { router } from './app/router';
+import { applyAccentColors, readAccentColors } from './lib/ui-preferences';
 import './styles.css';
+
+applyAccentColors(readAccentColors());
 
 const queryClient = new QueryClient({
   defaultOptions: {

@@ -1,6 +1,11 @@
 import { Card, CardTitle } from '@/components/ui/card';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
-import { fetchPortfolioTokenSummaries, fetchPositions, updateWatchlist } from '@/lib/api';
+import {
+  fetchDashboardSummary,
+  fetchPortfolioTokenSummaries,
+  fetchPositions,
+  updateWatchlist,
+} from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -38,6 +43,11 @@ export function TradingOverview() {
   const tokenSummaries = useQuery({
     queryKey: ['portfolio-token-summaries'],
     queryFn: fetchPortfolioTokenSummaries,
+    refetchInterval: portfolioPoll,
+  });
+  const dashboard = useQuery({
+    queryKey: ['dashboard-summary'],
+    queryFn: fetchDashboardSummary,
     refetchInterval: portfolioPoll,
   });
   const activeTokenRows = (tokenSummaries.data?.data ?? []).filter(
@@ -81,8 +91,8 @@ export function TradingOverview() {
       <TradingOverviewCards
         summaries={tokenSummaries.data?.data ?? []}
         cashUsd={data.cashUsd}
+        depositsUsd={dashboard.data?.depositsUsd ?? '0'}
         onOpenMarketToken={setMarketToken}
-        onBuy={(asset, marketPriceUsd) => setBuyTarget({ asset, marketPriceUsd })}
       />
 
       <SwapReviewPanel />
@@ -139,6 +149,10 @@ export function TradingOverview() {
           onClose={() => setMarketToken(null)}
           onSwapChange={(entry, swapEnabled) => swapMutation.mutate({ id: entry.id, swapEnabled })}
           swapBusy={swapMutation.isPending}
+          onBuy={(entry) => {
+            setMarketToken(null);
+            setBuyTarget({ asset: entry.asset, marketPriceUsd: entry.priceUsd });
+          }}
         />
       ) : null}
 

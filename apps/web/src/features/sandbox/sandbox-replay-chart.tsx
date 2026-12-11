@@ -24,11 +24,11 @@ const actionLabels: Record<SandboxReplayChartActionKind, string> = {
 };
 
 const actionColors: Record<SandboxReplayChartActionKind, string> = {
-  buy: 'var(--accent)',
-  sell: '#0284c7',
-  reject: '#dc2626',
+  buy: 'var(--positive)',
+  sell: 'var(--negative)',
+  reject: '#a1a1aa',
   expire: '#71717a',
-  counterfactual: '#7c3aed',
+  counterfactual: '#d97706',
 };
 
 const actionTone: Record<

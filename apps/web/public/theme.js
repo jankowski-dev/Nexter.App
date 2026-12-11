@@ -1,5 +1,13 @@
 (function () {
   try {
+    var positive = localStorage.getItem('nexter-positive-color');
+    var negative = localStorage.getItem('nexter-negative-color');
+    if (positive && /^#[0-9a-f]{6}$/i.test(positive)) {
+      document.documentElement.style.setProperty('--positive', positive);
+    }
+    if (negative && /^#[0-9a-f]{6}$/i.test(negative)) {
+      document.documentElement.style.setProperty('--negative', negative);
+    }
     var theme = localStorage.getItem('nexter-theme');
     var meta = document.querySelector('meta[name="theme-color"]');
     if (theme === 'dark') {

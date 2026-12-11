@@ -2,7 +2,55 @@ export type ThemePreference = 'light' | 'dark' | 'studio' | 'financial';
 
 const THEME_KEY = 'nexter-theme';
 const IDLE_LOCK_KEY = 'nexter-idle-lock-minutes';
+const POSITIVE_COLOR_KEY = 'nexter-positive-color';
+const NEGATIVE_COLOR_KEY = 'nexter-negative-color';
 const PREFERENCE_EVENT = 'nexter-ui-preference';
+
+export const DEFAULT_ACCENT_COLORS = {
+  positive: '#0284c7',
+  negative: '#e11d48',
+} as const;
+
+export interface AccentColors {
+  positive: string;
+  negative: string;
+}
+
+function isHexColor(value: string | null): value is string {
+  return value !== null && /^#[0-9a-f]{6}$/i.test(value);
+}
+
+export function readAccentColors(): AccentColors {
+  try {
+    const positive = localStorage.getItem(POSITIVE_COLOR_KEY);
+    const negative = localStorage.getItem(NEGATIVE_COLOR_KEY);
+    return {
+      positive: isHexColor(positive) ? positive : DEFAULT_ACCENT_COLORS.positive,
+      negative: isHexColor(negative) ? negative : DEFAULT_ACCENT_COLORS.negative,
+    };
+  } catch {
+    return { ...DEFAULT_ACCENT_COLORS };
+  }
+}
+
+export function applyAccentColors(colors: AccentColors): void {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  root.style.setProperty('--positive', colors.positive);
+  root.style.setProperty('--negative', colors.negative);
+}
+
+export function writeAccentColors(colors: AccentColors): void {
+  try {
+    localStorage.setItem(POSITIVE_COLOR_KEY, colors.positive);
+    localStorage.setItem(NEGATIVE_COLOR_KEY, colors.negative);
+  } catch {
+    // Storage may be unavailable; the current session still uses the colors.
+  }
+  applyAccentColors(colors);
+  emitPreference(POSITIVE_COLOR_KEY);
+  emitPreference(NEGATIVE_COLOR_KEY);
+}
 
 export const DEFAULT_IDLE_LOCK_MINUTES = 5;
 

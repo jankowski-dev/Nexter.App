@@ -3,7 +3,7 @@ import { formatPct } from '@/lib/format';
 /**
  * Centered loss/profit scale for an active order. The center tick is 0%;
  * losses fill left in red, profits fill right in blue, and profits above
- * 100% cap the bar at the right edge and turn it violet.
+ * 100% cap the bar at the right edge.
  */
 export function OrderReturnBar({ value }: { value: number | null }) {
   const fillWidth = value === null ? 0 : Math.min(50, Math.abs(value) / 2);
@@ -11,12 +11,13 @@ export function OrderReturnBar({ value }: { value: number | null }) {
     value === null
       ? 'bg-zinc-300'
       : value < 0
-        ? 'bg-[#e11d48]'
+        ? 'bg-negative'
         : value > 100
-          ? 'bg-violet-500'
-          : 'bg-sky-600';
-  const valueTone = value === null ? 'text-zinc-500' : value < 0 ? 'text-rose-600' : 'text-sky-600';
-  const dividerTone = value === null ? 'bg-zinc-500' : value < 0 ? 'bg-[#e11d48]' : 'bg-sky-600';
+          ? 'bg-positive'
+          : 'bg-positive';
+  const valueTone =
+    value === null ? 'text-zinc-500' : value < 0 ? 'text-negative' : 'text-positive';
+  const dividerTone = value === null ? 'bg-zinc-500' : value < 0 ? 'bg-negative' : 'bg-positive';
   const fillStyle =
     value !== null && value !== 0
       ? value > 0

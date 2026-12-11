@@ -257,6 +257,7 @@ export class ReportingService {
       new Decimal(0),
     );
     const netDeposits = await this.netDeposits(userId);
+    const deposits = await this.deposits(userId);
     const lastPriceUpdatedAt = positions.positions.reduce<string | null>(
       (latest, position) =>
         position.priceUpdatedAt && (!latest || position.priceUpdatedAt > latest)
@@ -391,6 +392,7 @@ export class ReportingService {
       equityUsd: positions.equityUsd,
       priceUpdatedAt: lastPriceUpdatedAt,
       priceFetchedAt: lastPriceFetchedAt,
+      depositsUsd: usdString(deposits),
       netDepositsUsd: usdString(netDeposits),
       incomeUsd: usdString(income),
       adjustmentsUsd: usdString(adjustments),
@@ -938,6 +940,25 @@ export class ReportingService {
           eq(transactions.userId, userId),
           eq(accounts.type, 'wallet'),
           inArray(transactions.type, ['deposit', 'withdrawal']),
+        ),
+      );
+
+    return decimal(row?.total ?? '0');
+  }
+
+  private async deposits(userId: string): Promise<Decimal> {
+    const [row] = await this.db
+      .select({
+        total: sql<string>`coalesce(sum(${postings.usdValue}), 0)::text`,
+      })
+      .from(postings)
+      .innerJoin(transactions, eq(postings.transactionId, transactions.id))
+      .innerJoin(accounts, eq(postings.accountId, accounts.id))
+      .where(
+        and(
+          eq(transactions.userId, userId),
+          eq(accounts.type, 'wallet'),
+          eq(transactions.type, 'deposit'),
         ),
       );
 

@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { readTheme, writeTheme } from './ui-preferences';
+import {
+  DEFAULT_ACCENT_COLORS,
+  readAccentColors,
+  readTheme,
+  writeAccentColors,
+  writeTheme,
+} from './ui-preferences';
 
 const store = new Map<string, string>();
 
@@ -35,5 +41,27 @@ describe('theme preference', () => {
     stubStorage();
     store.set('nexter-theme', 'unknown');
     expect(readTheme()).toBe('light');
+  });
+});
+
+describe('accent colors', () => {
+  it('returns the default palette when nothing is stored', () => {
+    stubStorage();
+    expect(readAccentColors()).toEqual(DEFAULT_ACCENT_COLORS);
+  });
+
+  it('persists and reads custom positive and negative colors', () => {
+    stubStorage();
+    writeAccentColors({ positive: '#2563eb', negative: '#dc2626' });
+    expect(store.get('nexter-positive-color')).toBe('#2563eb');
+    expect(store.get('nexter-negative-color')).toBe('#dc2626');
+    expect(readAccentColors()).toEqual({ positive: '#2563eb', negative: '#dc2626' });
+  });
+
+  it('ignores invalid stored colors', () => {
+    stubStorage();
+    store.set('nexter-positive-color', 'blue');
+    store.set('nexter-negative-color', '#12345');
+    expect(readAccentColors()).toEqual(DEFAULT_ACCENT_COLORS);
   });
 });

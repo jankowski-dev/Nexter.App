@@ -9,10 +9,13 @@ import { Select } from '@/components/ui/select';
 import { ChainToggle } from '@/components/chain-toggle';
 import { useAppLock } from '@/lib/app-lock';
 import {
+  DEFAULT_ACCENT_COLORS,
   idleLockOptions,
+  readAccentColors,
   readIdleLockMinutes,
   readTheme,
   subscribeUiPreference,
+  writeAccentColors,
   writeIdleLockMinutes,
   writeTheme,
   type ThemePreference,
@@ -123,6 +126,8 @@ export function InterfaceSettingsPage() {
   const wallet = useWallet();
   const [theme, setTheme] = useState<ThemePreference>(() => readTheme());
   const [idleMinutes, setIdleMinutes] = useState(() => readIdleLockMinutes());
+  const [accentColors, setAccentColors] = useState(() => readAccentColors());
+  const [colorsSaved, setColorsSaved] = useState(false);
 
   useEffect(() => subscribeUiPreference('nexter-theme', () => setTheme(readTheme())), []);
   useEffect(
@@ -130,6 +135,10 @@ export function InterfaceSettingsPage() {
       subscribeUiPreference('nexter-idle-lock-minutes', () =>
         setIdleMinutes(readIdleLockMinutes()),
       ),
+    [],
+  );
+  useEffect(
+    () => subscribeUiPreference('nexter-positive-color', () => setAccentColors(readAccentColors())),
     [],
   );
 
@@ -191,6 +200,67 @@ export function InterfaceSettingsPage() {
           Финансовый — светлый редакционный стиль с иконным меню и пастельными карточками.
         </p>
         <p className="mt-1 text-xs text-zinc-500">Откат — «Светлая».</p>
+      </Card>
+
+      <Card>
+        <CardTitle hint="Позитив и негатив используются для чисел, шкал и акцентных кнопок. Настройка хранится в этом браузере.">
+          Акцентные цвета
+        </CardTitle>
+        <div className="mt-4 flex flex-wrap gap-6">
+          <label className="flex items-center gap-3 text-sm text-zinc-600">
+            <input
+              type="color"
+              aria-label="Позитивный цвет"
+              value={accentColors.positive}
+              onChange={(event) => {
+                setAccentColors((current) => ({ ...current, positive: event.target.value }));
+                setColorsSaved(false);
+              }}
+              className="h-10 w-14 cursor-pointer rounded-xl border border-zinc-200 bg-white p-1"
+            />
+            <span>
+              Позитив
+              <span className="ml-2 font-mono text-xs text-zinc-400">{accentColors.positive}</span>
+            </span>
+          </label>
+          <label className="flex items-center gap-3 text-sm text-zinc-600">
+            <input
+              type="color"
+              aria-label="Негативный цвет"
+              value={accentColors.negative}
+              onChange={(event) => {
+                setAccentColors((current) => ({ ...current, negative: event.target.value }));
+                setColorsSaved(false);
+              }}
+              className="h-10 w-14 cursor-pointer rounded-xl border border-zinc-200 bg-white p-1"
+            />
+            <span>
+              Негатив
+              <span className="ml-2 font-mono text-xs text-zinc-400">{accentColors.negative}</span>
+            </span>
+          </label>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <Button
+            onClick={() => {
+              writeAccentColors(accentColors);
+              setColorsSaved(true);
+            }}
+          >
+            Сохранить цвета
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setAccentColors({ ...DEFAULT_ACCENT_COLORS });
+              writeAccentColors({ ...DEFAULT_ACCENT_COLORS });
+              setColorsSaved(true);
+            }}
+          >
+            Сбросить
+          </Button>
+          {colorsSaved ? <span className="text-xs text-zinc-500">Сохранено</span> : null}
+        </div>
       </Card>
 
       <Card>

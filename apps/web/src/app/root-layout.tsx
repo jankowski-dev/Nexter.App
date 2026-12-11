@@ -191,7 +191,7 @@ function WalletControls() {
         disabled={!wallet.connected && (busy || !wallet.projectId)}
         onClick={() => void (wallet.connected ? wallet.disconnect() : wallet.connect())}
         className={cn(
-          'flex h-7 items-center gap-1.5 rounded-lg px-2 text-xs font-medium transition',
+          'flex h-7 items-center gap-1.5 rounded-xl px-2 text-xs font-medium transition',
           wallet.connected
             ? 'text-zinc-700 hover:bg-zinc-100'
             : financial

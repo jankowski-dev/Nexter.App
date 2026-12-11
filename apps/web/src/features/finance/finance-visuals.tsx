@@ -645,7 +645,7 @@ function MonthlyFlowChart({ months }: { months: readonly FinanceMonthTotal[] }) 
                     width={barWidth}
                     height={incomeHeight}
                     rx="2"
-                    fill="var(--accent)"
+                    fill="var(--positive)"
                     opacity={hovered === null || hovered === index ? 1 : 0.7}
                   />
                   <rect
@@ -654,7 +654,7 @@ function MonthlyFlowChart({ months }: { months: readonly FinanceMonthTotal[] }) 
                     width={barWidth}
                     height={expenseHeight}
                     rx="2"
-                    fill="#e11d48"
+                    fill="var(--negative)"
                     opacity={hovered === null || hovered === index ? 1 : 0.7}
                   />
                   <text
