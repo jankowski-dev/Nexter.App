@@ -199,10 +199,18 @@ const tradingOrdersRoute = createRoute({
   component: () => <TradingPage tab="orders" />,
 });
 
+const tradingJournalRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/trading/journal',
+  component: () => <TradingPage tab="journal" />,
+});
+
 const tradingOperationsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/trading/operations',
-  component: () => <TradingPage tab="operations" />,
+  beforeLoad: () => {
+    throw redirect({ to: '/trading/journal' });
+  },
 });
 
 const tradingRobotsRoute = createRoute({
@@ -451,6 +459,7 @@ const routeTree = rootRoute.addChildren([
     tradingOverviewAliasRoute,
     tradingTokensRoute,
     tradingOrdersRoute,
+    tradingJournalRoute,
     tradingOperationsRoute,
     tradingRobotsRoute,
     tradingSandboxRoute,

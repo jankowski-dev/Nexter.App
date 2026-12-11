@@ -2,7 +2,7 @@ import { NavIcon } from '@/components/nav-icon';
 import { SectionTabs } from '@/components/section-tabs';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useFinancialDesign, useStudioDesign } from '@/lib/design';
-import { OperationsPage } from '../operations/operations-page';
+import { JournalPage } from '../journal/journal-page';
 import { OrdersPage } from '../orders/orders-page';
 import { SandboxPage } from '../sandbox/sandbox-page';
 import { TestingPage } from '../testing/testing-page';
@@ -20,14 +20,14 @@ export function TradingPage({ tab }: { tab: TradingTab }) {
     | '/trading'
     | '/trading/tokens'
     | '/trading/orders'
-    | '/trading/operations'
+    | '/trading/journal'
     | '/trading/robots'
     | '/trading/sandbox'
   > = {
     overview: '/trading',
     tokens: '/trading/tokens',
     orders: '/trading/orders',
-    operations: '/trading/operations',
+    journal: '/trading/journal',
     robots: '/trading/robots',
     sandbox: '/trading/sandbox',
   };
@@ -59,8 +59,8 @@ export function TradingPage({ tab }: { tab: TradingTab }) {
     return <OrdersPage embedded sectionTabs={sectionTabs} />;
   }
 
-  if (tab === 'operations') {
-    return <OperationsPage embedded sectionTabs={sectionTabs} />;
+  if (tab === 'journal') {
+    return <JournalPage embedded sectionTabs={sectionTabs} />;
   }
 
   return (
