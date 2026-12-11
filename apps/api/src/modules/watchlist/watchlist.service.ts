@@ -100,6 +100,19 @@ export class WatchlistService {
         : row.chainCode === 'ethereum'
           ? row.ethereumContractAddress
           : null;
+
+    if (days === 1 || days === 7) {
+      const intraday = await this.marketData.getIntradayHistory(
+        row.chainCode,
+        chainAddress ?? row.contractAddress,
+        row.coingeckoId,
+        days * 24,
+      );
+      if (intraday.points.length >= 2) {
+        return { days, source: intraday.source, granularity: 'hour', points: intraday.points };
+      }
+    }
+
     const history = await this.marketData.getPriceHistory(
       row.chainCode,
       chainAddress ?? row.contractAddress,
@@ -108,7 +121,7 @@ export class WatchlistService {
     );
 
     if (history.points.length >= 2) {
-      return { days, source: history.source, points: history.points };
+      return { days, source: history.source, granularity: 'day', points: history.points };
     }
 
     const cutoff = Date.now() - days * 86_400_000;
@@ -122,10 +135,10 @@ export class WatchlistService {
       .slice(-days);
 
     if (manualPoints.length >= 2) {
-      return { days, source: 'manual', points: manualPoints };
+      return { days, source: 'manual', granularity: 'day', points: manualPoints };
     }
 
-    return { days, source: history.source, points: history.points };
+    return { days, source: history.source, granularity: 'day', points: history.points };
   }
 
   async listGroups(userId: string): Promise<WatchlistGroupsResponse> {

@@ -111,6 +111,20 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
     usdValue: '1000',
   });
   await post('/api/v1/watchlist', { assetId: based?.id });
+  const watchlistResponse = await page.request.get('/api/v1/watchlist');
+  const watchlistBody = (await watchlistResponse.json()) as {
+    data: Array<{ id: string; asset: { symbol: string } }>;
+  };
+  const basedWatchlist = watchlistBody.data.find((entry) => entry.asset.symbol === 'BASED');
+  expect(basedWatchlist).toBeDefined();
+  for (const days of [1, 7]) {
+    const chart = await page.request.get(
+      `/api/v1/watchlist/${basedWatchlist?.id}/chart?days=${days}`,
+    );
+    expect(chart.status()).toBe(200);
+    const chartBody = (await chart.json()) as { granularity?: string };
+    expect(['hour', 'day']).toContain(chartBody.granularity);
+  }
   await post('/api/v1/transactions', {
     type: 'buy',
     accountId: wallet?.id,

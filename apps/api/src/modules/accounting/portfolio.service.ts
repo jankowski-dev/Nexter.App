@@ -74,7 +74,7 @@ export class PortfolioService {
       .slice(-days)
       .map((candle) => ({ date: candle.date, priceUsd: candle.closeUsd }));
 
-    return { days, source: points.length > 0 ? source : 'none', points };
+    return { days, source: points.length > 0 ? source : 'none', granularity: 'day', points };
   }
 
   async assetDetail(userId: string, assetId: string): Promise<PortfolioAssetDetail> {

@@ -160,3 +160,74 @@ describe('MarketDataService.getPriceHistory', () => {
     });
   });
 });
+
+describe('MarketDataService.getIntradayHistory', () => {
+  function candle(timestamp: string, close: string, source = 'geckoterminal') {
+    return {
+      openTime: new Date(timestamp),
+      open: close,
+      high: close,
+      low: close,
+      close,
+      volumeUsd: null,
+      source,
+      quality: 'ok' as const,
+    };
+  }
+
+  it('uses GeckoTerminal hourly candles and returns ISO timestamps', async () => {
+    const gecko = {
+      getOhlcvCandles: vi
+        .fn()
+        .mockResolvedValue([
+          candle('2026-11-13T10:00:00.000Z', '1.2'),
+          candle('2026-11-13T11:00:00.000Z', '1.3'),
+        ]),
+    };
+    const coingecko = { getHourlyCandles: vi.fn() };
+    const service = new MarketDataService(
+      {} as never,
+      {} as never,
+      coingecko as never,
+      gecko as never,
+      {} as never,
+      { getRuntime: async () => ({ chartHistoryRefreshHours: 24 }) } as never,
+    );
+
+    const history = await service.getIntradayHistory('bsc', '0xabc', 'token', 24);
+
+    expect(gecko.getOhlcvCandles).toHaveBeenCalledWith('bsc', '0xabc', '1h', 48);
+    expect(coingecko.getHourlyCandles).not.toHaveBeenCalled();
+    expect(history.source).toBe('geckoterminal');
+    expect(history.points).toEqual([
+      { date: '2026-11-13T10:00:00.000Z', priceUsd: '1.2' },
+      { date: '2026-11-13T11:00:00.000Z', priceUsd: '1.3' },
+    ]);
+  });
+
+  it('falls back to CoinGecko hourly candles when Gecko has no data', async () => {
+    const gecko = { getOhlcvCandles: vi.fn().mockResolvedValue([]) };
+    const coingecko = {
+      getHourlyCandles: vi
+        .fn()
+        .mockResolvedValue([
+          candle('2026-11-13T10:00:00.000Z', '1.2', 'coingecko'),
+          candle('2026-11-13T11:00:00.000Z', '1.3', 'coingecko'),
+        ]),
+    };
+    const service = new MarketDataService(
+      {} as never,
+      {} as never,
+      coingecko as never,
+      gecko as never,
+      {} as never,
+      { getRuntime: async () => ({ chartHistoryRefreshHours: 24 }) } as never,
+    );
+
+    const history = await service.getIntradayHistory('bsc', '0xabc', 'token', 24);
+
+    expect(coingecko.getHourlyCandles).toHaveBeenCalledWith('token', 1);
+    expect(history.source).toBe('coingecko');
+    expect(history.points).toHaveLength(2);
+  });
+});

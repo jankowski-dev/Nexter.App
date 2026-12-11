@@ -28,6 +28,8 @@ const ICON_CACHE_MAX_ENTRIES = 200;
 const ICON_CACHE_MAX_BYTES = 8 * 1024 * 1024;
 const HISTORY_FETCH_INTERVAL_MS = 1500;
 const HISTORY_MAX_DAYS = 365;
+const INTRADAY_CACHE_TTL_MS = 5 * 60 * 1000;
+const INTRADAY_CACHE_MAX_ENTRIES = 200;
 const HISTORY_RETRY_MS = [
   30 * 60 * 1000,
   2 * 60 * 60 * 1000,
@@ -62,6 +64,10 @@ function sliceHistory(points: PriceHistoryPoint[], days: number): PriceHistoryPo
 export class MarketDataService {
   private readonly iconCache = new Map<string, IconCacheEntry>();
   private readonly iconInFlight = new Map<string, Promise<{ body: Buffer; contentType: string }>>();
+  private readonly intradayCache = new Map<
+    string,
+    { source: string; points: PriceHistoryPoint[]; expiresAt: number }
+  >();
   private iconCacheBytes = 0;
   private historyQueue: Promise<void> = Promise.resolve();
   private lastHistoryFetchAt = 0;
@@ -174,6 +180,57 @@ export class MarketDataService {
 
   async getMarkets(ids: string[]): Promise<Map<string, CoinGeckoMarket>> {
     return this.coingecko.getMarkets(ids);
+  }
+
+  async getIntradayHistory(
+    chainCode: string,
+    contractAddress: string | null,
+    coingeckoId: string | null,
+    hours: number,
+  ): Promise<PriceHistory> {
+    const boundedHours = Math.max(2, Math.min(Math.trunc(hours), 24 * 365));
+    const key = `${chainCode}:${contractAddress ?? ''}:${coingeckoId ?? ''}:${boundedHours}`;
+    const cached = this.intradayCache.get(key);
+    if (cached && cached.expiresAt > Date.now()) {
+      return { source: cached.source, points: cached.points };
+    }
+
+    let source = 'none';
+    let candles: Awaited<ReturnType<GeckoTerminalClient['getOhlcvCandles']>> = [];
+    if (contractAddress && (chainCode === 'bsc' || chainCode === 'ethereum')) {
+      candles = await this.geckoterminal
+        .getOhlcvCandles(chainCode, contractAddress, '1h', Math.min(boundedHours * 2, 1000))
+        .catch(() => []);
+      if (candles.length > 0) source = 'geckoterminal';
+    }
+
+    if (candles.length === 0 && coingeckoId) {
+      candles = await this.coingecko
+        .getHourlyCandles(coingeckoId, Math.max(1, Math.ceil(boundedHours / 24)))
+        .catch(() => []);
+      if (candles.length > 0) source = 'coingecko';
+    }
+
+    const points = candles
+      .filter((candle) => Number(candle.close) > 0)
+      .map((candle) => ({
+        date: candle.openTime.toISOString(),
+        priceUsd: candle.close,
+      }))
+      .sort((left, right) => left.date.localeCompare(right.date))
+      .slice(-boundedHours);
+
+    if (this.intradayCache.size >= INTRADAY_CACHE_MAX_ENTRIES) {
+      const oldest = this.intradayCache.keys().next().value;
+      if (oldest) this.intradayCache.delete(oldest);
+    }
+    this.intradayCache.set(key, {
+      source: points.length > 0 ? source : 'none',
+      points,
+      expiresAt: Date.now() + INTRADAY_CACHE_TTL_MS,
+    });
+
+    return { source: points.length > 0 ? source : 'none', points };
   }
 
   async getPriceHistory(

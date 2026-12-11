@@ -217,8 +217,8 @@ export const watchlistChartQuerySchema = z.object({
   days: z.coerce
     .number()
     .int()
-    .refine((value) => [30, 90, 180, 365].includes(value), {
-      message: 'days must be one of 30, 90, 180, 365',
+    .refine((value) => [1, 7, 30, 90, 180, 365].includes(value), {
+      message: 'days must be one of 1, 7, 30, 90, 180, 365',
     })
     .default(90),
 });
@@ -226,6 +226,7 @@ export const watchlistChartQuerySchema = z.object({
 export const watchlistChartResponseSchema = z.object({
   days: z.number().int(),
   source: z.string(),
+  granularity: z.enum(['hour', 'day']),
   points: z.array(watchlistChartPointSchema),
 });
 
