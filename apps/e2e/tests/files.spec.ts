@@ -41,7 +41,7 @@ test('uploads, searches, downloads and deletes a file through the Files UI', asy
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/workspace/files');
-  await expect(page.getByRole('tab', { name: 'Files' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Файлы' })).toHaveAttribute('aria-selected', 'true');
   const fileChooserPromise = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Новый файл' }).first().click();
   const fileChooser = await fileChooserPromise;

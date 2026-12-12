@@ -123,14 +123,11 @@ describe('MarketTokenRow keyboard handling', () => {
 });
 
 describe('MarketTokenRow', () => {
-  it('puts Buy after the token name, centers change and right-aligns price', () => {
-    const html = renderToStaticMarkup(
-      <MarketTokenRow entry={entry} onOpen={() => undefined} onBuy={() => undefined} />,
-    );
+  it('renders no inline Buy, centers change and right-aligns price', () => {
+    const html = renderToStaticMarkup(<MarketTokenRow entry={entry} onOpen={() => undefined} />);
 
-    expect(html.indexOf('BASED')).toBeLessThan(html.indexOf('Купить'));
+    expect(html).not.toContain('Купить');
     expect(html).toContain('text-center');
     expect(html).toContain('text-right');
-    expect(html).toContain('data-testid="market-buy-BASED"');
   });
 });

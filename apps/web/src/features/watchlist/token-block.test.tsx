@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import type { ReportAsset, WatchlistEntry } from '@nexter/contracts';
+import type { WatchlistEntry } from '@nexter/contracts';
 import { TokenBlock } from './token-block';
 
 const entry = {
@@ -50,55 +50,25 @@ const entry = {
   priceSource: null,
 } as WatchlistEntry;
 
-const tradeStats = {
-  asset: entry.asset,
-  realizedPnlUsd: '-532.98',
-  grossProfitUsd: '10.37',
-  grossLossUsd: '543.35',
-  profitFactor: '0.0191',
-  winningTrades: 2,
-  losingTrades: 3,
-  proceedsUsd: '100',
-  costBasisUsd: '90',
-  consumptionsCount: 5,
-  tradesCount: 5,
-  lastDisposalAt: '2026-12-12T00:00:00.000Z',
-} as ReportAsset;
-
-function render(stats: ReportAsset | null = tradeStats) {
-  return renderToStaticMarkup(
-    <TokenBlock entry={entry} onOpen={() => undefined} tradeStats={stats} />,
-  );
+function render() {
+  return renderToStaticMarkup(<TokenBlock entry={entry} onOpen={() => undefined} />);
 }
 
-describe('TokenBlock all-time trading stats', () => {
-  it('renders loss, profit, PF and split trade counts', () => {
+describe('TokenBlock compact row', () => {
+  it('does not repeat all-time P&L, loss, profit, PF or trade counts', () => {
     const html = render();
 
-    expect(html).toContain('Убыток');
-    expect(html).toContain('Прибыль');
-    expect(html).toContain('PF');
-    expect(html).toContain('Сделки');
-    expect(html.match(/За всё время/g)).toHaveLength(1);
-    expect(html).toContain('543,35');
-    expect(html).toContain('10,37');
-    expect(html).toContain('0,02');
-    expect(html).toContain('data-testid="token-trades-win"');
-    expect(html).toContain('data-testid="token-trades-loss"');
-    expect(html).toContain('>2<');
-    expect(html).toContain('>3<');
+    expect(html).not.toContain('За всё время');
+    expect(html).not.toContain('Убыток');
+    expect(html).not.toContain('Прибыль');
+    expect(html).not.toContain('Сделки');
+    expect(html).not.toContain('data-testid="token-trades-win"');
   });
 
-  it('uses the same typography for period changes as the P&L value', () => {
+  it('keeps the period changes at the P&L typography', () => {
     const html = render();
 
     expect(html).toContain('text-[14px] font-semibold');
-  });
-
-  it('renders dashes when all-time stats are missing', () => {
-    const html = render(null);
-
-    expect(html).toContain('Убыток');
-    expect(html.match(/—/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(html).toContain('+7,22%');
   });
 });

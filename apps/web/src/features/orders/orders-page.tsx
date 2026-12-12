@@ -1,10 +1,10 @@
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
-import { SegmentedControl } from '@/components/ui/segmented-control';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { Card, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { fetchAccounts, fetchAssets, fetchTradeGroups } from '@/lib/api';
+import { FilterIcon } from '@/components/ui/icons';
+import { fetchAccounts, fetchTradeGroups } from '@/lib/api';
 import { useStudioDesign } from '@/lib/design';
 import { toRussianError } from '@/lib/error-messages';
 import { filterBySearch } from '@/lib/search';
@@ -13,6 +13,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import type { TradeGroupSummary, TradeGroupView } from '@nexter/contracts';
 import { TradeGroupBlock } from '../trades/trades-panel';
 import { TradeGroupDrawer } from '../operations/trade-group-drawer';
+import { WorkspaceMenu } from '../workspace/workspace-menu';
 
 export const orderFilterOptions: ReadonlyArray<{ value: TradeGroupView; label: string }> = [
   { value: 'active', label: 'Активные' },
@@ -54,7 +55,6 @@ export function OrdersPage({
     refetchInterval: 30_000,
   });
   const accounts = useQuery({ queryKey: ['accounts'], queryFn: fetchAccounts });
-  const assets = useQuery({ queryKey: ['assets'], queryFn: fetchAssets });
 
   const rows = useMemo(() => groups.data?.pages.flatMap((page) => page.data) ?? [], [groups.data]);
   const visibleRows = filterBySearch(rows, search, (group) => [
@@ -68,7 +68,6 @@ export function OrdersPage({
     [rows],
   );
   const accountById = new Map((accounts.data?.accounts ?? []).map((item) => [item.id, item]));
-  const assetById = new Map((assets.data?.assets ?? []).map((item) => [item.id, item]));
 
   function openGroup(group: TradeGroupSummary): void {
     setSelectedGroupId(group.id);
@@ -79,37 +78,32 @@ export function OrdersPage({
       <PageHeader
         title={embedded ? 'Trading' : 'Ордера'}
         actions={
-          <Input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Введите запрос для поиска"
-            aria-label="Поиск по ордерам"
-            className={
-              studio
-                ? 'h-9 w-full rounded-full border-zinc-200/70 bg-white px-5 shadow-sm sm:w-[320px] xl:w-[360px]'
-                : 'h-9 w-full sm:w-[380px]'
-            }
-          />
+          <>
+            <WorkspaceMenu
+              label="Фильтр"
+              icon={<FilterIcon />}
+              value={view}
+              options={orderFilterOptions}
+              onChange={setView}
+            />
+            <Input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Введите запрос для поиска"
+              aria-label="Поиск по ордерам"
+              className={
+                studio
+                  ? 'h-9 w-full rounded-full border-zinc-200/70 bg-white px-5 shadow-sm sm:w-[320px] xl:w-[360px]'
+                  : 'h-9 w-full sm:w-[380px]'
+              }
+            />
+          </>
         }
       />
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-0">{sectionTabs}</div>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <SegmentedControl
-          value={view}
-          onChange={setView}
-          options={orderFilterOptions}
-          ariaLabel="Фильтр ордеров"
-          role="tablist"
-        />
-        <span className="text-xs text-zinc-500">
-          {visibleRows.length}
-          {groups.hasNextPage ? '+' : ''} шт.
-        </span>
       </div>
 
       {groups.isPending ? <LoadingRows rows={6} /> : null}
@@ -165,7 +159,6 @@ export function OrdersPage({
         <TradeGroupDrawer
           groupId={selectedGroupId}
           accounts={accountById}
-          assets={assetById}
           onClose={() => setSelectedGroupId(null)}
         />
       ) : null}

@@ -229,9 +229,7 @@ export function AttachmentsPanel<T extends AttachmentItem>({
   return (
     <div
       className={`relative overflow-hidden border border-dashed p-3 ${
-        studio
-          ? 'rounded-2xl border-[#e6e0ff] bg-[#faf9ff]'
-          : 'rounded-xl border-zinc-300 bg-zinc-50/70'
+        studio ? 'rounded-2xl border-zinc-300 bg-white' : 'rounded-xl border-zinc-300 bg-zinc-50/70'
       } ${editable && !adding && items.length < maxItems ? 'cursor-pointer' : ''} ${className}`}
       onClick={() => {
         if (!editable || adding || items.length >= maxItems) return;
@@ -254,7 +252,7 @@ export function AttachmentsPanel<T extends AttachmentItem>({
             <span
               className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
                 studio
-                  ? 'border-[#e6e0ff] bg-[#f1edff] text-[#6d4aff]'
+                  ? 'border-zinc-200 bg-white text-zinc-600'
                   : 'border-zinc-200 bg-white text-emerald-700'
               }`}
             >

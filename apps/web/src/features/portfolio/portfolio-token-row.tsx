@@ -12,6 +12,7 @@ import {
   formatSignedUsd,
   formatUsd,
   pluralizeRu,
+  formatUsdCompact,
   pnlTone,
 } from '@/lib/format';
 import { useQuery } from '@tanstack/react-query';
@@ -20,6 +21,20 @@ import { formatTokenAmountForPrice } from '@/lib/token-amount';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { OrderReturnBar } from './order-return-bar';
 import type { Asset, PortfolioTokenSummary, TradeGroupSummary } from '@nexter/contracts';
+
+export function orderPnlSplit(
+  positiveUsd: string,
+  negativeUsd: string,
+): { positiveShare: number; negativeShare: number } {
+  const positive = new Decimal(positiveUsd || '0').abs();
+  const negative = new Decimal(negativeUsd || '0').abs();
+  const total = positive.plus(negative);
+  if (total.isZero()) return { positiveShare: 0, negativeShare: 0 };
+  return {
+    positiveShare: positive.div(total).mul(100).toNumber(),
+    negativeShare: negative.div(total).mul(100).toNumber(),
+  };
+}
 
 const statusLabels: Record<string, string> = {
   open: 'Открыта',
@@ -92,8 +107,7 @@ export function PortfolioTokenRow({
     [detail.data?.tradeGroups],
   );
   const selectedGroups = orders.filter((group) => selectedIds.has(group.id));
-  const totalOrders = item.positiveOrdersCount + item.negativeOrdersCount;
-  const positiveShare = totalOrders > 0 ? (item.positiveOrdersCount / totalOrders) * 100 : 0;
+  const split = orderPnlSplit(item.positiveUnrealizedUsd, item.negativeUnrealizedUsd);
   const price = marketPriceUsd ?? item.priceUsd;
 
   useEffect(() => {
@@ -150,7 +164,7 @@ export function PortfolioTokenRow({
   return (
     <div
       ref={rootRef}
-      className="overflow-hidden rounded-xl border border-zinc-200 transition-colors hover:border-sky-300"
+      className="overflow-hidden rounded-xl bg-zinc-50 transition-colors hover:bg-zinc-100"
     >
       <div
         role="button"
@@ -212,19 +226,29 @@ export function PortfolioTokenRow({
           </div>
 
           <div
-            className="flex w-[120px] shrink-0 items-center gap-2"
-            title="Паритет прибыльных и убыточных активных ордеров"
+            className="flex w-[160px] shrink-0 items-center gap-1.5"
+            title={`Прибыльные: ${formatUsd(item.positiveUnrealizedUsd)} (${item.positiveOrdersCount}) · Убыточные: ${formatUsd(item.negativeUnrealizedUsd)} (${item.negativeOrdersCount})`}
           >
-            <span className="font-mono text-[10px] text-sky-600">{item.positiveOrdersCount}</span>
+            <span className="shrink-0 font-mono text-[10px] text-positive">
+              {formatUsdCompact(item.positiveUnrealizedUsd)}
+            </span>
             <div className="flex h-2 flex-1 overflow-hidden rounded-full bg-zinc-200">
-              {totalOrders > 0 ? (
+              {split.positiveShare + split.negativeShare > 0 ? (
                 <>
-                  <span className="h-full bg-sky-500" style={{ width: `${positiveShare}%` }} />
-                  <span className="h-full flex-1 bg-red-500" />
+                  <span
+                    className="h-full bg-positive"
+                    style={{ width: `${split.positiveShare}%` }}
+                  />
+                  <span
+                    className="h-full bg-negative"
+                    style={{ width: `${split.negativeShare}%` }}
+                  />
                 </>
               ) : null}
             </div>
-            <span className="font-mono text-[10px] text-red-600">{item.negativeOrdersCount}</span>
+            <span className="shrink-0 font-mono text-[10px] text-negative">
+              {formatUsdCompact(item.negativeUnrealizedUsd)}
+            </span>
           </div>
 
           <div className="hidden w-[120px] shrink-0 min-[1850px]:block" aria-hidden />
@@ -272,7 +296,7 @@ export function PortfolioTokenRow({
         }`}
       >
         <div className="overflow-hidden">
-          <div className="border-t border-zinc-200 bg-zinc-50/50 p-3">
+          <div className="bg-white p-3">
             {detail.isPending ? <LoadingRows rows={2} /> : null}
             {detail.isError ? (
               <ErrorState

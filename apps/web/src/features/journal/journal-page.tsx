@@ -3,9 +3,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
-import { SegmentedControl } from '@/components/ui/segmented-control';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { TokenIcon } from '@/components/token-icon';
+import { FilterIcon } from '@/components/ui/icons';
 import { fetchAccounts, fetchAssets, fetchTransactions } from '@/lib/api';
 import { useStudioDesign } from '@/lib/design';
 import { toRussianError } from '@/lib/error-messages';
@@ -18,6 +18,7 @@ import type { Transaction } from '@nexter/contracts';
 import { TradeGroupDrawer } from '../operations/trade-group-drawer';
 import { ManualOperationDialog } from '../operations/manual-operation-dialog';
 import { JournalEntryDrawer } from './journal-entry-drawer';
+import { WorkspaceMenu } from '../workspace/workspace-menu';
 
 export type JournalTab = 'swap' | 'deposit' | 'withdrawal';
 
@@ -117,18 +118,27 @@ export function JournalPage({
       <PageHeader
         title={embedded ? 'Trading' : 'Журнал'}
         actions={
-          <Input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Введите запрос для поиска"
-            aria-label="Поиск по журналу"
-            className={
-              studio
-                ? 'h-9 w-full rounded-full border-zinc-200/70 bg-white px-5 shadow-sm sm:w-[320px] xl:w-[360px]'
-                : 'h-9 w-full sm:w-[380px]'
-            }
-          />
+          <>
+            <WorkspaceMenu
+              label="Фильтр"
+              icon={<FilterIcon />}
+              value={tab}
+              options={journalTabs}
+              onChange={setTab}
+            />
+            <Input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Введите запрос для поиска"
+              aria-label="Поиск по журналу"
+              className={
+                studio
+                  ? 'h-9 w-full rounded-full border-zinc-200/70 bg-white px-5 shadow-sm sm:w-[320px] xl:w-[360px]'
+                  : 'h-9 w-full sm:w-[380px]'
+              }
+            />
+          </>
         }
       />
 
@@ -138,14 +148,6 @@ export function JournalPage({
           Новая операция
         </Button>
       </div>
-
-      <SegmentedControl
-        value={tab}
-        onChange={setTab}
-        options={journalTabs}
-        ariaLabel="Тип операций журнала"
-        role="tablist"
-      />
 
       {transactions.isPending ? <LoadingRows rows={8} /> : null}
       {transactions.isError ? (
@@ -272,7 +274,6 @@ export function JournalPage({
         <TradeGroupDrawer
           groupId={orderGroupId}
           accounts={accountById}
-          assets={assetById}
           onClose={() => setOrderGroupId(null)}
         />
       ) : null}

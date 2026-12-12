@@ -20,7 +20,6 @@ import {
   createWatchlistFromContract,
   createWatchlistGroup,
   deleteWatchlistGroup,
-  fetchReports,
   fetchWatchlist,
   fetchWatchlistGroups,
   searchWatchlistToken,
@@ -123,15 +122,6 @@ export function WatchlistPage({
     getNextPageParam: (last) => (last.page.hasMore ? last.page.nextCursor : undefined),
     refetchInterval: runtime.watchlistPollSeconds * 1000,
   });
-  const reports = useQuery({
-    queryKey: ['reports', 'all-time'],
-    queryFn: () => fetchReports(),
-    staleTime: 60_000,
-  });
-  const realizedPnlByAsset = new Map(
-    reports.data?.byAsset.map((row) => [row.asset.id, row.realizedPnlUsd]) ?? [],
-  );
-  const assetStatsByAsset = new Map(reports.data?.byAsset.map((row) => [row.asset.id, row]) ?? []);
   const entries = watchlist.data?.pages.flatMap((page) => page.data) ?? [];
   const searchEntries = filterBySearch(entries, search, (entry) => [
     entry.asset.symbol,
@@ -476,8 +466,6 @@ export function WatchlistPage({
                         ? (asset, marketPriceUsd) => setBuyTarget({ asset, marketPriceUsd })
                         : undefined
                     }
-                    realizedPnlUsd={realizedPnlByAsset.get(entry.asset.id) ?? null}
-                    tradeStats={assetStatsByAsset.get(entry.asset.id) ?? null}
                   />
                 );
               })}

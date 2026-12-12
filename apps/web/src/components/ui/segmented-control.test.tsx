@@ -37,6 +37,22 @@ describe('SegmentedControl variants', () => {
     expect(html).toContain('bg-[#f1edff]');
   });
 
+  it('renders a red active tone for the falling market filter', () => {
+    const html = renderToStaticMarkup(
+      <SegmentedControl
+        value="a"
+        options={options}
+        onChange={() => undefined}
+        ariaLabel="Filters"
+        variant="studio"
+        tone="rose"
+      />,
+    );
+    expect(html).toContain('bg-negative-soft');
+    expect(html).toContain('text-negative');
+    expect(html).not.toContain('bg-[#f1edff]');
+  });
+
   it('renders a financial underline group', () => {
     const html = renderToStaticMarkup(
       <SegmentedControl

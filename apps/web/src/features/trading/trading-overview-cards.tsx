@@ -9,7 +9,6 @@ import {
   RobotIcon,
   WalletIcon,
 } from '@/components/ui/icons';
-import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { TokenIcon } from '@/components/token-icon';
 import {
@@ -285,15 +284,7 @@ export function handleMarketRowKeyDown(
   onOpen();
 }
 
-export function MarketTokenRow({
-  entry,
-  onOpen,
-  onBuy,
-}: {
-  entry: WatchlistEntry;
-  onOpen: () => void;
-  onBuy?: (entry: WatchlistEntry) => void;
-}) {
+export function MarketTokenRow({ entry, onOpen }: { entry: WatchlistEntry; onOpen: () => void }) {
   const value = entry.change24hPct;
   const positive = value !== null && new Decimal(value).gte(0);
 
@@ -316,19 +307,6 @@ export function MarketTokenRow({
             <span className="truncate text-xs font-semibold text-zinc-800">
               {entry.asset.symbol}
             </span>
-            {onBuy ? (
-              <Button
-                variant="info"
-                data-testid={`market-buy-${entry.asset.symbol}`}
-                className="h-7 shrink-0 px-2 text-[11px]"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onBuy(entry);
-                }}
-              >
-                Купить
-              </Button>
-            ) : null}
           </div>
           <div className="truncate text-[10px] text-zinc-500">
             {entry.marketCapUsd ? formatUsdCompact(entry.marketCapUsd) : '—'}
@@ -349,13 +327,7 @@ export function MarketTokenRow({
   );
 }
 
-export function MarketTodayCard({
-  onOpen,
-  onBuy,
-}: {
-  onOpen: (entry: WatchlistEntry) => void;
-  onBuy?: (entry: WatchlistEntry) => void;
-}) {
+export function MarketTodayCard({ onOpen }: { onOpen: (entry: WatchlistEntry) => void }) {
   const [side, setSide] = useState<'gainers' | 'losers'>('gainers');
   const market = useQuery({
     queryKey: ['overview-market'],
@@ -385,7 +357,7 @@ export function MarketTodayCard({
           ? Number(right.change24hPct) - Number(left.change24hPct)
           : Number(left.change24hPct) - Number(right.change24hPct),
       )
-      .slice(0, 7);
+      .slice(0, 6);
   }, [market.data, defaultGroupId, side]);
 
   return (
@@ -402,6 +374,7 @@ export function MarketTodayCard({
             ]}
             ariaLabel="Рынок сегодня"
             size="sm"
+            tone={side === 'losers' ? 'rose' : 'sky'}
           />
         }
       />
@@ -412,12 +385,7 @@ export function MarketTodayCard({
           <div className="py-6 text-center text-xs text-zinc-400">Нет данных</div>
         ) : (
           rows.map((entry) => (
-            <MarketTokenRow
-              key={entry.id}
-              entry={entry}
-              onOpen={() => onOpen(entry)}
-              onBuy={onBuy}
-            />
+            <MarketTokenRow key={entry.id} entry={entry} onOpen={() => onOpen(entry)} />
           ))
         )}
       </div>
@@ -584,14 +552,12 @@ export function TradingOverviewCards({
   depositsUsd,
   closedPnl24hUsd,
   onOpenMarketToken,
-  onBuy,
 }: {
   summaries: PortfolioTokenSummary[];
   cashUsd: string;
   depositsUsd: string;
   closedPnl24hUsd: string;
   onOpenMarketToken: (entry: WatchlistEntry) => void;
-  onBuy: (entry: WatchlistEntry) => void;
 }) {
   return (
     <div className="grid gap-4 xl:grid-cols-3">
@@ -601,7 +567,7 @@ export function TradingOverviewCards({
         depositsUsd={depositsUsd}
         closedPnl24hUsd={closedPnl24hUsd}
       />
-      <MarketTodayCard onOpen={onOpenMarketToken} onBuy={onBuy} />
+      <MarketTodayCard onOpen={onOpenMarketToken} />
       <BotsPnlCard />
     </div>
   );

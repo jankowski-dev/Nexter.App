@@ -82,7 +82,7 @@ export function TradeGroupBlock({
       type="button"
       onClick={() => onOpen(group)}
       aria-label={`Открыть сделку ${group.asset.symbol}`}
-      className="block w-full rounded-xl border border-zinc-200 p-3.5 text-left transition-colors hover:border-emerald-300 hover:bg-emerald-50/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
+      className="block w-full rounded-xl border border-zinc-200 p-3.5 text-left transition-colors hover:border-emerald-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
     >
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 xl:flex-nowrap">
         <div className="flex w-full min-w-[150px] max-w-[220px] items-center gap-2.5 sm:w-[250px] sm:max-w-none sm:shrink-0">
@@ -134,6 +134,15 @@ export function TradeGroupBlock({
           </div>
         </div>
 
+        {showClosedDate && group.closedAt ? (
+          <div className="min-w-[95px]">
+            <div className="text-[10px] text-zinc-500">Закрыта</div>
+            <div className="mt-0.5 text-sm font-medium text-zinc-800">
+              {formatDate(group.closedAt)}
+            </div>
+          </div>
+        ) : null}
+
         <div className="ml-auto grid grid-cols-2 gap-x-5 gap-y-1.5 text-right sm:grid-cols-4">
           <TradeMetric label="Средний курс" value={averagePrice} />
           <TradeMetric label="Инвестировано" value={formatUsd(investedUsd)} />
@@ -151,11 +160,6 @@ export function TradeGroupBlock({
           />
         </div>
       </div>
-      {showClosedDate && group.closedAt ? (
-        <div className="mt-1 text-right text-[10px] text-zinc-400">
-          Закрыта {formatDate(group.closedAt)}
-        </div>
-      ) : null}
     </button>
   );
 }

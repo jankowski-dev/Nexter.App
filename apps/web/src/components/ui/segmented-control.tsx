@@ -29,7 +29,7 @@ export function SegmentedControl<T extends string>({
   role?: 'group' | 'tablist';
   size?: 'sm' | 'md';
   stretch?: boolean;
-  tone?: 'emerald' | 'amber' | 'sky';
+  tone?: 'emerald' | 'amber' | 'sky' | 'rose';
   variant?: 'default' | 'underline' | 'studio' | 'financial' | 'financialPill';
   className?: string;
   buttonClassName?: string;
@@ -41,6 +41,7 @@ export function SegmentedControl<T extends string>({
     emerald: 'bg-emerald-50 font-medium text-emerald-800 ring-1 ring-emerald-200',
     amber: 'bg-amber-100 font-medium text-amber-950 ring-1 ring-amber-300',
     sky: 'bg-sky-50 font-medium text-sky-700 ring-1 ring-sky-200',
+    rose: 'bg-rose-50 font-medium text-rose-700 ring-1 ring-rose-200',
   }[tone];
   const containerTone = {
     default: 'rounded-xl border border-zinc-200 bg-zinc-50 p-1',
@@ -69,7 +70,9 @@ export function SegmentedControl<T extends string>({
       : resolvedVariant === 'financial'
         ? '-mb-px border-b-2 border-[#6d4aff] font-medium text-[#2f3440]'
         : resolvedVariant === 'studio'
-          ? 'bg-[#f1edff] font-medium text-[#5b21b6] ring-1 ring-[#ddd3ff]'
+          ? tone === 'rose'
+            ? 'bg-negative-soft font-medium text-negative'
+            : 'bg-[#f1edff] font-medium text-[#5b21b6] ring-1 ring-[#ddd3ff]'
           : resolvedVariant === 'financialPill'
             ? 'rounded-full bg-white font-medium text-[#6d4aff] shadow-sm'
             : activeTone;

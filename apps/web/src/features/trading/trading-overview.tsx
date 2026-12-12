@@ -4,6 +4,7 @@ import {
   fetchDashboardSummary,
   fetchPortfolioTokenSummaries,
   fetchPositions,
+  fetchWatchlistGroups,
   updateWatchlist,
 } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
@@ -50,9 +51,23 @@ export function TradingOverview() {
     queryFn: fetchDashboardSummary,
     refetchInterval: portfolioPoll,
   });
+  const watchlistGroups = useQuery({
+    queryKey: ['watchlist-groups'],
+    queryFn: fetchWatchlistGroups,
+    staleTime: 60_000,
+  });
+  const defaultGroupId = watchlistGroups.data?.groups.find((group) => group.isDefault)?.id ?? null;
   const activeTokenRows = (tokenSummaries.data?.data ?? []).filter(
     (item) => item.openOrdersCount > 0,
   );
+  const changeGroupsMutation = useMutation({
+    mutationFn: ({ id, groupIds }: { id: string; groupIds: string[] }) =>
+      updateWatchlist(id, { groupIds }),
+    onSuccess: (updated) => {
+      setMarketToken(updated);
+      void queryClient.invalidateQueries({ queryKey: ['overview-market'] });
+    },
+  });
   const swapMutation = useMutation({
     mutationFn: ({ id, swapEnabled }: { id: string; swapEnabled: boolean }) =>
       updateWatchlist(id, { swapEnabled }),
@@ -94,7 +109,6 @@ export function TradingOverview() {
         depositsUsd={dashboard.data?.depositsUsd ?? '0'}
         closedPnl24hUsd={dashboard.data?.closedPnl24hUsd ?? '0'}
         onOpenMarketToken={setMarketToken}
-        onBuy={(entry) => setBuyTarget({ asset: entry.asset, marketPriceUsd: entry.priceUsd })}
       />
 
       <SwapReviewPanel />
@@ -148,6 +162,12 @@ export function TradingOverview() {
       {marketToken ? (
         <TokenDrawer
           entry={marketToken}
+          groups={watchlistGroups.data?.groups ?? []}
+          defaultGroupId={defaultGroupId}
+          onGroupsChange={(entry, groupIds) =>
+            changeGroupsMutation.mutate({ id: entry.id, groupIds })
+          }
+          groupBusy={changeGroupsMutation.isPending}
           onClose={() => setMarketToken(null)}
           onSwapChange={(entry, swapEnabled) => swapMutation.mutate({ id: entry.id, swapEnabled })}
           swapBusy={swapMutation.isPending}
