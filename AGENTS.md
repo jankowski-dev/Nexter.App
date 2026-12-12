@@ -17,7 +17,9 @@ Current product areas:
 
 Removed (ADR 0090): `ИИ-торговля` module/UI/contracts/API/tab and the bot backtest module/UI/API/contracts/`backtestDefault*` settings. Do not reintroduce them. `ai_*` and `bot_backtest_runs` tables and AI-origin bot columns remain dormant; do not drop them without a separate approved destructive migration and backup.
 
-## Current state (2026-12-11)
+## Current state (2026-12-12)
+
+- Robots page redesign and daily bot stats (2026-12-12, no migration) are deployed as `580d6d9` / `502d8bc9-29d5-4cca-a498-49c44ff156b6`: the top `Статистика роботов` block, period selector and `GET /trading-bots/stats` are removed; `periodStats`, `BotAggregateStats` and `BotStatsPeriod` are gone. Each bot now returns `todayStats` (`plUsd`, `grossProfitUsd`, `grossLossUsd`) for closed sell trades since local midnight, while `stats` stays lifetime. Robots uses the standard header (sort, name search, status dropdown) with `Добавить робота` on the section-tabs row and counted strategy tabs. The compact card is icon-tinted by daily P&L (no full fill), shows fan/name/status/strategy, tick/uptime, budget, capital + %, daily profit/loss, lifetime PF, active/closed trades and a large `PL за сегодня`; description and win rate are gone, actions are icon-only. Overview `Автоматическая торговля` sums `todayStats`. Production has 66 migrations, `/health`/`/ready` 200, bundle `assets/index-DrDcsPg_.js`. Rollback image `18f816a5-3012-4849-b1fe-b66e13d13f38` (`da46f24`); no migration. Checks: full `pnpm test` API 344 passed / 205 skipped, web 379; format/lint/typecheck/build green; bots Playwright 1/1.
 
 - Orders hover and date cards (2026-12-12, no migration) are deployed as `da46f24` / `18f816a5-3012-4849-b1fe-b66e13d13f38`: Orders rows use the same light-blue hover border/fill as Tokens, `Открыта` sits immediately before `Доходность` and `Закрыта` immediately after it, both as compact label/date cards. Production has 66 migrations, `/health`/`/ready` 200, bundle `assets/index-_grPtD4E.js`. Rollback image `a0a3610c-a4d4-4a87-adca-7c56c46f8d89` (`e5e3a57`); no migration. Checks: web 380; format/lint/typecheck/build green.
 
