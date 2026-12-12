@@ -119,6 +119,23 @@ test('bot create modal has no backtest action and the detail drawer keeps teleme
   const detailDialog = page.getByRole('dialog').filter({ hasText: 'Telemetry bot' });
   await expect(detailDialog).toBeVisible();
   await expect(detailDialog.getByRole('button', { name: 'Тестировать' })).toHaveCount(0);
+  await expect(detailDialog.getByRole('button', { name: 'Настройки' })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
+  await expect(detailDialog.getByRole('button', { name: 'Параметры стратегии' })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
+  await expect(detailDialog.getByRole('button', { name: /^Статистика/ })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  await expect(detailDialog.getByRole('button', { name: 'Журнал бота' })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
+  await expect(detailDialog.getByText('Сигналы стратегии по токенам')).toHaveCount(0);
   await detailDialog.getByRole('button', { name: 'Телеметрия' }).click();
   const telemetryDialog = page.getByRole('dialog').filter({ hasText: 'Телеметрия ·' });
   await expect(telemetryDialog).toBeVisible();

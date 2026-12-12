@@ -20,24 +20,41 @@ function rangeLabel(days: (typeof RANGES)[number]): string {
   return days === 1 ? '24ч' : days === 365 ? '1г' : `${days}д`;
 }
 
-export function BotEquityChart({ botId, open }: { botId: string; open: boolean }) {
+export function BotEquityChart({
+  botId,
+  open,
+  currentEquityUsd,
+}: {
+  botId: string;
+  open: boolean;
+  currentEquityUsd: string;
+}) {
   const [days, setDays] = useState<(typeof RANGES)[number]>(7);
   const equity = useQuery({
     queryKey: ['trading-bot-equity', botId, days],
-    queryFn: () => fetchBotEquity(botId, 1000, 0, days),
+    queryFn: () => fetchBotEquity(botId, 1500, 0, days),
     enabled: Boolean(botId) && open,
     refetchInterval: 15_000,
   });
 
-  const points = (equity.data?.data ?? []).map((point) => ({
+  const snapshotPoints = (equity.data?.data ?? []).map((point) => ({
     label: days <= 7 ? formatDateTime(point.capturedAt) : formatDate(point.capturedAt),
     value: Number(point.equityUsd),
   }));
-  const first = points[0]?.value;
-  const last = points.at(-1)?.value;
-  const change = first !== undefined && last !== undefined ? last - first : null;
+  const liveValue = Number(currentEquityUsd);
+  const points = (() => {
+    if (!Number.isFinite(liveValue)) return snapshotPoints;
+    const lastSnapshot = snapshotPoints.at(-1);
+    if (lastSnapshot && Math.abs(lastSnapshot.value - liveValue) < 0.005) return snapshotPoints;
+    return [...snapshotPoints, { label: 'Сейчас', value: liveValue }];
+  })();
+  const first = snapshotPoints[0]?.value;
+  const current = Number.isFinite(liveValue) ? liveValue : snapshotPoints.at(-1)?.value;
+  const change = first !== undefined && current !== undefined ? current - first : null;
   const changePct =
-    first !== undefined && last !== undefined && first > 0 ? ((last - first) / first) * 100 : null;
+    first !== undefined && current !== undefined && first > 0
+      ? ((current - first) / first) * 100
+      : null;
   const positive = (change ?? 0) >= 0;
 
   return (
@@ -45,10 +62,10 @@ export function BotEquityChart({ botId, open }: { botId: string; open: boolean }
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <CardTitle>Капитал</CardTitle>
-          {last !== undefined ? (
+          {current !== undefined ? (
             <div className="mt-1 flex flex-wrap items-baseline gap-2">
               <span className="font-mono text-2xl font-semibold tabular-nums text-zinc-900">
-                {formatUsd(String(last))}
+                {formatUsd(String(current))}
               </span>
               {change !== null ? (
                 <span className={`font-mono text-sm ${pnlTone(String(change))}`}>

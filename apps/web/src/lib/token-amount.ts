@@ -29,3 +29,18 @@ export function formatTokenAmountForPrice(value: string, priceUsd: string | null
   if (!rounded.gt(0)) return formatTokenAmount(value, 8);
   return formatTokenAmount(rounded.toFixed(), digits);
 }
+
+/**
+ * Table-friendly token quantities: cheap or large amounts lose fractional
+ * noise (thousands -> 1 decimal, tens of thousands+ -> whole tokens), while
+ * expensive tokens keep two decimals. Round down so displayed amounts never
+ * exceed the actual balance.
+ */
+export function formatTokenAmountForTrade(value: string, priceUsd: string | null): string {
+  const amount = new Decimal(value);
+  const price = priceUsd && isPositiveDecimal(priceUsd) ? new Decimal(priceUsd) : null;
+  const digits = price && price.lte('0.1') ? 0 : amount.gte(10_000) ? 0 : amount.gte(1_000) ? 1 : 2;
+  const rounded = amount.toDecimalPlaces(digits, Decimal.ROUND_DOWN);
+  if (!rounded.gt(0)) return formatTokenAmount(value, 8);
+  return formatTokenAmount(rounded.toFixed(), digits);
+}

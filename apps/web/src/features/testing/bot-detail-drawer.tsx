@@ -4,29 +4,19 @@ import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { Drawer } from '@/components/ui/drawer';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { FanIcon } from '@/components/live-refresh-indicator';
+import { ClockIcon, RefreshIcon } from '@/components/ui/icons';
 import { TokenIcon } from '@/components/token-icon';
 import { BotIcon } from './bot-icon';
 import { BotEquityChart } from './bot-equity-chart';
-import {
-  fetchBotEvents,
-  fetchBotSignals,
-  fetchBotTradeSummaries,
-  fetchBotTrades,
-  fetchTradingBot,
-} from '@/lib/api';
+import { fetchBotEvents, fetchBotTradeSummaries, fetchBotTrades, fetchTradingBot } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
-import {
-  formatDateTime,
-  formatPct,
-  formatPrice,
-  formatSignedUsd,
-  formatTokenAmount,
-  formatUsd,
-  pnlTone,
-} from '@/lib/format';
+import { formatDateTime, formatPrice, formatSignedUsd, formatUsd, pnlTone } from '@/lib/format';
+import { formatTokenAmountForTrade } from '@/lib/token-amount';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { BotUptimeText } from './bot-uptime';
+import { BotStatsPanel } from './bot-stats-panel';
+import { CollapsibleCard } from './collapsible-card';
 import { AiJournalPanel } from './ai-journal-panel';
 import { formatStrategyParamValue } from './strategy-params';
 import type { BotStatus, BotSummary } from '@nexter/contracts';
@@ -51,20 +41,6 @@ const eventLabels: Record<string, string> = {
   closed_all: 'закрытие позиций',
   token_removed: 'токен удалён',
 };
-
-function BotUptimeCard({ startedAt, running }: { startedAt: string | null; running: boolean }) {
-  return (
-    <Card className="tone-surface tone-surface-emerald">
-      <CardTitle>В работе</CardTitle>
-      <BotUptimeText
-        startedAt={startedAt}
-        running={running}
-        className="mt-1 block font-mono text-xl font-semibold tabular-nums text-emerald-800"
-      />
-      <CardDescription>{running ? 'С момента запуска' : 'Робот остановлен'}</CardDescription>
-    </Card>
-  );
-}
 
 export function BotDetailDrawer({
   botId,
@@ -115,12 +91,6 @@ export function BotDetailDrawer({
   });
   const tradeRows = trades.data?.pages.flatMap((page) => page.data) ?? [];
   const eventRows = events.data?.pages.flatMap((page) => page.data) ?? [];
-  const signals = useQuery({
-    queryKey: ['trading-bot-signals', botId],
-    queryFn: () => fetchBotSignals(botId as string),
-    enabled: Boolean(botId) && open,
-    refetchInterval: 15_000,
-  });
   const tradeSummaries = useQuery({
     queryKey: ['trading-bot-trade-summaries', botId],
     queryFn: () => fetchBotTradeSummaries(botId as string),
@@ -158,6 +128,7 @@ export function BotDetailDrawer({
 
   const { bot, strategy, strategyParams, tokens, positions } = detail.data;
   const stats = bot.stats;
+  const running = bot.status === 'running';
 
   return (
     <>
@@ -165,8 +136,58 @@ export function BotDetailDrawer({
         open={open}
         onClose={onClose}
         title={bot.name}
-        titleIcon={<BotIcon icon={bot.icon} strategyIcon={strategy.icon} className="h-8 w-8" />}
-        description={`${strategy.name} · ${statusLabels[bot.status]}`}
+        headerStart={
+          <div className="w-full min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <BotIcon icon={bot.icon} strategyIcon={strategy.icon} className="h-10 w-10" />
+              <FanIcon spinning={running} />
+              <span className="min-w-0 truncate text-lg font-semibold text-zinc-900">
+                {bot.name}
+              </span>
+              <Badge tone={running ? 'success' : 'neutral'}>{statusLabels[bot.status]}</Badge>
+              <Badge tone="info">{strategy.name}</Badge>
+              {bot.origin === 'ai' ? (
+                <Badge tone="warning">
+                  ИИ{bot.evaluationTimeframe ? ` · ${bot.evaluationTimeframe}` : ''}
+                </Badge>
+              ) : null}
+              {bot.lastTickAt ? (
+                <span className="inline-flex items-center gap-1 text-[11px] text-zinc-500">
+                  <RefreshIcon className="h-3.5 w-3.5" />
+                  {formatDateTime(bot.lastTickAt)}
+                </span>
+              ) : null}
+              {running ? (
+                <span className="inline-flex items-center gap-1 text-[11px] text-zinc-500">
+                  <ClockIcon className="h-3.5 w-3.5" />
+                  <BotUptimeText
+                    startedAt={bot.startedAt}
+                    running
+                    className="font-mono text-zinc-700"
+                  />
+                </span>
+              ) : null}
+            </div>
+            {tokens.length > 0 ? (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {tokens.map((token) => (
+                  <span
+                    key={token.assetId}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-xs text-zinc-700"
+                  >
+                    <TokenIcon
+                      logoUrl={token.logoUrl}
+                      symbol={token.symbol}
+                      className="h-5 w-5 text-[9px]"
+                    />
+                    {token.symbol}
+                    <span className="text-zinc-400">{token.chainCode}</span>
+                  </span>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        }
         size="lg"
         footer={
           <div className="flex w-full flex-wrap items-center justify-between gap-2">
@@ -217,247 +238,11 @@ export function BotDetailDrawer({
           </div>
         }
       >
-        <div className="space-y-4">
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3">
-            <div>
-              <div className="text-sm font-medium text-zinc-800">{strategy.name}</div>
-              <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
-                <span className="font-mono">{strategy.key}</span>
-                <Badge tone={strategy.kind === 'system' ? 'info' : 'warning'}>
-                  {strategy.kind === 'system' ? 'Системная' : 'Кастомная'}
-                </Badge>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 text-sm text-zinc-600">
-              {bot.status === 'running' ? <FanIcon spinning /> : null}
-              <Badge tone={bot.status === 'running' ? 'success' : 'neutral'}>
-                {statusLabels[bot.status]}
-              </Badge>
-            </div>
-          </div>
+        <div key={botId} className="space-y-3">
+          <BotEquityChart botId={botId} open={open} currentEquityUsd={stats.equityUsd} />
 
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <BotUptimeCard startedAt={bot.startedAt} running={bot.status === 'running'} />
-            <Card className="tone-surface tone-surface-sky">
-              <CardTitle>Капитал</CardTitle>
-              <div className="mt-1 font-mono text-xl font-semibold">
-                {formatUsd(stats.equityUsd)}
-              </div>
-              <CardDescription>
-                Кэш {formatUsd(stats.cashUsd)} · просадка {stats.maxDrawdownPct ?? '—'}%
-              </CardDescription>
-            </Card>
-            <Card className="tone-surface tone-surface-violet">
-              <CardTitle>Общий PL</CardTitle>
-              <div className={`mt-1 font-mono text-xl font-semibold ${pnlTone(stats.totalPnlUsd)}`}>
-                {formatSignedUsd(stats.totalPnlUsd)}
-              </div>
-              <CardDescription>Бюджет {formatUsd(stats.budgetUsd)}</CardDescription>
-            </Card>
-            <Card className="tone-surface tone-surface-amber">
-              <CardTitle>Профит-фактор</CardTitle>
-              <div className="mt-1 font-mono text-xl font-semibold">
-                {stats.profitFactor ?? '—'}
-              </div>
-              <CardDescription>
-                Win rate {stats.winRate ? `${stats.winRate}%` : '—'}
-              </CardDescription>
-            </Card>
-            <Card className="tone-surface tone-surface-emerald">
-              <CardTitle>Прибыль</CardTitle>
-              <div className="mt-1 font-mono text-xl font-semibold text-emerald-700">
-                {formatUsd(stats.grossProfitUsd)}
-              </div>
-              <CardDescription>Реализованная за всё время</CardDescription>
-            </Card>
-            <Card className="tone-surface tone-surface-rose">
-              <CardTitle>Убыток</CardTitle>
-              <div className="mt-1 font-mono text-xl font-semibold text-red-700">
-                {formatUsd(stats.grossLossUsd)}
-              </div>
-              <CardDescription>Реализованный за всё время</CardDescription>
-            </Card>
-            <Card className="tone-surface tone-surface-sky">
-              <CardTitle>Сделки</CardTitle>
-              <div className="mt-1 font-mono text-xl font-semibold">{stats.tradesCount}</div>
-              <CardDescription>
-                {stats.wins} / {stats.losses} · покупок {stats.buysCount} · открыто{' '}
-                {stats.openPositions}
-              </CardDescription>
-            </Card>
-          </div>
-
-          <Card>
-            <CardTitle hint="Только сделки, которые уже совершил робот.">
-              Статистика по токенам
-            </CardTitle>
-            {tradeSummaries.isError ? (
-              <p className="mt-3 text-sm text-red-700">
-                {toRussianError(tradeSummaries.error, 'Не удалось загрузить статистику по токенам')}
-              </p>
-            ) : !tradeSummaries.data || tradeSummaries.data.data.length === 0 ? (
-              <CardDescription>Сделок пока нет.</CardDescription>
-            ) : (
-              <div className="mt-3 space-y-2">
-                {tradeSummaries.data.data.map((row) => (
-                  <div
-                    key={row.asset.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 p-3"
-                  >
-                    <div className="flex min-w-[150px] items-center gap-2.5">
-                      <TokenIcon
-                        logoUrl={row.asset.logoUrl}
-                        symbol={row.asset.symbol}
-                        className="h-8 w-8 text-[10px]"
-                      />
-                      <div className="min-w-0">
-                        <div className="truncate text-sm font-semibold text-zinc-900">
-                          {row.asset.symbol}
-                        </div>
-                        <div className="truncate text-[11px] text-zinc-500">
-                          {row.asset.name} · {row.asset.chainCode}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="ml-auto grid grid-cols-2 gap-x-6 gap-y-1 text-right text-xs sm:grid-cols-4">
-                      <div>
-                        <div className="text-zinc-500">PL</div>
-                        <div className={`font-mono ${pnlTone(row.realizedPnlUsd)}`}>
-                          {formatSignedUsd(row.realizedPnlUsd)}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-zinc-500">Доход</div>
-                        <div className="font-mono text-emerald-700">
-                          {formatUsd(row.grossProfitUsd)}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-zinc-500">Убыток</div>
-                        <div className="font-mono text-red-700">{formatUsd(row.grossLossUsd)}</div>
-                      </div>
-                      <div>
-                        <div className="text-zinc-500">Сделок</div>
-                        <div className="font-mono text-zinc-800">{row.tradesCount}</div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Card>
-
-          <BotEquityChart botId={botId} open={open} />
-
-          <Card>
-            <CardTitle>Токены</CardTitle>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {tokens.map((token) => (
-                <span
-                  key={token.assetId}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 px-2.5 py-1 text-xs text-zinc-700"
-                >
-                  <TokenIcon
-                    logoUrl={token.logoUrl}
-                    symbol={token.symbol}
-                    className="h-5 w-5 text-[9px]"
-                  />
-                  {token.symbol}
-                  <span className="text-zinc-400">{token.chainCode}</span>
-                </span>
-              ))}
-            </div>
-          </Card>
-
-          <Card>
-            <CardTitle>Сигналы стратегии по токенам</CardTitle>
-            <CardDescription>
-              Что стратегия видит по каждому токену на последнем тике. Если сигнала на покупку нет,
-              здесь будет причина.
-            </CardDescription>
-            {signals.isError ? (
-              <p className="mt-2 text-sm text-red-700">
-                {toRussianError(signals.error, 'Не удалось загрузить сигналы')}
-              </p>
-            ) : !signals.data || signals.data.data.length === 0 ? (
-              <CardDescription>
-                Сигналы появятся после первого тика запущенного робота.
-              </CardDescription>
-            ) : (
-              <div className="mt-3 overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-zinc-200 text-left text-xs text-zinc-500">
-                      <th className="py-2 pr-3 font-medium">Токен</th>
-                      <th className="py-2 pr-3 text-right font-medium">Цена</th>
-                      <th className="py-2 pr-3 text-right font-medium">24 ч</th>
-                      <th className="py-2 pr-3 font-medium">Сигнал</th>
-                      <th className="py-2 pr-3 font-medium">Причина</th>
-                      <th className="py-2 text-right font-medium">Обновлено</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {signals.data.data.map((signal) => (
-                      <tr
-                        key={signal.assetId}
-                        className="border-b border-zinc-100 last:border-0 align-top"
-                      >
-                        <td className="py-2 pr-3">
-                          <div className="flex items-center gap-2">
-                            <TokenIcon logoUrl={signal.logoUrl} symbol={signal.symbol} />
-                            <div>
-                              <div className="font-medium">
-                                {signal.symbol}
-                                {signal.hasPosition ? (
-                                  <Badge tone="success" className="ml-2">
-                                    В позиции
-                                  </Badge>
-                                ) : null}
-                              </div>
-                              <div className="text-[11px] text-zinc-500">{signal.chainCode}</div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="py-2 pr-3 text-right font-mono">
-                          {formatPrice(signal.priceUsd)}
-                        </td>
-                        <td
-                          className={`py-2 pr-3 text-right font-mono ${pnlTone(signal.change24hPct)}`}
-                        >
-                          {formatPct(signal.change24hPct)}
-                        </td>
-                        <td className="py-2 pr-3">
-                          <Badge
-                            tone={
-                              signal.action === 'buy'
-                                ? 'success'
-                                : signal.action === 'sell'
-                                  ? 'warning'
-                                  : 'neutral'
-                            }
-                          >
-                            {signal.action === 'buy'
-                              ? 'Покупка'
-                              : signal.action === 'sell'
-                                ? 'Продажа'
-                                : 'Ждёт'}
-                          </Badge>
-                        </td>
-                        <td className="py-2 pr-3 text-xs text-zinc-600">{signal.reason}</td>
-                        <td className="py-2 text-right text-xs text-zinc-500">
-                          {signal.updatedAt ? formatDateTime(signal.updatedAt) : '—'}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </Card>
-
-          <Card>
-            <CardTitle>Настройки</CardTitle>
-            <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-4">
+          <CollapsibleCard title="Настройки">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-4">
               <div>
                 <div className="text-zinc-500">Бюджет</div>
                 <div className="font-mono text-zinc-900">{formatUsd(bot.budgetUsd)}</div>
@@ -486,18 +271,11 @@ export function BotDetailDrawer({
                 <div className="text-zinc-500">Дневной лимит убытка</div>
                 <div className="font-mono text-zinc-900">{bot.maxDailyLossPct}%</div>
               </div>
-              <div>
-                <div className="text-zinc-500">Последний тик</div>
-                <div className="font-mono text-zinc-900">
-                  {bot.lastTickAt ? formatDateTime(bot.lastTickAt) : '—'}
-                </div>
-              </div>
             </div>
-          </Card>
+          </CollapsibleCard>
 
-          <Card>
-            <CardTitle>Параметры стратегии</CardTitle>
-            <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-4">
+          <CollapsibleCard title="Параметры стратегии">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-4">
               {strategy.paramFields.map((field) => {
                 const value = strategyParams[field.key];
                 return (
@@ -510,7 +288,19 @@ export function BotDetailDrawer({
                 );
               })}
             </div>
-          </Card>
+          </CollapsibleCard>
+
+          <BotStatsPanel
+            stats={stats}
+            rows={tradeSummaries.data?.data ?? []}
+            loading={tradeSummaries.isPending}
+            error={
+              tradeSummaries.isError
+                ? toRussianError(tradeSummaries.error, 'Не удалось загрузить статистику по токенам')
+                : undefined
+            }
+            onRetry={() => void tradeSummaries.refetch()}
+          />
 
           <Card>
             <CardTitle>Открытые позиции</CardTitle>
@@ -546,7 +336,7 @@ export function BotDetailDrawer({
                             </div>
                           </td>
                           <td className="py-2 pr-3 text-right font-mono">
-                            {formatTokenAmount(position.amount, 8)}
+                            {formatTokenAmountForTrade(position.amount, position.currentPriceUsd)}
                           </td>
                           <td className="py-2 pr-3 text-right font-mono">
                             {formatPrice(position.avgCostUsd)}
@@ -600,8 +390,7 @@ export function BotDetailDrawer({
                       <th className="py-2 pr-3 font-medium">Сторона</th>
                       <th className="py-2 pr-3 text-right font-medium">Кол-во</th>
                       <th className="py-2 pr-3 text-right font-medium">Цена</th>
-                      <th className="py-2 pr-3 text-right font-medium">PL</th>
-                      <th className="py-2 font-medium">Причина</th>
+                      <th className="py-2 text-right font-medium">PL</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -617,19 +406,18 @@ export function BotDetailDrawer({
                           </Badge>
                         </td>
                         <td className="py-2 pr-3 text-right font-mono">
-                          {formatTokenAmount(trade.amount, 8)}
+                          {formatTokenAmountForTrade(trade.amount, trade.priceUsd)}
                         </td>
                         <td className="py-2 pr-3 text-right font-mono">
                           {formatPrice(trade.priceUsd)}
                         </td>
                         <td
-                          className={`py-2 pr-3 text-right font-mono ${pnlTone(trade.realizedPnlUsd)}`}
+                          className={`py-2 text-right font-mono ${pnlTone(trade.realizedPnlUsd)}`}
                         >
                           {trade.realizedPnlUsd !== '0.00000000'
                             ? formatSignedUsd(trade.realizedPnlUsd)
                             : '—'}
                         </td>
-                        <td className="py-2 text-xs text-zinc-500">{trade.reason}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -650,8 +438,7 @@ export function BotDetailDrawer({
             )}
           </Card>
 
-          <Card>
-            <CardTitle>Журнал бота</CardTitle>
+          <CollapsibleCard title="Журнал бота">
             {events.isError ? (
               <p className="text-sm text-red-700">
                 {toRussianError(events.error, 'Не удалось загрузить журнал')}
@@ -660,7 +447,7 @@ export function BotDetailDrawer({
               <CardDescription>Событий нет.</CardDescription>
             ) : (
               <>
-                <div className="mt-3 overflow-x-auto">
+                <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-zinc-200 text-left text-xs text-zinc-500">
@@ -703,7 +490,7 @@ export function BotDetailDrawer({
                 ) : null}
               </>
             )}
-          </Card>
+          </CollapsibleCard>
           <CardDescription>
             Сделки виртуальные. Реальные свопы и подписи не отправляются. Комиссия и проскальзывание
             симулируются настройками бота.

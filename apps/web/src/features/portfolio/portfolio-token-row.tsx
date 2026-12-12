@@ -278,16 +278,29 @@ export function PortfolioTokenRow({
           <div className="hidden min-w-0 flex-1 min-[1850px]:block" aria-hidden />
 
           <div className="ml-auto flex shrink-0 items-center gap-1">
-            <Button
-              variant="info"
-              className="h-8 px-2.5 text-xs"
-              onClick={(event) => {
-                event.stopPropagation();
-                onBuy(item.asset);
-              }}
-            >
-              Купить
-            </Button>
+            {selectedGroups.length > 0 ? (
+              <Button
+                variant="danger"
+                className="h-8 px-2.5 text-xs"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onSellOrders(selectedGroups);
+                }}
+              >
+                Продать · {selectedGroups.length}
+              </Button>
+            ) : (
+              <Button
+                variant="info"
+                className="h-8 px-2.5 text-xs"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onBuy(item.asset);
+                }}
+              >
+                Купить
+              </Button>
+            )}
           </div>
         </div>
       </div>
@@ -298,7 +311,7 @@ export function PortfolioTokenRow({
         }`}
       >
         <div className="overflow-hidden">
-          <div className="bg-white p-3">
+          <div className="bg-white px-3 pb-3 pt-0.5">
             {detail.isPending ? <LoadingRows rows={2} /> : null}
             {detail.isError ? (
               <ErrorState
@@ -315,15 +328,6 @@ export function PortfolioTokenRow({
                   <span className="text-xs text-zinc-500">
                     {orders.length} {pluralizeRu(orders.length, 'ордер', 'ордера', 'ордеров')}
                   </span>
-                  {selectedGroups.length > 0 ? (
-                    <Button
-                      variant="info"
-                      className="h-8 px-3 text-xs"
-                      onClick={() => onSellOrders(selectedGroups)}
-                    >
-                      Продать · {selectedGroups.length}
-                    </Button>
-                  ) : null}
                 </div>
                 <div className="space-y-2">
                   {orders.map((group, index) => {

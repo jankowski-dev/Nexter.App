@@ -1022,10 +1022,10 @@ export class TradingBotsService {
           since ? gte(botEquitySnapshots.capturedAt, since) : undefined,
         ),
       )
-      .orderBy(asc(botEquitySnapshots.capturedAt))
+      .orderBy(desc(botEquitySnapshots.capturedAt))
       .limit(limit)
       .offset(offset);
-    return { data: rows.map(toEquityPoint) };
+    return { data: rows.reverse().map(toEquityPoint) };
   }
 
   async signals(userId: string, id: string): Promise<BotSignalsResponse> {
