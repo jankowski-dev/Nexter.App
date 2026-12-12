@@ -225,14 +225,16 @@ export function PortfolioTokenRow({
             </div>
           </div>
 
+          <div className="hidden w-[40px] shrink-0 min-[1850px]:block" aria-hidden />
+
           <div
-            className="flex w-[160px] shrink-0 items-center gap-1.5"
+            className="flex w-[240px] shrink-0 items-center gap-2"
             title={`Прибыльные: ${formatUsd(item.positiveUnrealizedUsd)} (${item.positiveOrdersCount}) · Убыточные: ${formatUsd(item.negativeUnrealizedUsd)} (${item.negativeOrdersCount})`}
           >
-            <span className="shrink-0 font-mono text-[10px] text-positive">
+            <span className="shrink-0 font-mono text-[13px] font-semibold tabular-nums text-positive">
               {formatUsdCompact(item.positiveUnrealizedUsd)}
             </span>
-            <div className="flex h-2 flex-1 overflow-hidden rounded-full bg-zinc-200">
+            <div className="flex h-2.5 flex-1 overflow-hidden rounded-full bg-zinc-200">
               {split.positiveShare + split.negativeShare > 0 ? (
                 <>
                   <span
@@ -246,12 +248,10 @@ export function PortfolioTokenRow({
                 </>
               ) : null}
             </div>
-            <span className="shrink-0 font-mono text-[10px] text-negative">
+            <span className="shrink-0 font-mono text-[13px] font-semibold tabular-nums text-negative">
               {formatUsdCompact(item.negativeUnrealizedUsd)}
             </span>
           </div>
-
-          <div className="hidden w-[120px] shrink-0 min-[1850px]:block" aria-hidden />
 
           <div className="ml-auto grid min-w-0 grid-cols-2 gap-x-4 gap-y-2 text-right sm:grid-cols-3 xl:grid-cols-[90px_100px_95px_95px_70px_70px] xl:justify-end min-[1850px]:ml-0">
             <Metric label="Кол-во" value={formatTokenAmountForPrice(item.remainingAmount, price)} />
