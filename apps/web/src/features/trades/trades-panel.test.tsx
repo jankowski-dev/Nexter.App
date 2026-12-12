@@ -67,5 +67,11 @@ describe('TradeGroupBlock closed metrics', () => {
     expect(html).toContain('Инвестировано');
     expect(html).toContain(formatUsd(closedGroup.buyUsd));
     expect(html).toContain('>10<');
+    expect(html).toContain('Открыта');
+    expect(html).toContain('Закрыта');
+    expect(html).toContain('01.11.2026');
+    expect(html).toContain('01.12.2026');
+    expect(html).toContain('hover:border-emerald-300');
+    expect(html).toContain('hover:bg-emerald-50/20');
   });
 });
