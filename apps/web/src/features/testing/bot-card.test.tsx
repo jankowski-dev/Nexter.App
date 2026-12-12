@@ -69,8 +69,8 @@ describe('BotCard', () => {
 
     expect(html).toContain('PL за сегодня');
     expect(html).toContain('PL за всё время');
-    expect(html).toContain('Прибыль / Убыток за всё время');
-    expect(html).toContain('PF за всё время');
+    expect(html).toContain('Прибыль / Убыток');
+    expect(html).toContain('PF');
     expect(html).toContain('Активные / закрытые');
     expect(html).toContain('12,50');
     expect(html).toContain('100,00');
@@ -86,6 +86,7 @@ describe('BotCard', () => {
     const positive = render();
     expect(positive).toContain('text-positive');
     expect(positive).toContain('border-positive');
+    expect(positive).toContain('border-positive-soft');
 
     const negative = render({
       ...bot,
@@ -94,6 +95,7 @@ describe('BotCard', () => {
     });
     expect(negative).toContain('text-negative');
     expect(negative).toContain('border-negative');
+    expect(negative).toContain('border-negative-soft');
   });
 
   it('uses a gray neutral icon instead of the strategy color', () => {

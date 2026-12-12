@@ -48,7 +48,11 @@ export function BotCard({
   const allTime = new Decimal(bot.stats.totalPnlUsd);
   const tone = allTime.lt(0) ? 'negative' : allTime.gt(0) ? 'positive' : 'neutral';
   const cardTone =
-    tone === 'positive' ? 'border-positive' : tone === 'negative' ? 'border-negative' : '';
+    tone === 'positive'
+      ? 'border-positive-soft'
+      : tone === 'negative'
+        ? 'border-negative-soft'
+        : '';
   const budget = new Decimal(bot.budgetUsd);
   const equity = new Decimal(bot.stats.equityUsd);
   const capitalPct = budget.gt(0) ? equity.minus(budget).div(budget).mul(100).toFixed(2) : null;
@@ -188,7 +192,7 @@ export function BotCard({
             }
           />
           <CardStat
-            label="Прибыль / Убыток за всё время"
+            label="Прибыль / Убыток"
             value={
               <span>
                 <span className="text-positive">{formatUsd(bot.stats.grossProfitUsd)}</span>
@@ -197,7 +201,7 @@ export function BotCard({
               </span>
             }
           />
-          <CardStat label="PF за всё время" value={bot.stats.profitFactor ?? '—'} />
+          <CardStat label="PF" value={bot.stats.profitFactor ?? '—'} />
           <CardStat
             label="Активные / закрытые"
             value={
@@ -209,11 +213,11 @@ export function BotCard({
             }
           />
         </div>
-        <div className="ml-auto shrink-0 text-right">
+        <div className="ml-auto mr-8 shrink-0 text-right">
           <div className="text-[9px] font-medium uppercase tracking-wide text-zinc-400">
             PL за сегодня <span className="text-zinc-300">/</span> PL за всё время
           </div>
-          <div className="mt-0.5 flex items-baseline justify-end gap-2 font-mono text-2xl font-semibold tracking-tight tabular-nums">
+          <div className="mt-0.5 flex items-baseline justify-end gap-2 font-mono text-xl font-semibold tracking-tight tabular-nums">
             <span className={pnlTone(daily)}>{formatSignedUsd(bot.todayStats.plUsd)}</span>
             <span className="text-base font-normal text-zinc-300">/</span>
             <span className={pnlTone(allTime)}>{formatSignedUsd(bot.stats.totalPnlUsd)}</span>

@@ -556,8 +556,8 @@ export function TradingOverviewCards({
         depositsUsd={depositsUsd}
         closedPnl24hUsd={closedPnl24hUsd}
       />
-      <MarketTodayCard onOpen={onOpenMarketToken} />
       <BotsPnlCard />
+      <MarketTodayCard onOpen={onOpenMarketToken} />
     </div>
   );
 }
