@@ -296,6 +296,8 @@ Bearer `BOT_API_TOKEN`; origin/CSRF exempt (`@SkipOrigin`). The external `jankow
 
 Стратегии — read-only code registry; отдельных CRUD-эндпоинтов стратегий больше нет. Бюджет — от $100 и кратен $100; токены должны быть активными записями Базы токенов. Running-боты не редактируются. Справочник стратегий доступен в `Настройки → Стратегии`; бэктест роботов удалён (ADR 0090). Подробности — в `trading-bots.md`.
 
+`GET /trading-bots/bots/:id/equity` без `days` возвращает последние `limit` снимков (в возрастающем порядке после выборки), а с `days` — часовую или дневную агрегацию; это гарантирует, что график капитала содержит актуальный последний снимок.
+
 `GET /trading-bots/bots` — owner-scoped список ботов; `includeArchived=true` добавляет архивные. Каждый бот содержит lifetime-`stats` (бюджет, капитал, реализованный/нереализованный P&L, gross profit/loss, PF, win rate, закрытые покупки/продажи, открытые позиции, максимальная просадка) и `todayStats` (`plUsd`, `grossProfitUsd`, `grossLossUsd`) по закрытым sell-сделкам с начала текущего дня в `settings.timezone`. `tradesCount` — только закрытые sell-сделки, покупки — в `buysCount`. Отдельного aggregate-endpoint `/trading-bots/stats` больше нет; агрегаты для обзора считаются на клиенте из `todayStats`.
 
 ## 14. Sandbox (`/sandbox`)
