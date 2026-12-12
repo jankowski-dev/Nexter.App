@@ -78,7 +78,7 @@ export function SettingsPage() {
         <SettingsNavCard
           to="/settings/viber"
           title="ViberBot"
-          description="Сделки, P&L, остановки роботов и периодичность."
+          description="Сделки, PL, остановки роботов и периодичность."
           icon="notifications"
           tone="violet"
         />

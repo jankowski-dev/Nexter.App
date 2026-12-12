@@ -1436,7 +1436,7 @@ export function TokenTradeDrawer({
                   }`}
                 >
                   <div className="text-xs font-medium uppercase tracking-wide text-zinc-500">
-                    P&L по продаже
+                    PL по продаже
                   </div>
                   <div
                     className={`mt-1 font-mono text-2xl font-semibold ${

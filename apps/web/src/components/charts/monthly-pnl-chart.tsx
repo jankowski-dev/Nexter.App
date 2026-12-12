@@ -70,7 +70,7 @@ export function MonthlyPnlChart({
           viewBox={`0 0 ${WIDTH} ${height}`}
           className="h-auto w-full"
           role="img"
-          aria-label="Реализованный P&L по месяцам"
+          aria-label="Реализованный PL по месяцам"
           onMouseLeave={() => setHovered(null)}
         >
           <defs>

@@ -57,7 +57,7 @@ function GeneralForm({ settings }: { settings: Settings }) {
           />
         </div>
         <p className="text-sm text-zinc-600">
-          Базовая валюта и метод списания не редактируются: отчёты, P&L и экспорт считаются в USD по
+          Базовая валюта и метод списания не редактируются: отчёты, PL и экспорт считаются в USD по
           FIFO.
         </p>
       </SettingsCard>

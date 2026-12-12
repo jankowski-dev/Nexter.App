@@ -257,7 +257,7 @@ describe.runIf(canRun)('Trading bots e2e', () => {
       (item: { type: string }) => item.type === 'bot_trade_closed',
     );
     expect(botClose).toBeDefined();
-    expect(botClose.body).toContain('P&L:');
+    expect(botClose.body).toContain('PL:');
 
     const olderTrade = await agent
       .get(`/api/v1/trading-bots/bots/${botId}/trades?limit=1&offset=1`)
@@ -726,7 +726,7 @@ describe.runIf(canRun)('Trading bots e2e', () => {
     expect(updated.body.error.code).toBe('BOT_STATIC_LIMIT_SINGLE_TOKEN');
   }, 60_000);
 
-  it('returns all-time bot stats plus today P&L and excludes archived bots', async () => {
+  it('returns all-time bot stats plus today PL and excludes archived bots', async () => {
     const agent = request.agent(app.getHttpServer());
     const owner = await setupOwner(agent);
 

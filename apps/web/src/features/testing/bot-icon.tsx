@@ -18,7 +18,7 @@ export function BotIcon({
       ? 'border-positive bg-positive-soft'
       : tone === 'negative'
         ? 'border-negative bg-negative-soft'
-        : 'border-zinc-200 bg-white';
+        : 'border-zinc-300 bg-zinc-50';
   if (icon && /^data:image\/(png|jpeg|webp);base64,/.test(icon)) {
     return (
       <img

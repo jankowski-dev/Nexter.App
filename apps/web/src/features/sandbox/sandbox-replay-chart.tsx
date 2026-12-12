@@ -222,7 +222,7 @@ function SelectedAction({ action }: { action: SandboxReplayChartAction | null })
         <span>Сумма: ${Number(action.amountUsd).toFixed(2)}</span>
         {action.pnlUsd !== null ? (
           <span className={Number(action.pnlUsd) >= 0 ? 'text-emerald-700' : 'text-red-700'}>
-            P&L: ${Number(action.pnlUsd).toFixed(2)}
+            PL: ${Number(action.pnlUsd).toFixed(2)}
           </span>
         ) : null}
         {action.intentId ? <span className="font-mono">intent {action.intentId}</span> : null}

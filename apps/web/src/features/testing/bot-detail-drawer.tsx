@@ -248,7 +248,7 @@ export function BotDetailDrawer({
               </CardDescription>
             </Card>
             <Card className="tone-surface tone-surface-violet">
-              <CardTitle>Общий P&L</CardTitle>
+              <CardTitle>Общий PL</CardTitle>
               <div className={`mt-1 font-mono text-xl font-semibold ${pnlTone(stats.totalPnlUsd)}`}>
                 {formatSignedUsd(stats.totalPnlUsd)}
               </div>
@@ -321,7 +321,7 @@ export function BotDetailDrawer({
                     </div>
                     <div className="ml-auto grid grid-cols-2 gap-x-6 gap-y-1 text-right text-xs sm:grid-cols-4">
                       <div>
-                        <div className="text-zinc-500">P&L</div>
+                        <div className="text-zinc-500">PL</div>
                         <div className={`font-mono ${pnlTone(row.realizedPnlUsd)}`}>
                           {formatSignedUsd(row.realizedPnlUsd)}
                         </div>
@@ -527,7 +527,7 @@ export function BotDetailDrawer({
                         <th className="py-2 pr-3 text-right font-medium">Средняя</th>
                         <th className="py-2 pr-3 text-right font-medium">Сейчас</th>
                         <th className="py-2 pr-3 text-right font-medium">Стоимость</th>
-                        <th className="py-2 text-right font-medium">P&L</th>
+                        <th className="py-2 text-right font-medium">PL</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -600,7 +600,7 @@ export function BotDetailDrawer({
                       <th className="py-2 pr-3 font-medium">Сторона</th>
                       <th className="py-2 pr-3 text-right font-medium">Кол-во</th>
                       <th className="py-2 pr-3 text-right font-medium">Цена</th>
-                      <th className="py-2 pr-3 text-right font-medium">P&L</th>
+                      <th className="py-2 pr-3 text-right font-medium">PL</th>
                       <th className="py-2 font-medium">Причина</th>
                     </tr>
                   </thead>

@@ -193,7 +193,7 @@ export function AiJournalPanel({
             <p>• токены, позиции и последние сигналы по каждому токену;</p>
             <p>• все сделки за период с причиной, комиссией, проскальзыванием и снимком сигнала;</p>
             <p>• события робота: старт, стоп, покупки, продажи, ошибки, сброс;</p>
-            <p>• кривая эквити и реализованный/нереализованный P&amp;L;</p>
+            <p>• кривая эквити и реализованный/нереализованный PL;</p>
             <p>• движение цен и 24ч-изменения по токенам робота.</p>
           </div>
         </Card>
@@ -211,7 +211,7 @@ export function AiJournalPanel({
 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <SummaryTile
-              label="Реализованный P&L"
+              label="Реализованный PL"
               value={formatSignedUsd(report.summary.realizedPnlUsd)}
               tone={pnlTone(report.summary.realizedPnlUsd)}
             />

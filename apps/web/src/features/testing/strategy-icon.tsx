@@ -133,16 +133,18 @@ export function StrategyIcon({
   tone?: 'positive' | 'negative' | 'neutral';
 }) {
   const visual = visuals[icon] ?? visuals.beaker;
-  const toneClass =
+  const tile =
     tone === 'positive'
       ? 'border-positive bg-positive-soft text-positive'
       : tone === 'negative'
         ? 'border-negative bg-negative-soft text-negative'
-        : '';
+        : tone === 'neutral'
+          ? 'border-zinc-300 bg-zinc-50 text-zinc-600'
+          : visual.tile;
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex shrink-0 items-center justify-center rounded-xl border ${visual.tile} ${toneClass} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-xl border ${tile} ${className}`}
     >
       <svg
         viewBox="0 0 24 24"

@@ -169,7 +169,7 @@ function ViberForm({ settings }: { settings: Settings }) {
         />
         <ToggleField
           label="Закрытие сделок"
-          hint="Ручные и ончейн-закрытия, а также автоматические продажи роботов. В сообщении будет P&L."
+          hint="Ручные и ончейн-закрытия, а также автоматические продажи роботов. В сообщении будет PL."
           checked={values.viberTradeClosedEnabled}
           onChange={(checked) =>
             setValues((current) => ({ ...current, viberTradeClosedEnabled: checked }))

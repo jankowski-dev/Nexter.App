@@ -52,7 +52,7 @@ function NotificationsForm({ settings }: { settings: Settings }) {
         />
         <ToggleField
           label="Закрытие сделок"
-          hint="Ручное/ончейн-закрытие и автоматическая продажа робота. В уведомлении будет P&L."
+          hint="Ручное/ончейн-закрытие и автоматическая продажа робота. В уведомлении будет PL."
           checked={values.notifyTradesClosed}
           onChange={(checked) =>
             setValues((current) => ({ ...current, notifyTradesClosed: checked }))

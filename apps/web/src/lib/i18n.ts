@@ -25,7 +25,7 @@ export const messages = {
   },
   dashboard: {
     title: 'Дашборд',
-    subtitle: 'Каркас Nexter запущен. Здесь появится портфель, P&L и статистика.',
+    subtitle: 'Каркас Nexter запущен. Здесь появится портфель, PL и статистика.',
     checkApi: 'Проверить API',
     api: 'API',
     apiHint: 'Liveness probe /health',
@@ -34,7 +34,7 @@ export const messages = {
     phase: 'Фаза',
     phaseHint: 'Auth, 2FA, сессии, audit',
     nextPhase: 'Следующая фаза',
-    nextPhaseHint: 'Учёт, FIFO, P&L',
+    nextPhaseHint: 'Учёт, FIFO, PL',
     whatWorks: 'Что уже есть',
   },
 } as const;

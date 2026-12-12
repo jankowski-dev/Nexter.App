@@ -275,17 +275,17 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(page.getByText('Профит-фактор').first()).toBeVisible();
   await expect(page.getByText('Чистые пополнения')).toBeVisible();
   await expect(page.getByText('Чистая прибыль за период')).toHaveCount(0);
-  await expect(page.getByText('Реализованный P&L по FIFO и ключевые метрики периода.')).toHaveCount(
+  await expect(page.getByText('Реализованный PL по FIFO и ключевые метрики периода.')).toHaveCount(
     0,
   );
   await expect(page.getByText('Последние 12 месяцев выбранного периода.')).toHaveCount(0);
-  await expect(page.getByText('P&L, сборы, газ и количество операций.')).toHaveCount(0);
+  await expect(page.getByText('PL, сборы, газ и количество операций.')).toHaveCount(0);
   await expect(page.getByRole('columnheader', { name: 'Операции' })).toHaveCount(0);
   await expect(page.getByRole('columnheader', { name: 'Сальдо' })).toBeVisible({
     timeout: 15_000,
   });
-  await expect(page.getByRole('heading', { name: 'Реализованный P&L по месяцам' })).toBeVisible();
-  const pnlChart = page.getByRole('img', { name: 'Реализованный P&L по месяцам' });
+  await expect(page.getByRole('heading', { name: 'Реализованный PL по месяцам' })).toBeVisible();
+  const pnlChart = page.getByRole('img', { name: 'Реализованный PL по месяцам' });
   await expect(pnlChart).toBeVisible();
   const pnlPoint = pnlChart.getByRole('button').first();
   await expect(pnlPoint).toBeVisible({ timeout: 15_000 });

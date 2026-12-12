@@ -11,26 +11,19 @@ import type { BotSummary } from '@nexter/contracts';
 import { BotIcon } from './bot-icon';
 import { BotUptimeText } from './bot-uptime';
 
-function CardStat({
-  label,
-  value,
-  hint,
-  align = 'left',
-}: {
-  label: string;
-  value: ReactNode;
-  hint?: ReactNode;
-  align?: 'left' | 'right';
-}) {
+function CardStat({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className={align === 'right' ? 'text-right' : 'text-left'}>
+    <div className="min-w-0 text-left">
       <div className="text-[9px] font-medium uppercase tracking-wide text-zinc-400">{label}</div>
       <div className="mt-0.5 font-mono text-[13px] font-medium tabular-nums text-zinc-800">
         {value}
       </div>
-      {hint ? <div className="mt-0.5 text-[10px]">{hint}</div> : null}
     </div>
   );
+}
+
+function pnlTone(value: Decimal): string {
+  return value.lt(0) ? 'text-negative' : value.gt(0) ? 'text-positive' : 'text-zinc-800';
 }
 
 export function BotCard({
@@ -52,7 +45,10 @@ export function BotCard({
 }) {
   const running = bot.status === 'running';
   const daily = new Decimal(bot.todayStats.plUsd);
-  const tone = daily.lt(0) ? 'negative' : daily.gt(0) ? 'positive' : 'neutral';
+  const allTime = new Decimal(bot.stats.totalPnlUsd);
+  const tone = allTime.lt(0) ? 'negative' : allTime.gt(0) ? 'positive' : 'neutral';
+  const cardTone =
+    tone === 'positive' ? 'border-positive' : tone === 'negative' ? 'border-negative' : '';
   const budget = new Decimal(bot.budgetUsd);
   const equity = new Decimal(bot.stats.equityUsd);
   const capitalPct = budget.gt(0) ? equity.minus(budget).div(budget).mul(100).toFixed(2) : null;
@@ -70,7 +66,7 @@ export function BotCard({
       role="button"
       tabIndex={0}
       aria-label={`Открыть робота ${bot.name}`}
-      className="cursor-pointer bg-white p-3 transition-colors hover:border-emerald-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
+      className={`cursor-pointer bg-white p-3 transition-shadow hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 ${cardTone}`}
       onClick={onOpen}
       onKeyDown={(event) => {
         if (event.target !== event.currentTarget) return;
@@ -89,21 +85,19 @@ export function BotCard({
             className="h-11 w-11"
             alt=""
           />
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              {running ? <FanIcon spinning /> : null}
-              <span className="text-base font-semibold text-zinc-900">{bot.name}</span>
-              <Badge tone={running ? 'success' : 'neutral'}>
-                {running ? 'Работает' : bot.status === 'draft' ? 'Черновик' : 'Остановлен'}
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+            {running ? <FanIcon spinning /> : null}
+            <span className="text-base font-semibold text-zinc-900">{bot.name}</span>
+            <Badge tone={running ? 'success' : 'neutral'}>
+              {running ? 'Работает' : bot.status === 'draft' ? 'Черновик' : 'Остановлен'}
+            </Badge>
+            <Badge tone="info">{bot.strategy.name}</Badge>
+            {bot.origin === 'ai' ? (
+              <Badge tone="warning">
+                ИИ{bot.evaluationTimeframe ? ` · ${bot.evaluationTimeframe}` : ''}
               </Badge>
-              <Badge tone="info">{bot.strategy.name}</Badge>
-              {bot.origin === 'ai' ? (
-                <Badge tone="warning">
-                  ИИ{bot.evaluationTimeframe ? ` · ${bot.evaluationTimeframe}` : ''}
-                </Badge>
-              ) : null}
-            </div>
-            <div className="mt-1 flex flex-wrap items-center gap-3 text-[11px] text-zinc-500">
+            ) : null}
+            <div className="ml-1 flex flex-wrap items-center gap-3 text-[11px] text-zinc-500">
               {bot.lastTickAt ? (
                 <span className="inline-flex items-center gap-1">
                   <RefreshIcon className="h-3.5 w-3.5" />
@@ -113,7 +107,6 @@ export function BotCard({
               {running ? (
                 <span className="inline-flex items-center gap-1">
                   <ClockIcon className="h-3.5 w-3.5" />
-                  в работе
                   <BotUptimeText
                     startedAt={bot.startedAt}
                     running
@@ -175,49 +168,57 @@ export function BotCard({
         </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-x-5 gap-y-3 sm:grid-cols-3 lg:grid-cols-[1fr_1fr_1.2fr_0.7fr_1fr_auto]">
-        <CardStat label="Бюджет" value={formatUsd(bot.stats.budgetUsd)} />
-        <CardStat
-          label="Капитал"
-          value={formatUsd(bot.stats.equityUsd)}
-          hint={
-            capitalPct !== null ? (
-              <span className={capitalTone}>{formatPct(capitalPct)} к бюджету</span>
-            ) : null
-          }
-        />
-        <CardStat
-          label="Прибыль / Убыток за сегодня"
-          value={
-            <span>
-              <span className="text-positive">{formatUsd(bot.todayStats.grossProfitUsd)}</span>
-              <span className="mx-1 text-zinc-300">/</span>
-              <span className="text-negative">{formatUsd(bot.todayStats.grossLossUsd)}</span>
-            </span>
-          }
-        />
-        <CardStat label="PF" value={bot.stats.profitFactor ?? '—'} />
-        <CardStat
-          label="Активные / закрытые"
-          value={
-            <span>
-              <span className="text-positive">{bot.stats.openPositions}</span>
-              <span className="mx-1 text-zinc-300">/</span>
-              <span className="text-zinc-900">{bot.stats.tradesCount}</span>
-            </span>
-          }
-        />
-        <CardStat
-          align="right"
-          label="PL за сегодня"
-          value={
-            <span
-              className={`text-2xl font-semibold ${daily.lt(0) ? 'text-negative' : daily.gt(0) ? 'text-positive' : 'text-zinc-800'}`}
-            >
-              {formatSignedUsd(bot.todayStats.plUsd)}
-            </span>
-          }
-        />
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+        <div className="flex flex-wrap items-start gap-x-8 gap-y-3">
+          <CardStat label="Бюджет" value={formatUsd(bot.stats.budgetUsd)} />
+          <CardStat
+            label="Капитал"
+            value={
+              <span className="inline-flex items-baseline gap-1.5">
+                <span>{formatUsd(bot.stats.equityUsd)}</span>
+                {capitalPct !== null ? (
+                  <span
+                    className={`text-[10px] font-semibold ${capitalTone}`}
+                    title="Изменение к бюджету"
+                  >
+                    {formatPct(capitalPct)}
+                  </span>
+                ) : null}
+              </span>
+            }
+          />
+          <CardStat
+            label="Прибыль / Убыток за всё время"
+            value={
+              <span>
+                <span className="text-positive">{formatUsd(bot.stats.grossProfitUsd)}</span>
+                <span className="mx-1 text-zinc-300">/</span>
+                <span className="text-negative">{formatUsd(bot.stats.grossLossUsd)}</span>
+              </span>
+            }
+          />
+          <CardStat label="PF за всё время" value={bot.stats.profitFactor ?? '—'} />
+          <CardStat
+            label="Активные / закрытые"
+            value={
+              <span>
+                <span className="text-positive">{bot.stats.openPositions}</span>
+                <span className="mx-1 text-zinc-300">/</span>
+                <span className="text-zinc-900">{bot.stats.tradesCount}</span>
+              </span>
+            }
+          />
+        </div>
+        <div className="ml-auto shrink-0 text-right">
+          <div className="text-[9px] font-medium uppercase tracking-wide text-zinc-400">
+            PL за сегодня <span className="text-zinc-300">/</span> PL за всё время
+          </div>
+          <div className="mt-0.5 flex items-baseline justify-end gap-2 font-mono text-2xl font-semibold tracking-tight tabular-nums">
+            <span className={pnlTone(daily)}>{formatSignedUsd(bot.todayStats.plUsd)}</span>
+            <span className="text-base font-normal text-zinc-300">/</span>
+            <span className={pnlTone(allTime)}>{formatSignedUsd(bot.stats.totalPnlUsd)}</span>
+          </div>
+        </div>
       </div>
     </Card>
   );

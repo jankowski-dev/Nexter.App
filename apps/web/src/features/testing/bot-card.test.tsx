@@ -64,13 +64,16 @@ function render(value: BotSummary = bot) {
 }
 
 describe('BotCard', () => {
-  it('shows the compact all-time stats and today P&L without description or win rate', () => {
+  it('shows lifetime profit/loss, lifetime PF and both PL values without description or win rate', () => {
     const html = render();
 
     expect(html).toContain('PL за сегодня');
-    expect(html).toContain('Прибыль / Убыток за сегодня');
-    expect(html).toContain('PF');
+    expect(html).toContain('PL за всё время');
+    expect(html).toContain('Прибыль / Убыток за всё время');
+    expect(html).toContain('PF за всё время');
     expect(html).toContain('Активные / закрытые');
+    expect(html).toContain('12,50');
+    expect(html).toContain('100,00');
     expect(html).toContain('Сетка в диапазоне');
     expect(html).not.toContain('Secret description');
     expect(html).not.toContain('Win rate');
@@ -79,16 +82,27 @@ describe('BotCard', () => {
     expect(html).toContain('aria-label="Остановить робота Grid bot"');
   });
 
-  it('colors the robot icon by today P&L and only uses soft color on the icon', () => {
+  it('colors the icon and border by lifetime PL even when the bot is stopped', () => {
     const positive = render();
     expect(positive).toContain('text-positive');
     expect(positive).toContain('border-positive');
 
     const negative = render({
       ...bot,
-      todayStats: { plUsd: '-7.50', grossProfitUsd: '0', grossLossUsd: '7.5' },
+      status: 'stopped',
+      stats: { ...bot.stats, totalPnlUsd: '-50' },
     });
     expect(negative).toContain('text-negative');
     expect(negative).toContain('border-negative');
+  });
+
+  it('uses a gray neutral icon instead of the strategy color', () => {
+    const neutral = render({
+      ...bot,
+      status: 'stopped',
+      stats: { ...bot.stats, totalPnlUsd: '0' },
+    });
+    expect(neutral).toContain('border-zinc-300');
+    expect(neutral).not.toContain('border-amber-200');
   });
 });

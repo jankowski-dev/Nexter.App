@@ -235,7 +235,7 @@ export function TradeDetailPage() {
           <CardDescription>{consumptions.length} списаний</CardDescription>
         </Card>
         <Card>
-          <CardTitle>P&L</CardTitle>
+          <CardTitle>PL</CardTitle>
           <div className={`mt-1 font-mono text-2xl font-semibold ${pnlTone(group.totalPnlUsd)}`}>
             {formatSignedUsd(group.totalPnlUsd)}
           </div>
@@ -325,7 +325,7 @@ export function TradeDetailPage() {
         </Card>
 
         <Card>
-          <CardTitle hint="Реализованный P&L по лотам.">Списания</CardTitle>
+          <CardTitle hint="Реализованный PL по лотам.">Списания</CardTitle>
           {consumptions.length === 0 ? (
             <p className="mt-4 text-sm text-zinc-600">Списаний нет.</p>
           ) : (
@@ -336,7 +336,7 @@ export function TradeDetailPage() {
                     <th className="py-2 pr-3 font-medium">Дата</th>
                     <th className="py-2 pr-3 text-right font-medium">Количество</th>
                     <th className="py-2 pr-3 text-right font-medium">Выручка</th>
-                    <th className="py-2 text-right font-medium">P&L</th>
+                    <th className="py-2 text-right font-medium">PL</th>
                   </tr>
                 </thead>
                 <tbody>

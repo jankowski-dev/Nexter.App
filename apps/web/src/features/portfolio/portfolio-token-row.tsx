@@ -201,7 +201,7 @@ export function PortfolioTokenRow({
             className="w-[125px] shrink-0"
             title="Реализованный + нереализованный по активным ордерам"
           >
-            <div className="text-[10px] text-zinc-500">P&L</div>
+            <div className="text-[10px] text-zinc-500">PL</div>
             <div
               className={`mt-0.5 font-mono text-xl font-semibold tracking-tight ${pnlTone(
                 item.totalPnlUsd,
@@ -225,7 +225,7 @@ export function PortfolioTokenRow({
             </div>
           </div>
 
-          <div className="hidden w-[40px] shrink-0 min-[1850px]:block" aria-hidden />
+          <div className="hidden w-[8px] shrink-0 min-[1850px]:block" aria-hidden />
 
           <div
             className="flex w-[240px] shrink-0 items-center gap-2"
@@ -252,6 +252,8 @@ export function PortfolioTokenRow({
               {formatUsdCompact(item.negativeUnrealizedUsd)}
             </span>
           </div>
+
+          <div className="hidden w-[8px] shrink-0 min-[1850px]:block" aria-hidden />
 
           <div className="ml-auto grid min-w-0 grid-cols-2 gap-x-4 gap-y-2 text-right sm:grid-cols-3 xl:grid-cols-[90px_100px_95px_95px_70px_70px] xl:justify-end min-[1850px]:ml-0">
             <Metric label="Кол-во" value={formatTokenAmountForPrice(item.remainingAmount, price)} />
@@ -400,7 +402,7 @@ export function PortfolioTokenRow({
                           </div>
 
                           <div className="w-[116px] shrink-0 text-right">
-                            <div className="text-[10px] text-zinc-500">P&L</div>
+                            <div className="text-[10px] text-zinc-500">PL</div>
                             <div
                               className={`mt-0.5 font-mono text-[13px] font-semibold ${pnlTone(
                                 group.totalPnlUsd,

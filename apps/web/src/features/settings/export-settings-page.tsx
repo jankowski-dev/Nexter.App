@@ -9,7 +9,7 @@ import { SettingsCard, SettingsPageShell } from './settings-form';
 const datasets = [
   ['transactions', 'Транзакции', 'Все покупки, продажи, переводы и корректировки.'],
   ['positions', 'Позиции', 'Открытые лоты и остатки по активам.'],
-  ['trade-groups', 'Сделки', 'Группы сделок с реализованным и нереализованным P&L.'],
+  ['trade-groups', 'Сделки', 'Группы сделок с реализованным и нереализованным PL.'],
 ] as const;
 
 export function ExportSettingsPage() {

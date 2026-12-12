@@ -68,7 +68,7 @@ type BotFormState = {
 };
 
 const sortOptions: Array<{ value: Sort; label: string }> = [
-  { value: 'pnl', label: 'По P&L' },
+  { value: 'pnl', label: 'По PL' },
   { value: 'equity', label: 'По капиталу' },
   { value: 'profitFactor', label: 'По профит-фактору' },
 ];

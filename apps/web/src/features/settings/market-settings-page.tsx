@@ -59,7 +59,7 @@ function MarketForm({ settings }: { settings: Settings }) {
         <div className="grid gap-4 sm:grid-cols-2">
           <NumberField
             label="Обновление DEX-котировок"
-            hint="30–3600 секунд. Влияет на цену в портфеле и P&L."
+            hint="30–3600 секунд. Влияет на цену в портфеле и PL."
             value={values.marketQuoteIntervalSeconds}
             onChange={(value) => set('marketQuoteIntervalSeconds', value)}
             min={30}
