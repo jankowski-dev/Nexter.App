@@ -82,13 +82,7 @@ export function BotCard({
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <BotIcon
-            icon={bot.icon}
-            strategyIcon={bot.strategy.icon}
-            tone={tone}
-            className="h-11 w-11"
-            alt=""
-          />
+          <BotIcon strategyIcon={bot.strategy.icon} tone={tone} className="h-11 w-11" />
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
             {running ? <FanIcon spinning /> : null}
             <span className="text-base font-semibold text-zinc-900">{bot.name}</span>

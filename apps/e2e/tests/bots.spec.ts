@@ -69,12 +69,9 @@ test('bot create modal has no backtest action and the detail drawer keeps teleme
   const botDialog = page.getByRole('dialog').filter({ hasText: 'Новый робот' });
   await expect(botDialog).toBeVisible();
   await botDialog.getByLabel('Название').fill('E2E робот');
-  await botDialog
-    .locator('label')
-    .filter({ hasText: 'BASED' })
-    .first()
-    .getByRole('checkbox')
-    .check();
+  const basedCreateToken = botDialog.getByRole('button', { name: /BASED/ }).first();
+  await basedCreateToken.click();
+  await expect(basedCreateToken).toHaveAttribute('aria-pressed', 'true');
 
   await expect(botDialog.getByRole('button', { name: 'Тестировать' })).toHaveCount(0);
   await expect(page.getByRole('dialog')).toHaveCount(1);
@@ -136,33 +133,44 @@ test('bot create modal has no backtest action and the detail drawer keeps teleme
     'false',
   );
   await expect(detailDialog.getByText('Сигналы стратегии по токенам')).toHaveCount(0);
+  await expect(detailDialog.getByText('Ордера')).toBeVisible();
+  await expect(detailDialog.getByRole('tab', { name: 'Открытые' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await detailDialog.getByRole('tab', { name: 'Закрытые' }).click();
+  await expect(detailDialog.getByRole('tab', { name: 'Закрытые' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(detailDialog.getByText('Закрытых ордеров нет.')).toBeVisible();
+
+  await detailDialog.getByRole('button', { name: 'Изменить' }).click();
+  const editDialog = page.getByRole('dialog').filter({ hasText: 'Настройки робота' });
+  await expect(editDialog).toBeVisible();
+  await expect(detailDialog).toBeVisible();
+  await editDialog.getByRole('button', { name: 'Отмена' }).click();
+  await expect(editDialog).toHaveCount(0);
+  await expect(detailDialog).toBeVisible();
+
+  const telemetryDownload = page.waitForEvent('download');
   await detailDialog.getByRole('button', { name: 'Телеметрия' }).click();
-  const telemetryDialog = page.getByRole('dialog').filter({ hasText: 'Телеметрия ·' });
-  await expect(telemetryDialog).toBeVisible();
-  await expect(telemetryDialog.getByRole('button', { name: 'Собрать отчёт' })).toBeVisible();
-  await telemetryDialog.getByRole('button', { name: 'Готово' }).click();
+  expect((await telemetryDownload).suggestedFilename()).toContain('nexter-telemetry');
   await expect(page.getByRole('dialog')).toHaveCount(1);
 
   await detailDialog.getByRole('button', { name: 'Дублировать' }).click();
   const duplicateDialog = page.getByRole('dialog').filter({ hasText: 'Новый робот' });
   await expect(duplicateDialog).toBeVisible();
   await expect(duplicateDialog.getByLabel('Название')).toHaveValue('Telemetry bot (копия)');
-  await expect(
-    duplicateDialog.locator('label').filter({ hasText: 'BASED' }).first().getByRole('checkbox'),
-  ).toBeChecked();
+  const basedToken = duplicateDialog.getByRole('button', { name: /BASED/ }).first();
+  await expect(basedToken).toHaveAttribute('aria-pressed', 'true');
   await duplicateDialog.getByLabel('Название').fill('Telemetry bot 2');
-  await duplicateDialog
-    .locator('label')
-    .filter({ hasText: 'BASED' })
-    .first()
-    .getByRole('checkbox')
-    .uncheck();
-  await duplicateDialog
-    .locator('label')
-    .filter({ hasText: 'XNY' })
-    .first()
-    .getByRole('checkbox')
-    .check();
+  await basedToken.click();
+  await expect(basedToken).toHaveAttribute('aria-pressed', 'false');
+  const xnyToken = duplicateDialog.getByRole('button', { name: /XNY/ }).first();
+  await expect(xnyToken).toHaveAttribute('aria-pressed', 'false');
+  await xnyToken.click();
+  await expect(xnyToken).toHaveAttribute('aria-pressed', 'true');
   await duplicateDialog.getByRole('button', { name: 'Создать' }).click();
   const newBotDetail = page.getByRole('dialog').filter({ hasText: 'Telemetry bot 2' });
   await expect(newBotDetail).toBeVisible({ timeout: 20_000 });

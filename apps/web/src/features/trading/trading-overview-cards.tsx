@@ -348,7 +348,7 @@ export function MarketTodayCard({ onOpen }: { onOpen: (entry: WatchlistEntry) =>
           ? Number(right.change24hPct) - Number(left.change24hPct)
           : Number(left.change24hPct) - Number(right.change24hPct),
       )
-      .slice(0, 8);
+      .slice(0, 7);
   }, [market.data, defaultGroupId, side]);
 
   return (

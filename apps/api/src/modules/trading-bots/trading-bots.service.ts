@@ -19,7 +19,6 @@ import {
   settings,
   tradingBots,
   watchlist,
-  watchlistGroupItems,
   type BotEquitySnapshotRecord,
   type BotEventRecord,
   type BotTradeRecord,
@@ -52,7 +51,6 @@ import { Decimal, decimal, usdString } from '../../shared/money/decimal';
 import { resolveTimezone } from '../accounting/report-period';
 import { MarketQuoteService } from '../market-data/market-quote.service';
 import { TradingNotificationsService } from '../notifications/trading-notifications.service';
-import { TokenSettingsService } from '../settings/token-settings.service';
 import { strategyByKey, strategyTemplates } from '@nexter/strategies';
 import { sellSlippageUsd } from './bot-math';
 import type { Pool } from 'pg';
@@ -178,7 +176,6 @@ export class TradingBotsService {
     private readonly audit: AuditService,
     private readonly quotes: MarketQuoteService,
     private readonly tradingNotifications: TradingNotificationsService,
-    private readonly tokenSettings: TokenSettingsService,
   ) {}
 
   private async withRunnerLock<T>(fn: () => Promise<T>): Promise<T> {
@@ -1269,25 +1266,13 @@ export class TradingBotsService {
     existingBotId?: string,
     duplicateOfBotId?: string,
   ): Promise<void> {
-    const group = await this.tokenSettings.effectiveRobotGroup(userId);
-    if (!group) {
-      throw new BadRequestException({
-        code: 'VALIDATION_ERROR',
-        message: 'No robot group is available',
-        details: { missing: assetIds, groupId: null, groupName: null },
-      });
-    }
-
     const rows = await this.db
       .select({ assetId: watchlist.assetId })
       .from(watchlist)
-      .innerJoin(watchlistGroupItems, eq(watchlistGroupItems.watchlistId, watchlist.id))
       .where(
         and(
           eq(watchlist.userId, userId),
           isNull(watchlist.archivedAt),
-          eq(watchlistGroupItems.groupId, group.id),
-          eq(watchlistGroupItems.userId, userId),
           inArray(watchlist.assetId, assetIds),
         ),
       );
@@ -1313,7 +1298,7 @@ export class TradingBotsService {
         throw new BadRequestException({
           code: 'VALIDATION_ERROR',
           message: 'Source bot for duplication was not found',
-          details: { duplicateOfBotId, groupId: group.id, groupName: group.name },
+          details: { duplicateOfBotId },
         });
       }
       await this.addBotTokenAssetIds(duplicateOfBotId, assetIds, found);
@@ -1323,8 +1308,8 @@ export class TradingBotsService {
     if (missing.length > 0) {
       throw new BadRequestException({
         code: 'VALIDATION_ERROR',
-        message: 'All bot tokens must be in the configured robot group',
-        details: { missing, groupId: group.id, groupName: group.name },
+        message: 'All bot tokens must be in the watchlist',
+        details: { missing },
       });
     }
   }

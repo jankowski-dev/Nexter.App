@@ -19,7 +19,6 @@ import { Decimal, decimal, usdString } from '../../shared/money/decimal';
 import { strategyByKey } from '@nexter/strategies';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const DEFAULT_DAYS = 7;
 const MAX_DAYS = 180;
 const MAX_QUOTE_POINTS_PER_ASSET = 500;
 const MAX_EQUITY_POINTS = 1000;
@@ -38,9 +37,10 @@ function iso(value: Date | null): string | null {
   return value ? value.toISOString() : null;
 }
 
-function parseRange(query: BotTelemetryQuery): { from: Date; to: Date } {
+function parseRange(query: BotTelemetryQuery, botCreatedAt: Date): { from: Date; to: Date } {
+  const hasExplicitRange = Boolean(query.from || query.to);
   const to = query.to ? new Date(query.to) : new Date();
-  const from = query.from ? new Date(query.from) : new Date(to.getTime() - DEFAULT_DAYS * DAY_MS);
+  const from = query.from ? new Date(query.from) : new Date(botCreatedAt);
 
   if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) {
     throw new BadRequestException({
@@ -54,7 +54,7 @@ function parseRange(query: BotTelemetryQuery): { from: Date; to: Date } {
       message: 'Начало периода должно быть раньше окончания',
     });
   }
-  if (to.getTime() - from.getTime() > MAX_DAYS * DAY_MS) {
+  if (hasExplicitRange && to.getTime() - from.getTime() > MAX_DAYS * DAY_MS) {
     throw new BadRequestException({
       code: 'VALIDATION_ERROR',
       message: `Период телеметрии не может быть больше ${MAX_DAYS} дней`,
@@ -73,8 +73,6 @@ export class BotTelemetryService {
     botId: string,
     query: BotTelemetryQuery,
   ): Promise<BotTelemetryResponse> {
-    const { from, to } = parseRange(query);
-
     const [bot] = await this.db
       .select()
       .from(tradingBots)
@@ -90,6 +88,8 @@ export class BotTelemetryService {
     if (!bot) {
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Bot not found' });
     }
+
+    const { from, to } = parseRange(query, bot.createdAt);
 
     const [tokenRows, positionRows, tradeRows, eventRows, signalRows, equityRows] =
       await Promise.all([

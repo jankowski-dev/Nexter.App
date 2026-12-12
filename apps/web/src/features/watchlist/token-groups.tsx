@@ -30,25 +30,29 @@ export function TokenGroupTabs({
   groups,
   value,
   onChange,
+  showAll = true,
 }: {
   groups: WatchlistGroup[];
   value: string | null;
   onChange: (value: string | null) => void;
+  showAll?: boolean;
 }) {
   const studio = useStudioDesign();
 
   return (
     <div className="flex flex-wrap gap-2" role="tablist" aria-label="Группы токенов">
-      <button
-        type="button"
-        role="tab"
-        aria-selected={value === null}
-        onClick={() => onChange(null)}
-        className={groupClass(value === null, studio)}
-      >
-        <FolderIcon className="h-4 w-4" />
-        Все
-      </button>
+      {showAll ? (
+        <button
+          type="button"
+          role="tab"
+          aria-selected={value === null}
+          onClick={() => onChange(null)}
+          className={groupClass(value === null, studio)}
+        >
+          <FolderIcon className="h-4 w-4" />
+          Все
+        </button>
+      ) : null}
       {groups.map((group) => {
         const active = group.id === value;
         return (

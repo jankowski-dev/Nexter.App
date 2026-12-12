@@ -286,6 +286,12 @@ describe.runIf(canRun)('Trading bots e2e', () => {
     expect(equityWeek.body.data.length).toBeGreaterThanOrEqual(1);
     expect(equityWeek.body.data[0].capturedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
 
+    const fullTelemetry = await agent
+      .get(`/api/v1/trading-bots/bots/${botId}/telemetry`)
+      .expect(200);
+    expect(fullTelemetry.body.range.from).toBe(detail.body.bot.createdAt);
+    expect(fullTelemetry.body.summary.trades).toBe(2);
+
     const telemetryFrom = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const telemetryTo = new Date(Date.now() + 60_000).toISOString();
     const telemetry = await agent
