@@ -89,9 +89,13 @@ describe('TradingPnlCard', () => {
     expect(html).toContain('% к пополнению');
     expect(html).not.toContain('Активных ордеров');
     expect(html).toContain('min-h-[340px]');
-    expect(html).toContain('text-left');
-    expect(html).toContain('text-center');
+    expect(html.match(/data-metric-block/g)).toHaveLength(6);
+    expect(html).toContain('bg-zinc-50');
+    expect(html).toContain('rounded-xl');
     expect(html).toContain('text-right');
+    for (const icon of ['calculator', 'dollar', 'coins', 'coin-stacks', 'wallet', 'line-chart']) {
+      expect(html).toContain(`data-icon="${icon}"`);
+    }
   });
 });
 

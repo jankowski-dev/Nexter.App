@@ -1,4 +1,14 @@
 import { Card } from '@/components/ui/card';
+import {
+  CalculatorIcon,
+  CoinStacksIcon,
+  CoinsIcon,
+  DollarIcon,
+  LineChartIcon,
+  ListIcon,
+  RobotIcon,
+  WalletIcon,
+} from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { TokenIcon } from '@/components/token-icon';
@@ -71,30 +81,41 @@ function PercentScale({ percent }: { percent: number | null }) {
   );
 }
 
-function Stat({
-  label,
-  value,
-  tone,
-  align = 'left',
-  hint,
-}: {
+interface TradingMetric {
+  key: string;
   label: string;
   value: ReactNode;
-  tone?: string;
-  align?: 'left' | 'center' | 'right';
+  iconName: string;
+  icon: ReactNode;
   hint?: ReactNode;
-}) {
-  const alignClass =
-    align === 'center' ? 'text-center' : align === 'right' ? 'text-right' : 'text-left';
+}
+
+function TradingMetricBlock({ metric }: { metric: TradingMetric }) {
   return (
-    <div className={alignClass}>
-      <div className="text-[11px] text-zinc-500">{label}</div>
-      <div
-        className={`mt-1 font-mono text-[15px] font-medium tabular-nums ${tone ?? 'text-zinc-800'}`}
-      >
-        {value}
+    <div
+      data-metric-block
+      className="flex min-h-[74px] flex-col items-end justify-center rounded-xl bg-zinc-50 px-3 py-2.5 text-right"
+    >
+      <div className="flex items-center justify-end gap-1.5">
+        <span className="text-[10px] leading-tight text-zinc-500">{metric.label}</span>
+        <span data-icon={metric.iconName} className="shrink-0 text-zinc-400">
+          {metric.icon}
+        </span>
       </div>
-      {hint ? <div className="mt-0.5 text-[10px]">{hint}</div> : null}
+      <div className="mt-1 max-w-full font-mono text-[14px] font-medium tabular-nums text-zinc-800">
+        {metric.value}
+      </div>
+      {metric.hint ? <div className="mt-0.5 text-[10px]">{metric.hint}</div> : null}
+    </div>
+  );
+}
+
+export function TradingStatsGrid({ metrics }: { metrics: TradingMetric[] }) {
+  return (
+    <div className="mt-5 grid grid-cols-3 gap-2">
+      {metrics.map((metric) => (
+        <TradingMetricBlock key={metric.key} metric={metric} />
+      ))}
     </div>
   );
 }
@@ -171,35 +192,64 @@ export function TradingPnlCard({
 
       <PercentScale percent={pnlPercent} />
 
-      <div className="mt-5 grid grid-cols-3 gap-x-4 gap-y-4">
-        <Stat
-          align="left"
-          label="Текущий плюс / минус"
-          value={
-            <span>
-              <span className="text-positive">{formatSignedUsd(positive)}</span>
-              <span className="mx-1 text-zinc-300">/</span>
-              <span className="text-negative">
-                {formatSignedUsd(new Decimal(negative).neg().toFixed(2))}
+      <TradingStatsGrid
+        metrics={[
+          {
+            key: 'pnl',
+            label: 'Текущий плюс / минус',
+            iconName: 'calculator',
+            icon: <CalculatorIcon className="h-3.5 w-3.5" />,
+            value: (
+              <span className="flex flex-col items-end leading-tight">
+                <span className="text-positive">{formatSignedUsd(positive)}</span>
+                <span className="text-negative">
+                  {formatSignedUsd(new Decimal(negative).neg().toFixed(2))}
+                </span>
               </span>
-            </span>
-          }
-        />
-        <Stat align="center" label="Инвестиции" value={formatUsd(invested)} />
-        <Stat align="right" label="Текущая стоимость" value={formatUsd(currentValue)} />
-        <Stat align="left" label="Свободные стейблы" value={formatUsd(cashUsd)} />
-        <Stat align="center" label="Общие инвестиции" value={formatUsd(deposits.toFixed(2))} />
-        <Stat
-          align="right"
-          label="Капитал"
-          value={formatUsd(capital)}
-          hint={
-            <span className={capitalDiffTone}>
-              {capitalDiff !== null ? `${formatPct(capitalDiff)} к пополнению` : '—'}
-            </span>
-          }
-        />
-      </div>
+            ),
+          },
+          {
+            key: 'invested',
+            label: 'Инвестиции',
+            iconName: 'coins',
+            icon: <CoinsIcon className="h-3.5 w-3.5" />,
+            value: formatUsd(invested),
+          },
+          {
+            key: 'value',
+            label: 'Текущая стоимость',
+            iconName: 'line-chart',
+            icon: <LineChartIcon className="h-3.5 w-3.5" />,
+            value: formatUsd(currentValue),
+          },
+          {
+            key: 'cash',
+            label: 'Свободные стейблы',
+            iconName: 'dollar',
+            icon: <DollarIcon className="h-3.5 w-3.5" />,
+            value: formatUsd(cashUsd),
+          },
+          {
+            key: 'deposits',
+            label: 'Общие инвестиции',
+            iconName: 'coin-stacks',
+            icon: <CoinStacksIcon className="h-3.5 w-3.5" />,
+            value: formatUsd(deposits.toFixed(2)),
+          },
+          {
+            key: 'capital',
+            label: 'Капитал',
+            iconName: 'wallet',
+            icon: <WalletIcon className="h-3.5 w-3.5" />,
+            value: formatUsd(capital),
+            hint: (
+              <span className={capitalDiffTone}>
+                {capitalDiff !== null ? `${formatPct(capitalDiff)} к пополнению` : '—'}
+              </span>
+            ),
+          },
+        ]}
+      />
 
       <div className="mt-auto border-t border-zinc-100 pt-4">
         <div className="text-[11px] text-zinc-500">Токены в текущих сделках</div>
@@ -457,26 +507,59 @@ export function BotsPnlCard() {
 
       <PercentScale percent={plPercent} />
 
-      <div className="mt-5 grid grid-cols-3 gap-x-4 gap-y-4">
-        <Stat
-          align="left"
-          label="Текущий плюс / минус"
-          value={
-            <span>
-              <span className="text-positive">{formatSignedUsd(positive)}</span>
-              <span className="mx-1 text-zinc-300">/</span>
-              <span className="text-negative">
-                {formatSignedUsd(new Decimal(negative).neg().toFixed(2))}
+      <TradingStatsGrid
+        metrics={[
+          {
+            key: 'pnl',
+            label: 'Текущий плюс / минус',
+            iconName: 'calculator',
+            icon: <CalculatorIcon className="h-3.5 w-3.5" />,
+            value: (
+              <span className="flex flex-col items-end leading-tight">
+                <span className="text-positive">{formatSignedUsd(positive)}</span>
+                <span className="text-negative">
+                  {formatSignedUsd(new Decimal(negative).neg().toFixed(2))}
+                </span>
               </span>
-            </span>
-          }
-        />
-        <Stat align="center" label="Инвестиции" value={formatUsd(invested)} />
-        <Stat align="right" label="Текущая стоимость" value={formatUsd(currentValue)} />
-        <Stat align="left" label="Свободные стейблы" value={formatUsd(freeCash)} />
-        <Stat align="center" label="Активные ордера" value={String(openPositions)} />
-        <Stat align="right" label="Запущенные роботы" value={String(activeBots)} />
-      </div>
+            ),
+          },
+          {
+            key: 'invested',
+            label: 'Инвестиции',
+            iconName: 'coins',
+            icon: <CoinsIcon className="h-3.5 w-3.5" />,
+            value: formatUsd(invested),
+          },
+          {
+            key: 'value',
+            label: 'Текущая стоимость',
+            iconName: 'line-chart',
+            icon: <LineChartIcon className="h-3.5 w-3.5" />,
+            value: formatUsd(currentValue),
+          },
+          {
+            key: 'cash',
+            label: 'Свободные стейблы',
+            iconName: 'dollar',
+            icon: <DollarIcon className="h-3.5 w-3.5" />,
+            value: formatUsd(freeCash),
+          },
+          {
+            key: 'orders',
+            label: 'Активные ордера',
+            iconName: 'orders',
+            icon: <ListIcon className="h-3.5 w-3.5" />,
+            value: String(openPositions),
+          },
+          {
+            key: 'robots',
+            label: 'Запущенные роботы',
+            iconName: 'robot',
+            icon: <RobotIcon className="h-3.5 w-3.5" />,
+            value: String(activeBots),
+          },
+        ]}
+      />
 
       <div className="mt-auto border-t border-zinc-100 pt-4">
         <div className="text-[11px] text-zinc-500">Токены в сделках роботов</div>
