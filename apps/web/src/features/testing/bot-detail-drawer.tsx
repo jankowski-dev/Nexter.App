@@ -168,24 +168,6 @@ export function BotDetailDrawer({
                 </span>
               ) : null}
             </div>
-            {tokens.length > 0 ? (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {tokens.map((token) => (
-                  <span
-                    key={token.assetId}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-xs text-zinc-700"
-                  >
-                    <TokenIcon
-                      logoUrl={token.logoUrl}
-                      symbol={token.symbol}
-                      className="h-5 w-5 text-[9px]"
-                    />
-                    {token.symbol}
-                    <span className="text-zinc-400">{token.chainCode}</span>
-                  </span>
-                ))}
-              </div>
-            ) : null}
           </div>
         }
         size="lg"
@@ -240,6 +222,32 @@ export function BotDetailDrawer({
       >
         <div key={botId} className="space-y-3">
           <BotEquityChart botId={botId} open={open} currentEquityUsd={stats.equityUsd} />
+
+          <Card className="p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <CardTitle>Токены</CardTitle>
+              <div className="flex flex-wrap justify-end gap-1.5">
+                {tokens.length === 0 ? (
+                  <span className="text-xs text-zinc-400">Нет</span>
+                ) : (
+                  tokens.map((token) => (
+                    <span
+                      key={token.assetId}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-xs text-zinc-700"
+                    >
+                      <TokenIcon
+                        logoUrl={token.logoUrl}
+                        symbol={token.symbol}
+                        className="h-5 w-5 text-[9px]"
+                      />
+                      {token.symbol}
+                      <span className="text-zinc-400">{token.chainCode}</span>
+                    </span>
+                  ))
+                )}
+              </div>
+            </div>
+          </Card>
 
           <CollapsibleCard title="Настройки">
             <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-4">

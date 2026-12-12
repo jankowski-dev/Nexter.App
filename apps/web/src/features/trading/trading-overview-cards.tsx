@@ -244,20 +244,17 @@ export function TradingPnlCard({
         ]}
       />
 
-      <div className="mt-auto border-t border-zinc-100 pt-4">
-        <div className="text-[11px] text-zinc-500">Токены в текущих сделках</div>
-        <div className="mt-1.5 flex flex-wrap gap-1.5">
-          {activeTokens.length === 0 ? (
-            <span className="text-xs text-zinc-400">Нет</span>
-          ) : (
-            activeTokens
-              .slice(0, 8)
-              .map((item) => <TokenChip key={item.asset.id} asset={item.asset} />)
-          )}
-          {activeTokens.length > 8 ? (
-            <span className="px-1 text-[11px] text-zinc-400">+{activeTokens.length - 8}</span>
-          ) : null}
-        </div>
+      <div className="mt-4 flex flex-wrap gap-1.5">
+        {activeTokens.length === 0 ? (
+          <span className="text-xs text-zinc-400">Нет</span>
+        ) : (
+          activeTokens
+            .slice(0, 8)
+            .map((item) => <TokenChip key={item.asset.id} asset={item.asset} />)
+        )}
+        {activeTokens.length > 8 ? (
+          <span className="px-1 text-[11px] text-zinc-400">+{activeTokens.length - 8}</span>
+        ) : null}
       </div>
     </Card>
   );
@@ -518,18 +515,15 @@ export function BotsPnlCard() {
         ]}
       />
 
-      <div className="mt-auto border-t border-zinc-100 pt-4">
-        <div className="text-[11px] text-zinc-500">Токены в сделках роботов</div>
-        <div className="mt-1.5 flex flex-wrap gap-1.5">
-          {positionAssets.length === 0 ? (
-            <span className="text-xs text-zinc-400">Нет</span>
-          ) : (
-            positionAssets.slice(0, 6).map((asset) => <TokenChip key={asset.id} asset={asset} />)
-          )}
-          {positionAssets.length > 6 ? (
-            <span className="px-1 text-[11px] text-zinc-400">+{positionAssets.length - 6}</span>
-          ) : null}
-        </div>
+      <div className="mt-4 flex flex-wrap gap-1.5">
+        {positionAssets.length === 0 ? (
+          <span className="text-xs text-zinc-400">Нет</span>
+        ) : (
+          positionAssets.slice(0, 6).map((asset) => <TokenChip key={asset.id} asset={asset} />)
+        )}
+        {positionAssets.length > 6 ? (
+          <span className="px-1 text-[11px] text-zinc-400">+{positionAssets.length - 6}</span>
+        ) : null}
       </div>
     </Card>
   );
