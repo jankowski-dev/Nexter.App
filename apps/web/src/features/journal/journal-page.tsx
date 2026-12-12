@@ -109,7 +109,7 @@ export function JournalPage({
   });
 
   const invalidate = () => {
-    if (tab === 'swap') void transactions.refetch();
+    void transactions.refetch();
   };
 
   return (

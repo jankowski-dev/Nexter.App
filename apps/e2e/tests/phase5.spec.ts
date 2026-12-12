@@ -99,6 +99,26 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   const post = (url: string, data: Record<string, unknown>) =>
     page.request.post(url, { headers: { 'x-csrf-token': csrf }, data });
 
+  const marketDb = new Client({ connectionString: process.env.DATABASE_URL });
+  await marketDb.connect();
+  try {
+    await marketDb.query(
+      `insert into market_quotes
+        (asset_id, price_usd, change_24h_pct, market_cap_usd, source, fetched_at, changed_at, updated_at)
+       values ($1,'2.00','12.4','1500000000','test',now(),now(),now())
+       on conflict (asset_id) do update set
+         price_usd = excluded.price_usd,
+         change_24h_pct = excluded.change_24h_pct,
+         market_cap_usd = excluded.market_cap_usd,
+         fetched_at = now(),
+         changed_at = now(),
+         updated_at = now()`,
+      [based?.id],
+    );
+  } finally {
+    await marketDb.end();
+  }
+
   await page.request.post(`/api/v1/prices/${based?.id}`, {
     headers: { 'x-csrf-token': csrf },
     data: { priceUsd: '2.00' },
@@ -376,6 +396,7 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(page.getByTestId('pl-today-bots')).toBeVisible();
   await expect(page.getByText('Активные ордера')).toBeVisible();
   await expect(page.getByText('Запущенные роботы')).toBeVisible();
+  await expect(page.getByTestId('market-buy-BASED')).toBeVisible();
   await page.getByRole('tab', { name: 'Токены' }).click();
   await expect(page.getByRole('tab', { name: /^Избранное/ })).toHaveAttribute(
     'aria-selected',

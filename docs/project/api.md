@@ -74,6 +74,8 @@
 | GET   | `/export/:dataset.:format`         | CSV export (transactions/trades/etc.)                                         |
 | POST  | `/dashboard/snapshot`              | ручной snapshot                                                               |
 
+`GET /dashboard/summary` includes `closedPnl24hUsd` — lifetime realized P&L of trade groups whose `closed_at` falls in the rolling last 24 hours. `GET /reports` asset rows include `grossProfitUsd`, `grossLossUsd`, `profitFactor`, `winningTrades` and `losingTrades`, calculated from the same trade-group outcomes as the report summary. `GET /trade-groups?view=profitable|losing` selects closed groups; `active` selects all non-closed groups and `closed` all closed groups.
+
 ## 5. Watchlist / База токенов
 
 | Метод  | Путь                                | Описание                                                                                            |
@@ -93,6 +95,8 @@
 `WatchlistEntry` отдаёт `groupId` (primary-группа) и `groupIds` — все membership-строки, упорядоченные по `sortOrder`/имени группы. `POST /watchlist`, `POST /watchlist/from-contract` и `PATCH /watchlist/:id` принимают `groupIds` (1–20 уникальных UUID) и legacy `groupId`; на create `groupIds` задаёт набор, `groupId` — единственную группу, без полей — default `Избранное`. На update `groupIds` заменяет набор, `groupId` добавляет группу без потери остальных, `groupId: null` сбрасывает в default. Primary: default-группа, если она входит в набор; иначе для `groupIds` — текущий primary, если он остался, а затем первая группа набора; для legacy `groupId` — запрошенная группа. Пустой/дублирующийся `groupIds` — `400`, чужая/несуществующая группа — `404`.
 
 `WatchlistEntry` также отдаёт `change90dPct` (из кэша `market_history`) и `sparkline` — 12 равномерных недельных точек за 90 дней. `MarketHistoryRefreshService` проверяет watchlist раз в час и обновляет 90-дневную историю каждого токена не чаще раза в 6 часов, поэтому список не делает отдельный chart-запрос на каждый токен при каждом заходе.
+
+`GET /watchlist/:id/chart?days=` accepts `1`, `7`, `30`, `90`, `180`, `365`. For `1`/`7` it first requests hourly GeckoTerminal/CoinGecko history with daily/manual fallback; the response includes `days`, `source`, `granularity` (`hour` or `day`) and `points`. The 30/90/180/365 ranges remain daily.
 
 `GET /watchlist?groupId=` фильтрует по `watchlist_group_items`; для default-группы дополнительно сохраняется legacy-фолбэк на строки с `watchlist.group_id IS NULL`. `entryCount` в `GET /watchlist/groups` считает distinct неархивные токены по join-таблице. `DELETE /watchlist/groups/:id` удаляет членства, переназначает primary (default, если он ещё в наборе, иначе первая оставшаяся группа) и создаёт default-членство для осиротевшего токена. См. ADR 0097.
 
@@ -271,29 +275,29 @@ Bearer `BOT_API_TOKEN`; origin/CSRF exempt (`@SkipOrigin`). The external `jankow
 
 ## 13. Trading bots (paper)
 
-| Метод  | Путь                                     | Описание                                      |
-| ------ | ---------------------------------------- | --------------------------------------------- |
-| GET    | `/trading-bots/strategies`               | read-only registry стратегий                  |
-| GET    | `/trading-bots/stats?period=`            | агрегаты роботов (`today`, `7d`, `month`)     |
-| GET    | `/trading-bots/bots`                     | список ботов + статистика (`includeArchived`) |
-| POST   | `/trading-bots/bots`                     | создать бота                                  |
-| GET    | `/trading-bots/bots/:id`                 | бот + стратегия + токены + позиции            |
-| PATCH  | `/trading-bots/bots/:id`                 | настройки (только не-running)                 |
-| POST   | `/trading-bots/bots/:id/start`           | запуск                                        |
-| POST   | `/trading-bots/bots/:id/stop`            | остановка                                     |
-| POST   | `/trading-bots/bots/:id/close-positions` | принудительное закрытие всех позиций          |
-| POST   | `/trading-bots/bots/:id/reset`           | сброс paper-состояния                         |
-| DELETE | `/trading-bots/bots/:id`                 | archive + purge telemetry                     |
-| GET    | `/trading-bots/bots/:id/trades?limit=`   | сделки                                        |
-| GET    | `/trading-bots/bots/:id/events?limit=`   | события                                       |
-| GET    | `/trading-bots/bots/:id/equity?limit=`   | equity curve                                  |
-| GET    | `/trading-bots/bots/:id/signals`         | последние решения по токенам                  |
-| GET    | `/trading-bots/bots/:id/trade-summaries` | P&L по токенам                                |
-| GET    | `/trading-bots/bots/:id/telemetry`       | schema-v1 JSON телеметрии робота              |
+| Метод  | Путь                                     | Описание                                         |
+| ------ | ---------------------------------------- | ------------------------------------------------ |
+| GET    | `/trading-bots/strategies`               | read-only registry стратегий                     |
+| GET    | `/trading-bots/stats?period=`            | агрегаты роботов (`24h`, `today`, `7d`, `month`) |
+| GET    | `/trading-bots/bots`                     | список ботов + статистика (`includeArchived`)    |
+| POST   | `/trading-bots/bots`                     | создать бота                                     |
+| GET    | `/trading-bots/bots/:id`                 | бот + стратегия + токены + позиции               |
+| PATCH  | `/trading-bots/bots/:id`                 | настройки (только не-running)                    |
+| POST   | `/trading-bots/bots/:id/start`           | запуск                                           |
+| POST   | `/trading-bots/bots/:id/stop`            | остановка                                        |
+| POST   | `/trading-bots/bots/:id/close-positions` | принудительное закрытие всех позиций             |
+| POST   | `/trading-bots/bots/:id/reset`           | сброс paper-состояния                            |
+| DELETE | `/trading-bots/bots/:id`                 | archive + purge telemetry                        |
+| GET    | `/trading-bots/bots/:id/trades?limit=`   | сделки                                           |
+| GET    | `/trading-bots/bots/:id/events?limit=`   | события                                          |
+| GET    | `/trading-bots/bots/:id/equity?limit=`   | equity curve                                     |
+| GET    | `/trading-bots/bots/:id/signals`         | последние решения по токенам                     |
+| GET    | `/trading-bots/bots/:id/trade-summaries` | P&L по токенам                                   |
+| GET    | `/trading-bots/bots/:id/telemetry`       | schema-v1 JSON телеметрии робота                 |
 
 Стратегии — read-only code registry; отдельных CRUD-эндпоинтов стратегий больше нет. Бюджет — от $100 и кратен $100; токены должны быть активными записями Базы токенов. Running-боты не редактируются. Справочник стратегий доступен в `Настройки → Стратегии`; бэктест роботов удалён (ADR 0090). Подробности — в `trading-bots.md`.
 
-`GET /trading-bots/stats?period=today|7d|month` — owner-scoped агрегаты по закрытым sell-сделкам (`bot_trades.realized_pnl_usd`): `plUsd = grossProfitUsd - grossLossUsd`, `profitFactor = grossProfitUsd / grossLossUsd` (`null` при нулевом убытке), `budgetUsd`, `plPct`, `botsCount`, `activeBotsCount`, `closedTradesCount`, `from`/`to`. Архивные боты исключены, stopped/draft включены; бюджет — сумма всех неархивных ботов, включая черновики. `GET /trading-bots/bots?period=` добавляет каждому боту `periodStats` с теми же period-метриками; без `period` поле `null`. `tradesCount` — только закрытые sell-сделки, покупки — в `buysCount`. Границы периода считаются по `settings.timezone` и полуинтервалу `[from, to)`.
+`GET /trading-bots/stats?period=24h|today|7d|month` — owner-scoped агрегаты по закрытым sell-сделкам (`bot_trades.realized_pnl_usd`): `plUsd = grossProfitUsd - grossLossUsd`, `profitFactor = grossProfitUsd / grossLossUsd` (`null` при нулевом убытке), `budgetUsd`, `plPct`, `botsCount`, `activeBotsCount`, `closedTradesCount`, `from`/`to`. Архивные боты исключены, stopped/draft включены; бюджет — сумма всех неархивных ботов, включая черновики. `GET /trading-bots/bots?period=` добавляет каждому боту `periodStats` с теми же period-метриками; без `period` поле `null`. `tradesCount` — только закрытые sell-сделки, покупки — в `buysCount`. Границы периода считаются по `settings.timezone` и полуинтервалу `[from, to)`; `24h` — скользящее окно `now() - interval '24 hours'` до `now()`.
 
 ## 14. Sandbox (`/sandbox`)
 

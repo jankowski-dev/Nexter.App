@@ -68,9 +68,13 @@ export function TradeGroupBlock({
   showClosedDate?: boolean;
 }) {
   const remaining = new Decimal(group.remainingAmount);
+  const initial = new Decimal(group.initialAmount);
   const averagePrice = remaining.gt(0)
     ? formatPrice(new Decimal(group.remainingCostBasisUsd).div(remaining).toFixed(18))
-    : '—';
+    : group.status === 'closed' && initial.gt(0)
+      ? formatPrice(new Decimal(group.buyUsd).div(initial).toFixed(18))
+      : '—';
+  const investedUsd = group.status === 'closed' ? group.buyUsd : group.remainingCostBasisUsd;
   const returnDisplay = group.returnPct ? formatPct(group.returnPct) : '—';
 
   return (
@@ -132,7 +136,7 @@ export function TradeGroupBlock({
 
         <div className="ml-auto grid grid-cols-2 gap-x-5 gap-y-1.5 text-right sm:grid-cols-4">
           <TradeMetric label="Средний курс" value={averagePrice} />
-          <TradeMetric label="Инвестировано" value={formatUsd(group.remainingCostBasisUsd)} />
+          <TradeMetric label="Инвестировано" value={formatUsd(investedUsd)} />
           <TradeMetric label="Дней" value={String(group.holdingDays)} />
           <TradeMetric label="Открыта" value={formatDate(group.openedAt)} />
         </div>

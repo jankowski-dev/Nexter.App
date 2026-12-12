@@ -159,6 +159,7 @@ export function TradingPnlCard({
           <div className="text-[10px] uppercase tracking-wide text-zinc-400">PL за сегодня</div>
           <div
             data-testid="pl-today-manual"
+            title="Закрытые сделки за последние 24 часа"
             className={`font-mono text-2xl font-semibold tabular-nums ${
               daily.lt(0) ? 'text-negative' : daily.gt(0) ? 'text-positive' : 'text-zinc-800'
             }`}
@@ -219,6 +220,21 @@ export function TradingPnlCard({
   );
 }
 
+export function handleMarketRowKeyDown(
+  event: {
+    key: string;
+    target: unknown;
+    currentTarget: unknown;
+    preventDefault: () => void;
+  },
+  onOpen: () => void,
+): void {
+  if (event.target !== event.currentTarget) return;
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  event.preventDefault();
+  onOpen();
+}
+
 export function MarketTokenRow({
   entry,
   onOpen,
@@ -236,12 +252,7 @@ export function MarketTokenRow({
       role="button"
       tabIndex={0}
       onClick={onOpen}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          onOpen();
-        }
-      }}
+      onKeyDown={(event) => handleMarketRowKeyDown(event, onOpen)}
       className="grid cursor-pointer grid-cols-[minmax(0,1fr)_72px_minmax(0,1fr)] items-center gap-2 rounded-lg px-1 py-1.5 text-left transition-colors hover:bg-zinc-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--positive)]"
     >
       <div className="flex min-w-0 items-center gap-2">
@@ -434,6 +445,7 @@ export function BotsPnlCard() {
           <div className="text-[10px] uppercase tracking-wide text-zinc-400">PL за сегодня</div>
           <div
             data-testid="pl-today-bots"
+            title="Закрытые сделки за последние 24 часа"
             className={`font-mono text-2xl font-semibold tabular-nums ${
               daily.lt(0) ? 'text-negative' : daily.gt(0) ? 'text-positive' : 'text-zinc-800'
             }`}

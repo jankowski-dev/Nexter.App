@@ -19,18 +19,26 @@ export function PostingRail({
   assets: Map<string, Asset>;
 }) {
   const visible = postings.filter((posting) => !new Decimal(posting.amount).isZero());
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   if (visible.length === 0) {
     return <p className="text-sm text-zinc-500">Проводок нет.</p>;
   }
 
-  const active = visible[Math.min(activeIndex, visible.length - 1)];
+  const active = activeIndex === null ? null : visible[Math.min(activeIndex, visible.length - 1)];
   const activeAsset = active ? assets.get(active.assetId) : undefined;
   const activeAccount = active ? accounts.get(active.accountId) : undefined;
 
   return (
-    <div className="space-y-3">
+    <div
+      className="space-y-3"
+      onMouseLeave={() => setActiveIndex(null)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setActiveIndex(null);
+        }
+      }}
+    >
       <div className="overflow-x-auto pb-1">
         <div className="relative flex min-w-max items-start gap-5 px-2">
           <span aria-hidden className="absolute left-2 right-2 top-[7px] h-px bg-zinc-200" />
@@ -48,7 +56,9 @@ export function PostingRail({
                 key={posting.id}
                 type="button"
                 aria-label={label}
-                aria-pressed={index === Math.min(activeIndex, visible.length - 1)}
+                aria-pressed={
+                  activeIndex !== null && index === Math.min(activeIndex, visible.length - 1)
+                }
                 onMouseEnter={() => setActiveIndex(index)}
                 onFocus={() => setActiveIndex(index)}
                 onClick={() => setActiveIndex(index)}
@@ -58,7 +68,8 @@ export function PostingRail({
                   className={cn(
                     'h-3.5 w-3.5 rounded-full border-2 border-white shadow-sm',
                     positive ? 'bg-positive' : 'bg-negative',
-                    index === Math.min(activeIndex, visible.length - 1) &&
+                    activeIndex !== null &&
+                      index === Math.min(activeIndex, visible.length - 1) &&
                       'ring-2 ring-zinc-300 ring-offset-1',
                   )}
                 />

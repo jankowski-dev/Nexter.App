@@ -15,6 +15,15 @@ import { Decimal } from 'decimal.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Account, Asset, ManualTransactionRequest } from '@nexter/contracts';
 
+export const MANUAL_OPERATION_INVALIDATION_KEYS = [
+  'positions',
+  'trade-groups',
+  'transactions',
+  'operations',
+  'journal',
+  'dashboard',
+] as const;
+
 type Mode = 'exchange' | 'deposit' | 'withdrawal' | 'adjustment';
 
 const modeLabels: Record<Mode, string> = {
@@ -240,11 +249,9 @@ export function ManualOperationDialog({
       );
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['positions'] });
-      void queryClient.invalidateQueries({ queryKey: ['trade-groups'] });
-      void queryClient.invalidateQueries({ queryKey: ['transactions'] });
-      void queryClient.invalidateQueries({ queryKey: ['operations'] });
-      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      for (const key of MANUAL_OPERATION_INVALIDATION_KEYS) {
+        void queryClient.invalidateQueries({ queryKey: [key] });
+      }
       reset();
       onSaved?.();
       onClose();

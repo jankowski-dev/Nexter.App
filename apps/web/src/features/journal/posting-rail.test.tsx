@@ -52,6 +52,7 @@ describe('PostingRail', () => {
     expect(html).toContain('bg-negative');
     expect(html).toContain('aria-label="Tangem BSC, BASED, +10 BASED');
     expect(html).toContain('aria-label="External BSC, USDT, -5 USDT');
+    expect(html).toContain('Наведите на точку');
   });
 
   it('drops zero-amount postings', () => {

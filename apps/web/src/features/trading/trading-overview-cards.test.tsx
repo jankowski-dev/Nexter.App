@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { PortfolioTokenSummary, WatchlistEntry } from '@nexter/contracts';
-import { MarketTokenRow, TradingPnlCard } from './trading-overview-cards';
+import { MarketTokenRow, TradingPnlCard, handleMarketRowKeyDown } from './trading-overview-cards';
 
 const summary = {
   asset: {
@@ -82,6 +82,7 @@ describe('TradingPnlCard', () => {
     );
 
     expect(html).toContain('PL за сегодня');
+    expect(html).toContain('Закрытые сделки за последние 24 часа');
     expect(html).toContain('data-testid="pl-today-manual"');
     expect(html).toContain('-180,00');
     expect(html).toContain('Капитал');
@@ -91,6 +92,29 @@ describe('TradingPnlCard', () => {
     expect(html).toContain('text-left');
     expect(html).toContain('text-center');
     expect(html).toContain('text-right');
+  });
+});
+
+describe('MarketTokenRow keyboard handling', () => {
+  it('does not open the token modal when Enter is pressed on the nested Buy button', () => {
+    const buyTarget = {};
+    const open = vi.fn();
+    const preventDefault = vi.fn();
+    handleMarketRowKeyDown(
+      { key: 'Enter', target: buyTarget, currentTarget: {}, preventDefault },
+      open,
+    );
+    expect(open).not.toHaveBeenCalled();
+    expect(preventDefault).not.toHaveBeenCalled();
+  });
+
+  it('opens the token modal when Enter is pressed on the row itself', () => {
+    const row = {};
+    const open = vi.fn();
+    const preventDefault = vi.fn();
+    handleMarketRowKeyDown({ key: 'Enter', target: row, currentTarget: row, preventDefault }, open);
+    expect(open).toHaveBeenCalledOnce();
+    expect(preventDefault).toHaveBeenCalledOnce();
   });
 });
 

@@ -14,6 +14,15 @@ export function tokenChartRangeLabel(days: number): string {
   return days === 365 ? '1г' : `${days}д`;
 }
 
+export function tokenChartRangeCaption(
+  granularity: 'hour' | 'day' | undefined,
+  days: number,
+  points: number,
+): string {
+  if (granularity === 'hour') return days === 1 ? '24 ч' : `${days} дн.`;
+  return `${points} дн.`;
+}
+
 function chartPointLabel(date: string, days: number): string {
   if (days <= 7 && date.includes('T')) {
     return new Intl.DateTimeFormat('ru-RU', {
@@ -61,7 +70,7 @@ export function TokenPriceChart({
           {chart.data ? (
             <div className="text-xs text-zinc-500">
               {chart.data.points.length > 0
-                ? `${chart.data.points.length} дн. · ${chart.data.source === 'geckoterminal' ? 'GeckoTerminal' : chart.data.source === 'coingecko' ? 'CoinGecko' : chart.data.source === 'manual' ? 'ручные цены' : 'нет данных'}`
+                ? `${tokenChartRangeCaption(chart.data.granularity, chart.data.days, chart.data.points.length)} · ${chart.data.source === 'geckoterminal' ? 'GeckoTerminal' : chart.data.source === 'coingecko' ? 'CoinGecko' : chart.data.source === 'manual' ? 'ручные цены' : 'нет данных'}`
                 : 'Нет исторических данных'}
             </div>
           ) : null}

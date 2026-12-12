@@ -167,9 +167,9 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
   await dialog.getByRole('button', { name: 'Сохранить' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await page.getByRole('tab', { name: 'Пополнения' }).click();
+  await page.getByRole('tab', { name: 'Пополнение' }).click();
   await expect(page.getByText('Пополнение', { exact: true }).first()).toBeVisible();
-  await page.getByRole('tab', { name: 'Выводы' }).click();
+  await page.getByRole('tab', { name: 'Вывод' }).click();
   await expect(page.getByText('Вывод', { exact: true }).first()).toBeVisible();
 
   // The trade journal opens the sell drawer; the full card still has lots and legs.
@@ -242,7 +242,7 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
   await exchangeDialog.getByLabel('Количество USDT').fill('2');
   await exchangeDialog.getByRole('button', { name: 'Сохранить' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page.getByRole('tab', { name: 'Обмены' }).click();
+  await page.getByRole('tab', { name: 'Обмен' }).click();
   const exchangeRow = page.getByText('Обмен', { exact: true }).first();
   await expect(exchangeRow).toBeVisible();
   await expect(page.getByText(/BASED/).first()).toBeVisible();
