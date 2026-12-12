@@ -126,15 +126,23 @@ const visuals: Record<string, Visual> = {
 export function StrategyIcon({
   icon,
   className = 'h-10 w-10',
+  tone,
 }: {
   icon: string;
   className?: string;
+  tone?: 'positive' | 'negative' | 'neutral';
 }) {
   const visual = visuals[icon] ?? visuals.beaker;
+  const toneClass =
+    tone === 'positive'
+      ? 'border-positive bg-positive-soft text-positive'
+      : tone === 'negative'
+        ? 'border-negative bg-negative-soft text-negative'
+        : '';
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex shrink-0 items-center justify-center rounded-xl border ${visual.tile} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-xl border ${visual.tile} ${toneClass} ${className}`}
     >
       <svg
         viewBox="0 0 24 24"

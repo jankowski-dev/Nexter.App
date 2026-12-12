@@ -11,13 +11,7 @@ import {
 } from '@/components/ui/icons';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { TokenIcon } from '@/components/token-icon';
-import {
-  fetchTradingBot,
-  fetchTradingBotStats,
-  fetchTradingBots,
-  fetchWatchlist,
-  fetchWatchlistGroups,
-} from '@/lib/api';
+import { fetchTradingBot, fetchTradingBots, fetchWatchlist, fetchWatchlistGroups } from '@/lib/api';
 import { formatPct, formatPrice, formatSignedUsd, formatUsd, formatUsdCompact } from '@/lib/format';
 import { Decimal } from 'decimal.js';
 import { useQueries, useQuery } from '@tanstack/react-query';
@@ -396,12 +390,7 @@ export function MarketTodayCard({ onOpen }: { onOpen: (entry: WatchlistEntry) =>
 export function BotsPnlCard() {
   const bots = useQuery({
     queryKey: ['trading-bots', 'today', 'overview'],
-    queryFn: () => fetchTradingBots(false, 'today'),
-    staleTime: 60_000,
-  });
-  const dailyStats = useQuery({
-    queryKey: ['trading-bot-stats', '24h', 'overview'],
-    queryFn: () => fetchTradingBotStats('24h'),
+    queryFn: () => fetchTradingBots(false),
     staleTime: 60_000,
   });
 
@@ -446,7 +435,7 @@ export function BotsPnlCard() {
   const activeBots = allBots.filter((bot) => bot.status === 'running').length;
   const openPositions = positions.length;
   const freeCash = sumUsd(allBots.map((bot) => bot.cashUsd));
-  const daily = new Decimal(dailyStats.data?.plUsd ?? '0');
+  const daily = allBots.reduce((total, bot) => total.plus(bot.todayStats.plUsd), new Decimal(0));
 
   return (
     <Card className="flex min-h-[340px] h-full flex-col p-5">
@@ -463,7 +452,7 @@ export function BotsPnlCard() {
           <div className="text-[10px] uppercase tracking-wide text-zinc-400">PL за сегодня</div>
           <div
             data-testid="pl-today-bots"
-            title="Закрытые сделки за последние 24 часа"
+            title="Закрытые сделки за сегодня"
             className={`font-mono text-2xl font-semibold tabular-nums ${
               daily.lt(0) ? 'text-negative' : daily.gt(0) ? 'text-positive' : 'text-zinc-800'
             }`}

@@ -14,7 +14,6 @@ import {
   botTelemetryResponseSchema,
   botTradeSummariesResponseSchema,
   botTradesResponseSchema,
-  botAggregateStatsSchema,
   tradingBotsResponseSchema,
   dashboardActivePositionsSchema,
   dashboardAllocationSchema,
@@ -96,10 +95,8 @@ import {
   type ApprovalBuildResponse,
   type AssetsResponse,
   type AuditLogResponse,
-  type BotAggregateStats,
   type BotCreateRequest,
   type BotDetailResponse,
-  type BotStatsPeriod,
   type AiSettings,
   type AiTestResponse,
   type BotEquityResponse,
@@ -1248,21 +1245,12 @@ export async function fetchBotStrategies(): Promise<BotStrategiesResponse> {
   return apiFetch('/api/v1/trading-bots/strategies', {}, botStrategiesResponseSchema);
 }
 
-export async function fetchTradingBots(
-  includeArchived = false,
-  period?: BotStatsPeriod,
-): Promise<TradingBotsResponse> {
+export async function fetchTradingBots(includeArchived = false): Promise<TradingBotsResponse> {
   return apiFetch(
-    `/api/v1/trading-bots/bots?includeArchived=${includeArchived ? 'true' : 'false'}${
-      period ? `&period=${period}` : ''
-    }`,
+    `/api/v1/trading-bots/bots?includeArchived=${includeArchived ? 'true' : 'false'}`,
     {},
     tradingBotsResponseSchema,
   );
-}
-
-export async function fetchTradingBotStats(period: BotStatsPeriod): Promise<BotAggregateStats> {
-  return apiFetch(`/api/v1/trading-bots/stats?period=${period}`, {}, botAggregateStatsSchema);
 }
 
 export async function fetchTradingBot(id: string): Promise<BotDetailResponse> {

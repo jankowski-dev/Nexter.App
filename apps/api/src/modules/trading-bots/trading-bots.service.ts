@@ -27,7 +27,6 @@ import {
   type TradingBotRecord,
 } from '@nexter/db';
 import type {
-  BotAggregateStats,
   BotCreateRequest,
   BotDetailResponse,
   BotEquityPoint,
@@ -37,7 +36,6 @@ import type {
   BotPosition,
   BotSignal,
   BotSignalsResponse,
-  BotStatsPeriod,
   BotStrategyTemplate,
   BotStrategiesResponse,
   BotSummary,
@@ -204,11 +202,7 @@ export class TradingBotsService {
     return { data: this.templates() };
   }
 
-  async listBots(
-    userId: string,
-    includeArchived = false,
-    period?: BotStatsPeriod,
-  ): Promise<TradingBotsResponse> {
+  async listBots(userId: string, includeArchived = false): Promise<TradingBotsResponse> {
     const where = includeArchived
       ? eq(tradingBots.userId, userId)
       : and(eq(tradingBots.userId, userId), isNull(tradingBots.archivedAt));
@@ -218,71 +212,13 @@ export class TradingBotsService {
       .from(tradingBots)
       .where(where)
       .orderBy(desc(tradingBots.createdAt));
-    const window = period ? await this.resolveStatsWindow(userId, period) : null;
-    const data = await Promise.all(rows.map((row) => this.toSummary(row, window ?? undefined)));
+    const window = await this.resolveTodayWindow(userId);
+    const data = await Promise.all(rows.map((row) => this.toSummary(row, window)));
 
     return { data };
   }
 
-  async aggregateStats(userId: string, period: BotStatsPeriod): Promise<BotAggregateStats> {
-    const window = await this.resolveStatsWindow(userId, period);
-    const tradeWhere = and(
-      eq(tradingBots.userId, userId),
-      isNull(tradingBots.archivedAt),
-      eq(botTrades.side, 'sell'),
-      gte(botTrades.executedAt, window.from),
-      lt(botTrades.executedAt, window.to),
-    );
-
-    const [totalsRows, budgetRows] = await Promise.all([
-      this.db
-        .select({
-          grossProfit: sql<string>`coalesce(sum(case when ${botTrades.realizedPnlUsd} > 0 then ${botTrades.realizedPnlUsd} else 0 end), 0)::text`,
-          grossLoss: sql<string>`coalesce(sum(case when ${botTrades.realizedPnlUsd} < 0 then -1 * ${botTrades.realizedPnlUsd} else 0 end), 0)::text`,
-          closedTrades: sql<number>`count(*)::int`,
-          activeBots: sql<number>`count(distinct ${botTrades.botId})::int`,
-        })
-        .from(botTrades)
-        .innerJoin(tradingBots, eq(botTrades.botId, tradingBots.id))
-        .where(tradeWhere),
-      this.db
-        .select({
-          budget: sql<string>`coalesce(sum(${tradingBots.budgetUsd}), 0)::text`,
-          botsCount: sql<number>`count(*)::int`,
-        })
-        .from(tradingBots)
-        .where(and(eq(tradingBots.userId, userId), isNull(tradingBots.archivedAt))),
-    ]);
-
-    const totals = totalsRows[0];
-    const budgetRow = budgetRows[0];
-    if (!totals || !budgetRow) throw new Error('Failed to aggregate robot stats');
-
-    const grossProfit = decimal(totals.grossProfit);
-    const grossLoss = decimal(totals.grossLoss);
-    const pl = grossProfit.minus(grossLoss);
-    const budget = decimal(budgetRow.budget);
-
-    return {
-      period,
-      from: window.from.toISOString(),
-      to: window.to.toISOString(),
-      plUsd: usdString(pl),
-      grossProfitUsd: usdString(grossProfit),
-      grossLossUsd: usdString(grossLoss),
-      profitFactor: grossLoss.gt(0) ? grossProfit.div(grossLoss).toFixed(2) : null,
-      budgetUsd: usdString(budget),
-      plPct: budget.gt(0) ? pl.div(budget).mul(100).toFixed(2) : null,
-      botsCount: Number(budgetRow.botsCount),
-      activeBotsCount: Number(totals.activeBots),
-      closedTradesCount: Number(totals.closedTrades),
-    };
-  }
-
-  private async resolveStatsWindow(
-    userId: string,
-    period: BotStatsPeriod,
-  ): Promise<{ from: Date; to: Date }> {
+  private async resolveTodayWindow(userId: string): Promise<{ from: Date; to: Date }> {
     const [settingsRow] = await this.db
       .select({ timezone: settings.timezone })
       .from(settings)
@@ -290,29 +226,23 @@ export class TradingBotsService {
       .limit(1);
     const timezone = resolveTimezone(settingsRow?.timezone);
     const timezoneLiteral = sql.raw(`'${timezone.replaceAll("'", "''")}'`);
-    const start =
-      period === '24h'
-        ? sql`now() - interval '24 hours'`
-        : period === 'today'
-          ? sql`date_trunc('day', now() at time zone ${timezoneLiteral}) at time zone ${timezoneLiteral}`
-          : period === '7d'
-            ? sql`(date_trunc('day', now() at time zone ${timezoneLiteral}) - interval '6 days') at time zone ${timezoneLiteral}`
-            : sql`date_trunc('month', now() at time zone ${timezoneLiteral}) at time zone ${timezoneLiteral}`;
+    const start = sql`date_trunc('day', now() at time zone ${timezoneLiteral}) at time zone ${timezoneLiteral}`;
     const boundaries = await this.db.execute(sql`select ${start} as from_ts, now() as to_ts`);
     const boundary = boundaries.rows[0] as
       { from_ts: Date | string; to_ts: Date | string } | undefined;
-    if (!boundary) throw new Error('Failed to resolve robot stats period');
+    if (!boundary) throw new Error('Failed to resolve robot today window');
 
     return { from: new Date(boundary.from_ts), to: new Date(boundary.to_ts) };
   }
 
   async getBot(userId: string, id: string): Promise<BotDetailResponse> {
     const bot = await this.requireBot(userId, id);
+    const window = await this.resolveTodayWindow(userId);
 
     const [tokens, positions, summary] = await Promise.all([
       this.loadTokens(id),
       this.loadPositions(id),
-      this.toSummary(bot),
+      this.toSummary(bot, window),
     ]);
 
     return {
@@ -1128,12 +1058,12 @@ export class TradingBotsService {
 
   private async toSummary(
     bot: TradingBotRecord,
-    window?: { from: Date; to: Date },
+    window: { from: Date; to: Date },
   ): Promise<BotSummary> {
-    const [positions, tradeStats, periodTradeStats] = await Promise.all([
+    const [positions, tradeStats, todayTradeStats] = await Promise.all([
       this.loadPositions(bot.id),
       this.loadTradeStats(bot.id),
-      window ? this.loadTradeStats(bot.id, window) : Promise.resolve(null),
+      this.loadTradeStats(bot.id, window),
     ]);
 
     const positionsValue = positions.reduce(
@@ -1199,33 +1129,11 @@ export class TradingBotsService {
         openPositions: positions.length,
         maxDrawdownPct: decimal(bot.maxDrawdownPct).toFixed(2),
       },
-      periodStats:
-        window && periodTradeStats
-          ? {
-              from: window.from.toISOString(),
-              to: window.to.toISOString(),
-              realizedPnlUsd: usdString(periodTradeStats.realizedPnl),
-              grossProfitUsd: usdString(periodTradeStats.grossProfit),
-              grossLossUsd: usdString(periodTradeStats.grossLoss),
-              profitFactor: periodTradeStats.grossLoss.gt(0)
-                ? periodTradeStats.grossProfit.div(periodTradeStats.grossLoss).toFixed(2)
-                : null,
-              winRate:
-                periodTradeStats.wins + periodTradeStats.losses > 0
-                  ? (
-                      (periodTradeStats.wins / (periodTradeStats.wins + periodTradeStats.losses)) *
-                      100
-                    ).toFixed(2)
-                  : null,
-              realizedPct: decimal(bot.budgetUsd).gt(0)
-                ? periodTradeStats.realizedPnl.div(bot.budgetUsd).mul(100).toFixed(2)
-                : null,
-              closedTradesCount: periodTradeStats.tradesCount,
-              buysCount: periodTradeStats.buysCount,
-              wins: periodTradeStats.wins,
-              losses: periodTradeStats.losses,
-            }
-          : null,
+      todayStats: {
+        plUsd: usdString(todayTradeStats.realizedPnl),
+        grossProfitUsd: usdString(todayTradeStats.grossProfit),
+        grossLossUsd: usdString(todayTradeStats.grossLoss),
+      },
     };
   }
 

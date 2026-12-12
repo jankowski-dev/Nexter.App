@@ -3,10 +3,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { Drawer } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
+import { FilterIcon, SortIcon } from '@/components/ui/icons';
+import { PageHeader } from '@/components/ui/page-header';
 import { Select } from '@/components/ui/select';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { Textarea } from '@/components/ui/textarea';
-import { FanIcon } from '@/components/live-refresh-indicator';
 import { TokenIcon } from '@/components/token-icon';
 import {
   deleteTradingBot,
@@ -14,7 +15,6 @@ import {
   createTradingBot,
   fetchBotStrategies,
   fetchTradingBot,
-  fetchTradingBotStats,
   fetchTradingBots,
   fetchWatchlist,
   fetchWatchlistGroups,
@@ -23,28 +23,28 @@ import {
   updateTradingBot,
 } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
-import { formatDateTime, formatPrice, formatSignedUsd, formatUsd, pnlTone } from '@/lib/format';
+import { formatPrice, formatUsd } from '@/lib/format';
 import { useConfirm } from '@/lib/confirm';
 import { useRuntimeSettings, useTokenSettings } from '../settings/use-settings';
+import { WorkspaceMenu } from '../workspace/workspace-menu';
 import { filterBySearch } from '@/lib/search';
 import { useAutoDismissNotice } from '@/lib/use-auto-dismiss-notice';
 import { compressTokenIcon } from '@/lib/image';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Decimal } from 'decimal.js';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type {
   BotCreateRequest,
-  BotStatsPeriod,
   BotStrategyTemplate,
   BotSummary,
   BotToken,
   BotUpdateRequest,
 } from '@nexter/contracts';
 import { BotDetailDrawer } from './bot-detail-drawer';
-import { BotStatsCards } from './bot-stats-cards';
 import { fetchSandboxPresets } from '../sandbox/sandbox-api';
+import { BotCard } from './bot-card';
 import { BotIcon } from './bot-icon';
-import { BotUptimeText } from './bot-uptime';
+import { BotStrategyTabs } from './bot-strategy-tabs';
 import { StrategyIcon } from './strategy-icon';
 import { StrategyParamInputs } from './strategy-param-inputs';
 import { formatStrategyParamValue, formToParams, paramsToForm } from './strategy-params';
@@ -71,6 +71,15 @@ const sortOptions: Array<{ value: Sort; label: string }> = [
   { value: 'pnl', label: 'По P&L' },
   { value: 'equity', label: 'По капиталу' },
   { value: 'profitFactor', label: 'По профит-фактору' },
+];
+
+type BotStatusFilter = 'all' | 'running' | 'stopped' | 'draft';
+
+const statusFilterOptions: Array<{ value: BotStatusFilter; label: string }> = [
+  { value: 'all', label: 'Все' },
+  { value: 'running', label: 'Работают' },
+  { value: 'stopped', label: 'Остановлены' },
+  { value: 'draft', label: 'Черновики' },
 ];
 
 const defaultParams: Record<string, unknown> = {};
@@ -117,66 +126,14 @@ function compareBots(a: BotSummary, b: BotSummary, sort: Sort): number {
   return new Decimal(b.stats[field]).comparedTo(a.stats[field]);
 }
 
-function botPnlTone(bot: BotSummary): string {
-  const pnl = Number(bot.periodStats?.realizedPnlUsd ?? bot.stats.totalPnlUsd);
-  if (!Number.isFinite(pnl) || pnl === 0) return '';
-  return pnl > 0 ? 'border-emerald-200 bg-emerald-50/40' : 'border-red-200 bg-red-50/40';
-}
-
-function BotStats({ bot }: { bot: BotSummary }) {
-  const period = bot.periodStats;
-  const pnl = period?.realizedPnlUsd ?? bot.stats.totalPnlUsd;
-  const profitFactor = period ? period.profitFactor : bot.stats.profitFactor;
-  const grossProfit = period?.grossProfitUsd ?? bot.stats.grossProfitUsd;
-  const grossLoss = period?.grossLossUsd ?? bot.stats.grossLossUsd;
-  const winRate = period ? period.winRate : bot.stats.winRate;
-  const closedTrades = period?.closedTradesCount ?? bot.stats.tradesCount;
-  const scope = period ? 'за период' : 'всего';
-
-  return (
-    <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4 lg:grid-cols-8">
-      <div>
-        <div className="text-zinc-500">Капитал</div>
-        <div className="font-mono text-sm text-zinc-900">{formatUsd(bot.stats.equityUsd)}</div>
-      </div>
-      <div>
-        <div className="text-zinc-500">P&L {scope}</div>
-        <div className={`font-mono text-sm ${pnlTone(pnl)}`}>{formatSignedUsd(pnl)}</div>
-      </div>
-      <div>
-        <div className="text-zinc-500">PF {scope}</div>
-        <div className="font-mono text-sm text-zinc-900">{profitFactor ?? '—'}</div>
-      </div>
-      <div>
-        <div className="text-zinc-500">Прибыль {scope}</div>
-        <div className="font-mono text-sm text-emerald-700">{formatUsd(grossProfit)}</div>
-      </div>
-      <div>
-        <div className="text-zinc-500">Убыток {scope}</div>
-        <div className="font-mono text-sm text-red-700">{formatUsd(grossLoss)}</div>
-      </div>
-      <div>
-        <div className="text-zinc-500">Win rate</div>
-        <div className="font-mono text-sm text-zinc-900">{winRate ? `${winRate}%` : '—'}</div>
-      </div>
-      <div>
-        <div className="text-zinc-500">Сделки {scope}</div>
-        <div className="font-mono text-sm text-zinc-900">{closedTrades}</div>
-      </div>
-      <div>
-        <div className="text-zinc-500">Позиции</div>
-        <div className="font-mono text-sm text-zinc-900">{bot.stats.openPositions}</div>
-      </div>
-    </div>
-  );
-}
-
-export function TestingPage() {
+export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
   const runtime = useRuntimeSettings();
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const [sort, setSort] = useState<Sort>('pnl');
-  const [statsPeriod, setStatsPeriod] = useState<BotStatsPeriod>('today');
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<BotStatusFilter>('all');
+  const [strategyFilter, setStrategyFilter] = useState<string | null>(null);
   const [botDialogOpen, setBotDialogOpen] = useState(false);
   const [presetId, setPresetId] = useState('');
   const [editingBot, setEditingBot] = useState<BotSummary | null>(null);
@@ -201,13 +158,8 @@ export function TestingPage() {
     staleTime: 5 * 60_000,
   });
   const bots = useQuery({
-    queryKey: ['trading-bots', statsPeriod],
-    queryFn: () => fetchTradingBots(false, statsPeriod),
-    refetchInterval: 15_000,
-  });
-  const botStats = useQuery({
-    queryKey: ['trading-bots-stats', statsPeriod],
-    queryFn: () => fetchTradingBotStats(statsPeriod),
+    queryKey: ['trading-bots'],
+    queryFn: () => fetchTradingBots(false),
     refetchInterval: 15_000,
   });
   const watchlistGroups = useQuery({
@@ -296,7 +248,13 @@ export function TestingPage() {
       profitPct: (profit / allocation) * 100,
     };
   })();
-  const sortedBots = [...(bots.data?.data ?? [])].sort((a, b) => compareBots(a, b, sort));
+  const allBots = bots.data?.data ?? [];
+  const filteredBots = allBots
+    .filter((bot) => statusFilter === 'all' || bot.status === statusFilter)
+    .filter((bot) => strategyFilter === null || bot.strategy.key === strategyFilter);
+  const sortedBots = filterBySearch(filteredBots, search, (bot) => [bot.name]).sort((a, b) =>
+    compareBots(a, b, sort),
+  );
 
   useEffect(() => {
     if (!botDialogOpen || templates.length === 0) return;
@@ -311,7 +269,6 @@ export function TestingPage() {
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['trading-bots'] });
-    void queryClient.invalidateQueries({ queryKey: ['trading-bots-stats'] });
     void queryClient.invalidateQueries({ queryKey: ['trading-bot'] });
     void queryClient.invalidateQueries({ queryKey: ['trading-bot-trades'] });
     void queryClient.invalidateQueries({ queryKey: ['trading-bot-events'] });
@@ -629,19 +586,43 @@ export function TestingPage() {
     archiveMutation.isPending;
 
   return (
-    <div className="space-y-6">
-      <BotStatsCards
-        stats={botStats.data}
-        period={statsPeriod}
-        onPeriodChange={setStatsPeriod}
-        loading={botStats.isPending}
-        error={
-          botStats.isError
-            ? toRussianError(botStats.error, 'Не удалось загрузить статистику роботов')
-            : undefined
+    <div className="space-y-4">
+      <PageHeader
+        title="Trading"
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <WorkspaceMenu
+              label="Сортировка"
+              icon={<SortIcon />}
+              value={sort}
+              options={sortOptions}
+              onChange={setSort}
+            />
+            <Input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Поиск робота по названию"
+              aria-label="Поиск роботов"
+              className="h-9 w-full rounded-full border-zinc-200/70 bg-white px-5 shadow-sm sm:w-[300px] xl:w-[340px]"
+            />
+            <WorkspaceMenu
+              label="Фильтр"
+              icon={<FilterIcon />}
+              value={statusFilter}
+              options={statusFilterOptions}
+              onChange={setStatusFilter}
+            />
+          </div>
         }
-        onRetry={() => void botStats.refetch()}
       />
+
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-0">{sectionTabs}</div>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <Button onClick={openCreateBot}>Добавить робота</Button>
+        </div>
+      </div>
 
       {actionError ? (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
@@ -649,163 +630,45 @@ export function TestingPage() {
         </div>
       ) : null}
 
-      <>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div
-            role="tablist"
-            aria-label="Сортировка роботов"
-            className="flex flex-wrap gap-1 rounded-lg border border-zinc-200 bg-zinc-50 p-1"
-          >
-            {sortOptions.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                role="tab"
-                aria-selected={sort === option.value}
-                onClick={() => setSort(option.value)}
-                className={`rounded-md px-3 py-1.5 text-sm ${
-                  sort === option.value
-                    ? 'bg-white text-zinc-900 shadow-sm'
-                    : 'text-zinc-500 hover:text-zinc-900'
-                }`}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-          <Button onClick={openCreateBot}>Добавить робота</Button>
+      <BotStrategyTabs bots={allBots} value={strategyFilter} onChange={setStrategyFilter} />
+
+      {bots.isPending ? (
+        <LoadingRows rows={6} />
+      ) : bots.isError ? (
+        <ErrorState
+          message={toRussianError(bots.error, 'Не удалось загрузить роботов')}
+          onRetry={() => void bots.refetch()}
+        />
+      ) : allBots.length === 0 ? (
+        <Card>
+          <CardTitle>Роботов пока нет</CardTitle>
+          <CardDescription>
+            Добавьте робота, выберите встроенную стратегию, токены и бюджет.
+          </CardDescription>
+          <Button className="mt-4" onClick={openCreateBot}>
+            Добавить робота
+          </Button>
+        </Card>
+      ) : sortedBots.length === 0 ? (
+        <Card>
+          <p className="text-sm text-zinc-600">Ничего не найдено.</p>
+        </Card>
+      ) : (
+        <div className="space-y-2">
+          {sortedBots.map((bot) => (
+            <BotCard
+              key={bot.id}
+              bot={bot}
+              busy={busy}
+              onOpen={() => openBotDetail(bot.id)}
+              onEdit={() => void openEditBot(bot)}
+              onDuplicate={() => void openDuplicateBot(bot)}
+              onStart={() => startMutation.mutate(bot.id)}
+              onStop={() => stopMutation.mutate(bot.id)}
+            />
+          ))}
         </div>
-        {bots.isPending ? (
-          <LoadingRows rows={6} />
-        ) : bots.isError ? (
-          <ErrorState
-            message={toRussianError(bots.error, 'Не удалось загрузить роботов')}
-            onRetry={() => void bots.refetch()}
-          />
-        ) : sortedBots.length === 0 ? (
-          <Card>
-            <CardTitle>Роботов пока нет</CardTitle>
-            <CardDescription>
-              Добавьте робота, выберите встроенную стратегию, токены и бюджет.
-            </CardDescription>
-            <Button className="mt-4" onClick={openCreateBot}>
-              Добавить робота
-            </Button>
-          </Card>
-        ) : (
-          <div className="space-y-2">
-            {sortedBots.map((bot) => (
-              <Card
-                key={bot.id}
-                role="button"
-                tabIndex={0}
-                aria-label={`Открыть робота ${bot.name}`}
-                className={`cursor-pointer p-3 transition-colors hover:border-emerald-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 ${botPnlTone(bot)}`}
-                onClick={() => openBotDetail(bot.id)}
-                onKeyDown={(event) => {
-                  if (event.target !== event.currentTarget) return;
-                  if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    openBotDetail(bot.id);
-                  }
-                }}
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex min-w-0 flex-1 items-start gap-3 text-left">
-                    <BotIcon
-                      icon={bot.icon}
-                      strategyIcon={bot.strategy.icon}
-                      className="h-10 w-10"
-                      alt=""
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        {bot.status === 'running' ? <FanIcon spinning /> : null}
-                        <span className="text-base font-semibold text-zinc-900">{bot.name}</span>
-                        <Badge tone={bot.status === 'running' ? 'success' : 'neutral'}>
-                          {bot.status === 'running'
-                            ? 'Работает'
-                            : bot.status === 'draft'
-                              ? 'Черновик'
-                              : 'Остановлен'}
-                        </Badge>
-                        <Badge tone="info">{bot.strategy.name}</Badge>
-                        {bot.origin === 'ai' ? (
-                          <Badge tone="warning">
-                            ИИ{bot.evaluationTimeframe ? ` · ${bot.evaluationTimeframe}` : ''}
-                          </Badge>
-                        ) : null}
-                      </div>
-                      <div className="mt-1 text-xs text-zinc-500">
-                        {bot.description || 'Без описания'} · бюджет {formatUsd(bot.budgetUsd)}
-                        {bot.lastTickAt ? ` · тик ${formatDateTime(bot.lastTickAt)}` : ''}
-                        {bot.status === 'running' ? (
-                          <>
-                            {' · в работе '}
-                            <BotUptimeText
-                              startedAt={bot.startedAt}
-                              running
-                              className="font-mono text-zinc-700"
-                            />
-                          </>
-                        ) : null}
-                      </div>
-                    </div>
-                  </div>
-                  <div
-                    className="flex shrink-0 flex-wrap gap-1"
-                    onClick={(event) => event.stopPropagation()}
-                    onKeyDown={(event) => event.stopPropagation()}
-                  >
-                    <Button
-                      variant="ghost"
-                      className="h-8 px-2 text-xs"
-                      onClick={() => void openEditBot(bot)}
-                      disabled={busy}
-                      title={
-                        bot.status === 'running'
-                          ? 'Остановить робота и изменить настройки'
-                          : undefined
-                      }
-                    >
-                      Настройки
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      className="h-8 px-2 text-xs"
-                      onClick={() => void openDuplicateBot(bot)}
-                      disabled={busy}
-                    >
-                      Дублировать
-                    </Button>
-                    {bot.status === 'running' ? (
-                      <Button
-                        variant="secondary"
-                        className="h-8 px-2 text-xs"
-                        onClick={() => stopMutation.mutate(bot.id)}
-                        disabled={busy}
-                      >
-                        Остановить
-                      </Button>
-                    ) : (
-                      <Button
-                        className="h-8 px-2 text-xs"
-                        onClick={() => startMutation.mutate(bot.id)}
-                        disabled={busy}
-                      >
-                        Запустить
-                      </Button>
-                    )}
-                  </div>
-                </div>
-                <div className="mt-3">
-                  <BotStats bot={bot} />
-                </div>
-              </Card>
-            ))}
-          </div>
-        )}
-      </>
+      )}
 
       <Drawer
         open={botDialogOpen}

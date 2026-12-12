@@ -726,7 +726,7 @@ describe.runIf(canRun)('Trading bots e2e', () => {
     expect(updated.body.error.code).toBe('BOT_STATIC_LIMIT_SINGLE_TOKEN');
   }, 60_000);
 
-  it('aggregates robot stats by period with owner timezone and archived exclusion', async () => {
+  it('returns all-time bot stats plus today P&L and excludes archived bots', async () => {
     const agent = request.agent(app.getHttpServer());
     const owner = await setupOwner(agent);
 
@@ -756,7 +756,7 @@ describe.runIf(canRun)('Trading bots e2e', () => {
       .values({
         userId: owner.userId,
         name: 'Stats B',
-        strategyKey: 'momentum_breakout',
+        strategyKey: 'grid_range',
         status: 'draft',
         budgetUsd: '500',
         cashUsd: '500',
@@ -776,12 +776,15 @@ describe.runIf(canRun)('Trading bots e2e', () => {
       .returning();
     if (!botA || !botB || !archivedBot) throw new Error('Failed to create stats bots');
 
-    const stats = (period: string) =>
-      agent.get(`/api/v1/trading-bots/stats?period=${period}`).expect(200);
-    const trade = (botId: string, realizedPnlUsd: string, executedAt: Date) => ({
+    const trade = (
+      botId: string,
+      realizedPnlUsd: string,
+      executedAt: Date,
+      side: 'buy' | 'sell' = 'sell',
+    ) => ({
       botId,
       assetId: asset.id,
-      side: 'sell' as const,
+      side,
       amount: '1',
       priceUsd: '1',
       usdValue: '1',
@@ -790,130 +793,42 @@ describe.runIf(canRun)('Trading bots e2e', () => {
       realizedPnlUsd,
       executedAt,
     });
+    const now = new Date();
+    const yesterday = new Date(Date.now() - 48 * 60 * 60 * 1000);
 
-    const first = await stats('today');
-    const from = new Date(first.body.from as string);
-    const to = new Date(first.body.to as string);
-
-    await db.delete(botTrades);
     await db
       .insert(botTrades)
       .values([
-        trade(botA.id, '40', new Date(from.getTime() + 1)),
-        trade(botA.id, '-10', new Date(to.getTime() - 1)),
-        trade(botB.id, '30', new Date(from.getTime() + 1)),
-        trade(botB.id, '-5', new Date(to.getTime() - 1)),
-        trade(archivedBot.id, '999', new Date(from.getTime() + 1)),
-        trade(botA.id, '-100', new Date(from.getTime() - 1)),
-        trade(botA.id, '999', new Date(to.getTime() + 86_400_000)),
+        trade(botA.id, '40', now),
+        trade(botA.id, '-10', now),
+        trade(botA.id, '-100', yesterday),
+        trade(botB.id, '30', now),
+        trade(botB.id, '-5', now),
+        trade(archivedBot.id, '999', now),
+        trade(botA.id, '0', now, 'buy'),
       ]);
 
-    const today = await stats('today');
-    expect(today.body).toMatchObject({
-      period: 'today',
-      plUsd: '55.00000000',
-      grossProfitUsd: '70.00000000',
-      grossLossUsd: '15.00000000',
-      profitFactor: '4.67',
-      budgetUsd: '1500.00000000',
-      plPct: '3.67',
-      botsCount: 2,
-      activeBotsCount: 2,
-      closedTradesCount: 4,
-    });
-    expect(Date.parse(today.body.from as string)).toBeLessThanOrEqual(
-      Date.parse(today.body.to as string),
-    );
-
-    const rows = await agent.get('/api/v1/trading-bots/bots?period=today').expect(200);
-    const periodRows = rows.body.data as Array<{
-      stats: { budgetUsd: string; tradesCount: number; buysCount: number };
-      periodStats: {
-        realizedPnlUsd: string;
-        grossProfitUsd: string;
-        grossLossUsd: string;
-        closedTradesCount: number;
-      } | null;
+    const list = await agent.get('/api/v1/trading-bots/bots').expect(200);
+    const rows = list.body.data as Array<{
+      id: string;
+      strategy: { key: string };
+      stats: { tradesCount: number; buysCount: number; totalPnlUsd: string };
+      todayStats: { plUsd: string; grossProfitUsd: string; grossLossUsd: string };
     }>;
-    expect(periodRows).toHaveLength(2);
-    const sumPeriod = (pick: (row: (typeof periodRows)[number]) => string) =>
-      periodRows.reduce((total, row) => total + Number(pick(row)), 0);
-    expect(sumPeriod((row) => row.periodStats?.realizedPnlUsd ?? '0')).toBeCloseTo(55, 2);
-    expect(sumPeriod((row) => row.periodStats?.grossProfitUsd ?? '0')).toBeCloseTo(70, 2);
-    expect(sumPeriod((row) => row.periodStats?.grossLossUsd ?? '0')).toBeCloseTo(15, 2);
-    expect(
-      periodRows.reduce((total, row) => total + (row.periodStats?.closedTradesCount ?? 0), 0),
-    ).toBe(4);
-    expect(periodRows.reduce((total, row) => total + Number(row.stats.budgetUsd), 0)).toBe(1500);
-
-    await db.insert(botTrades).values({
-      botId: botA.id,
-      assetId: asset.id,
-      side: 'buy',
-      amount: '1',
-      priceUsd: '1',
-      usdValue: '1',
-      feeUsd: '0',
-      slippageUsd: '0',
-      realizedPnlUsd: '0',
-      executedAt: new Date(from.getTime() + 2),
+    expect(rows).toHaveLength(2);
+    expect(rows.map((row) => row.strategy.key)).toEqual(
+      expect.arrayContaining(['momentum_breakout', 'grid_range']),
+    );
+    const rowA = rows.find((row) => row.id === botA.id);
+    expect(rowA?.todayStats).toEqual({
+      plUsd: '30.00000000',
+      grossProfitUsd: '40.00000000',
+      grossLossUsd: '10.00000000',
     });
-    const withBuy = await agent.get('/api/v1/trading-bots/bots?period=today').expect(200);
-    const botARow = (
-      withBuy.body.data as Array<{
-        id: string;
-        stats: { tradesCount: number; buysCount: number };
-        periodStats: { closedTradesCount: number; buysCount: number } | null;
-      }>
-    ).find((row) => row.id === botA.id);
-    expect(botARow?.periodStats?.closedTradesCount).toBe(2);
-    expect(botARow?.periodStats?.buysCount).toBe(1);
-    expect(botARow?.stats.tradesCount).toBe(4);
-    expect(botARow?.stats.buysCount).toBe(1);
-    const afterBuy = await stats('today');
-    expect(afterBuy.body.closedTradesCount).toBe(4);
+    expect(rowA?.stats.tradesCount).toBe(3);
+    expect(rowA?.stats.buysCount).toBe(1);
 
-    for (const period of ['24h', '7d', 'month'] as const) {
-      const boundary = await stats(period);
-      const periodFrom = new Date(boundary.body.from as string);
-      await db.delete(botTrades);
-      await db
-        .insert(botTrades)
-        .values([
-          trade(botA.id, '-100', new Date(periodFrom.getTime() - 60_000)),
-          trade(botA.id, '40', new Date(periodFrom.getTime() + 60_000)),
-        ]);
-
-      const body = await stats(period);
-      expect(body.body).toMatchObject({
-        period,
-        plUsd: '40.00000000',
-        grossProfitUsd: '40.00000000',
-        grossLossUsd: '0.00000000',
-        profitFactor: null,
-        budgetUsd: '1500.00000000',
-        plPct: '2.67',
-        botsCount: 2,
-        activeBotsCount: 1,
-        closedTradesCount: 1,
-      });
-    }
-
-    await db.delete(tradingBots);
-    const zero = await stats('month');
-    expect(zero.body).toMatchObject({
-      budgetUsd: '0.00000000',
-      plUsd: '0.00000000',
-      grossProfitUsd: '0.00000000',
-      grossLossUsd: '0.00000000',
-      profitFactor: null,
-      plPct: null,
-      botsCount: 0,
-      activeBotsCount: 0,
-      closedTradesCount: 0,
-    });
-
-    const invalid = await agent.get('/api/v1/trading-bots/stats?period=year').expect(400);
-    expect(invalid.body.error.code).toBe('VALIDATION_ERROR');
+    await agent.get(`/api/v1/trading-bots/bots/${botA.id}`).expect(200);
+    await agent.get('/api/v1/trading-bots/stats?period=today').expect(404);
   }, 60_000);
 });

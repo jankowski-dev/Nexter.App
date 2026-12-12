@@ -63,6 +63,10 @@ export function TradingPage({ tab }: { tab: TradingTab }) {
     return <JournalPage embedded sectionTabs={sectionTabs} />;
   }
 
+  if (tab === 'robots') {
+    return <TestingPage sectionTabs={sectionTabs} />;
+  }
+
   return (
     <div className="space-y-6">
       <SectionTabs
@@ -73,7 +77,6 @@ export function TradingPage({ tab }: { tab: TradingTab }) {
         onChange={(next) => void navigate({ to: routeByTab[next] })}
       />
       {tab === 'overview' ? <TradingOverview /> : null}
-      {tab === 'robots' ? <TestingPage /> : null}
       {tab === 'sandbox' ? <SandboxPage embedded /> : null}
     </div>
   );

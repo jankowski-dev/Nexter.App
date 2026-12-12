@@ -69,6 +69,14 @@
   border-color: color-mix(in srgb, var(--positive) 30%, transparent) !important;
 }
 
+.border-positive {
+  border-color: var(--positive) !important;
+}
+
+.border-negative {
+  border-color: var(--negative) !important;
+}
+
 .border-negative-soft {
   border-color: color-mix(in srgb, var(--negative) 30%, transparent) !important;
 }
