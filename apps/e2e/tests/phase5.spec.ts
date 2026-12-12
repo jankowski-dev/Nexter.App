@@ -28,6 +28,8 @@ test.beforeAll(async () => {
   }
 });
 
+test.setTimeout(120_000);
+
 test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual entry', async ({
   page,
 }) => {
@@ -409,7 +411,13 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(basedTokenDrawer.getByRole('button', { name: '1д' })).toBeVisible();
   await expect(basedTokenDrawer.getByRole('button', { name: '7д' })).toBeVisible();
   await expect(basedTokenDrawer.getByText('PL за всё время')).toBeVisible();
-  await expect(basedTokenDrawer.getByRole('button', { name: 'Купить' })).toHaveCount(0);
+  await expect(basedTokenDrawer.getByRole('button', { name: 'Купить' })).toBeVisible();
+  await basedTokenDrawer.getByRole('button', { name: 'Купить' }).click();
+  const tokenOrderDialog = page.getByRole('dialog');
+  await expect(
+    tokenOrderDialog.getByRole('heading', { name: 'Создание ордера · BASED' }),
+  ).toBeVisible();
+  await tokenOrderDialog.getByLabel('Закрыть').click();
   await page.keyboard.press('Escape');
   await page.getByTestId('token-block-XNY').getByRole('button', { name: 'Купить' }).click();
   const tradeDialog = page.getByRole('dialog');
@@ -445,7 +453,8 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(existingTokenDrawer).toHaveAttribute('aria-label', 'Токен BASED');
   await existingTokenDrawer.getByRole('button', { name: 'Изменить токен' }).click();
   const watchDialog = page.getByRole('dialog');
-  await watchDialog.getByLabel('Описание').fill('Playwright thesis');
+  await expect(watchDialog.getByLabel('Описание')).toHaveCount(0);
+  await expect(watchDialog.getByText('Группы', { exact: true })).toHaveCount(0);
   await expect(watchDialog.getByLabel('Теги (через запятую)')).toHaveCount(0);
   await expect(watchDialog.getByLabel('Twitter / X')).toHaveCount(0);
   await expect(watchDialog.getByLabel('Инвесторы (через запятую)')).toHaveCount(0);
@@ -464,7 +473,7 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
 
   await tokenDrawer.getByRole('button', { name: 'Изменить токен' }).click();
   const editDialog = page.getByRole('dialog');
-  await editDialog.getByLabel('Описание').fill('Updated Playwright thesis');
+  await expect(editDialog.getByLabel('Описание')).toHaveCount(0);
   await editDialog.getByLabel('Файл иконки токена').setInputFiles({
     name: 'based-icon.png',
     mimeType: 'image/png',

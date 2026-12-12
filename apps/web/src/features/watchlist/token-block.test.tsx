@@ -79,6 +79,7 @@ describe('TokenBlock all-time trading stats', () => {
     expect(html).toContain('Прибыль');
     expect(html).toContain('PF');
     expect(html).toContain('Сделки');
+    expect(html.match(/За всё время/g)).toHaveLength(1);
     expect(html).toContain('543,35');
     expect(html).toContain('10,37');
     expect(html).toContain('0,02');

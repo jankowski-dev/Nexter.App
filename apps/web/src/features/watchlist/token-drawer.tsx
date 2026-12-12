@@ -24,35 +24,105 @@ function changeValueTone(value: string | null): string {
   return new Decimal(value).lt(0) ? 'text-negative' : 'text-positive';
 }
 
+const CHAIN_LABELS: Record<string, string> = {
+  ethereum: 'Ethereum',
+  'binance-smart-chain': 'BNB Smart Chain',
+  tron: 'Tron',
+  monad: 'Monad',
+  solana: 'Solana',
+  'polygon-pos': 'Polygon',
+  'arbitrum-one': 'Arbitrum',
+  base: 'Base',
+  'optimistic-ethereum': 'Optimism',
+  'avalanche-c-chain': 'Avalanche',
+};
+
+const CHAIN_COLORS: Record<string, string> = {
+  tron: '#ff060a',
+  monad: '#836ef9',
+  solana: '#14f195',
+  'polygon-pos': '#8247e5',
+  'arbitrum-one': '#2d374b',
+  base: '#0052ff',
+  'optimistic-ethereum': '#ff0420',
+  'avalanche-c-chain': '#e84142',
+};
+
+const CHAIN_ORDER = Object.keys(CHAIN_LABELS);
+
+function ChainBadge({ platform }: { platform: string }) {
+  const label = CHAIN_LABELS[platform] ?? platform;
+  const color = CHAIN_COLORS[platform] ?? '#71717a';
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      title={label}
+      className="flex h-6 w-6 items-center justify-center rounded-full border border-zinc-200 text-[10px] font-semibold text-white"
+      style={{ backgroundColor: color }}
+    >
+      {label.slice(0, 1)}
+    </span>
+  );
+}
+
 export function TokenChainIcons({
   bscAddress,
   ethereumAddress,
+  platforms,
 }: {
   bscAddress: string | null;
   ethereumAddress: string | null;
+  platforms?: Record<string, string> | null;
 }) {
+  const entries = new Map<string, string>();
+  if (platforms) {
+    for (const [platform, address] of Object.entries(platforms)) {
+      if (address.trim()) entries.set(platform, address);
+    }
+  }
+  if (bscAddress) entries.set('binance-smart-chain', bscAddress);
+  if (ethereumAddress) entries.set('ethereum', ethereumAddress);
+
+  const ordered = [...entries.entries()].sort(([left], [right]) => {
+    const a = CHAIN_ORDER.indexOf(left);
+    const b = CHAIN_ORDER.indexOf(right);
+    return (a === -1 ? CHAIN_ORDER.length : a) - (b === -1 ? CHAIN_ORDER.length : b);
+  });
+
+  if (ordered.length === 0) return null;
+
   return (
     <span className="inline-flex items-center gap-1">
-      {bscAddress ? (
-        <span
-          role="img"
-          aria-label="BNB Smart Chain"
-          title={bscAddress}
-          className="flex h-6 w-6 items-center justify-center rounded-full border border-zinc-200 bg-white p-0.5"
-        >
-          <BnbIcon />
-        </span>
-      ) : null}
-      {ethereumAddress ? (
-        <span
-          role="img"
-          aria-label="Ethereum"
-          title={ethereumAddress}
-          className="flex h-6 w-6 items-center justify-center rounded-full border border-zinc-200 bg-white p-0.5"
-        >
-          <EthIcon />
-        </span>
-      ) : null}
+      {ordered.map(([platform, address]) => {
+        if (platform === 'binance-smart-chain') {
+          return (
+            <span
+              key={platform}
+              role="img"
+              aria-label="BNB Smart Chain"
+              title={address}
+              className="flex h-6 w-6 items-center justify-center rounded-full border border-zinc-200 bg-white p-0.5"
+            >
+              <BnbIcon />
+            </span>
+          );
+        }
+        if (platform === 'ethereum') {
+          return (
+            <span
+              key={platform}
+              role="img"
+              aria-label="Ethereum"
+              title={address}
+              className="flex h-6 w-6 items-center justify-center rounded-full border border-zinc-200 bg-white p-0.5"
+            >
+              <EthIcon />
+            </span>
+          );
+        }
+        return <ChainBadge key={platform} platform={platform} />;
+      })}
     </span>
   );
 }
@@ -92,7 +162,6 @@ export function TokenMetricsRow({
       value: entry.change1yPct ? formatPct(entry.change1yPct) : '—',
       tone: changeValueTone(entry.change1yPct),
     },
-    { label: 'Курс', value: formatPrice(entry.priceUsd) },
     { label: 'Кап.', value: entry.marketCapUsd ? formatUsdCompact(entry.marketCapUsd) : '—' },
     { label: 'Объём 24ч', value: volume ? formatUsdCompact(volume) : '—' },
     { label: 'Ликвидность', value: liquidity ? formatUsdCompact(liquidity) : '—' },
@@ -100,7 +169,7 @@ export function TokenMetricsRow({
 
   return (
     <div className="overflow-x-auto">
-      <div className="grid min-w-[680px] grid-cols-9 rounded-xl border border-zinc-200 bg-white">
+      <div className="grid w-full grid-cols-8 rounded-xl border border-zinc-200 bg-white">
         {cells.map((cell, index) => (
           <div
             key={cell.label}
@@ -150,9 +219,9 @@ export function TokenTradeStats({ stats }: { stats: ReportAsset | null }) {
   ];
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="grid grid-cols-5 gap-2">
       {cards.map((card) => (
-        <div key={card.label} className="w-[128px] rounded-xl border border-zinc-200 p-2.5">
+        <div key={card.label} className="min-w-0 rounded-xl border border-zinc-200 p-2.5">
           <div className="text-[9px] font-medium uppercase tracking-wide text-zinc-400">
             {card.label}
           </div>
@@ -161,7 +230,7 @@ export function TokenTradeStats({ stats }: { stats: ReportAsset | null }) {
           </div>
         </div>
       ))}
-      <div className="w-[128px] rounded-xl border border-zinc-200 p-2.5">
+      <div className="min-w-0 rounded-xl border border-zinc-200 p-2.5">
         <div className="text-[9px] font-medium uppercase tracking-wide text-zinc-400">Сделки</div>
         <div className="mt-0.5 font-mono text-[13px] font-semibold tabular-nums">
           <span data-testid="token-trade-win" className="text-positive">
@@ -185,6 +254,7 @@ export function TokenDrawer({
   groupBusy = false,
   onSwapChange,
   swapBusy = false,
+  onBuy,
   onClose,
   onEdit,
   onDelete,
@@ -198,6 +268,7 @@ export function TokenDrawer({
   groupBusy?: boolean;
   onSwapChange?: (entry: WatchlistEntry, swapEnabled: boolean) => void;
   swapBusy?: boolean;
+  onBuy?: (entry: WatchlistEntry) => void;
   onClose: () => void;
   onEdit?: (entry: WatchlistEntry) => void;
   onDelete?: (entry: WatchlistEntry) => void;
@@ -251,6 +322,13 @@ export function TokenDrawer({
       open
       onClose={onClose}
       title={`Токен ${entry.asset.symbol}`}
+      titleAccessory={
+        <TokenChainIcons
+          bscAddress={bscAddress}
+          ethereumAddress={ethereumAddress}
+          platforms={market.data?.platforms}
+        />
+      }
       headerActions={
         <>
           {onEdit ? (
@@ -279,6 +357,13 @@ export function TokenDrawer({
           ) : null}
         </>
       }
+      footer={
+        onBuy ? (
+          <Button className="ml-auto" onClick={() => onBuy(entry)}>
+            Купить
+          </Button>
+        ) : undefined
+      }
       hideCloseButton
     >
       <div className="space-y-5">
@@ -298,7 +383,6 @@ export function TokenDrawer({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xl font-semibold text-zinc-900">{entry.asset.symbol}</span>
-                <TokenChainIcons bscAddress={bscAddress} ethereumAddress={ethereumAddress} />
               </div>
               <div className="text-sm text-zinc-500">{entry.asset.name}</div>
             </div>

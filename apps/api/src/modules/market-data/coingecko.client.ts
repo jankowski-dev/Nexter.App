@@ -11,6 +11,7 @@ export interface CoinGeckoToken {
   change24hPct: string | null;
   marketCapUsd: string | null;
   volume24hUsd: string | null;
+  platforms: Record<string, string> | null;
 }
 
 export interface CoinGeckoMarket {
@@ -79,6 +80,25 @@ function optionalPercent(value: unknown): string | null {
   return decimal(String(value)).toFixed(2);
 }
 
+/** CoinGecko contract responses expose either platforms or detail_platforms. */
+export function mapTokenPlatforms(value: unknown): Record<string, string> | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const result: Record<string, string> = {};
+  for (const [platform, entry] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof entry === 'string' && entry.trim()) {
+      result[platform] = entry.trim();
+      continue;
+    }
+    if (entry && typeof entry === 'object') {
+      const contractAddress = (entry as { contract_address?: unknown }).contract_address;
+      if (typeof contractAddress === 'string' && contractAddress.trim()) {
+        result[platform] = contractAddress.trim();
+      }
+    }
+  }
+  return Object.keys(result).length > 0 ? result : null;
+}
+
 @Injectable()
 export class CoinGeckoClient {
   private readonly logger = new Logger(CoinGeckoClient.name);
@@ -105,6 +125,8 @@ export class CoinGeckoClient {
 
     const data = body as {
       id?: unknown;
+      platforms?: unknown;
+      detail_platforms?: unknown;
       image?: { large?: unknown; small?: unknown };
       market_data?: {
         current_price?: { usd?: unknown };
@@ -131,6 +153,7 @@ export class CoinGeckoClient {
       change24hPct: optionalPercent(market?.price_change_percentage_24h),
       marketCapUsd: optionalNumber(market?.market_cap?.usd),
       volume24hUsd: optionalNumber(market?.total_volume?.usd),
+      platforms: mapTokenPlatforms(data.platforms ?? data.detail_platforms),
     };
 
     this.write(key, result);

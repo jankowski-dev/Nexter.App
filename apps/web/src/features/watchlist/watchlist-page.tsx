@@ -12,7 +12,6 @@ import { selectDrawerEntry } from './drawer-entry';
 import { GroupChecklist } from './group-checklist';
 import { TokenBlock, TokenMetricsHeader } from './token-block';
 import { TokenGroupTabs } from './token-groups';
-import { Textarea } from '@/components/ui/textarea';
 import { WorkspaceMenu } from '../workspace/workspace-menu';
 import { WorkspaceToolbar } from '../workspace/workspace-toolbar';
 import { useStudioDesign } from '@/lib/design';
@@ -87,7 +86,6 @@ export function WatchlistPage({
   const defaultGroupApplied = useRef(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<WatchlistEntry | null>(null);
-  const [thesis, setThesis] = useState('');
   const [bscContractAddress, setBscContractAddress] = useState('');
   const [ethereumContractAddress, setEthereumContractAddress] = useState('');
   const [logoUrl, setLogoUrl] = useState('');
@@ -100,7 +98,6 @@ export function WatchlistPage({
     asset: Asset;
     marketPriceUsd: string | null;
   } | null>(null);
-  const [editGroupIds, setEditGroupIds] = useState<string[]>([]);
   const [groupDialogOpen, setGroupDialogOpen] = useState(false);
   const [groupName, setGroupName] = useState('');
   const [groupError, setGroupError] = useState<string | null>(null);
@@ -204,22 +201,18 @@ export function WatchlistPage({
     mutationFn: async () => {
       if (!editing) throw new Error('No token selected');
       return updateWatchlist(editing.id, {
-        thesis: thesis || null,
         bscContractAddress: bscContractAddress.trim() || null,
         ethereumContractAddress: ethereumContractAddress.trim() || null,
-        groupIds: editGroupIds,
         logoUrl: logoUrl.trim() || null,
       });
     },
     onSuccess: () => {
       setDialogOpen(false);
       setEditing(null);
-      setThesis('');
       setBscContractAddress('');
       setEthereumContractAddress('');
       setLogoUrl('');
       setLogoUrlText('');
-      setEditGroupIds([]);
       setError(null);
       invalidate();
     },
@@ -335,20 +328,10 @@ export function WatchlistPage({
   function openEdit(entry: WatchlistEntry) {
     closeDrawer();
     setEditing(entry);
-    setThesis(entry.thesis ?? '');
     setBscContractAddress(entry.bscContractAddress ?? '');
     setEthereumContractAddress(entry.ethereumContractAddress ?? '');
     setLogoUrl(entry.logoUrl ?? '');
     setLogoUrlText(entry.logoUrl?.startsWith('data:') ? '' : (entry.logoUrl ?? ''));
-    setEditGroupIds(
-      entry.groupIds.length > 0
-        ? entry.groupIds
-        : entry.groupId
-          ? [entry.groupId]
-          : defaultGroup
-            ? [defaultGroup.id]
-            : [],
-    );
     setError(null);
     setDialogOpen(true);
   }
@@ -378,12 +361,6 @@ export function WatchlistPage({
     !/^0x[0-9a-fA-F]{40}$/.test(ethereumContractAddress.trim());
   const iconInvalid = !isValidIconValue(logoUrl);
   const metadataInvalid = bscContractInvalid || ethereumContractInvalid || iconInvalid;
-  const editPrimaryGroupId =
-    defaultGroup && editGroupIds.includes(defaultGroup.id)
-      ? defaultGroup.id
-      : editing?.groupId && editGroupIds.includes(editing.groupId)
-        ? editing.groupId
-        : (editGroupIds[0] ?? null);
 
   return (
     <div className="space-y-4">
@@ -531,6 +508,10 @@ export function WatchlistPage({
         groupBusy={changeGroupsMutation.isPending}
         onSwapChange={(entry, swapEnabled) => swapMutation.mutate({ id: entry.id, swapEnabled })}
         swapBusy={swapMutation.isPending}
+        onBuy={(entry) => {
+          closeDrawer();
+          setBuyTarget({ asset: entry.asset, marketPriceUsd: entry.priceUsd });
+        }}
         onClose={closeDrawer}
         onEdit={openEdit}
         onDelete={async (entry) => {
@@ -689,7 +670,7 @@ export function WatchlistPage({
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}
         title="Изменить токен"
-        description="Описание, иконка и контракты — карточка токена, не влияет на учёт."
+        description="Иконка и контракты — карточка токена, не влияет на учёт."
         footer={
           <>
             <Button variant="ghost" onClick={() => setDialogOpen(false)}>
@@ -697,13 +678,7 @@ export function WatchlistPage({
             </Button>
             <Button
               onClick={() => saveMutation.mutate()}
-              disabled={
-                saveMutation.isPending ||
-                !editing ||
-                metadataInvalid ||
-                iconUploading ||
-                editGroupIds.length === 0
-              }
+              disabled={saveMutation.isPending || !editing || metadataInvalid || iconUploading}
             >
               {saveMutation.isPending ? 'Сохраняю…' : 'Сохранить'}
             </Button>
@@ -714,43 +689,43 @@ export function WatchlistPage({
           <div className="text-sm text-zinc-600">
             Актив: <span className="text-zinc-800">{editing?.asset.symbol}</span>
           </div>
-          <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
+          <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-2.5">
             <div className="flex items-center gap-3">
               <TokenIcon
                 logoUrl={logoUrl || null}
                 symbol={editing?.asset.symbol ?? ''}
-                className="h-12 w-12 text-sm"
+                className="h-10 w-10 shrink-0 text-xs"
               />
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-medium text-zinc-800">Иконка токена</div>
-                <div className="text-xs text-zinc-500">
-                  Если автоматическая иконка не загрузилась, добавьте свою.
+                <div className="text-sm font-medium text-zinc-800">Иконка</div>
+                <div className="truncate text-[11px] text-zinc-500">
+                  PNG/JPEG/WebP или ссылка CoinGecko
                 </div>
               </div>
-            </div>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Button
-                type="button"
-                variant="secondary"
-                className="h-8 px-3 text-xs"
-                onClick={() => iconFileRef.current?.click()}
-                disabled={iconUploading}
-              >
-                {iconUploading ? 'Загружаю…' : 'Загрузить файл'}
-              </Button>
-              {logoUrl ? (
+              <div className="flex shrink-0 flex-wrap justify-end gap-2">
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="secondary"
                   className="h-8 px-3 text-xs"
-                  onClick={() => {
-                    setLogoUrl('');
-                    setLogoUrlText('');
-                  }}
+                  onClick={() => iconFileRef.current?.click()}
+                  disabled={iconUploading}
                 >
-                  Сбросить
+                  {iconUploading ? 'Загружаю…' : 'Загрузить'}
                 </Button>
-              ) : null}
+                {logoUrl ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-8 px-3 text-xs"
+                    onClick={() => {
+                      setLogoUrl('');
+                      setLogoUrlText('');
+                    }}
+                  >
+                    Сбросить
+                  </Button>
+                ) : null}
+              </div>
             </div>
             <input
               ref={iconFileRef}
@@ -760,45 +735,22 @@ export function WatchlistPage({
               aria-label="Файл иконки токена"
               onChange={(event) => void handleIconFile(event.target.files?.[0])}
             />
-            <label className="mt-3 block text-xs text-zinc-500">
-              Или ссылка CoinGecko
-              <Input
-                className="mt-1"
-                value={logoUrlText}
-                onChange={(event) => {
-                  setLogoUrlText(event.target.value);
-                  setLogoUrl(event.target.value.trim());
-                }}
-                placeholder="https://assets.coingecko.com/…"
-                aria-label="Ссылка на иконку CoinGecko"
-              />
-            </label>
+            <Input
+              className="mt-2 h-9 font-mono text-xs"
+              value={logoUrlText}
+              onChange={(event) => {
+                setLogoUrlText(event.target.value);
+                setLogoUrl(event.target.value.trim());
+              }}
+              placeholder="https://assets.coingecko.com/…"
+              aria-label="Ссылка на иконку CoinGecko"
+            />
             {iconInvalid ? (
               <p className="mt-1 text-xs text-red-700">
                 Загрузите PNG/JPEG/WebP или укажите ссылку CoinGecko.
               </p>
             ) : null}
           </div>
-          <GroupChecklist
-            groups={groupsToRender}
-            value={editGroupIds}
-            onChange={setEditGroupIds}
-            primaryId={editPrimaryGroupId}
-            disabled={saveMutation.isPending || groupsToRender.length === 0}
-            label="Группы"
-          />
-          {editGroupIds.length === 0 ? (
-            <p className="text-xs text-red-700">Выберите хотя бы одну группу.</p>
-          ) : null}
-          <label className="block text-sm text-zinc-600">
-            Описание
-            <Textarea
-              className="mt-1"
-              value={thesis}
-              onChange={(event) => setThesis(event.target.value)}
-              placeholder="Что это за токен и почему он интересен"
-            />
-          </label>
           <label className="block text-sm text-zinc-600">
             Контракт BNB Smart Chain
             <Input

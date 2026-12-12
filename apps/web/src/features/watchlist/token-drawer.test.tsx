@@ -71,19 +71,11 @@ describe('TokenMetricsRow', () => {
       <TokenMetricsRow entry={entry} volume="42000000" liquidity="9000000" />,
     );
 
-    for (const label of [
-      '24ч',
-      '7д',
-      '30д',
-      '3м',
-      '1г',
-      'Курс',
-      'Кап.',
-      'Объём 24ч',
-      'Ликвидность',
-    ]) {
+    for (const label of ['24ч', '7д', '30д', '3м', '1г', 'Кап.', 'Объём 24ч', 'Ликвидность']) {
       expect(html).toContain(label);
     }
+    expect(html).not.toContain('Курс');
+    expect(html.match(/grid-cols-8/g)).toHaveLength(1);
   });
 });
 
@@ -97,6 +89,8 @@ describe('TokenTradeStats', () => {
     expect(html).toContain('data-testid="token-trade-win"');
     expect(html).toContain('data-testid="token-trade-loss"');
     expect(html).not.toContain('Купить');
+    expect(html).toContain('grid-cols-5');
+    expect(html).not.toContain('w-[128px]');
   });
 });
 
@@ -116,5 +110,18 @@ describe('TokenChainIcons', () => {
     );
     expect(both).toContain('aria-label="BNB Smart Chain"');
     expect(both).toContain('aria-label="Ethereum"');
+
+    const platforms = renderToStaticMarkup(
+      <TokenChainIcons
+        bscAddress={null}
+        ethereumAddress={null}
+        platforms={{
+          tron: '0x3333333333333333333333333333333333333333',
+          monad: '0x4444444444444444444444444444444444444444',
+        }}
+      />,
+    );
+    expect(platforms).toContain('aria-label="Tron"');
+    expect(platforms).toContain('aria-label="Monad"');
   });
 });

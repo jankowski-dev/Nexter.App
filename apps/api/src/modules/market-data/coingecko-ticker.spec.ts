@@ -44,3 +44,26 @@ describe('mapTopMarketsResponse', () => {
     ).toEqual([{ id: 'ok', symbol: 'OK', name: 'OK', priceUsd: '1.00000000', change24hPct: null }]);
   });
 });
+
+describe('mapTokenPlatforms', () => {
+  it('maps platform address strings and detail platform objects', async () => {
+    const { mapTokenPlatforms } = await import('./coingecko.client');
+    expect(
+      mapTokenPlatforms({
+        ethereum: '0x1111111111111111111111111111111111111111',
+        monad: { contract_address: '0x2222222222222222222222222222222222222222' },
+        empty: '',
+        invalid: 42,
+      }),
+    ).toEqual({
+      ethereum: '0x1111111111111111111111111111111111111111',
+      monad: '0x2222222222222222222222222222222222222222',
+    });
+  });
+
+  it('returns null when there is no usable platform data', async () => {
+    const { mapTokenPlatforms } = await import('./coingecko.client');
+    expect(mapTokenPlatforms(null)).toBeNull();
+    expect(mapTokenPlatforms({ empty: '' })).toBeNull();
+  });
+});

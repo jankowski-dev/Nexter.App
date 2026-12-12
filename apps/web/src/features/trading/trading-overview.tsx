@@ -151,6 +151,10 @@ export function TradingOverview() {
           onClose={() => setMarketToken(null)}
           onSwapChange={(entry, swapEnabled) => swapMutation.mutate({ id: entry.id, swapEnabled })}
           swapBusy={swapMutation.isPending}
+          onBuy={(entry) => {
+            setMarketToken(null);
+            setBuyTarget({ asset: entry.asset, marketPriceUsd: entry.priceUsd });
+          }}
         />
       ) : null}
 

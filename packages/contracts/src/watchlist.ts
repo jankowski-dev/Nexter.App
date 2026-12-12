@@ -186,6 +186,7 @@ export const watchlistTokenSearchResultSchema = z.object({
   volume24hUsd: z.string().nullable(),
   liquidityUsd: z.string().nullable(),
   assetId: z.uuid().nullable(),
+  platforms: z.record(z.string(), z.string()).nullable(),
   alreadyInWatchlist: z.boolean(),
 });
 

@@ -11,6 +11,7 @@ import {
   pnlTone,
 } from '@/lib/format';
 import type { Asset, ReportAsset, WatchlistEntry } from '@nexter/contracts';
+import type { ReactNode } from 'react';
 import { WeeklyPriceChart } from './weekly-price-chart';
 
 export const TOKEN_METRIC_GRID =
@@ -34,6 +35,30 @@ function TokenMetric({ value, tone }: { value: string; tone?: string }) {
   return (
     <div className={`font-mono text-[14px] font-semibold tabular-nums ${tone ?? 'text-zinc-700'}`}>
       {value}
+    </div>
+  );
+}
+
+function TokenStat({
+  label,
+  value,
+  tone,
+  testId,
+}: {
+  label: string;
+  value: ReactNode;
+  tone?: string;
+  testId?: string;
+}) {
+  return (
+    <div className="text-right">
+      <div className="text-[9px] font-medium uppercase tracking-wide text-zinc-400">{label}</div>
+      <div
+        data-testid={testId}
+        className={`mt-0.5 font-mono text-[14px] font-semibold tabular-nums ${tone ?? 'text-zinc-700'}`}
+      >
+        {value}
+      </div>
     </div>
   );
 }
@@ -90,7 +115,7 @@ export function TokenBlock({
       }}
       className="cursor-pointer rounded-xl border border-zinc-200 px-2.5 py-2 text-left transition-colors hover:border-emerald-300 hover:bg-emerald-50/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
     >
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 xl:flex-nowrap">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 2xl:flex-nowrap">
         <div className="flex w-[320px] min-w-[320px] max-w-[320px] shrink-0 items-center gap-2.5">
           <TokenIcon
             logoUrl={entry.logoUrl ?? entry.asset.logoUrl}
@@ -135,17 +160,44 @@ export function TokenBlock({
           <WeeklyPriceChart points={entry.sparkline} compact />
         </div>
 
-        <div
-          className="w-[112px] shrink-0 text-right"
-          title="Реализованный P&L по FIFO за всё время"
-        >
-          <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-400">P&L</div>
-          <div
-            className={`mt-0.5 font-mono text-[14px] font-semibold tabular-nums ${pnlTone(realizedPnlUsd)}`}
-          >
-            {realizedPnlUsd ? formatSignedUsd(realizedPnlUsd) : '—'}
+        <div className="flex min-w-[390px] flex-1 flex-wrap items-end gap-x-4 gap-y-2">
+          <div className="pb-0.5 text-[9px] font-medium uppercase tracking-wide text-zinc-400">
+            За всё время
           </div>
-          <div className="text-[9px] text-zinc-400">за всё время</div>
+          <TokenStat
+            label="P&L"
+            value={realizedPnlUsd ? formatSignedUsd(realizedPnlUsd) : '—'}
+            tone={pnlTone(realizedPnlUsd)}
+          />
+          <TokenStat
+            label="Убыток"
+            value={tradeStats ? formatUsd(tradeStats.grossLossUsd) : '—'}
+            tone="text-negative"
+          />
+          <TokenStat
+            label="Прибыль"
+            value={tradeStats ? formatUsd(tradeStats.grossProfitUsd) : '—'}
+            tone="text-positive"
+          />
+          <TokenStat
+            label="PF"
+            value={tradeStats ? formatRatio(tradeStats.profitFactor) : '—'}
+            tone="text-zinc-700"
+          />
+          <div className="text-right">
+            <div className="text-[9px] font-medium uppercase tracking-wide text-zinc-400">
+              Сделки
+            </div>
+            <div className="mt-0.5 font-mono text-[14px] font-semibold tabular-nums">
+              <span data-testid="token-trades-win" className="text-positive">
+                {tradeStats ? tradeStats.winningTrades : '—'}
+              </span>
+              <span className="mx-0.5 text-zinc-300">/</span>
+              <span data-testid="token-trades-loss" className="text-negative">
+                {tradeStats ? tradeStats.losingTrades : '—'}
+              </span>
+            </div>
+          </div>
         </div>
 
         <div className={`${TOKEN_METRIC_GRID} ml-auto`}>
@@ -155,38 +207,6 @@ export function TokenBlock({
           <TokenMetric value={change1y} tone={changeTextTone(entry.change1yPct)} />
           <TokenMetric value={entry.marketCapUsd ? formatUsdCompact(entry.marketCapUsd) : '—'} />
         </div>
-      </div>
-
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-zinc-100 pt-1.5 text-[10px] text-zinc-500">
-        <span className="text-zinc-400">За всё время</span>
-        <span>
-          Убыток{' '}
-          <span className="font-mono font-semibold text-negative">
-            {tradeStats ? formatUsd(tradeStats.grossLossUsd) : '—'}
-          </span>
-        </span>
-        <span>
-          Прибыль{' '}
-          <span className="font-mono font-semibold text-positive">
-            {tradeStats ? formatUsd(tradeStats.grossProfitUsd) : '—'}
-          </span>
-        </span>
-        <span>
-          PF{' '}
-          <span className="font-mono font-semibold text-zinc-700">
-            {tradeStats ? formatRatio(tradeStats.profitFactor) : '—'}
-          </span>
-        </span>
-        <span>
-          Сделки{' '}
-          <span data-testid="token-trades-win" className="font-mono font-semibold text-positive">
-            {tradeStats ? tradeStats.winningTrades : '—'}
-          </span>
-          <span className="mx-0.5 text-zinc-300">/</span>
-          <span data-testid="token-trades-loss" className="font-mono font-semibold text-negative">
-            {tradeStats ? tradeStats.losingTrades : '—'}
-          </span>
-        </span>
       </div>
     </div>
   );

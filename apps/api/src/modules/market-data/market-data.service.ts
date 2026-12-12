@@ -145,6 +145,7 @@ export class MarketDataService {
       volume24hUsd: market?.volume24hUsd ?? null,
       liquidityUsd: quote?.liquidityUsd ?? null,
       assetId: assetRow?.assets.id ?? null,
+      platforms: market?.platforms ?? null,
       alreadyInWatchlist,
     };
   }
