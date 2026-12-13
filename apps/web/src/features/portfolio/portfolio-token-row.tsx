@@ -231,10 +231,10 @@ export function PortfolioTokenRow({
             className="flex w-[240px] shrink-0 items-center gap-2"
             title={`Прибыльные: ${formatUsd(item.positiveUnrealizedUsd)} (${item.positiveOrdersCount}) · Убыточные: ${formatUsd(item.negativeUnrealizedUsd)} (${item.negativeOrdersCount})`}
           >
-            <span className="shrink-0 font-mono text-[13px] font-semibold tabular-nums text-positive">
+            <span className="w-[58px] shrink-0 truncate text-right font-mono text-[13px] font-semibold tabular-nums text-positive">
               {formatUsdCompact(item.positiveUnrealizedUsd)}
             </span>
-            <div className="flex h-2.5 flex-1 overflow-hidden rounded-full bg-zinc-200">
+            <div className="flex h-2.5 w-[108px] shrink-0 overflow-hidden rounded-full bg-zinc-200">
               {split.positiveShare + split.negativeShare > 0 ? (
                 <>
                   <span
@@ -248,7 +248,7 @@ export function PortfolioTokenRow({
                 </>
               ) : null}
             </div>
-            <span className="shrink-0 font-mono text-[13px] font-semibold tabular-nums text-negative">
+            <span className="w-[58px] shrink-0 truncate text-left font-mono text-[13px] font-semibold tabular-nums text-negative">
               {formatUsdCompact(item.negativeUnrealizedUsd)}
             </span>
           </div>
