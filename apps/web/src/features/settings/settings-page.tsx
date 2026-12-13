@@ -65,7 +65,7 @@ export function SettingsPage() {
           to="/settings/general"
           title="Общие настройки"
           description="Базовая валюта, FIFO, часовой пояс и газ."
-          icon="sliders"
+          icon="settings"
           tone="emerald"
         />
         <SettingsNavCard
@@ -128,7 +128,7 @@ export function SettingsPage() {
           to="/settings/strategies"
           title="Стратегии"
           description="Справочник встроенных алгоритмов: описание, гайд и риски."
-          icon="sliders"
+          icon="settings"
           tone="violet"
         />
         <SettingsNavCard
@@ -149,7 +149,7 @@ export function SettingsPage() {
           to="/settings/interface"
           title="Интерфейс и поведение"
           description="Тема, автоблокировка, сеть и интервалы обновления."
-          icon="sliders"
+          icon="settings"
           tone="sky"
         />
         <SettingsNavCard

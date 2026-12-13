@@ -124,10 +124,11 @@ test('bot create modal has no backtest action and the detail drawer keeps teleme
     'aria-expanded',
     'false',
   );
-  await expect(detailDialog.getByRole('button', { name: /^Статистика/ })).toHaveAttribute(
-    'aria-expanded',
-    'true',
-  );
+  const statsToggle = detailDialog.getByRole('button', { name: /^Статистика/ });
+  await expect(statsToggle).toHaveAttribute('aria-expanded', 'false');
+  await statsToggle.click();
+  await expect(statsToggle).toHaveAttribute('aria-expanded', 'true');
+  await statsToggle.click();
   await expect(detailDialog.getByRole('button', { name: 'Журнал бота' })).toHaveAttribute(
     'aria-expanded',
     'false',

@@ -39,7 +39,7 @@ export function BotStatsPanel({
   error?: string;
   onRetry: () => void;
 }) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const averagePf = averageTokenProfitFactor(rows);
 
   return (

@@ -815,10 +815,6 @@ export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
                 })
               )}
             </div>
-            <p className="mt-2 text-[11px] leading-4 text-zinc-500">
-              Если у токена есть открытая позиция, после удаления из робота она останется до
-              закрытия, но новые позиции по нему открываться не будут.
-            </p>
           </div>
 
           {selectedTemplate ? (

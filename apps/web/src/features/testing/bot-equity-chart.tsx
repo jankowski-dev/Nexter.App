@@ -73,6 +73,9 @@ export function BotEquityChart({
                   {changePct !== null ? ` · ${formatPct(String(changePct))}` : ''}
                 </span>
               ) : null}
+              {change !== null ? (
+                <span className="text-[11px] text-zinc-400">изменение за {rangeLabel(days)}</span>
+              ) : null}
             </div>
           ) : (
             <CardDescription>Снимки капитала появятся после первого тика.</CardDescription>
