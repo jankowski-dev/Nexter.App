@@ -64,7 +64,7 @@ function TradingForm({ settings }: { settings: Settings }) {
           />
           <NumberField
             label="Максимальный price impact"
-            hint="50–500 bps. Защита от плохих маршрутов."
+            hint="50–500 bps. Защита от плохих маршрутов; сервер может ограничить значение сверху."
             value={values.swapMaxPriceImpactBps}
             onChange={(value) => set('swapMaxPriceImpactBps', value)}
             min={50}

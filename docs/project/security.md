@@ -40,7 +40,7 @@
 - router/executor/selectors в allowlist;
 - calldata decode: tokenIn/out, recipient, amount, minOut, fee, deadline, permit/partial fill;
 - баланс и allowance;
-- price impact ≤ `SWAP_MAX_PRICE_IMPACT_BPS`;
+- price impact ≤ `SWAP_MAX_PRICE_IMPACT_BPS` (default 300 bps, max 500; runtime setting capped by this env value);
 - gas ≤ `SWAP_MAX_GAS_USD`;
 - quote TTL/deadline;
 - step-up TOTP при сумме выше threshold;

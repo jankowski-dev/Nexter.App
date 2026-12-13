@@ -97,7 +97,7 @@ export const settingsInputDefaults = {
   chartHistoryRefreshHours: 24,
   swapDefaultSlippageBps: 50,
   swapMaxSlippageBps: 200,
-  swapMaxPriceImpactBps: 200,
+  swapMaxPriceImpactBps: 300,
   swapMaxGasUsd: '5.00',
   swapQuoteTtlSeconds: 15,
   botTickIntervalSeconds: 60,
