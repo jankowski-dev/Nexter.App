@@ -74,7 +74,7 @@
 | GET   | `/export/:dataset.:format`         | CSV export (transactions/trades/etc.)                                         |
 | POST  | `/dashboard/snapshot`              | ручной snapshot                                                               |
 
-`GET /dashboard/summary` includes `closedPnl24hUsd` — lifetime realized P&L of trade groups whose `closed_at` falls in the rolling last 24 hours. `GET /reports` asset rows include `grossProfitUsd`, `grossLossUsd`, `profitFactor`, `winningTrades` and `losingTrades`, calculated from the same trade-group outcomes as the report summary. `GET /trade-groups?view=profitable|losing` selects closed groups; `active` selects all non-closed groups and `closed` all closed groups.
+`GET /dashboard/summary` includes `closedPnl24hUsd` — lifetime realized P&L of trade groups whose `closed_at` falls in the rolling last 24 hours — and `closedPnlTodayUsd` — the same realized P&L for groups closed since local midnight in `settings.timezone` (used by the manual `PL за сегодня` card). `GET /reports` asset rows include `grossProfitUsd`, `grossLossUsd`, `profitFactor`, `winningTrades` and `losingTrades`, calculated from the same trade-group outcomes as the report summary. `GET /trade-groups?view=profitable|losing` selects closed groups; `active` selects all non-closed groups and `closed` all closed groups.
 
 ## 5. Watchlist / База токенов
 

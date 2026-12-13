@@ -17,7 +17,9 @@ Current product areas:
 
 Removed (ADR 0090): `ИИ-торговля` module/UI/contracts/API/tab and the bot backtest module/UI/API/contracts/`backtestDefault*` settings. Do not reintroduce them. `ai_*` and `bot_backtest_runs` tables and AI-origin bot columns remain dormant; do not drop them without a separate approved destructive migration and backup.
 
-## Current state (2026-12-13)
+## Current state (2026-12-14)
+
+- Equal portfolio scales, current-day manual PL and 3% price-impact limit (2026-12-14, no migration) are deployed as `2bd82e5` / `785937a9-4673-479d-ab20-a0fabb3a20d1`: token scale values are fixed 58px columns around a fixed 108px bar; `DashboardSummary.closedPnlTodayUsd` drives the manual `PL за сегодня` since local midnight, while `closedPnl24hUsd` remains rolling 24h; `SWAP_MAX_PRICE_IMPACT_BPS` now defaults to 300 with max 500 and the UI/error copy point to `Настройки → Trading`. The effective swap limit is still `min(runtime setting, env)`, so the runtime setting must be 300+ to use the new ceiling. Production has 66 migrations, `/health`/`/ready` 200, bundle `assets/index-WdOMMJoi.js`. Rollback image `2f394d4a-8d64-47dd-9e59-ba61917e140d` (`0f5cbce`); no migration. Checks: web 385, accounting API e2e 19/19, phase5 E2E 1/1; format/lint/typecheck/build green.
 
 - TOTP step-up stacking fix (2026-12-13, no migration) is deployed as `0f5cbce` / `2f394d4a-8d64-47dd-9e59-ba61917e140d`: the `Подтвердите TOTP` overlay was inline while the trade drawer is a body portal, so the drawer covered it; it now uses `createPortal` to `document.body` at `z-[70]` with dialog semantics and autofocus. Production has 66 migrations, `/health`/`/ready` 200, bundle `assets/index-CoHLpdDG.js`. Rollback image `e47bdd72-8d2b-4ec0-bfdc-a2932ea18998` (`1fb32f0`); no migration. Checks: web 385, swap E2E 1/1; format/lint/typecheck/build green.
 
