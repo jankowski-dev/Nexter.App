@@ -126,12 +126,12 @@ export function TradingPnlCard({
   summaries,
   cashUsd,
   depositsUsd,
-  closedPnl24hUsd,
+  closedPnlTodayUsd,
 }: {
   summaries: PortfolioTokenSummary[];
   cashUsd: string;
   depositsUsd: string;
-  closedPnl24hUsd: string;
+  closedPnlTodayUsd: string;
 }) {
   const invested = sumUsd(summaries.map((item) => item.investedUsd));
   const currentValue = sumUsd(summaries.map((item) => item.currentValueUsd));
@@ -148,7 +148,7 @@ export function TradingPnlCard({
     ? new Decimal(total).div(invested).mul(100).toNumber()
     : 0;
   const activeTokens = summaries.filter((item) => item.openOrdersCount > 0);
-  const daily = new Decimal(closedPnl24hUsd || '0');
+  const daily = new Decimal(closedPnlTodayUsd || '0');
   const capitalDiffTone =
     capitalDiff === null
       ? 'text-zinc-400'
@@ -173,7 +173,7 @@ export function TradingPnlCard({
           <div className="text-[10px] uppercase tracking-wide text-zinc-400">PL за сегодня</div>
           <div
             data-testid="pl-today-manual"
-            title="Закрытые сделки за последние 24 часа"
+            title="Закрытые сделки за сегодня"
             className={`font-mono text-2xl font-semibold tabular-nums ${
               daily.lt(0) ? 'text-negative' : daily.gt(0) ? 'text-positive' : 'text-zinc-800'
             }`}
@@ -533,13 +533,13 @@ export function TradingOverviewCards({
   summaries,
   cashUsd,
   depositsUsd,
-  closedPnl24hUsd,
+  closedPnlTodayUsd,
   onOpenMarketToken,
 }: {
   summaries: PortfolioTokenSummary[];
   cashUsd: string;
   depositsUsd: string;
-  closedPnl24hUsd: string;
+  closedPnlTodayUsd: string;
   onOpenMarketToken: (entry: WatchlistEntry) => void;
 }) {
   return (
@@ -548,7 +548,7 @@ export function TradingOverviewCards({
         summaries={summaries}
         cashUsd={cashUsd}
         depositsUsd={depositsUsd}
-        closedPnl24hUsd={closedPnl24hUsd}
+        closedPnlTodayUsd={closedPnlTodayUsd}
       />
       <BotsPnlCard />
       <MarketTodayCard onOpen={onOpenMarketToken} />

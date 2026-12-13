@@ -107,7 +107,7 @@ export function TradingOverview() {
         summaries={tokenSummaries.data?.data ?? []}
         cashUsd={data.cashUsd}
         depositsUsd={dashboard.data?.depositsUsd ?? '0'}
-        closedPnl24hUsd={dashboard.data?.closedPnl24hUsd ?? '0'}
+        closedPnlTodayUsd={dashboard.data?.closedPnlTodayUsd ?? '0'}
         onOpenMarketToken={setMarketToken}
       />
 

@@ -77,12 +77,12 @@ describe('TradingPnlCard', () => {
         summaries={[summary]}
         cashUsd="300"
         depositsUsd="2500"
-        closedPnl24hUsd="-180"
+        closedPnlTodayUsd="-180"
       />,
     );
 
     expect(html).toContain('PL за сегодня');
-    expect(html).toContain('Закрытые сделки за последние 24 часа');
+    expect(html).toContain('Закрытые сделки за сегодня');
     expect(html).toContain('data-testid="pl-today-manual"');
     expect(html).toContain('-180,00');
     expect(html).toContain('Капитал');

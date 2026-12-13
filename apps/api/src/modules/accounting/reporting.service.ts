@@ -36,6 +36,7 @@ import { AccountingBootstrapService } from './accounting-bootstrap.service';
 import { PricingService } from './pricing.service';
 import { TradeGroupsService } from './trade-groups.service';
 import { splitUnrealizedPnl } from './unrealized-split';
+import { resolveTimezone } from './report-period';
 
 export function hourlyEquityNote(firstBucketAt: Date | null): string {
   if (!firstBucketAt) {
@@ -259,6 +260,7 @@ export class ReportingService {
     const netDeposits = await this.netDeposits(userId);
     const deposits = await this.deposits(userId);
     const closedPnl24h = await this.closedPnl24h(userId);
+    const closedPnlToday = await this.closedPnlToday(userId);
     const lastPriceUpdatedAt = positions.positions.reduce<string | null>(
       (latest, position) =>
         position.priceUpdatedAt && (!latest || position.priceUpdatedAt > latest)
@@ -392,6 +394,7 @@ export class ReportingService {
       positionsValueUsd: positions.positionsValueUsd,
       equityUsd: positions.equityUsd,
       closedPnl24hUsd: usdString(closedPnl24h),
+      closedPnlTodayUsd: usdString(closedPnlToday),
       priceUpdatedAt: lastPriceUpdatedAt,
       priceFetchedAt: lastPriceFetchedAt,
       depositsUsd: usdString(deposits),
@@ -961,6 +964,32 @@ export class ReportingService {
           eq(lots.userId, userId),
           eq(tradeGroups.status, 'closed'),
           sql`${tradeGroups.closedAt} >= now() - interval '24 hours'`,
+        ),
+      );
+
+    return decimal(row?.total ?? '0');
+  }
+
+  private async closedPnlToday(userId: string): Promise<Decimal> {
+    const [settingsRow] = await this.db
+      .select({ timezone: settingsTable.timezone })
+      .from(settingsTable)
+      .where(eq(settingsTable.userId, userId))
+      .limit(1);
+    const timezone = resolveTimezone(settingsRow?.timezone);
+    const timezoneLiteral = sql.raw(`'${timezone.replaceAll("'", "''")}'`);
+    const [row] = await this.db
+      .select({
+        total: sql<string>`coalesce(sum(${lotConsumptions.realizedPnlUsd}), 0)::text`,
+      })
+      .from(lotConsumptions)
+      .innerJoin(lots, eq(lotConsumptions.lotId, lots.id))
+      .innerJoin(tradeGroups, eq(lots.tradeGroupId, tradeGroups.id))
+      .where(
+        and(
+          eq(lots.userId, userId),
+          eq(tradeGroups.status, 'closed'),
+          sql`${tradeGroups.closedAt} >= date_trunc('day', now() at time zone ${timezoneLiteral}) at time zone ${timezoneLiteral}`,
         ),
       );
 

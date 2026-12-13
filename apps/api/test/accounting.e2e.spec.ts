@@ -381,7 +381,7 @@ describe.runIf(canRun)('Accounting e2e', () => {
     expect((unbalanced.rows[0] as { n: number } | undefined)?.n).toBe(0);
   }, 60_000);
 
-  it('sums lifetime realized pnl for groups closed in the last 24 hours', async () => {
+  it('splits rolling 24h and current-day closed P&L', async () => {
     const agent = request.agent(app.getHttpServer());
     const owner = await setupOwner(agent);
 
@@ -469,13 +469,16 @@ describe.runIf(canRun)('Accounting e2e', () => {
     ).find((group) => group.asset.symbol === 'BNB');
     expect(linkGroup?.status).toBe('closed');
     expect(bnbGroup?.status).toBe('closed');
-    await db
-      .update(tradeGroups)
-      .set({ closedAt: new Date(Date.now() - 3 * 86_400_000) })
-      .where(eq(tradeGroups.id, bnbGroup?.id as string));
+    await db.execute(sql`
+      update trade_groups
+      set closed_at = date_trunc('day', now() at time zone 'Europe/Minsk')
+        at time zone 'Europe/Minsk' - interval '1 minute'
+      where id = ${bnbGroup?.id}
+    `);
 
     const summary = await agent.get('/api/v1/dashboard/summary').expect(200);
-    expect(summary.body.closedPnl24hUsd).toBe('50.00000000');
+    expect(summary.body.closedPnl24hUsd).toBe('55.00000000');
+    expect(summary.body.closedPnlTodayUsd).toBe('50.00000000');
   }, 60_000);
 
   it('reports period statistics, asset breakdown and period-scoped export', async () => {
