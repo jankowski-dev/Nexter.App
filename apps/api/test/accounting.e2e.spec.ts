@@ -9,6 +9,7 @@ import {
   auditLog,
   createDb,
   lots,
+  notifications,
   postings,
   tradeGroups,
   transactions,
@@ -986,7 +987,7 @@ describe.runIf(canRun)('Accounting e2e', () => {
     expect(summary.body.negativeUnrealizedUsd).toBe('25.00000000');
   }, 30_000);
 
-  it('writes off a sub-cent remainder and closes the trade group', async () => {
+  it('automatically writes off a sub-cent remainder after a sale without a notification', async () => {
     const agent = request.agent(app.getHttpServer());
     const owner = await setupOwner(agent);
     const assets = await getAssets(agent);
@@ -1025,37 +1026,91 @@ describe.runIf(canRun)('Accounting e2e', () => {
       tradeGroupId: groupId,
     });
 
-    const before = await agent.get(`/api/v1/trade-groups/${groupId}`).expect(200);
-    expect(before.body.group).toMatchObject({
-      status: 'partial',
-      remainingAmount: '0.001000000000000000',
-      remainingCostBasisUsd: '0.01000000',
-    });
-
-    const writtenOff = await agent
-      .post(`/api/v1/trade-groups/${groupId}/write-off-dust`)
-      .set('x-csrf-token', owner.csrf)
-      .expect(200);
-    expect(writtenOff.body.group).toMatchObject({
+    const detail = await agent.get(`/api/v1/trade-groups/${groupId}`).expect(200);
+    expect(detail.body.group).toMatchObject({
       status: 'closed',
       remainingAmount: '0.000000000000000000',
     });
 
-    const [writeoffTransaction] = await db
+    const writeoffTransactions = await db
       .select()
       .from(transactions)
-      .where(and(eq(transactions.tradeGroupId, groupId), eq(transactions.subtype, 'adjustment')))
-      .limit(1);
-    expect(writeoffTransaction).toMatchObject({
+      .where(and(eq(transactions.tradeGroupId, groupId), eq(transactions.subtype, 'adjustment')));
+    expect(writeoffTransactions).toHaveLength(1);
+    expect(writeoffTransactions[0]).toMatchObject({
       type: 'adjustment',
       subtype: 'adjustment',
       source: 'system',
     });
-    expect(writeoffTransaction?.notes).toContain('Списание пыли');
+    expect(writeoffTransactions[0]?.notes).toContain('Автоматическое списание пыли');
+
+    const dustNotifications = await db
+      .select()
+      .from(notifications)
+      .where(
+        and(
+          eq(notifications.userId, owner.userId),
+          eq(notifications.title, 'Сделка закрыта: LINK'),
+        ),
+      );
+    expect(dustNotifications).toHaveLength(0);
 
     const [lot] = await db.select().from(lots).where(eq(lots.tradeGroupId, groupId));
     expect(lot?.remainingAmount).toBe('0.000000000000000000');
     expect(lot?.remainingCostBasisUsd).toBe('0.00000000');
+  }, 30_000);
+
+  it('automatically writes off dust after a swap close without a notification', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const assets = await getAssets(agent);
+    const usdc = assets.find((asset) => asset.chainCode === 'bsc' && asset.symbol === 'USDC');
+    const link = assets.find((asset) => asset.chainCode === 'bsc' && asset.symbol === 'LINK');
+    const wallet = (await getAccounts(agent)).find((account) => account.name === 'Tangem BSC');
+    expect(usdc).toBeDefined();
+    expect(link).toBeDefined();
+    expect(wallet).toBeDefined();
+
+    await create(agent, owner.csrf, {
+      type: 'deposit',
+      accountId: wallet?.id,
+      assetId: usdc?.id,
+      amount: '1000',
+      usdValue: '1000',
+    });
+    const buy = await create(agent, owner.csrf, {
+      type: 'buy',
+      accountId: wallet?.id,
+      assetId: link?.id,
+      amount: '10',
+      quoteAssetId: usdc?.id,
+      quoteAmount: '100',
+    });
+    const groupId = buy.body.transaction.tradeGroupId as string;
+
+    await create(agent, owner.csrf, {
+      type: 'swap',
+      accountId: wallet?.id,
+      assetInId: link?.id,
+      amountIn: '9.999',
+      assetOutId: usdc?.id,
+      amountOut: '99.99',
+      usdValueIn: '99.99',
+      usdValueOut: '99.99',
+      closeGroupIds: [groupId],
+    });
+
+    const detail = await agent.get(`/api/v1/trade-groups/${groupId}`).expect(200);
+    expect(detail.body.group).toMatchObject({
+      status: 'closed',
+      remainingAmount: '0.000000000000000000',
+    });
+    const writeoffTransactions = await db
+      .select()
+      .from(transactions)
+      .where(and(eq(transactions.tradeGroupId, groupId), eq(transactions.subtype, 'adjustment')));
+    expect(writeoffTransactions).toHaveLength(1);
+    expect(writeoffTransactions[0]?.notes).toContain('Автоматическое списание пыли');
   }, 30_000);
 
   it('rejects a dust write-off when the remainder is above the threshold', async () => {
