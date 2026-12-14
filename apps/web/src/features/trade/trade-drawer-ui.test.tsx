@@ -3,11 +3,14 @@ import { describe, expect, it } from 'vitest';
 import type { Asset } from '@nexter/contracts';
 import {
   BorderlessAmountField,
+  TradeAutomationBlock,
   TradeCollapsibleBlock,
+  TradeDataPanel,
   TradeDrawerHeaderInfo,
   TradeModeToggle,
   TradeProtectionBlock,
   TradeReceiveCard,
+  TradeShiftControls,
 } from './trade-drawer-ui';
 
 const asset = {
@@ -169,5 +172,118 @@ describe('TradeReceiveCard', () => {
     expect(html).toContain('Price impact');
     expect(html).toContain('Проскальзывание');
     expect(html).toContain('Разница к рынку');
+  });
+});
+
+
+describe('BorderlessAmountField highlight', () => {
+  it('applies blue background and text classes for delayed token input', () => {
+    const html = renderToStaticMarkup(
+      <BorderlessAmountField
+        icon={<span>token</span>}
+        value="10"
+        onValueChange={() => undefined}
+        ariaLabel="Количество BASED"
+        highlight
+      />,
+    );
+    expect(html).toContain('bg-sky-50');
+    expect(html).toContain('text-sky-700');
+  });
+});
+
+describe('TradeAutomationBlock', () => {
+  it('renders one non-collapsible block with take-profit and stop-loss fields', () => {
+    const html = renderToStaticMarkup(
+      <TradeAutomationBlock
+        takeProfitPct="10"
+        stopLossPct="5"
+        onTakeProfitChange={() => undefined}
+        onStopLossChange={() => undefined}
+        takeProfitHint="Цель 2,20$"
+        stopLossHint="Цель 1,80$"
+      />,
+    );
+    expect(html).toContain('data-testid="trade-automation-block"');
+    expect(html).toContain('aria-label="Тейк-профит"');
+    expect(html).toContain('aria-label="Стоп-лосс"');
+    expect(html).toContain('data-testid="trade-take-profit-input"');
+    expect(html).toContain('data-testid="trade-stop-loss-input"');
+    expect(html).toContain('+5%');
+    expect(html).toContain('−5%');
+    expect(html).not.toContain('role="switch"');
+  });
+});
+
+describe('TradeShiftControls', () => {
+  it('renders preset chips, current discount and 1pp step buttons', () => {
+    const html = renderToStaticMarkup(
+      <TradeShiftControls shiftPct={5} onChange={() => undefined} />,
+    );
+    expect(html).toContain('data-testid="trade-shift-controls"');
+    expect(html).toContain('20%');
+    expect(html).toContain('50%');
+    expect(html).toContain('−5%');
+    expect(html).toContain('aria-label="Уменьшить сдвиг на 1%"');
+    expect(html).toContain('aria-label="Увеличить сдвиг на 1%"');
+  });
+});
+
+describe('TradeDataPanel', () => {
+  it('renders preview metrics and a preliminary trade subblock', () => {
+    const html = renderToStaticMarkup(
+      <TradeDataPanel
+        outputLabel="Получите BASED"
+        outputValue="2"
+        difference={-1.2}
+        metrics={{
+          minimum: '1,98 BASED',
+          gasUsd: '0.12',
+          priceImpactBps: 25,
+          slippageBps: 50,
+          slippageOptions: [10, 50, 100],
+          onSlippageChange: () => undefined,
+        }}
+        subblockTitle="Предварительная сделка"
+        subblockRows={[
+          { label: 'Курс покупки', value: '0,50' },
+          { label: 'Токены', value: '2 BASED' },
+          { label: 'Инвестиции', value: '1,00 $' },
+          { label: 'Тейки и стоп', value: '+10% / −5%' },
+        ]}
+      />,
+    );
+    expect(html).toContain('data-testid="trade-data-panel"');
+    expect(html).toContain('Получите BASED');
+    expect(html).toContain('Минимум');
+    expect(html).toContain('Газ');
+    expect(html).toContain('Price impact');
+    expect(html).toContain('Проскальзывание');
+    expect(html).toContain('Предварительная сделка');
+    expect(html).toContain('Курс покупки');
+    expect(html).toContain('Тейки и стоп');
+  });
+
+  it('omits exchange metrics for a delayed trade and shows its subblock', () => {
+    const html = renderToStaticMarkup(
+      <TradeDataPanel
+        outputLabel="Получите BASED"
+        outputValue="2,105"
+        difference={null}
+        metrics={null}
+        delayed
+        subblockTitle="Отложенная сделка"
+        subblockRows={[
+          { label: 'Курс покупки', value: '0,475' },
+          { label: 'Сдвиг', value: '−5%' },
+          { label: 'Токены', value: '2,105 BASED' },
+          { label: 'Инвестиции', value: '1,00 $' },
+        ]}
+      />,
+    );
+    expect(html).toContain('Отложенная сделка');
+    expect(html).toContain('−5%');
+    expect(html).not.toContain('Минимум');
+    expect(html).not.toContain('Price impact');
   });
 });

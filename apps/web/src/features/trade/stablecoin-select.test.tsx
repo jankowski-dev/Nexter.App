@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { SwapToken } from '@nexter/contracts';
-import { StablecoinSelect } from './stablecoin-select';
+import { StablecoinSelect, TradeCurrencySelect } from './stablecoin-select';
 
 const usdc = {
   symbol: 'USDC',
@@ -32,5 +32,25 @@ describe('StablecoinSelect', () => {
     expect(html).toContain('123,4568');
     expect(html).not.toContain('BSC');
     expect(html).toContain('data-testid="stablecoin-select-trigger"');
+  });
+});
+
+
+describe('TradeCurrencySelect', () => {
+  it('renders a generalized source trigger with icon, symbol and optional balance', () => {
+    const html = renderToStaticMarkup(
+      <TradeCurrencySelect
+        options={[
+          { symbol: 'USDT', name: 'Tether', logoUrl: null, balance: '42.5' },
+          { symbol: 'USDC', name: 'USD Coin', logoUrl: null, balance: null },
+        ]}
+        value="USDT"
+        onChange={() => undefined}
+      />,
+    );
+    expect(html).toContain('data-testid="trade-source-select"');
+    expect(html).toContain('USDT');
+    expect(html).toContain('42,5');
+    expect(html).not.toContain('BSC');
   });
 });
