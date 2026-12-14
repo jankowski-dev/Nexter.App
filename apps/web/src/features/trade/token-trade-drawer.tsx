@@ -1,13 +1,7 @@
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { InfoHint } from '@/components/ui/card';
-import { InlineStatus } from '@/components/ui/inline-status';
 import { Drawer } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
-import { SegmentedControl } from '@/components/ui/segmented-control';
-import { Select } from '@/components/ui/select';
 import { TokenIcon } from '@/components/token-icon';
-import { BnbIcon, EthIcon } from '@/components/chain-toggle';
 import {
   ApiError,
   buildSwap,
@@ -46,9 +40,20 @@ import {
   pnlTone,
 } from '@/lib/format';
 import { useWallet } from '@/lib/wallet-context';
+import { cn } from '@/lib/utils';
 import { formatTokenAmountForPrice, roundTokenAmount } from '@/lib/token-amount';
 import { useRuntimeSettings } from '../settings/use-settings';
 import { ManualOrderForm } from './manual-order-form';
+import { buyAmountIn, convertTradeInput, type TradeInputUnit } from './trade-amount';
+import { swapPhaseAction } from './trade-action';
+import {
+  BorderlessAmountField,
+  TradeCollapsibleBlock,
+  TradeDrawerHeaderInfo,
+  TradeModeToggle,
+  TradeProtectionBlock,
+  TradeReceiveCard,
+} from './trade-drawer-ui';
 import { StablecoinSelect } from './stablecoin-select';
 import { canWriteOffDust as isDustRemainder, dustRemainingValue } from './dust-writeoff';
 import {
@@ -183,9 +188,12 @@ export function TokenTradeDrawer({
   const runtime = useRuntimeSettings();
   const [mode, setMode] = useState<Mode>(initialMode);
   const [channel, setChannel] = useState<'onchain' | 'manual'>('onchain');
+  const [stopLossEnabled, setStopLossEnabled] = useState(false);
+  const [takeProfitEnabled, setTakeProfitEnabled] = useState(false);
   const [stopLossPct, setStopLossPct] = useState('');
   const [takeProfitPct, setTakeProfitPct] = useState('');
   const [delayed, setDelayed] = useState(false);
+  const [delayedInputUnit, setDelayedInputUnit] = useState<TradeInputUnit>('stable');
   const [delayedAmountUsd, setDelayedAmountUsd] = useState(runtime.tradeDefaultBuyAmountUsd);
   const [delayedTriggerPrice, setDelayedTriggerPrice] = useState('');
   const [delayedQuantity, setDelayedQuantity] = useState('');
@@ -193,6 +201,7 @@ export function TokenTradeDrawer({
   const delayedLastEdited = useRef<'price' | 'quantity' | 'amount'>('price');
   const [manualPending, setManualPending] = useState(false);
   const [quoteSymbol, setQuoteSymbol] = useState('USDC');
+  const [inputUnit, setInputUnit] = useState<TradeInputUnit>('stable');
   const [amount, setAmount] = useState('');
   const [slippageBps, setSlippageBps] = useState<number | null>(null);
   const requestedGroupIds =
@@ -224,12 +233,17 @@ export function TokenTradeDrawer({
     reject: (error: Error) => void;
   } | null>(null);
   const mountedRef = useRef(true);
+  const runIdRef = useRef(0);
   const onCompletedRef = useRef(onCompleted);
   const handledOrderRef = useRef<string | null>(null);
   const cancelWaitRef = useRef(false);
   const recoveredRef = useRef(false);
-  const stopLoss = parseProtectionPct(stopLossPct, 1, 90, 'Стоп-лосс');
-  const takeProfit = parseProtectionPct(takeProfitPct, 1, 1000, 'Тейк-профит');
+  const stopLoss = stopLossEnabled
+    ? parseProtectionPct(stopLossPct, 1, 90, 'Стоп-лосс')
+    : { value: null, error: null };
+  const takeProfit = takeProfitEnabled
+    ? parseProtectionPct(takeProfitPct, 1, 1000, 'Тейк-профит')
+    : { value: null, error: null };
   const protectionError = stopLoss.error ?? takeProfit.error;
 
   useEffect(() => {
@@ -277,14 +291,33 @@ export function TokenTradeDrawer({
       : `https://bscscan.com/address/${wallet.address}`
     : null;
   const allowlistRequired = config.data?.walletAllowlistConfigured ?? false;
-  const previewAmount = useDebouncedValue(amount, 800);
-  const previewSettled = amount === previewAmount;
+  const fallbackMarket = useQuery({
+    queryKey: ['token-market-price', token.id],
+    queryFn: async () => {
+      const detail = await fetchPortfolioAsset(token.id);
+      return (
+        detail.position?.priceUsd ?? detail.quote?.priceUsd ?? detail.prices[0]?.priceUsd ?? null
+      );
+    },
+    refetchInterval: 15_000,
+  });
+  const effectiveMarketPrice = marketPriceUsd ?? fallbackMarket.data ?? null;
+  const quoteAmount =
+    mode === 'buy'
+      ? inputUnit === 'stable'
+        ? amount
+        : (buyAmountIn('token', amount, effectiveMarketPrice, quoteAsset?.decimals ?? 6) ?? '')
+      : amount;
+  const buyTokenPriceMissing =
+    mode === 'buy' && inputUnit === 'token' && isPositiveDecimal(amount) && !effectiveMarketPrice;
+  const previewAmount = useDebouncedValue(quoteAmount, 800);
+  const previewSettled = quoteAmount === previewAmount;
   const isMultiClose = trades.length > 1;
   const remainingForSell =
     mode === 'sell' && trades.length > 0
       ? trades.reduce((total, item) => total.plus(item.group.remainingAmount), new Decimal(0))
       : null;
-  const enteredAmount = isPositiveDecimal(amount) ? new Decimal(amount) : null;
+  const enteredAmount = isPositiveDecimal(quoteAmount) ? new Decimal(quoteAmount) : null;
   const sellExceedsRemaining = Boolean(
     remainingForSell && enteredAmount && enteredAmount.gt(remainingForSell),
   );
@@ -348,18 +381,6 @@ export function TokenTradeDrawer({
     if (previewSettled) return;
     void queryClient.cancelQueries({ queryKey: ['token-trade-preview'] });
   }, [previewSettled, queryClient]);
-
-  const fallbackMarket = useQuery({
-    queryKey: ['token-market-price', token.id],
-    queryFn: async () => {
-      const detail = await fetchPortfolioAsset(token.id);
-      return (
-        detail.position?.priceUsd ?? detail.quote?.priceUsd ?? detail.prices[0]?.priceUsd ?? null
-      );
-    },
-    refetchInterval: 15_000,
-  });
-  const effectiveMarketPrice = marketPriceUsd ?? fallbackMarket.data ?? null;
 
   const remainingValue = trade
     ? dustRemainingValue(
@@ -495,10 +516,6 @@ export function TokenTradeDrawer({
     }, 15_000);
     return () => window.clearInterval(timer);
   }, [tradeGroupIds]);
-
-  useEffect(() => {
-    if (!config.isPending && !onchainConfigured) setChannel('manual');
-  }, [config.isPending, onchainConfigured]);
 
   useEffect(() => {
     if (isMultiClose) setChannel('onchain');
@@ -731,7 +748,7 @@ export function TokenTradeDrawer({
   }
 
   async function execute(): Promise<void> {
-    if (!chainCode || !chain || !tokenIn || !tokenOut || !isPositiveDecimal(amount)) {
+    if (!chainCode || !chain || !tokenIn || !tokenOut || !isPositiveDecimal(quoteAmount)) {
       setError('Заполните сумму и проверьте сеть.');
       return;
     }
@@ -752,6 +769,8 @@ export function TokenTradeDrawer({
       return;
     }
 
+    const runId = ++runIdRef.current;
+    const isStale = () => !mountedRef.current || runIdRef.current !== runId;
     handledOrderRef.current = null;
     cancelWaitRef.current = false;
     recoveredRef.current = false;
@@ -769,7 +788,7 @@ export function TokenTradeDrawer({
         chain: chainCode,
         tokenIn,
         tokenOut,
-        amountIn: amount,
+        amountIn: quoteAmount,
         slippageBps: slippageBps ?? config.data.defaultSlippageBps,
         walletAddress: wallet.address,
         ...(mode === 'sell' && tradeGroupIds.length > 0 ? { closeGroupIds: tradeGroupIds } : {}),
@@ -785,14 +804,17 @@ export function TokenTradeDrawer({
       const quoted = quotedResult.quoted;
       let built = quotedResult.built;
       activeOrder = quoted;
-      if (!mountedRef.current) return;
+      if (isStale()) {
+        void cancelSwap(quoted.id).catch(() => undefined);
+        return;
+      }
       setOrder(quoted);
 
       if (built.approvalRequired) {
         setPhase('approval');
         try {
           const prepared = await withStepUp(() => buildSwapApproval(quoted.id));
-          if (!mountedRef.current) return;
+          if (isStale()) return;
           let approvalHash: string;
 
           try {
@@ -814,9 +836,9 @@ export function TokenTradeDrawer({
           cancelWaitRef.current = false;
           await submitSwapApproval(prepared.approval.id, approvalHash);
           await wallet.waitForReceipt(approvalHash);
-          if (!mountedRef.current) return;
+          if (isStale()) return;
           built = await withStepUp(() => readySwap(quoted.id));
-          if (!mountedRef.current) return;
+          if (isStale()) return;
         } catch (err) {
           if (err instanceof ApiError && err.code === 'SWAP_APPROVAL_NOT_REQUIRED') {
             built = await withStepUp(() => readySwap(quoted.id));
@@ -832,12 +854,12 @@ export function TokenTradeDrawer({
       if (!built.routerAddress || !built.calldata) {
         throw new Error('Сборка не содержит calldata для подписи');
       }
-      if (!mountedRef.current) return;
+      if (isStale()) return;
       setBuild(built);
 
       setPhase('signing');
       await withStepUp(() => markSwapSigning(quoted.id));
-      if (!mountedRef.current) return;
+      if (isStale()) return;
 
       let hash: string;
       try {
@@ -857,7 +879,7 @@ export function TokenTradeDrawer({
       }
 
       cancelWaitRef.current = false;
-      if (!mountedRef.current) return;
+      if (isStale()) return;
       if (recoveredRef.current) {
         // Recovery already adopted the on-chain transaction; do not submit a
         // second time from a late wallet response.
@@ -868,10 +890,10 @@ export function TokenTradeDrawer({
       setTxHash(hash);
       setPhase('submitting');
       await withStepUp(() => submitSwap(quoted.id, hash));
-      if (!mountedRef.current) return;
+      if (isStale()) return;
       setPhase('confirming');
     } catch (err) {
-      if (!mountedRef.current) return;
+      if (isStale()) return;
       if (recoveredRef.current && activeOrder) {
         setPhase('confirming');
         return;
@@ -968,7 +990,7 @@ export function TokenTradeDrawer({
   const previewData = preview.data;
   const kyberPrice = previewData ? orderPrice(previewData, mode) : null;
   const difference = priceDifference(effectiveMarketPrice, kyberPrice);
-  const previewStale = previewAmount !== amount;
+  const previewStale = previewAmount !== quoteAmount;
   const showPreview = !sellExceedsRemaining && !previewStale;
   const amountOut = showPreview ? previewData?.amountOut : undefined;
   const minimumOut = showPreview ? previewData?.minOut : undefined;
@@ -997,7 +1019,8 @@ export function TokenTradeDrawer({
     Boolean(chain?.executionEnabled) &&
     Boolean(tokenIn && tokenOut) &&
     Boolean(wallet.connected) &&
-    isPositiveDecimal(amount) &&
+    isPositiveDecimal(quoteAmount) &&
+    !buyTokenPriceMissing &&
     !sellExceedsRemaining &&
     !protectionError &&
     (mode === 'buy' || tradeGroupIds.length > 0) &&
@@ -1041,7 +1064,7 @@ export function TokenTradeDrawer({
       ? Number(manualQuoteAmount)
       : previewData?.amountInUsd
         ? Number(previewData.amountInUsd)
-        : Number(amount);
+        : Number(quoteAmount);
 
   function buyTargetHint(pct: string, direction: 1 | -1): string | undefined {
     const value = Number(pct);
@@ -1060,6 +1083,209 @@ export function TokenTradeDrawer({
     isPositiveDecimal(delayedTriggerPrice) && effectiveMarketPrice
       ? new Decimal(delayedTriggerPrice).div(effectiveMarketPrice).minus(1).times(100)
       : null;
+
+  const headerAction = isBuy
+    ? 'Создание ордера'
+    : isMultiClose
+      ? `Закрытие ${trades.length} ордеров`
+      : 'Закрытие ордера';
+  const modeToggleDisabled =
+    executing || pendingSubmit || stepUpOpen || manualPending || isMultiClose;
+  const idleLabel = isBuy ? `Купить ${assetSymbol}` : `Продать ${assetSymbol}`;
+  const phaseAction = swapPhaseAction(phase, idleLabel);
+  const effectiveSlippageBps = slippageBps ?? config.data?.defaultSlippageBps ?? 50;
+  const slippageOptions = Array.from(
+    new Set([config.data?.defaultSlippageBps ?? 50, 10, 50, 100, 200]),
+  )
+    .filter((value) => value <= (config.data?.maxSlippageBps ?? 200))
+    .sort((left, right) => left - right);
+  const receiveLabel = isBuy ? `Получите ${assetSymbol}` : `Получите ${quoteDisplay}`;
+  const receiveValue = amountOut ? formatTokenAmountForPrice(amountOut, outputPrice) : '—';
+  const minimumText = minimumOut
+    ? `${formatTokenAmountForPrice(minimumOut, outputPrice)} ${isBuy ? assetSymbol : quoteDisplay}`
+    : null;
+  const closeRemaining =
+    mode === 'sell'
+      ? (remainingForSell ?? (trade ? new Decimal(trade.group.remainingAmount) : null))
+      : null;
+  const closeRemainingText = closeRemaining
+    ? `${formatTokenAmountForPrice(closeRemaining.toString(), effectiveMarketPrice)} ${assetSymbol}`
+    : null;
+  const previewErrorMessage = preview.isError
+    ? toRussianError(preview.error, 'Не удалось получить котировку')
+    : null;
+  const onchainUnavailable = Boolean(config.data) && !onchainConfigured;
+
+  function toggleInputUnit(): void {
+    if (!isBuy) return;
+    const next: TradeInputUnit = inputUnit === 'stable' ? 'token' : 'stable';
+    if (isPositiveDecimal(amount)) {
+      setAmount(
+        convertTradeInput(amount, inputUnit, next, effectiveMarketPrice, quoteAsset?.decimals ?? 6),
+      );
+    }
+    setInputUnit(next);
+    setError(null);
+  }
+
+  function toggleDelayedInputUnit(): void {
+    const next: TradeInputUnit = delayedInputUnit === 'stable' ? 'token' : 'stable';
+    if (
+      next === 'token' &&
+      !delayedQuantity &&
+      isPositiveDecimal(delayedAmountUsd) &&
+      effectiveMarketPrice
+    ) {
+      setDelayedQuantity(
+        convertTradeInput(delayedAmountUsd, 'stable', 'token', effectiveMarketPrice),
+      );
+    } else if (
+      next === 'stable' &&
+      !delayedAmountUsd &&
+      isPositiveDecimal(delayedQuantity) &&
+      effectiveMarketPrice
+    ) {
+      setDelayedAmountUsd(
+        convertTradeInput(delayedQuantity, 'token', 'stable', effectiveMarketPrice),
+      );
+    }
+    setDelayedInputUnit(next);
+  }
+
+  function toggleChannel(): void {
+    if (modeToggleDisabled) return;
+    const next = channel === 'onchain' ? 'manual' : 'onchain';
+    setChannel(next);
+    if (next === 'manual') setDelayed(false);
+    setError(null);
+  }
+
+  function handleCancelClick(): void {
+    if (phase === 'signing' || phase === 'waiting_network' || phase === 'approval') {
+      void cancelWalletWait();
+      return;
+    }
+    if (phase === 'quoting' || phase === 'building') {
+      runIdRef.current += 1;
+      setPhase('idle');
+      setError(null);
+      if (order) void cancelSwap(order.id).catch(() => undefined);
+      return;
+    }
+    onClose();
+  }
+
+  const sellInfo = !isBuy ? (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
+          {isMultiClose ? `Выбранные ордера · ${trades.length}` : 'Текущая сделка'}
+        </span>
+        {trade ? (
+          <span className="text-[10px] text-zinc-500">
+            {trade.group.status === 'closed'
+              ? 'Закрыта'
+              : trade.group.status === 'partial'
+                ? 'Частично'
+                : 'Открыта'}
+            {!isMultiClose ? ` · ${formatDate(trade.group.openedAt)}` : ''}
+          </span>
+        ) : null}
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div>
+          <div className="text-[10px] text-zinc-500">PL по продаже</div>
+          <div
+            className={cn(
+              'mt-0.5 font-mono text-sm font-semibold',
+              sellPnl?.gt(0) ? 'text-positive' : sellPnl?.lt(0) ? 'text-negative' : 'text-zinc-700',
+            )}
+          >
+            {sellPnl ? formatSignedUsdTight(sellPnl.toFixed(2)) : '—'}
+          </div>
+        </div>
+        <div>
+          <div className="text-[10px] text-zinc-500">Инвестиции</div>
+          <div className="mt-0.5 font-mono text-sm text-zinc-700">
+            {showPreview && sellCostBasis ? formatUsdTight(sellCostBasis.toFixed(2)) : '—'}
+          </div>
+        </div>
+        <div>
+          <div className="text-[10px] text-zinc-500">Токены</div>
+          <div className="mt-0.5 font-mono text-sm text-zinc-700">{closeRemainingText ?? '—'}</div>
+        </div>
+        <div>
+          <div className="text-[10px] text-zinc-500">Курс</div>
+          <div className="mt-0.5 font-mono text-sm text-zinc-700">
+            {formatPrice(effectiveMarketPrice)}
+          </div>
+        </div>
+      </div>
+      {trade && !isMultiClose ? (
+        <div className="text-[10px] text-zinc-500">
+          Реализовано{' '}
+          <span className={pnlTone(trade.group.realizedPnlUsd)}>
+            {formatSignedUsdTight(trade.group.realizedPnlUsd)}
+          </span>
+          {' · '}В остатке{' '}
+          <span className={pnlTone(trade.group.unrealizedPnlUsd)}>
+            {trade.group.unrealizedPnlUsd
+              ? formatSignedUsdTight(trade.group.unrealizedPnlUsd)
+              : '—'}
+          </span>
+        </div>
+      ) : null}
+    </div>
+  ) : null;
+
+  const buyProtectionBlocks = (
+    <>
+      <TradeProtectionBlock
+        tone="sky"
+        title="Тейк-профит"
+        checked={takeProfitEnabled}
+        onCheckedChange={(checked) => {
+          setTakeProfitEnabled(checked);
+          if (!checked) setTakeProfitPct('');
+          setError(null);
+        }}
+        value={takeProfitPct}
+        onValueChange={(value) => {
+          setTakeProfitPct(value);
+          setError(null);
+        }}
+        onBlur={() => {
+          if (takeProfitPct.trim() && Number(takeProfitPct) <= 0) setTakeProfitPct('');
+        }}
+        chips={[5, 10, 20, 50]}
+        hint={buyTargetHint(takeProfitPct, 1)}
+        error={takeProfit.error}
+        disabled={executing || pendingSubmit || manualPending || stepUpOpen}
+      />
+      <TradeProtectionBlock
+        tone="rose"
+        title="Стоп-лосс"
+        checked={stopLossEnabled}
+        onCheckedChange={(checked) => {
+          setStopLossEnabled(checked);
+          if (!checked) setStopLossPct('');
+          setError(null);
+        }}
+        value={stopLossPct}
+        onValueChange={(value) => {
+          setStopLossPct(value);
+          setError(null);
+        }}
+        onBlur={() => {
+          if (stopLossPct.trim() && Number(stopLossPct) <= 0) setStopLossPct('');
+        }}
+        chips={[5, 10, 20, 50]}
+        hint={buyTargetHint(stopLossPct, -1)}
+        error={stopLoss.error}
+        disabled={executing || pendingSubmit || manualPending || stepUpOpen}
+      />
+    </>
+  );
 
   const createPendingMutation = useMutation({
     mutationFn: () =>
@@ -1083,609 +1309,404 @@ export function TokenTradeDrawer({
         open
         onClose={onClose}
         closeDisabled={closeBlocked}
-        title={
-          delayed
-            ? `Отложенная покупка · ${assetSymbol}`
-            : `${isBuy ? 'Создание ордера' : isMultiClose ? `Закрытие ${trades.length} ордеров` : 'Закрытие ордера'} · ${assetSymbol}`
+        title={`${headerAction} · ${assetSymbol}`}
+        hideCloseButton
+        headerStart={
+          <TradeDrawerHeaderInfo
+            token={token}
+            chainCode={chainCode}
+            chainName={chain?.name ?? null}
+            actionLabel={headerAction}
+          />
         }
-        titleIcon={
-          <TokenIcon logoUrl={token.logoUrl} symbol={token.symbol} className="h-7 w-7 text-xs" />
+        headerActions={
+          <TradeModeToggle
+            channel={channel}
+            onToggle={toggleChannel}
+            disabled={modeToggleDisabled}
+          />
         }
-        description={`${token.name} · ${token.chainCode.toUpperCase()}`}
         size="lg"
         placement={placement}
         bodyClassName="p-4"
         footer={
           delayed ? (
-            <div className="flex w-full flex-wrap items-center justify-end gap-2">
-              <Button variant="secondary" onClick={onClose}>
-                Отмена
-              </Button>
-              <Button
-                onClick={() => createPendingMutation.mutate()}
-                disabled={
-                  createPendingMutation.isPending ||
-                  !isPositiveDecimal(delayedAmountUsd) ||
-                  !isPositiveDecimal(delayedTriggerPrice)
-                }
-              >
-                {createPendingMutation.isPending ? 'Создаю…' : 'Создать отложенную покупку'}
-              </Button>
+            <div className="w-full space-y-2">
+              {error ? (
+                <p role="alert" className="text-xs text-red-700">
+                  {error}
+                </p>
+              ) : null}
+              <div className="flex w-full items-center gap-3">
+                <Button
+                  variant="secondary"
+                  onClick={onClose}
+                  disabled={createPendingMutation.isPending}
+                >
+                  Отмена
+                </Button>
+                <Button
+                  className="flex-1"
+                  onClick={() => createPendingMutation.mutate()}
+                  disabled={
+                    createPendingMutation.isPending ||
+                    !isPositiveDecimal(delayedAmountUsd) ||
+                    !isPositiveDecimal(delayedTriggerPrice)
+                  }
+                >
+                  {createPendingMutation.isPending ? <ButtonSpinner /> : null}
+                  {createPendingMutation.isPending ? 'Создаю…' : 'Создать отложенную покупку'}
+                </Button>
+              </div>
             </div>
           ) : channel === 'manual' ? (
-            <div className="flex w-full flex-wrap items-center justify-end gap-2">
-              <Button variant="secondary" onClick={onClose} disabled={manualPending}>
-                Отмена
-              </Button>
-              <Button type="submit" form="manual-order-form" disabled={manualPending}>
-                {manualPending ? 'Сохраняю…' : isBuy ? 'Сохранить покупку' : 'Сохранить продажу'}
-              </Button>
+            <div className="w-full space-y-2">
+              <div className="flex w-full items-center gap-3">
+                <Button variant="secondary" onClick={onClose} disabled={manualPending}>
+                  Отмена
+                </Button>
+                <Button
+                  type="submit"
+                  form="manual-order-form"
+                  className="flex-1"
+                  disabled={manualPending}
+                >
+                  {manualPending ? <ButtonSpinner /> : null}
+                  {manualPending ? 'Сохраняю…' : isBuy ? 'Сохранить покупку' : 'Сохранить продажу'}
+                </Button>
+              </div>
             </div>
+          ) : phase === 'success' ? (
+            <Button className="w-full" onClick={onClose}>
+              Готово
+            </Button>
           ) : (
-            <div className="w-full">
-              {pendingSubmit ? (
-                <div className="space-y-2">
-                  <Button className="w-full" onClick={() => void retrySubmit()}>
-                    Повторить отправку подписи
-                  </Button>
-                  <p className="text-xs text-amber-700">
-                    Транзакция уже подписана. Повторная отправка использует тот же hash и не создаёт
-                    дубль.
-                  </p>
+            <div className="w-full space-y-2">
+              {(phase === 'signing' || phase === 'waiting_network') && order ? (
+                <div className="flex items-center gap-3 text-[11px]">
+                  {phase === 'signing' ||
+                  (phase === 'waiting_network' && stalledKind === 'swap') ? (
+                    <button
+                      type="button"
+                      className="font-medium text-emerald-700 underline-offset-2 hover:underline disabled:opacity-50"
+                      onClick={() => void recoverOnChain(true)}
+                      disabled={recovering}
+                    >
+                      {recovering ? '…' : 'Проверить'}
+                    </button>
+                  ) : null}
+                  {explorerUrl ? (
+                    <a
+                      href={explorerUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-zinc-500 underline-offset-2 hover:underline"
+                      title="История кошелька"
+                    >
+                      Кошелёк
+                    </a>
+                  ) : null}
                 </div>
-              ) : phase === 'success' ? (
-                <div className="flex w-full justify-end">
-                  <Button onClick={onClose}>Готово</Button>
-                </div>
-              ) : (
-                <div className="flex w-full flex-wrap items-center justify-between gap-2">
-                  <Button variant="secondary" onClick={onClose} disabled={closeBlocked}>
-                    Отмена
+              ) : null}
+              {error ? (
+                <p role="alert" className="text-xs text-red-700">
+                  {error}
+                </p>
+              ) : null}
+              {phase === 'not_found' ? (
+                <p className="text-xs text-amber-700">
+                  Транзакция не найдена. Средства не списаны — можно повторить.
+                </p>
+              ) : null}
+              {phase === 'action_required' ? (
+                <p className="text-xs text-amber-700">
+                  Сделка исполнена, учёт проверяется автоматически.
+                </p>
+              ) : null}
+              <div className="flex w-full items-center gap-3">
+                <Button variant="secondary" onClick={handleCancelClick} disabled={stepUpOpen}>
+                  Отмена
+                </Button>
+                {!wallet.connected && phase === 'idle' ? (
+                  <Button
+                    className="flex-1"
+                    onClick={() => void wallet.connect()}
+                    disabled={
+                      wallet.connecting ||
+                      wallet.restoring ||
+                      !wallet.projectId ||
+                      onchainUnavailable
+                    }
+                    title={onchainUnavailable ? (onchainReason ?? undefined) : undefined}
+                  >
+                    {wallet.connecting || wallet.restoring ? <ButtonSpinner /> : null}
+                    {wallet.connecting || wallet.restoring ? 'Подключение…' : 'Подключить кошелёк'}
                   </Button>
-                  <Button className="flex-1" onClick={() => void execute()} disabled={!canSubmit}>
-                    {executing
-                      ? phase === 'quoting'
-                        ? 'Получаю котировку…'
-                        : phase === 'building'
-                          ? 'Проверяю сборку…'
-                          : phase === 'approval'
-                            ? 'Подтверждаю approval…'
-                            : phase === 'signing'
-                              ? 'Подписываю…'
-                              : phase === 'waiting_network'
-                                ? 'Проверяю сеть…'
-                                : phase === 'submitting'
-                                  ? 'Отправляю…'
-                                  : 'Ожидаю подтверждение…'
-                      : isBuy
-                        ? `Купить ${assetSymbol}`
-                        : `Продать ${assetSymbol}`}
+                ) : (
+                  <Button
+                    className="flex-1"
+                    onClick={
+                      phaseAction.kind === 'retry'
+                        ? () => void retrySubmit()
+                        : phaseAction.kind === 'submit'
+                          ? () => void execute()
+                          : undefined
+                    }
+                    disabled={
+                      onchainUnavailable && phase === 'idle'
+                        ? true
+                        : phaseAction.kind === 'submit'
+                          ? !canSubmit || onchainUnavailable
+                          : phaseAction.disabled
+                    }
+                    title={
+                      onchainUnavailable && phase === 'idle'
+                        ? (onchainReason ?? undefined)
+                        : undefined
+                    }
+                  >
+                    {phaseAction.loading ? <ButtonSpinner /> : null}
+                    {onchainUnavailable && phase === 'idle' ? 'Недоступно' : phaseAction.label}
                   </Button>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           )
         }
       >
         <div className="space-y-3">
-          {trade ? (
-            <>
-              {isMultiClose ? (
-                <MultiTradeSummary trades={trades} currentPrice={effectiveMarketPrice} />
-              ) : (
-                <TradeSummary trade={trade} currentPrice={effectiveMarketPrice} />
-              )}
-              {isMultiClose ? null : dustDone ? (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
-                  Остаток списан, сделка закрыта.
-                </div>
-              ) : canWriteOffDust ? (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-                  <div className="font-medium">Остаток — пыль</div>
-                  <p className="mt-1 text-xs text-amber-800">
-                    {formatTokenAmountCompact(trade.group.remainingAmount, 8)} {assetSymbol} ≈{' '}
-                    {formatUsdTight(remainingValue?.toFixed(2))}. Продать его через KyberSwap
-                    нельзя; можно списать и закрыть сделку.
-                  </p>
-                  <Button
-                    variant="secondary"
-                    className="mt-2 h-8 px-3 text-xs"
-                    onClick={() => void writeOffDust()}
-                    disabled={writingOffDust}
-                  >
-                    {writingOffDust ? 'Списываю…' : 'Списать остаток'}
-                  </Button>
-                </div>
-              ) : null}
-              {isMultiClose ? null : (
-                <ProtectionEditor
-                  trade={trade}
-                  currentPrice={effectiveMarketPrice}
-                  onUpdated={replaceTrade}
-                />
-              )}
-            </>
-          ) : mode === 'sell' ? (
-            <div className="h-24 animate-pulse rounded-xl bg-zinc-100" />
+          {!isBuy && trade && (dustDone || canWriteOffDust) ? (
+            dustDone ? (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+                Остаток списан, сделка закрыта.
+              </div>
+            ) : (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                <div className="font-medium">Остаток — пыль</div>
+                <p className="mt-0.5 text-[11px] text-amber-800">
+                  {formatTokenAmountCompact(trade.group.remainingAmount, 8)} {assetSymbol} ≈{' '}
+                  {formatUsdTight(remainingValue?.toFixed(2))}. Продать его через KyberSwap нельзя;
+                  можно списать и закрыть сделку.
+                </p>
+                <Button
+                  variant="secondary"
+                  className="mt-2 h-8 px-3 text-xs"
+                  onClick={() => void writeOffDust()}
+                  disabled={writingOffDust}
+                >
+                  {writingOffDust ? 'Списываю…' : 'Списать остаток'}
+                </Button>
+              </div>
+            )
           ) : null}
 
-          {isBuy ? (
-            <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-zinc-500">
-                    Защита и отложенная покупка
-                    <InfoHint text="Только для этого ордера. 0 или пусто отключают защиту." />
-                  </div>
-                </div>
-                <label className="flex items-center gap-2 text-xs text-zinc-700">
-                  <input
-                    type="checkbox"
-                    checked={delayed}
-                    onChange={(event) => setDelayed(event.target.checked)}
-                  />
-                  Отложенная покупка
-                </label>
-              </div>
-              <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                <ProtectionInputCard
-                  tone="sky"
-                  title="Тейк-профит"
-                  value={takeProfitPct}
-                  onChange={(value) => {
-                    setTakeProfitPct(value);
-                    setError(null);
-                  }}
-                  onBlur={() => {
-                    if (takeProfitPct.trim() && Number(takeProfitPct) <= 0) setTakeProfitPct('');
-                  }}
-                  direction={1}
-                  hint={buyTargetHint(takeProfitPct, 1)}
-                />
-                <ProtectionInputCard
-                  tone="rose"
-                  title="Стоп-лосс"
-                  value={stopLossPct}
-                  onChange={(value) => {
-                    setStopLossPct(value);
-                    setError(null);
-                  }}
-                  onBlur={() => {
-                    if (stopLossPct.trim() && Number(stopLossPct) <= 0) setStopLossPct('');
-                  }}
-                  direction={-1}
-                  hint={buyTargetHint(stopLossPct, -1)}
-                />
-              </div>
-              {protectionError ? (
-                <p className="mt-1 text-[11px] text-red-700">{protectionError}</p>
-              ) : null}
-              {delayed ? (
-                <div className="mt-2 space-y-2 rounded-lg border border-zinc-200 bg-white/70 p-2">
-                  <div className="grid gap-2 sm:grid-cols-3">
-                    <label className="text-[11px] text-zinc-600">
-                      Сумма, USD
-                      <Input
-                        className="mt-1 h-8 text-xs"
-                        inputMode="decimal"
-                        value={delayedAmountUsd}
-                        onChange={(event) => changeDelayedAmount(event.target.value)}
-                      />
-                    </label>
-                    <label className="text-[11px] text-zinc-600">
-                      Цена покупки
-                      <Input
-                        className="mt-1 h-8 text-xs"
-                        inputMode="decimal"
-                        value={delayedTriggerPrice}
-                        onChange={(event) => changeDelayedPrice(event.target.value)}
-                      />
-                    </label>
-                    <label className="text-[11px] text-zinc-600">
-                      Количество {assetSymbol}
-                      <Input
-                        className="mt-1 h-8 text-xs"
-                        inputMode="decimal"
-                        value={delayedQuantity}
-                        onChange={(event) => changeDelayedQuantity(event.target.value)}
-                      />
-                    </label>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500">
-                    <span>Текущий курс: {formatPrice(effectiveMarketPrice)}</span>
-                    {delayedDiff !== null ? (
-                      <span className={pnlTone(delayedDiff.toString())}>
-                        К рынку: {formatPct(delayedDiff.toFixed(2))}
-                      </span>
-                    ) : null}
-                    {delayedQuantity ? (
-                      <span>
-                        Получите ~{delayedQuantity} {assetSymbol}
-                      </span>
-                    ) : null}
-                  </div>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-
-          {delayed || isMultiClose ? null : (
-            <TradeChannelTabs
-              value={channel}
-              onChange={setChannel}
-              disabled={executing || pendingSubmit || manualPending}
-              onchainConfigured={onchainConfigured}
-              onchainReason={onchainReason}
-            />
-          )}
-
-          <div className={!delayed && channel === 'onchain' ? 'space-y-4' : 'hidden'}>
-            <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-              <label className="block text-sm text-zinc-600">
-                {isBuy ? `Сколько ${quoteDisplay} потратить` : `Сколько ${assetSymbol} продать`}
-                <Input
-                  className="mt-1 font-mono"
-                  inputMode="decimal"
-                  value={amount}
-                  onChange={(event) => setAmount(event.target.value)}
-                  onBlur={() => {
-                    if (!isBuy && isPositiveDecimal(amount)) {
-                      setAmount(roundTokenAmount(amount, effectiveMarketPrice));
+          <div className={channel === 'onchain' ? 'space-y-3' : 'hidden'}>
+            <div
+              data-testid="trade-amount-row"
+              className={cn(
+                'rounded-2xl border border-zinc-200 bg-zinc-50/70 px-3 py-3 transition',
+                delayed && 'opacity-60',
+              )}
+            >
+              <BorderlessAmountField
+                icon={
+                  <TokenIcon
+                    logoUrl={isBuy ? (inputUnit === 'token' ? token.logoUrl : null) : token.logoUrl}
+                    symbol={
+                      isBuy ? (inputUnit === 'token' ? assetSymbol : quoteDisplay) : assetSymbol
                     }
-                  }}
-                  placeholder="0.00"
-                  disabled={executing || isMultiClose}
-                  aria-invalid={sellExceedsRemaining}
-                  title={
-                    isMultiClose
-                      ? 'При массовом закрытии продаётся весь остаток выбранных ордеров'
-                      : undefined
+                    className="h-10 w-10 text-sm"
+                  />
+                }
+                onIconClick={isBuy ? toggleInputUnit : undefined}
+                iconLabel={
+                  isBuy && inputUnit === 'token'
+                    ? `Вводить в ${quoteDisplay}`
+                    : `Вводить в ${assetSymbol}`
+                }
+                iconDisabled={executing || isMultiClose || delayed}
+                value={amount}
+                onValueChange={(value) => {
+                  setAmount(value);
+                  setError(null);
+                }}
+                onBlur={() => {
+                  if (!isBuy && isPositiveDecimal(amount)) {
+                    setAmount(roundTokenAmount(amount, effectiveMarketPrice));
                   }
-                />
-                {!isBuy && remainingForSell && !isMultiClose ? (
-                  <div className="mt-1 flex flex-wrap gap-1">
-                    {[10, 25, 50, 100].map((pct) => (
-                      <button
-                        key={pct}
-                        type="button"
-                        className="rounded-md border border-zinc-200 bg-white px-1.5 py-0.5 text-[10px] text-zinc-600 hover:border-emerald-300 hover:text-emerald-700"
-                        onClick={() =>
-                          setAmount(
-                            roundTokenAmount(
-                              remainingForSell.mul(pct).div(100).toFixed(tokenAmountDigits(token)),
-                              effectiveMarketPrice,
-                            ),
-                          )
-                        }
-                        disabled={executing}
-                      >
-                        {pct}%
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-                {sellExceedsRemaining && trade ? (
-                  <p className="mt-1 text-xs text-red-700">
-                    Нельзя продать больше остатка:{' '}
-                    {formatTokenAmountForPrice(
-                      remainingForSell?.toString() ?? '0',
-                      effectiveMarketPrice,
-                    )}{' '}
-                    {assetSymbol}.
-                  </p>
-                ) : null}
-              </label>
-              <div className="block text-sm text-zinc-600">
-                {isBuy ? 'Плачу' : 'Получаю'}
-                <StablecoinSelect
-                  options={quoteOptions}
-                  value={quoteDisplay}
-                  onChange={setQuoteSymbol}
-                  balances={balanceBySymbol}
-                  disabled={executing}
-                />
-              </div>
-              <div className="block text-sm text-zinc-600">
-                Сеть
-                <div
-                  className="mt-1 flex h-10 w-10 items-center justify-center rounded-md border border-zinc-200 bg-zinc-50"
-                  title={chain?.name ?? 'Сеть'}
-                  role="img"
-                  aria-label={chain?.name ?? 'Сеть'}
-                >
-                  {chainCode === 'bsc' ? (
-                    <BnbIcon />
-                  ) : chainCode === 'ethereum' ? (
-                    <EthIcon />
-                  ) : (
-                    <span className="text-[10px] text-zinc-400">—</span>
-                  )}
+                }}
+                disabled={executing || isMultiClose || delayed}
+                ariaLabel={
+                  isBuy
+                    ? inputUnit === 'token'
+                      ? `Количество ${assetSymbol}`
+                      : 'Сумма покупки'
+                    : `Количество ${assetSymbol}`
+                }
+                right={
+                  <StablecoinSelect
+                    options={quoteOptions}
+                    value={quoteDisplay}
+                    onChange={(symbol) => {
+                      setQuoteSymbol(symbol);
+                      setError(null);
+                    }}
+                    balances={balanceBySymbol}
+                    disabled={executing || isMultiClose || delayed}
+                  />
+                }
+              />
+              {isBuy && inputUnit === 'token' ? (
+                <div className="mt-1.5 pl-[50px] text-[11px] text-zinc-500">
+                  {buyTokenPriceMissing
+                    ? 'Нет цены токена для пересчёта — переключитесь на ввод в стейблкоине.'
+                    : 'Сумма в стейблкоине считается по текущему курсу.'}
                 </div>
-              </div>
-            </div>
-
-            <div className={`grid gap-2 ${!isBuy ? 'sm:grid-cols-2' : ''}`}>
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="text-xs font-medium uppercase tracking-wide text-emerald-700">
-                    {isBuy ? `Получите ${assetSymbol}` : `Получите ${quoteDisplay}`}
-                  </div>
-                  <div
-                    className={`font-mono text-xs font-semibold ${pnlTone(difference?.toString())}`}
-                    title="Разница к рынку"
-                  >
-                    {difference === null ? '—' : formatPct(difference.toFixed(2))}
-                  </div>
+              ) : null}
+              {!isBuy && !isMultiClose ? (
+                <div className="mt-1.5 flex flex-wrap gap-1 pl-[50px]">
+                  {[10, 25, 50, 100].map((pct) => (
+                    <button
+                      key={pct}
+                      type="button"
+                      className="rounded-md border border-zinc-200 bg-white px-1.5 py-0.5 text-[10px] text-zinc-600 hover:border-emerald-300 hover:text-emerald-700 disabled:opacity-50"
+                      onClick={() =>
+                        setAmount(
+                          roundTokenAmount(
+                            remainingForSell?.mul(pct).div(100).toFixed(tokenAmountDigits(token)) ??
+                              '0',
+                            effectiveMarketPrice,
+                          ),
+                        )
+                      }
+                      disabled={executing || delayed || !remainingForSell}
+                    >
+                      {pct}%
+                    </button>
+                  ))}
                 </div>
-                <div className="mt-1 font-mono text-2xl font-semibold text-emerald-900">
-                  {amountOut ? formatTokenAmountForPrice(amountOut, outputPrice) : '—'}
-                </div>
-                {minimumOut ? (
-                  <div className="mt-1 text-xs text-emerald-700">
-                    Минимум: {formatTokenAmountForPrice(minimumOut, outputPrice)}
-                  </div>
-                ) : null}
-              </div>
-              {!isBuy ? (
-                <div
-                  className={`rounded-xl border p-3 ${
-                    sellPnl?.gt(0)
-                      ? 'border-emerald-200 bg-emerald-50'
-                      : sellPnl?.lt(0)
-                        ? 'border-red-200 bg-red-50'
-                        : 'border-zinc-200 bg-zinc-50'
-                  }`}
-                >
-                  <div className="text-xs font-medium uppercase tracking-wide text-zinc-500">
-                    PL по продаже
-                  </div>
-                  <div
-                    className={`mt-1 font-mono text-2xl font-semibold ${
-                      sellPnl?.gt(0)
-                        ? 'text-emerald-900'
-                        : sellPnl?.lt(0)
-                          ? 'text-red-900'
-                          : 'text-zinc-800'
-                    }`}
-                  >
-                    {sellPnl ? formatSignedUsdTight(sellPnl.toFixed(2)) : '—'}
-                  </div>
-                  <div className="mt-1 text-xs text-zinc-500">
-                    Инвестиции:{' '}
-                    {showPreview && sellCostBasis ? formatUsdTight(sellCostBasis.toFixed(2)) : '—'}
-                  </div>
-                </div>
+              ) : null}
+              {sellExceedsRemaining && trade ? (
+                <p className="mt-1.5 pl-[50px] text-xs text-red-700">
+                  Нельзя продать больше остатка:{' '}
+                  {formatTokenAmountForPrice(
+                    remainingForSell?.toString() ?? '0',
+                    effectiveMarketPrice,
+                  )}{' '}
+                  {assetSymbol}.
+                </p>
               ) : null}
             </div>
 
-            <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-              <div className="rounded-lg border border-zinc-200 p-2">
-                <div className="text-[10px] text-zinc-500">Газ</div>
-                <div className="font-mono text-xs text-zinc-800">
-                  {previewData?.gasUsd ? formatUsd(previewData.gasUsd) : '—'}
-                </div>
-              </div>
-              <div className="rounded-lg border border-zinc-200 p-2">
-                <div className="text-[10px] text-zinc-500">Price impact</div>
-                <div className="font-mono text-xs text-zinc-800">
-                  {previewData?.priceImpactBps == null
-                    ? '—'
-                    : formatPct((previewData.priceImpactBps / 100).toFixed(2))}
-                </div>
-              </div>
-              <div className="rounded-lg border border-zinc-200 p-2">
-                <div className="text-[10px] text-zinc-500">Проскальзывание</div>
-                <Select
-                  className="mt-1 h-8 border-0 bg-transparent px-0 pr-6 font-mono text-xs"
-                  value={String(slippageBps ?? config.data?.defaultSlippageBps ?? 50)}
-                  onChange={(event) => setSlippageBps(Number(event.target.value))}
-                  disabled={executing}
+            {!delayed ? (
+              <TradeReceiveCard
+                receiveLabel={receiveLabel}
+                receiveValue={receiveValue}
+                difference={difference}
+                minimum={minimumText}
+                gasUsd={previewData?.gasUsd}
+                priceImpactBps={previewData?.priceImpactBps}
+                slippageBps={effectiveSlippageBps}
+                slippageOptions={slippageOptions}
+                onSlippageChange={setSlippageBps}
+                slippageDisabled={executing || delayed}
+                extra={sellInfo ?? undefined}
+                previewError={previewErrorMessage}
+                previewFetching={preview.isFetching}
+                onRetryPreview={() => void preview.refetch()}
+              />
+            ) : null}
+
+            {isBuy ? (
+              <>
+                <TradeCollapsibleBlock
+                  id="trade-delayed"
+                  title="Отложенная покупка"
+                  summary={delayed ? 'Верхний ввод отключён' : 'Цена срабатывания и сумма'}
+                  checked={delayed}
+                  onCheckedChange={(checked) => {
+                    setDelayed(checked);
+                    setError(null);
+                  }}
+                  disabled={executing || createPendingMutation.isPending}
                 >
-                  {Array.from(new Set([config.data?.defaultSlippageBps ?? 50, 10, 50, 100, 200]))
-                    .filter((value) => value <= (config.data?.maxSlippageBps ?? 200))
-                    .sort((left, right) => left - right)
-                    .map((value) => (
-                      <option key={value} value={value}>
-                        {(value / 100).toFixed(2)}%
-                      </option>
-                    ))}
-                </Select>
-              </div>
-              <div className="rounded-lg border border-zinc-200 p-2">
-                <div className="text-[10px] text-zinc-500">{isBuy ? 'Мин. выход' : 'Токены'}</div>
-                <div className="font-mono text-xs text-zinc-800">
-                  {isBuy
-                    ? minimumOut
-                      ? `${formatTokenAmountForPrice(minimumOut, effectiveMarketPrice)} ${assetSymbol}`
-                      : '—'
-                    : remainingForSell
-                      ? `${formatTokenAmountForPrice(remainingForSell.toString(), effectiveMarketPrice)} ${assetSymbol}`
-                      : '—'}
-                </div>
-              </div>
-            </div>
-
-            {!wallet.connected ? (
-              <InlineStatus
-                tone="warning"
-                actions={
-                  <Button
-                    className="h-7 px-2 text-[11px]"
-                    variant="secondary"
-                    onClick={() => void wallet.connect()}
-                    disabled={wallet.connecting || wallet.restoring || !wallet.projectId}
-                  >
-                    {wallet.restoring
-                      ? 'Восстанавливаю…'
-                      : wallet.connecting
-                        ? 'Подключаю…'
-                        : 'Подключить'}
-                  </Button>
-                }
-              >
-                Подключите кошелёк в шапке.
-              </InlineStatus>
-            ) : null}
-
-            {!config.data?.enabled || !chain?.executionEnabled ? (
-              <InlineStatus
-                tone="warning"
-                actions={
-                  <Button
-                    className="h-7 px-2 text-[11px]"
-                    variant="secondary"
-                    onClick={() => setChannel('manual')}
-                  >
-                    Вручную
-                  </Button>
-                }
-              >
-                On-chain исполнение для этой сети выключено.
-              </InlineStatus>
-            ) : null}
-
-            {config.data && chainCode && !assetAddress ? (
-              <InlineStatus
-                tone="warning"
-                actions={
-                  <Button
-                    className="h-7 px-2 text-[11px]"
-                    variant="secondary"
-                    onClick={() => setChannel('manual')}
-                  >
-                    Вручную
-                  </Button>
-                }
-              >
-                Токен не входит в on-chain allowlist.
-              </InlineStatus>
-            ) : null}
-
-            {preview.isError ? (
-              <InlineStatus
-                tone="warning"
-                actions={
-                  <>
-                    <Button
-                      className="h-7 px-2 text-[11px]"
-                      variant="secondary"
-                      onClick={() => void preview.refetch()}
-                      disabled={preview.isFetching}
-                    >
-                      {preview.isFetching ? '…' : 'Обновить'}
-                    </Button>
-                    <Button
-                      className="h-7 px-2 text-[11px]"
-                      variant="ghost"
-                      onClick={() => setChannel('manual')}
-                    >
-                      Вручную
-                    </Button>
-                  </>
-                }
-              >
-                {toRussianError(preview.error, 'Не удалось получить котировку')}
-              </InlineStatus>
-            ) : null}
-
-            {error ? <InlineStatus tone="danger">{error}</InlineStatus> : null}
-
-            {phase === 'waiting_network' ? (
-              <InlineStatus
-                tone="warning"
-                loading
-                actions={
-                  <>
-                    {stalledKind === 'swap' ? (
-                      <Button
-                        variant="secondary"
-                        className="h-7 px-2 text-[11px]"
-                        onClick={() => void recoverOnChain(true)}
-                        disabled={recovering}
-                      >
-                        {recovering ? '…' : 'Проверить'}
-                      </Button>
-                    ) : null}
-                    {explorerUrl ? (
-                      <a
-                        href={explorerUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="px-1 text-[11px] font-medium text-emerald-700 underline-offset-2 hover:underline"
-                        title="История кошелька"
-                      >
-                        Кошелёк
-                      </a>
-                    ) : null}
-                    <Button
-                      variant="ghost"
-                      className="h-7 px-2 text-[11px]"
-                      onClick={() => void cancelWalletWait()}
-                    >
-                      Отклонил
-                    </Button>
-                  </>
-                }
-              >
-                Кошелёк не ответил — проверяю сеть.
-              </InlineStatus>
-            ) : phase === 'signing' || phase === 'approval' ? (
-              <InlineStatus
-                tone="warning"
-                loading
-                actions={
-                  <>
-                    <Button
-                      variant="secondary"
-                      className="h-7 px-2 text-[11px]"
-                      onClick={() => void cancelWalletWait()}
-                    >
-                      Отменить
-                    </Button>
-                    {phase === 'signing' ? (
-                      <Button
-                        variant="secondary"
-                        className="h-7 px-2 text-[11px]"
-                        onClick={() => void recoverOnChain(true)}
-                        disabled={recovering}
-                      >
-                        {recovering ? '…' : 'Проверить'}
-                      </Button>
-                    ) : null}
-                  </>
-                }
-              >
-                Подпишите запрос в кошельке…
-              </InlineStatus>
-            ) : null}
-
-            {phase === 'not_found' ? (
-              <InlineStatus tone="warning">
-                Транзакция не найдена. Средства не списаны — можно повторить.
-              </InlineStatus>
-            ) : null}
-
-            {phase === 'action_required' ? (
-              <InlineStatus tone="warning">
-                Сделка исполнена, учёт проверяется автоматически.
-              </InlineStatus>
-            ) : null}
-
-            {phase === 'success' ? (
-              <InlineStatus tone="success">
-                {mode === 'buy' ? 'Покупка учтена.' : 'Продажа учтена.'}{' '}
-                {isMultiClose
-                  ? 'Ордера закрыты.'
-                  : trade
-                    ? trade.group.status === 'closed'
-                      ? 'Позиция закрыта.'
-                      : `Токены: ${formatTokenAmountForPrice(trade.group.remainingAmount, effectiveMarketPrice)} ${assetSymbol}.`
-                    : 'Операция записана.'}
-              </InlineStatus>
+                  <div className="space-y-3">
+                    <BorderlessAmountField
+                      icon={
+                        <TokenIcon
+                          logoUrl={delayedInputUnit === 'token' ? token.logoUrl : null}
+                          symbol={delayedInputUnit === 'token' ? assetSymbol : quoteDisplay}
+                          className="h-10 w-10 text-sm"
+                        />
+                      }
+                      onIconClick={toggleDelayedInputUnit}
+                      iconLabel={
+                        delayedInputUnit === 'token'
+                          ? `Вводить в ${quoteDisplay}`
+                          : `Вводить в ${assetSymbol}`
+                      }
+                      value={delayedInputUnit === 'token' ? delayedQuantity : delayedAmountUsd}
+                      onValueChange={(value) => {
+                        if (delayedInputUnit === 'token') changeDelayedQuantity(value);
+                        else changeDelayedAmount(value);
+                        setError(null);
+                      }}
+                      disabled={executing || createPendingMutation.isPending}
+                      ariaLabel={
+                        delayedInputUnit === 'token'
+                          ? `Количество ${assetSymbol} для отложенной покупки`
+                          : 'Сумма отложенной покупки'
+                      }
+                      testId="trade-delayed-amount-input"
+                      inputClassName="text-3xl"
+                    />
+                    <div className="flex items-baseline gap-2 rounded-xl bg-zinc-50 px-3 py-2">
+                      <span className="shrink-0 text-[11px] text-zinc-500">
+                        Цена срабатывания, $
+                      </span>
+                      <input
+                        data-testid="trade-delayed-trigger-input"
+                        aria-label="Цена срабатывания"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        spellCheck={false}
+                        value={delayedTriggerPrice}
+                        onChange={(event) => {
+                          changeDelayedPrice(event.target.value);
+                          setError(null);
+                        }}
+                        placeholder="0.00"
+                        disabled={executing || createPendingMutation.isPending}
+                        className="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-2xl font-semibold tracking-tight text-zinc-900 outline-none placeholder:text-zinc-300 disabled:opacity-50"
+                      />
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500">
+                      <span>Текущий курс: {formatPrice(effectiveMarketPrice)}</span>
+                      {delayedDiff !== null ? (
+                        <span className={pnlTone(delayedDiff.toString())}>
+                          К рынку: {formatPct(delayedDiff.toFixed(2))}
+                        </span>
+                      ) : null}
+                      {delayedQuantity ? (
+                        <span>
+                          Получите ~{delayedQuantity} {assetSymbol}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                </TradeCollapsibleBlock>
+                {channel === 'onchain' ? buyProtectionBlocks : null}
+              </>
+            ) : !isMultiClose && trade && channel === 'onchain' ? (
+              <ProtectionEditor
+                trade={trade}
+                currentPrice={effectiveMarketPrice}
+                onUpdated={replaceTrade}
+              />
             ) : null}
           </div>
 
-          <div className={!delayed && channel === 'manual' ? '' : 'hidden'}>
+          <div className={channel === 'manual' ? 'space-y-3' : 'hidden'}>
             <ManualOrderForm
               key={`${mode}-${token.id}-${tradeGroupIds.join('-') || 'new'}`}
               token={token}
@@ -1699,6 +1720,14 @@ export function TokenTradeDrawer({
               takeProfitPct={takeProfit.value}
               onQuoteAmountChange={setManualQuoteAmount}
             />
+            {isBuy && channel === 'manual' ? buyProtectionBlocks : null}
+            {!isBuy && !isMultiClose && trade && channel === 'manual' ? (
+              <ProtectionEditor
+                trade={trade}
+                currentPrice={effectiveMarketPrice}
+                onUpdated={replaceTrade}
+              />
+            ) : null}
           </div>
         </div>
       </Drawer>
@@ -1744,106 +1773,13 @@ export function TokenTradeDrawer({
   );
 }
 
-function TradeChannelTabs({
-  value,
-  onChange,
-  disabled,
-  onchainConfigured,
-  onchainReason,
-}: {
-  value: 'onchain' | 'manual';
-  onChange: (value: 'onchain' | 'manual') => void;
-  disabled: boolean;
-  onchainConfigured: boolean;
-  onchainReason: string | null;
-}) {
+function ButtonSpinner() {
   return (
-    <SegmentedControl
-      value={value}
-      onChange={onChange}
-      ariaLabel="Способ сделки"
-      role="tablist"
-      stretch
-      options={[
-        {
-          value: 'onchain',
-          label: 'Ончейн',
-          disabled,
-          title: onchainConfigured
-            ? undefined
-            : (onchainReason ?? 'On-chain исполнение недоступно'),
-        },
-        { value: 'manual', label: 'Вручную', disabled },
-      ]}
+    <span
+      data-testid="trade-button-spinner"
+      className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
+      aria-hidden="true"
     />
-  );
-}
-
-function ProtectionInputCard({
-  tone,
-  title,
-  value,
-  onChange,
-  onBlur,
-  direction,
-  hint,
-}: {
-  tone: 'sky' | 'rose';
-  title: string;
-  value: string;
-  onChange: (value: string) => void;
-  onBlur?: () => void;
-  direction: 1 | -1;
-  hint?: string;
-}) {
-  const styles =
-    tone === 'sky'
-      ? {
-          card: 'border-sky-200 bg-sky-50/70',
-          label: 'text-sky-800',
-          button: 'border-sky-200 text-sky-800 hover:bg-sky-100',
-          hint: 'text-sky-800/70',
-        }
-      : {
-          card: 'border-red-200 bg-red-50/70',
-          label: 'text-red-800',
-          button: 'border-red-200 text-red-800 hover:bg-red-100',
-          hint: 'text-red-800/70',
-        };
-
-  return (
-    <div className={`rounded-xl border p-2.5 ${styles.card}`}>
-      <div className="flex items-center justify-between gap-2">
-        <div className={`text-[11px] font-semibold uppercase tracking-wide ${styles.label}`}>
-          {title}
-        </div>
-        <span className={`text-[10px] ${styles.hint}`}>%</span>
-      </div>
-      <Input
-        className="mt-1 h-8 text-xs"
-        type="number"
-        min={1}
-        placeholder="не задан"
-        aria-label={title}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        onBlur={onBlur}
-      />
-      <div className="mt-1.5 flex flex-wrap gap-1">
-        {[5, 10, 20, 50].map((pct) => (
-          <button
-            key={pct}
-            type="button"
-            className={`rounded-md border bg-white/60 px-1.5 py-0.5 text-[10px] font-medium ${styles.button}`}
-            onClick={() => onChange(String(pct))}
-          >
-            {direction > 0 ? '+' : '−'}
-            {pct}%
-          </button>
-        ))}
-      </div>
-      {hint ? <div className={`mt-1 text-[10px] ${styles.hint}`}>{hint}</div> : null}
-    </div>
   );
 }
 
@@ -1858,17 +1794,30 @@ function ProtectionEditor({
 }) {
   const queryClient = useQueryClient();
   const group = trade.group;
+  const [stopEnabled, setStopEnabled] = useState(Boolean(group.stopLossPct));
+  const [takeEnabled, setTakeEnabled] = useState(Boolean(group.takeProfitPct));
   const [stopPct, setStopPct] = useState(group.stopLossPct ?? '');
   const [takePct, setTakePct] = useState(group.takeProfitPct ?? '');
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [error, setError] = useState<string | null>(null);
-  const valuesRef = useRef({ stopPct, takePct });
-  valuesRef.current = { stopPct, takePct };
+  const valuesRef = useRef({ stopEnabled, stopPct, takeEnabled, takePct });
+  valuesRef.current = { stopEnabled, stopPct, takeEnabled, takePct };
   const savedRef = useRef(`${group.stopLossPct ?? ''}|${group.takeProfitPct ?? ''}`);
   const savingRef = useRef(false);
 
+  function effectiveKey(values: {
+    stopEnabled: boolean;
+    stopPct: string;
+    takeEnabled: boolean;
+    takePct: string;
+  }): string {
+    return `${values.stopEnabled ? values.stopPct : ''}|${values.takeEnabled ? values.takePct : ''}`;
+  }
+
   useEffect(() => {
     if (group.status === 'closed') return;
+    setStopEnabled(Boolean(group.stopLossPct));
+    setTakeEnabled(Boolean(group.takeProfitPct));
     setStopPct(group.stopLossPct ?? '');
     setTakePct(group.takeProfitPct ?? '');
     savedRef.current = `${group.stopLossPct ?? ''}|${group.takeProfitPct ?? ''}`;
@@ -1877,10 +1826,14 @@ function ProtectionEditor({
 
   const saveNow = useCallback(async () => {
     const current = valuesRef.current;
-    const key = `${current.stopPct}|${current.takePct}`;
+    const key = effectiveKey(current);
     if (key === savedRef.current || savingRef.current) return;
-    const stop = parseProtectionPct(current.stopPct, 1, 90, 'Стоп-лосс');
-    const take = parseProtectionPct(current.takePct, 1, 1000, 'Тейк-профит');
+    const stop = current.stopEnabled
+      ? parseProtectionPct(current.stopPct, 1, 90, 'Стоп-лосс')
+      : { value: null, error: null };
+    const take = current.takeEnabled
+      ? parseProtectionPct(current.takePct, 1, 1000, 'Тейк-профит')
+      : { value: null, error: null };
     const validationError = stop.error ?? take.error;
     if (validationError) {
       setStatus('error');
@@ -1907,27 +1860,30 @@ function ProtectionEditor({
       setError(toRussianError(err, 'Не удалось сохранить защиту'));
     } finally {
       savingRef.current = false;
-      const latest = valuesRef.current;
-      if (saved && `${latest.stopPct}|${latest.takePct}` !== savedRef.current) {
+      if (saved && effectiveKey(valuesRef.current) !== savedRef.current) {
         void saveNow();
       }
     }
   }, [group.id, onUpdated, queryClient]);
 
   useEffect(() => {
-    const key = `${stopPct}|${takePct}`;
+    const key = effectiveKey({ stopEnabled, stopPct, takeEnabled, takePct });
     if (key === savedRef.current) return;
     const timer = window.setTimeout(() => void saveNow(), 700);
     return () => window.clearTimeout(timer);
-  }, [stopPct, takePct, saveNow]);
+  }, [stopEnabled, stopPct, takeEnabled, takePct, saveNow]);
 
   useEffect(
     () => () => {
       const current = valuesRef.current;
-      const key = `${current.stopPct}|${current.takePct}`;
+      const key = effectiveKey(current);
       if (key === savedRef.current) return;
-      const stop = parseProtectionPct(current.stopPct, 1, 90, 'Стоп-лосс');
-      const take = parseProtectionPct(current.takePct, 1, 1000, 'Тейк-профит');
+      const stop = current.stopEnabled
+        ? parseProtectionPct(current.stopPct, 1, 90, 'Стоп-лосс')
+        : { value: null, error: null };
+      const take = current.takeEnabled
+        ? parseProtectionPct(current.takePct, 1, 1000, 'Тейк-профит')
+        : { value: null, error: null };
       if (stop.error || take.error) return;
       void updateTradeGroupProtection(group.id, {
         stopLossPct: stop.value,
@@ -1955,304 +1911,61 @@ function ProtectionEditor({
     }${formatUsd(diff.abs().toFixed(2))}`;
   }
 
-  return (
-    <div className="space-y-1.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">
-          Защита этой сделки
-        </div>
-        <div className="text-[10px] text-zinc-400">
-          {status === 'saving'
-            ? 'Сохраняю…'
-            : status === 'error'
-              ? error
-              : status === 'saved' && !stopPct && !takePct
-                ? 'Защита отключена'
-                : status === 'saved'
-                  ? 'Сохранено'
-                  : 'Сохраняется автоматически'}
-        </div>
-      </div>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <ProtectionInputCard
-          tone="sky"
-          title="Тейк-профит"
-          value={takePct}
-          onChange={(value) => {
-            setTakePct(value);
-            setStatus('idle');
-          }}
-          onBlur={() => void saveNow()}
-          direction={1}
-          hint={targetHint(takePct, 1)}
-        />
-        <ProtectionInputCard
-          tone="rose"
-          title="Стоп-лосс"
-          value={stopPct}
-          onChange={(value) => {
-            setStopPct(value);
-            setStatus('idle');
-          }}
-          onBlur={() => void saveNow()}
-          direction={-1}
-          hint={targetHint(stopPct, -1)}
-        />
-      </div>
-    </div>
-  );
-}
-
-function TradeSummary({
-  trade,
-  currentPrice,
-}: {
-  trade: TradeGroupDetail;
-  currentPrice: string | null | undefined;
-}) {
-  const group = trade.group;
-  const originalAmount =
-    trade.lots.reduce((total, lot) => total.plus(lot.amount), new Decimal(0)) || new Decimal(0);
-  const buyPrice = originalAmount.gt(0) ? new Decimal(group.buyUsd).div(originalAmount) : null;
-  const pnl = group.totalPnlUsd;
-  const pnlValue = pnl ? Number(pnl) : 0;
-  const surface =
-    pnlValue > 0
-      ? 'tone-surface tone-surface-emerald border-emerald-200'
-      : pnlValue < 0
-        ? 'tone-surface tone-surface-rose border-rose-200'
-        : 'border-zinc-200 bg-zinc-50';
+  const stopParsed = stopEnabled
+    ? parseProtectionPct(stopPct, 1, 90, 'Стоп-лосс')
+    : { value: null, error: null };
+  const takeParsed = takeEnabled
+    ? parseProtectionPct(takePct, 1, 1000, 'Тейк-профит')
+    : { value: null, error: null };
 
   return (
-    <div className={`rounded-2xl border p-3.5 ${surface}`}>
-      <div className="mb-2 text-[10px] font-medium uppercase tracking-wide text-zinc-500">
-        Текущая сделка
-      </div>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <TokenIcon
-            logoUrl={group.asset.logoUrl}
-            symbol={group.asset.symbol}
-            className="h-10 w-10 text-[10px]"
-          />
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="truncate text-base font-semibold text-zinc-900">
-                {group.asset.symbol}
-              </span>
-              <Badge tone={group.status === 'closed' ? 'neutral' : 'info'}>
-                {group.status === 'closed'
-                  ? 'Закрыта'
-                  : group.status === 'partial'
-                    ? 'Частично'
-                    : 'Открыта'}
-              </Badge>
-              <span className="text-[11px] text-zinc-500">
-                Открыта {formatDate(group.openedAt)} · {group.holdingDays} дн.
-              </span>
-            </div>
-            <div className="truncate text-[11px] text-zinc-500">
-              {group.asset.name} · {group.asset.chainCode.toUpperCase()}
-            </div>
-          </div>
+    <div className="space-y-2">
+      {status === 'saving' ? (
+        <div className="text-right text-[10px] text-zinc-400">Сохраняю…</div>
+      ) : null}
+      {status === 'error' && error ? (
+        <div role="alert" className="text-right text-[10px] text-red-700">
+          {error}
         </div>
-        <div className="text-right">
-          <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
-            Результат сделки
-          </div>
-          <div className={`font-mono text-2xl font-semibold tracking-tight ${pnlTone(pnl)}`}>
-            {pnl ? formatSignedUsdTight(pnl) : '—'}
-          </div>
-          <div className={`text-[11px] font-medium ${pnlTone(group.returnPct)}`}>
-            {group.returnPct ? formatPct(group.returnPct) : '—'}
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
-        <div>
-          <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
-            Курс покупки
-          </div>
-          <div className="mt-0.5 font-mono text-[14px] font-semibold tabular-nums text-zinc-900">
-            {buyPrice ? formatPrice(buyPrice.toFixed(12)) : '—'}
-          </div>
-        </div>
-        <div>
-          <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
-            Текущий курс
-          </div>
-          <div className="mt-0.5 font-mono text-[14px] font-semibold tabular-nums text-zinc-900">
-            {formatPrice(currentPrice)}
-          </div>
-        </div>
-        <div className="min-w-0">
-          <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
-            Токены
-          </div>
-          <div className="mt-0.5 break-words font-mono text-[14px] font-semibold tabular-nums text-zinc-900">
-            {formatTokenAmountForPrice(group.remainingAmount, currentPrice ?? null)}{' '}
-            {group.asset.symbol}
-          </div>
-        </div>
-        <div className="min-w-0">
-          <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
-            Инвестиции
-          </div>
-          <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 break-words font-mono text-[14px] font-semibold tabular-nums text-zinc-900">
-            <span>
-              {formatUsdTight(
-                group.status === 'closed' ? group.buyUsd : group.remainingCostBasisUsd,
-              )}
-            </span>
-            {group.status !== 'closed' ? (
-              <span className="font-sans text-[10px] font-normal text-zinc-500">
-                всего {formatUsdTight(group.buyUsd)}
-              </span>
-            ) : null}
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-zinc-500">
-        <span>
-          Реализовано{' '}
-          <span className={pnlTone(group.realizedPnlUsd)}>
-            {formatSignedUsdTight(group.realizedPnlUsd)}
-          </span>
-          {' · '}В остатке{' '}
-          <span className={pnlTone(group.unrealizedPnlUsd)}>
-            {group.unrealizedPnlUsd ? formatSignedUsdTight(group.unrealizedPnlUsd) : '—'}
-          </span>
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function MultiTradeSummary({
-  trades,
-  currentPrice,
-}: {
-  trades: TradeGroupDetail[];
-  currentPrice: string | null | undefined;
-}) {
-  const sum = (pick: (trade: TradeGroupDetail) => string): Decimal =>
-    trades.reduce((total, trade) => total.plus(pick(trade) || '0'), new Decimal(0));
-  const group = trades[0].group;
-  const remaining = sum((trade) => trade.group.remainingAmount);
-  const remainingCost = sum((trade) => trade.group.remainingCostBasisUsd);
-  const buyUsd = sum((trade) => trade.group.buyUsd);
-  const realized = sum((trade) => trade.group.realizedPnlUsd);
-  const hasUnrealized = trades.every((trade) => trade.group.unrealizedPnlUsd !== null);
-  const unrealized = hasUnrealized ? sum((trade) => trade.group.unrealizedPnlUsd as string) : null;
-  const totalPnl = unrealized === null ? null : realized.plus(unrealized);
-  const returnPct = totalPnl && buyUsd.gt(0) ? totalPnl.div(buyUsd).mul(100).toFixed(2) : null;
-  const originalAmount = trades.reduce(
-    (total, trade) =>
-      total.plus(trade.lots.reduce((lots, lot) => lots.plus(lot.amount), new Decimal(0))),
-    new Decimal(0),
-  );
-  const buyPrice = originalAmount.gt(0) ? buyUsd.div(originalAmount) : null;
-  const pnlValue = totalPnl ? Number(totalPnl) : 0;
-  const surface =
-    pnlValue > 0
-      ? 'tone-surface tone-surface-emerald border-emerald-200'
-      : pnlValue < 0
-        ? 'tone-surface tone-surface-rose border-rose-200'
-        : 'border-zinc-200 bg-zinc-50';
-
-  return (
-    <div className={`rounded-2xl border p-3 ${surface}`}>
-      <div className="mb-1.5 text-[10px] font-medium uppercase tracking-wide text-zinc-500">
-        Выбранные ордера · {trades.length}
-      </div>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <TokenIcon
-            logoUrl={group.asset.logoUrl}
-            symbol={group.asset.symbol}
-            className="h-10 w-10 text-[10px]"
-          />
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="truncate text-base font-semibold text-zinc-900">
-                {group.asset.symbol}
-              </span>
-              <Badge tone="info">Выбрано: {trades.length}</Badge>
-            </div>
-            <div className="truncate text-[11px] text-zinc-500">
-              {group.asset.name} · {group.asset.chainCode.toUpperCase()}
-            </div>
-          </div>
-        </div>
-        <div className="text-right">
-          <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
-            Суммарный результат
-          </div>
-          <div
-            className={`font-mono text-2xl font-semibold tracking-tight ${pnlTone(totalPnl?.toString())}`}
-          >
-            {totalPnl ? formatSignedUsdTight(totalPnl.toFixed(2)) : '—'}
-          </div>
-          <div className={`text-[11px] font-medium ${pnlTone(returnPct)}`}>
-            {returnPct ? formatPct(returnPct) : '—'}
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
-        <div>
-          <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
-            Курс покупки
-          </div>
-          <div className="mt-0.5 font-mono text-[14px] font-semibold tabular-nums text-zinc-900">
-            {buyPrice ? formatPrice(buyPrice.toFixed(12)) : '—'}
-          </div>
-        </div>
-        <div>
-          <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
-            Текущий курс
-          </div>
-          <div className="mt-0.5 font-mono text-[14px] font-semibold tabular-nums text-zinc-900">
-            {formatPrice(currentPrice)}
-          </div>
-        </div>
-        <div className="min-w-0">
-          <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
-            Токены
-          </div>
-          <div className="mt-0.5 break-words font-mono text-[14px] font-semibold tabular-nums text-zinc-900">
-            {formatTokenAmountForPrice(remaining.toString(), currentPrice ?? null)}{' '}
-            {group.asset.symbol}
-          </div>
-        </div>
-        <div className="min-w-0">
-          <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
-            Инвестиции
-          </div>
-          <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 break-words font-mono text-[14px] font-semibold tabular-nums text-zinc-900">
-            <span>{formatUsdTight(remainingCost.toFixed(2))}</span>
-            <span className="font-sans text-[10px] font-normal text-zinc-500">
-              всего {formatUsdTight(buyUsd.toFixed(2))}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-zinc-500">
-        <span>
-          Реализовано{' '}
-          <span className={pnlTone(realized.toString())}>
-            {formatSignedUsdTight(realized.toFixed(2))}
-          </span>
-          {' · '}В остатке{' '}
-          <span className={pnlTone(unrealized?.toString())}>
-            {unrealized ? formatSignedUsdTight(unrealized.toFixed(2)) : '—'}
-          </span>
-        </span>
-        <span>{trades.length} сделок закроются одной продажей</span>
-      </div>
+      ) : null}
+      <TradeProtectionBlock
+        tone="sky"
+        title="Тейк-профит"
+        checked={takeEnabled}
+        onCheckedChange={(checked) => {
+          setTakeEnabled(checked);
+          if (!checked) setTakePct('');
+          setStatus('idle');
+        }}
+        value={takePct}
+        onValueChange={(value) => {
+          setTakePct(value);
+          setStatus('idle');
+        }}
+        onBlur={() => void saveNow()}
+        chips={[5, 10, 20, 50]}
+        hint={targetHint(takePct, 1)}
+        error={takeParsed.error}
+      />
+      <TradeProtectionBlock
+        tone="rose"
+        title="Стоп-лосс"
+        checked={stopEnabled}
+        onCheckedChange={(checked) => {
+          setStopEnabled(checked);
+          if (!checked) setStopPct('');
+          setStatus('idle');
+        }}
+        value={stopPct}
+        onValueChange={(value) => {
+          setStopPct(value);
+          setStatus('idle');
+        }}
+        onBlur={() => void saveNow()}
+        chips={[5, 10, 20, 50]}
+        hint={targetHint(stopPct, -1)}
+        error={stopParsed.error}
+      />
     </div>
   );
 }
