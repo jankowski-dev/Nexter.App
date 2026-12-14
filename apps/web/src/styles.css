@@ -581,118 +581,25 @@ button:focus-visible,
   padding: 40px 20px 88px;
 }
 
+.nexter-logo-morph {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  overflow: visible;
+}
+
+.nexter-logo-morph canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .auth-logo {
   width: clamp(128px, 18vw, 220px);
+  aspect-ratio: 1 / 1;
   height: auto;
-  overflow: hidden;
-}
-
-.nexter-logo .nexter-ray {
-  fill: #e11d48;
-  transition: fill 180ms ease;
-}
-
-.nexter-logo .nexter-ray--soft {
-  opacity: 0.5;
-}
-
-.nexter-logo .nexter-ray.is-lit {
-  fill: #e11d48;
-}
-
-.nexter-logo.is-ok .nexter-ray {
-  fill: #e11d48;
-}
-
-.nexter-logo.is-error .nexter-ray {
-  fill: #e93f5b;
-}
-
-@keyframes nexter-ray-refresh {
-  0%,
-  100% {
-    fill: #e11d48;
-    opacity: 1;
-  }
-  45% {
-    fill: #f43f5e;
-    opacity: 0.6;
-  }
-  60% {
-    fill: #e11d48;
-    opacity: 1;
-  }
-}
-
-.nexter-logo.is-refreshing .nexter-ray {
-  animation: nexter-ray-refresh 0.9s ease-in-out infinite;
-}
-
-.nexter-logo.is-refreshing .nexter-ray:nth-child(1) {
-  animation-delay: -0.12s;
-  animation-duration: 0.61s;
-}
-
-.nexter-logo.is-refreshing .nexter-ray:nth-child(2) {
-  animation-delay: -0.47s;
-  animation-duration: 0.83s;
-}
-
-.nexter-logo.is-refreshing .nexter-ray:nth-child(3) {
-  animation-delay: -0.28s;
-  animation-duration: 0.72s;
-}
-
-.nexter-logo.is-refreshing .nexter-ray:nth-child(4) {
-  animation-delay: -0.66s;
-  animation-duration: 0.95s;
-}
-
-.nexter-logo.is-refreshing .nexter-ray:nth-child(5) {
-  animation-delay: -0.05s;
-  animation-duration: 0.58s;
-}
-
-.nexter-logo.is-refreshing .nexter-ray:nth-child(6) {
-  animation-delay: -0.39s;
-  animation-duration: 0.87s;
-}
-
-.nexter-logo.is-refreshing .nexter-ray:nth-child(7) {
-  animation-delay: -0.74s;
-  animation-duration: 0.66s;
-}
-
-.nexter-logo.is-refreshing .nexter-ray:nth-child(8) {
-  animation-delay: -0.21s;
-  animation-duration: 0.78s;
-}
-
-.nexter-logo.is-refreshing .nexter-ray:nth-child(9) {
-  animation-delay: -0.55s;
-  animation-duration: 0.91s;
-}
-
-.nexter-logo.is-refreshing .nexter-ray:nth-child(10) {
-  animation-delay: -0.33s;
-  animation-duration: 0.63s;
-}
-
-.nexter-logo.is-refreshing .nexter-ray:nth-child(11) {
-  animation-delay: -0.82s;
-  animation-duration: 0.99s;
-}
-
-.nexter-logo.is-refreshing .nexter-ray:nth-child(12) {
-  animation-delay: -0.17s;
-  animation-duration: 0.7s;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .nexter-logo.is-refreshing .nexter-ray {
-    animation: none;
-    fill: #e11d48;
-  }
 }
 
 .auth-content {
@@ -1161,14 +1068,6 @@ button:focus-visible,
 .studio-main {
   min-height: 0;
   overflow-y: auto;
-}
-
-.studio-logo .nexter-ray {
-  fill: #e11d48;
-}
-
-.studio-logo .nexter-ray--soft {
-  opacity: 0.5;
 }
 
 @media (max-width: 767px) {

@@ -1,14 +1,15 @@
 import { NexterLogo } from '@/components/nexter-logo';
 import { Outlet } from '@tanstack/react-router';
-import { AuthVisualProvider, useAuthVisual } from '@/features/auth/auth-visual';
+import { AuthVisualProvider } from '@/features/auth/auth-visual';
+import { useInputActivity } from '@/lib/use-input-activity';
 
 function AuthFrame() {
-  const visual = useAuthVisual();
+  const inputActivity = useInputActivity();
 
   return (
     <div className="auth-shell">
-      <main className="auth-stage">
-        <NexterLogo lit={visual.lit} state={visual.state} className="auth-logo" />
+      <main className="auth-stage" onInput={inputActivity.onInput}>
+        <NexterLogo typing={inputActivity.typing} className="auth-logo" />
 
         <div className="auth-content">
           <Outlet />
