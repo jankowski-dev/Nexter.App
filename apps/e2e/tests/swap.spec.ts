@@ -189,28 +189,84 @@ test('buy drawer preview and manual operations UI', async ({ page }) => {
   await basedBlock.getByRole('button', { name: 'Купить' }).click();
 
   const buyDrawer = page.getByRole('dialog');
-  await expect(buyDrawer.getByRole('heading', { name: 'Создание ордера · BASED' })).toBeVisible();
+  await expect(buyDrawer.getByRole('heading', { name: 'Создание ордера' })).toBeVisible();
+  const tradeHeader = buyDrawer.getByTestId('trade-header');
+  await expect(tradeHeader).toContainText('BASED');
+  await expect(tradeHeader).toContainText('BNB Smart Chain');
+  await expect(tradeHeader).toContainText('Создание ордера');
+  await expect(tradeHeader.getByTestId('trade-header-network-badge')).toBeVisible();
+  await expect(buyDrawer.getByRole('button', { name: 'Закрыть' })).toHaveCount(0);
+  await expect(
+    buyDrawer.getByRole('button', { name: 'Переключить на ручной режим' }),
+  ).toBeVisible();
   const drawerBody = buyDrawer.locator('[data-drawer-body]');
   expect(
     await drawerBody.evaluate((element) => element.scrollHeight <= element.clientHeight + 1),
   ).toBe(true);
   await expect(buyDrawer.getByPlaceholder('0x…')).toHaveCount(0);
-  await buyDrawer.getByLabel('Сколько USDC потратить').fill('1');
+  const amountInput = buyDrawer.getByTestId('trade-amount-input');
+  await expect(amountInput).toHaveAttribute('placeholder', '999');
+  await amountInput.fill('1');
   await expect(buyDrawer.getByText('Получите BASED')).toBeVisible();
+  const receiveCard = buyDrawer.getByTestId('trade-receive-card');
+  await expect(receiveCard).toContainText('Минимум');
+  await expect(receiveCard).toContainText('Газ');
+  await expect(receiveCard).toContainText('Price impact');
+  await expect(receiveCard).toContainText('Проскальзывание');
   await expect(buyDrawer.getByText('2', { exact: true }).first()).toBeVisible();
   await expect(buyDrawer.getByTitle('Разница к рынку')).toBeVisible();
-  await expect(buyDrawer.getByRole('tab', { name: 'Вручную' })).toBeVisible();
-  await expect(buyDrawer.getByRole('button', { name: 'Купить BASED' })).toBeDisabled();
+
+  await buyDrawer.getByRole('button', { name: 'Вводить в BASED' }).click();
+  await expect(buyDrawer.getByRole('button', { name: 'Вводить в USDC' })).toBeVisible();
+  await expect(amountInput).toHaveAttribute('aria-label', 'Количество BASED');
+  await buyDrawer.getByRole('button', { name: 'Вводить в USDC' }).click();
+  await expect(buyDrawer.getByRole('button', { name: 'Вводить в BASED' })).toBeVisible();
+  await amountInput.fill('1');
+
+  await buyDrawer.getByTestId('stablecoin-select-trigger').click();
+  await expect(buyDrawer.getByRole('listbox', { name: 'Выбор стейблкоина' })).toBeVisible();
+  await expect(buyDrawer.getByRole('option', { name: /USDC/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  const delayedSwitch = buyDrawer.getByRole('switch', { name: 'Включить Отложенная покупка' });
+  await expect(delayedSwitch).toHaveAttribute('aria-checked', 'false');
+  await delayedSwitch.click();
+  await expect(delayedSwitch).toHaveAttribute('aria-checked', 'true');
+  await expect(amountInput).toBeDisabled();
+  await expect(buyDrawer.getByTestId('trade-delayed-amount-input')).toBeVisible();
+  await expect(buyDrawer.getByTestId('trade-delayed-trigger-input')).toBeVisible();
+  await delayedSwitch.click();
+  await expect(delayedSwitch).toHaveAttribute('aria-checked', 'false');
+  await expect(amountInput).toBeEnabled();
+
+  const takeProfitSwitch = buyDrawer.getByRole('switch', { name: /Тейк-профит/ });
+  const stopLossSwitch = buyDrawer.getByRole('switch', { name: /Стоп-лосс/ });
+  await expect(takeProfitSwitch).toHaveAttribute('aria-checked', 'false');
+  await expect(stopLossSwitch).toHaveAttribute('aria-checked', 'false');
+  await takeProfitSwitch.click();
+  await expect(takeProfitSwitch).toHaveAttribute('aria-checked', 'true');
+  const takeProfitInput = buyDrawer.getByTestId('trade-protection-sky-input');
+  await expect(takeProfitInput).toBeVisible();
+  await takeProfitInput.fill('10');
+  await stopLossSwitch.click();
+  await expect(stopLossSwitch).toHaveAttribute('aria-checked', 'true');
+  await expect(buyDrawer.getByTestId('trade-protection-rose-input')).toBeVisible();
+
+  await expect(buyDrawer.getByRole('button', { name: 'Подключить кошелёк' })).toBeVisible();
 
   const manualForm = buyDrawer.locator('#manual-order-form');
-  await buyDrawer.getByRole('tab', { name: 'Вручную' }).click();
+  await buyDrawer.getByRole('button', { name: 'Переключить на ручной режим' }).click();
+  await expect(
+    buyDrawer.getByRole('button', { name: 'Переключить на ончейн режим' }),
+  ).toBeVisible();
+  await expect(manualForm).toBeVisible();
   await manualForm.getByLabel('Количество BASED').fill('2');
-  await buyDrawer.getByRole('tab', { name: 'Ончейн' }).click();
-  await expect(buyDrawer.getByLabel('Сколько USDC потратить')).toHaveValue('1');
-  await buyDrawer.getByRole('tab', { name: 'Вручную' }).click();
+  await buyDrawer.getByRole('button', { name: 'Переключить на ончейн режим' }).click();
+  await expect(amountInput).toHaveValue('1');
+  await buyDrawer.getByRole('button', { name: 'Переключить на ручной режим' }).click();
   await expect(manualForm.getByLabel('Количество BASED')).toHaveValue('2');
 
-  await buyDrawer.getByRole('button', { name: 'Закрыть' }).click();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.goto('/trading/operations');

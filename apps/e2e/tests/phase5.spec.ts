@@ -324,8 +324,9 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   const basedRow = page.getByRole('button', { name: /ордера BASED/ });
   await expect(basedRow.getByRole('button', { name: 'Купить' })).toBeVisible();
   await basedRow.getByRole('button', { name: 'Купить' }).click();
-  await expect(page.getByRole('heading', { name: 'Создание ордера · BASED' })).toBeVisible();
-  await page.getByRole('dialog').getByLabel('Закрыть').click();
+  await expect(page.getByRole('heading', { name: 'Создание ордера' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await basedRow.click();
   const firstOrder = page.getByRole('button', { name: 'Ордер BASED №1', exact: true });
   const secondOrder = page.getByRole('button', { name: 'Ордер BASED №2', exact: true });
@@ -347,10 +348,9 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await page.setViewportSize({ width: 1440, height: 900 });
   await firstOrder.getByRole('button', { name: 'Продать' }).click();
   const singleSellDrawer = page.getByRole('dialog').last();
-  await expect(
-    singleSellDrawer.getByRole('heading', { name: 'Закрытие ордера · BASED' }),
-  ).toBeVisible();
-  await singleSellDrawer.getByLabel('Закрыть').click();
+  await expect(singleSellDrawer.getByRole('heading', { name: 'Закрытие ордера' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Продать · 1' })).toHaveCount(0);
 
   const orderTopBefore = await firstOrder.evaluate(
@@ -372,17 +372,16 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(page.getByRole('button', { name: 'Продать · 2' })).toBeVisible();
   await page.getByRole('button', { name: 'Продать · 2' }).click();
   const sellDrawer = page.getByRole('dialog').last();
-  await expect(
-    sellDrawer.getByRole('heading', { name: 'Закрытие 2 ордеров · BASED' }),
-  ).toBeVisible();
+  await expect(sellDrawer.getByRole('heading', { name: 'Закрытие 2 ордеров' })).toBeVisible();
   await expect(sellDrawer.getByText('Выбранные ордера · 2')).toBeVisible();
-  await expect(sellDrawer.getByLabel('Сколько BASED продать')).toBeDisabled();
+  await expect(sellDrawer.getByTestId('trade-amount-input')).toBeDisabled();
   expect(
     await sellDrawer
       .locator('[data-drawer-body]')
       .evaluate((element) => element.scrollHeight <= element.clientHeight + 1),
   ).toBe(true);
-  await sellDrawer.getByLabel('Закрыть').click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.goto('/trading');
   await expect(page.getByRole('tab', { name: 'Ордера' })).toBeVisible();
@@ -414,17 +413,23 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(basedTokenDrawer.getByRole('button', { name: 'Купить' })).toBeVisible();
   await basedTokenDrawer.getByRole('button', { name: 'Купить' }).click();
   const tokenOrderDialog = page.getByRole('dialog');
-  await expect(
-    tokenOrderDialog.getByRole('heading', { name: 'Создание ордера · BASED' }),
-  ).toBeVisible();
-  await tokenOrderDialog.getByLabel('Закрыть').click();
+  await expect(tokenOrderDialog.getByRole('heading', { name: 'Создание ордера' })).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByTestId('token-block-XNY').getByRole('button', { name: 'Купить' }).click();
   const tradeDialog = page.getByRole('dialog');
-  await expect(tradeDialog.getByRole('heading', { name: 'Создание ордера · XNY' })).toBeVisible();
-  await expect(tradeDialog.getByLabel('Тейк-профит')).toHaveValue('');
-  await expect(tradeDialog.getByLabel('Стоп-лосс')).toHaveValue('');
-  await tradeDialog.getByRole('tab', { name: 'Вручную' }).click();
+  await expect(tradeDialog.getByRole('heading', { name: 'Создание ордера' })).toBeVisible();
+  await expect(tradeDialog.getByRole('switch', { name: /Тейк-профит/ })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  );
+  await expect(tradeDialog.getByRole('switch', { name: /Стоп-лосс/ })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  );
+  await expect(tradeDialog.getByTestId('trade-protection-sky-input')).toHaveCount(0);
+  await expect(tradeDialog.getByTestId('trade-protection-rose-input')).toHaveCount(0);
+  await tradeDialog.getByRole('button', { name: 'Переключить на ручной режим' }).click();
   const manualOrderForm = tradeDialog.locator('#manual-order-form');
   await manualOrderForm
     .locator('select')

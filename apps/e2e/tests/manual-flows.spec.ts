@@ -86,8 +86,8 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
     await page.goto('/trading/tokens');
     await page.getByTestId('token-block-BASED').getByRole('button', { name: 'Купить' }).click();
     const dialog = page.getByRole('dialog');
-    await expect(dialog.getByRole('heading', { name: 'Создание ордера · BASED' })).toBeVisible();
-    await dialog.getByRole('tab', { name: 'Вручную' }).click();
+    await expect(dialog.getByRole('heading', { name: 'Создание ордера' })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Переключить на ручной режим' }).click();
     await expect.poll(() => page.evaluate('document.body.style.overflow')).toBe('hidden');
     return dialog;
   }
@@ -181,10 +181,10 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
   const basedOrder = page.getByRole('button', { name: 'Ордер BASED №1', exact: true });
   await basedOrder.getByRole('button', { name: 'Продать' }).click();
   let sellDrawer = page.getByRole('dialog');
-  await expect(sellDrawer.getByRole('heading', { name: 'Закрытие ордера · BASED' })).toBeVisible();
+  await expect(sellDrawer.getByRole('heading', { name: 'Закрытие ордера' })).toBeVisible();
   await expect(sellDrawer.getByText('Текущая сделка')).toBeVisible();
   // Partial manual sell from the selected trade.
-  await sellDrawer.getByRole('tab', { name: 'Вручную' }).click();
+  await sellDrawer.getByRole('button', { name: 'Переключить на ручной режим' }).click();
   const firstManualForm = sellDrawer.locator('#manual-order-form');
   await firstManualForm
     .locator('select')
@@ -207,7 +207,7 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
   await basedOrder.getByRole('button', { name: 'Продать' }).click();
   sellDrawer = page.getByRole('dialog');
   await expect(sellDrawer.getByText('60 BASED', { exact: true }).first()).toBeVisible();
-  await sellDrawer.getByRole('tab', { name: 'Вручную' }).click();
+  await sellDrawer.getByRole('button', { name: 'Переключить на ручной режим' }).click();
   const secondManualForm = sellDrawer.locator('#manual-order-form');
   await secondManualForm
     .locator('select')
@@ -225,7 +225,7 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
   await basedOrder.getByRole('button', { name: 'Продать' }).click();
   sellDrawer = page.getByRole('dialog');
   await expect(sellDrawer.getByText('50 BASED', { exact: true }).first()).toBeVisible();
-  await sellDrawer.getByRole('button', { name: 'Закрыть' }).click();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   // Manual exchange records a swap operation and appears in the journal.

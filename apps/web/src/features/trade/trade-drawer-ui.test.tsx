@@ -74,7 +74,7 @@ describe('BorderlessAmountField', () => {
     expect(html).toContain('placeholder="999"');
     expect(html).toContain('aria-label="Сумма покупки"');
     expect(html).toContain('aria-label="Вводить в BASED"');
-    expect(html).toContain('text-4xl');
+    expect(html).toContain('text-[40px]');
     expect(html).not.toContain('rounded-xl border');
   });
 });

@@ -152,7 +152,7 @@ export function BorderlessAmountField({
         disabled={disabled}
         autoFocus={autoFocus}
         className={cn(
-          'min-w-0 flex-1 border-0 bg-transparent p-0 font-mono text-4xl font-semibold tracking-tight text-zinc-900 outline-none placeholder:text-zinc-300 disabled:cursor-not-allowed disabled:opacity-50',
+          'min-w-0 flex-1 border-0 bg-transparent p-0 font-mono text-[40px] font-semibold leading-none tracking-tight text-zinc-900 outline-none placeholder:text-zinc-300 disabled:cursor-not-allowed disabled:opacity-50',
           inputClassName,
         )}
       />
@@ -228,9 +228,7 @@ export function TradeReceiveCard({
         </div>
         <div>
           <div className="text-[10px] text-zinc-500">Газ</div>
-          <div className="mt-0.5 font-mono text-zinc-800">
-            {gasUsd ? formatUsd(gasUsd) : '—'}
-          </div>
+          <div className="mt-0.5 font-mono text-zinc-800">{gasUsd ? formatUsd(gasUsd) : '—'}</div>
         </div>
         <div>
           <div className="text-[10px] text-zinc-500">Price impact</div>
@@ -353,20 +351,13 @@ export function TradeProtectionBlock({
   testId?: string;
 }) {
   const sign = tone === 'sky' ? '+' : '−';
-  const summary = checked
-    ? value.trim()
-      ? `${sign}${value.trim()}%`
-      : 'Включено'
-    : 'Выключено';
+  const summary = checked ? (value.trim() ? `${sign}${value.trim()}%` : 'Включено') : 'Выключено';
   const chipClass =
     tone === 'sky'
       ? 'border-emerald-200 text-emerald-800 hover:bg-emerald-50'
       : 'border-red-200 text-red-800 hover:bg-red-50';
   const hintClass = tone === 'sky' ? 'text-emerald-700' : 'text-red-700';
-  const iconClass =
-    tone === 'sky'
-      ? 'bg-emerald-50 text-emerald-700'
-      : 'bg-red-50 text-red-700';
+  const iconClass = tone === 'sky' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700';
 
   return (
     <TradeCollapsibleBlock

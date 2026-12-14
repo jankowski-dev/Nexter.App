@@ -1503,10 +1503,7 @@ export function TokenTradeDrawer({
           <div className={channel === 'onchain' ? 'space-y-3' : 'hidden'}>
             <div
               data-testid="trade-amount-row"
-              className={cn(
-                'rounded-2xl border border-zinc-200 bg-zinc-50/70 px-3 py-3 transition',
-                delayed && 'opacity-60',
-              )}
+              className={cn('px-0.5 py-1 transition', delayed && 'opacity-60')}
             >
               <BorderlessAmountField
                 icon={
@@ -1658,7 +1655,6 @@ export function TokenTradeDrawer({
                           : 'Сумма отложенной покупки'
                       }
                       testId="trade-delayed-amount-input"
-                      inputClassName="text-3xl"
                     />
                     <div className="flex items-baseline gap-2 rounded-xl bg-zinc-50 px-3 py-2">
                       <span className="shrink-0 text-[11px] text-zinc-500">
