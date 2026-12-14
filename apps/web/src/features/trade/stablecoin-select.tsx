@@ -45,32 +45,34 @@ export function StablecoinSelect({
   }, [open]);
 
   return (
-    <div ref={rootRef} className="relative mt-1">
+    <div ref={rootRef} className="relative shrink-0">
       <button
         type="button"
-        className="flex h-10 w-full items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-white px-3 text-left text-sm text-zinc-900 outline-none transition hover:border-zinc-300 focus-visible:border-emerald-500 focus-visible:ring-4 focus-visible:ring-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-60"
+        data-testid="stablecoin-select-trigger"
+        className="flex h-9 items-center gap-1.5 rounded-full bg-zinc-100/80 px-2.5 text-left text-xs text-zinc-900 outline-none transition hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-emerald-500/30 disabled:cursor-not-allowed disabled:opacity-50"
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-label={`Стейблкоин: ${selected?.symbol ?? '—'}, баланс ${balanceLabel(
+          balances.get(selected?.symbol ?? ''),
+        )}`}
         disabled={disabled}
         onClick={() => setOpen((current) => !current)}
       >
-        <span className="flex min-w-0 items-center gap-2">
-          {selected ? (
-            <TokenIcon logoUrl={null} symbol={selected.symbol} className="h-6 w-6 text-[9px]" />
-          ) : null}
-          <span className="font-medium">{selected?.symbol ?? '—'}</span>
-          <span className="truncate text-xs text-zinc-500">
-            {balanceLabel(balances.get(selected?.symbol ?? ''))}
-          </span>
+        {selected ? (
+          <TokenIcon logoUrl={null} symbol={selected.symbol} className="h-5 w-5 text-[8px]" />
+        ) : null}
+        <span className="font-semibold">{selected?.symbol ?? '—'}</span>
+        <span className="font-mono text-[11px] tabular-nums text-zinc-500">
+          {balanceLabel(balances.get(selected?.symbol ?? ''))}
         </span>
-        <span aria-hidden="true" className="text-xs text-zinc-500">
+        <span aria-hidden="true" className="text-[10px] text-zinc-400">
           ▾
         </span>
       </button>
 
       {open ? (
         <div
-          className="absolute left-0 right-0 top-full z-30 mt-1 overflow-hidden rounded-xl border border-zinc-200 bg-white p-1 shadow-xl"
+          className="absolute right-0 top-full z-30 mt-1 w-64 overflow-hidden rounded-xl border border-zinc-200 bg-white p-1 shadow-xl"
           role="listbox"
           aria-label="Выбор стейблкоина"
         >
