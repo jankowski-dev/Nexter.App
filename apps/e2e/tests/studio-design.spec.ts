@@ -60,7 +60,7 @@ test('studio and financial appearances toggle and roll back to light', async ({ 
   expect(stage.height).toBe(page.viewportSize()?.height);
 
   const sidebar = page.locator('aside').first();
-  await expect(sidebar.locator('svg.studio-logo')).toHaveCount(1);
+  await expect(sidebar.locator('.studio-logo canvas')).toHaveCount(1);
   await expect(sidebar.getByRole('button', { name: 'Выйти' })).toHaveCount(1);
   await expect(sidebar.getByText('Владелец')).toHaveCount(0);
 

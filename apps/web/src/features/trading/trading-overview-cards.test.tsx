@@ -1,7 +1,12 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { PortfolioTokenSummary, WatchlistEntry } from '@nexter/contracts';
-import { MarketTokenRow, TradingPnlCard, handleMarketRowKeyDown } from './trading-overview-cards';
+import {
+  MarketTokenRow,
+  TradingPnlCard,
+  handleMarketRowKeyDown,
+  marketTodayRows,
+} from './trading-overview-cards';
 
 const summary = {
   asset: {
@@ -129,5 +134,74 @@ describe('MarketTokenRow', () => {
     expect(html).not.toContain('Купить');
     expect(html).toContain('text-center');
     expect(html).toContain('text-right');
+  });
+});
+
+function mover(id: string, change24hPct: string | null, groupIds: string[] = ['default']) {
+  return {
+    ...entry,
+    id,
+    groupId: groupIds[0] ?? null,
+    groupIds,
+    change24hPct,
+  } as WatchlistEntry;
+}
+
+describe('marketTodayRows', () => {
+  it('keeps top 7 gainers even when some of them are falling', () => {
+    const items = [
+      mover('a', '12.5'),
+      mover('b', '4'),
+      mover('c', '-1'),
+      mover('d', '-3'),
+      mover('e', '8'),
+      mover('f', '-5'),
+      mover('g', '1'),
+      mover('h', '-7'),
+      mover('i', '20'),
+      mover('j', null),
+      mover('other', '50', ['other']),
+    ];
+    expect(marketTodayRows(items, 'gainers', 'default').map((item) => item.id)).toEqual([
+      'i',
+      'a',
+      'e',
+      'b',
+      'g',
+      'c',
+      'd',
+    ]);
+  });
+
+  it('keeps bottom 7 losers even when all tokens are rising', () => {
+    const items = [
+      mover('a', '12.5'),
+      mover('b', '4'),
+      mover('c', '1.2'),
+      mover('d', '0.4'),
+      mover('e', '8'),
+      mover('f', '6'),
+      mover('g', '2'),
+      mover('h', '9'),
+    ];
+    expect(marketTodayRows(items, 'losers', 'default').map((item) => item.id)).toEqual([
+      'd',
+      'c',
+      'g',
+      'b',
+      'f',
+      'e',
+      'h',
+    ]);
+  });
+
+  it('filters by the default group and ignores tokens without 24h change', () => {
+    const items = [
+      mover('a', '5', ['default', 'extra']),
+      mover('b', '-5', ['extra']),
+      mover('c', null),
+    ];
+    expect(marketTodayRows(items, 'gainers', 'default').map((item) => item.id)).toEqual(['a']);
+    expect(marketTodayRows(items, 'gainers', null)).toEqual([]);
   });
 });

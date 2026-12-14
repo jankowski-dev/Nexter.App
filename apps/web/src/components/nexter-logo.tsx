@@ -6,13 +6,13 @@ export type NexterLogoState = 'idle' | 'ok' | 'error';
 
 export function NexterLogo({
   refreshing = false,
-  typing = false,
+  continuous = false,
   className,
 }: {
   lit?: number;
   state?: NexterLogoState;
   refreshing?: boolean;
-  typing?: boolean;
+  continuous?: boolean;
   className?: string;
 }) {
   const containerRef = useRef<HTMLSpanElement>(null);
@@ -29,25 +29,18 @@ export function NexterLogo({
     };
   }, []);
 
-  const active = refreshing || typing;
-  const prevActive = useRef(false);
-  const prevTyping = useRef(false);
+  const active = continuous || refreshing;
 
   useEffect(() => {
-    const freezeOnStop = prevActive.current && !active && prevTyping.current && !typing;
-    engineRef.current?.setActive(active, freezeOnStop);
-    prevActive.current = active;
-    prevTyping.current = typing;
-  }, [active, typing]);
+    engineRef.current?.setActive(active);
+  }, [active]);
 
   return (
     <span
       ref={containerRef}
       className={cn('nexter-logo-morph shrink-0', className)}
       role="img"
-      aria-label={
-        refreshing ? 'Nexter — синхронизация данных' : typing ? 'Nexter — ввод данных' : 'Nexter'
-      }
+      aria-label={refreshing ? 'Nexter — синхронизация данных' : 'Nexter'}
     >
       <canvas ref={canvasRef} aria-hidden="true" />
     </span>

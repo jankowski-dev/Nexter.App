@@ -318,8 +318,29 @@ export function MarketTokenRow({ entry, onOpen }: { entry: WatchlistEntry; onOpe
   );
 }
 
+export type MarketSide = 'gainers' | 'losers';
+
+export function marketTodayRows(
+  entries: readonly WatchlistEntry[],
+  side: MarketSide,
+  defaultGroupId: string | null,
+): WatchlistEntry[] {
+  if (defaultGroupId === null) return [];
+  const eligible = entries.filter(
+    (item) =>
+      item.change24hPct !== null &&
+      (item.groupId === defaultGroupId || item.groupIds.includes(defaultGroupId)),
+  );
+  return [...eligible]
+    .sort((left, right) => {
+      const difference = Number(left.change24hPct) - Number(right.change24hPct);
+      return side === 'gainers' ? -difference : difference;
+    })
+    .slice(0, 7);
+}
+
 export function MarketTodayCard({ onOpen }: { onOpen: (entry: WatchlistEntry) => void }) {
-  const [side, setSide] = useState<'gainers' | 'losers'>('gainers');
+  const [side, setSide] = useState<MarketSide>('gainers');
   const market = useQuery({
     queryKey: ['overview-market'],
     queryFn: () => fetchWatchlist(false),
@@ -332,24 +353,10 @@ export function MarketTodayCard({ onOpen }: { onOpen: (entry: WatchlistEntry) =>
   });
   const defaultGroupId = groups.data?.groups.find((group) => group.isDefault)?.id ?? null;
 
-  const rows = useMemo(() => {
-    const entries = (market.data?.data ?? []).filter(
-      (item) =>
-        item.change24hPct !== null &&
-        defaultGroupId !== null &&
-        (item.groupId === defaultGroupId || item.groupIds.includes(defaultGroupId)),
-    );
-    const filtered = entries.filter((item) =>
-      side === 'gainers' ? Number(item.change24hPct) >= 0 : Number(item.change24hPct) < 0,
-    );
-    return [...filtered]
-      .sort((left, right) =>
-        side === 'gainers'
-          ? Number(right.change24hPct) - Number(left.change24hPct)
-          : Number(left.change24hPct) - Number(right.change24hPct),
-      )
-      .slice(0, 7);
-  }, [market.data, defaultGroupId, side]);
+  const rows = useMemo(
+    () => marketTodayRows(market.data?.data ?? [], side, defaultGroupId),
+    [market.data, defaultGroupId, side],
+  );
 
   return (
     <Card className="flex h-full flex-col p-5">

@@ -3,7 +3,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { apiPost } from '@/lib/api';
 import { useBodyScrollLock } from '@/lib/use-body-scroll-lock';
-import { useInputActivity } from '@/lib/use-input-activity';
 import { useConfirm } from './confirm';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -142,7 +141,6 @@ function UnlockScreen({
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [cooldownUntil, setCooldownUntil] = useState(0);
   const [now, setNow] = useState(Date.now());
-  const inputActivity = useInputActivity();
 
   useBodyScrollLock(true);
 
@@ -216,8 +214,8 @@ function UnlockScreen({
 
   return (
     <LockShell>
-      <div className="flex flex-col items-center text-center" onInput={inputActivity.onInput}>
-        <NexterLogo typing={inputActivity.typing} className="auth-logo" />
+      <div className="flex flex-col items-center text-center">
+        <NexterLogo continuous className="auth-logo" />
         <h1 className="mt-7 text-xl font-semibold">
           {success ? 'Разблокировано' : 'Приложение заблокировано'}
         </h1>
@@ -298,7 +296,6 @@ function SetupScreen({
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const inputActivity = useInputActivity();
 
   useBodyScrollLock(true);
 
@@ -325,8 +322,8 @@ function SetupScreen({
 
   return (
     <LockShell>
-      <div className="flex flex-col items-center text-center" onInput={inputActivity.onInput}>
-        <NexterLogo typing={inputActivity.typing} className="auth-logo" />
+      <div className="flex flex-col items-center text-center">
+        <NexterLogo continuous className="auth-logo" />
         <h1 className="mt-7 text-xl font-semibold">Код блокировки</h1>
         <p className="mt-1 text-sm text-[#c7c7c7]">
           Придумайте 6 цифр для быстрой разблокировки. Код хранится только на этом устройстве.

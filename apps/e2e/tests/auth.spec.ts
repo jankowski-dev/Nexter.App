@@ -109,6 +109,18 @@ test('setup, TOTP, login and password change through the real UI', async ({ page
   await page.getByRole('button', { name: 'Сохранить и заблокировать' }).click();
 
   await expect(page.getByText('Приложение заблокировано')).toBeVisible();
+  const lockLogo = page.locator('.auth-logo');
+  const lockCanvas = lockLogo.locator('canvas');
+  await expect(lockLogo).toHaveAttribute('aria-label', 'Nexter');
+  await expect(lockCanvas).toBeVisible();
+  const lockFrameA = await lockCanvas.evaluate((element) =>
+    (element as HTMLCanvasElement).toDataURL(),
+  );
+  await page.waitForTimeout(350);
+  const lockFrameB = await lockCanvas.evaluate((element) =>
+    (element as HTMLCanvasElement).toDataURL(),
+  );
+  expect(lockFrameB).not.toBe(lockFrameA);
   await page.getByLabel('Код блокировки').fill('000000');
   await expect(page.getByRole('alert')).toContainText('Неверный код');
 

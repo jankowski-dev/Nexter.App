@@ -494,11 +494,7 @@ function RootLayoutContent() {
                   aria-label="Nexter System"
                   className="group relative mb-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl transition-colors hover:bg-white/5"
                 >
-                  <NexterLogo
-                    lit={8}
-                    refreshing={refreshing}
-                    className="studio-logo h-10 w-9 shrink-0"
-                  />
+                  <NexterLogo refreshing={refreshing} className="studio-logo h-10 w-9 shrink-0" />
                   <RailTooltip text="Nexter System" />
                 </Link>
 
@@ -544,7 +540,7 @@ function RootLayoutContent() {
             ) : (
               <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col overflow-hidden border-r border-zinc-800 bg-[#202329] p-4 md:flex">
                 <Link to="/dashboard" className="mb-8 flex shrink-0 items-center gap-3 px-2">
-                  <NexterLogo lit={8} refreshing={refreshing} className="h-9 w-8 shrink-0" />
+                  <NexterLogo refreshing={refreshing} className="h-9 w-8 shrink-0" />
                   <div className="min-w-0">
                     <div className="truncate text-sm font-semibold leading-tight text-white">
                       Nexter System
@@ -606,11 +602,6 @@ function RootLayoutContent() {
                 )}
               >
                 <div className="flex shrink-0 items-center gap-3">
-                  <NexterLogo
-                    lit={financial ? 0 : 8}
-                    refreshing={financial ? false : refreshing}
-                    className={cn('h-8 w-7 shrink-0 md:hidden', studio && 'studio-logo')}
-                  />
                   <HeaderClock />
                 </div>
                 <span className="sr-only" role="status" aria-live="polite">

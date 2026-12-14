@@ -16,15 +16,14 @@ test.beforeAll(async () => {
   }
 });
 
-test('morph logo is static at rest, animates on auth input and freezes when input stops', async ({
-  page,
-}) => {
+test('auth logo is always animated and input does not alter it', async ({ page }) => {
   await page.goto('/login');
   const logo = page.locator('.auth-logo');
   await expect(logo).toBeVisible();
   const canvas = logo.locator('canvas');
   await expect(canvas).toBeVisible();
-  await page.waitForTimeout(300);
+  await expect(logo).toHaveAttribute('aria-label', 'Nexter');
+  await page.waitForTimeout(250);
 
   const pixelInfo = await canvas.evaluate((element) => {
     const canvasEl = element as HTMLCanvasElement;
@@ -40,27 +39,24 @@ test('morph logo is static at rest, animates on auth input and freezes when inpu
 
   const frameOf = () => canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
 
-  await expect(logo).toHaveAttribute('aria-label', 'Nexter');
-  const restFrame = await frameOf();
-  await page.waitForTimeout(350);
-  expect(await frameOf()).toBe(restFrame);
+  const beforeInputA = await frameOf();
+  await page.waitForTimeout(400);
+  const beforeInputB = await frameOf();
+  expect(beforeInputB).not.toBe(beforeInputA);
 
   const email = page.getByLabel('Email');
   await email.click();
   await email.pressSequentially('playwright@example.com', { delay: 25 });
-  await expect(logo).toHaveAttribute('aria-label', 'Nexter — ввод данных');
-  await page.waitForTimeout(450);
-  const movingFrame = await frameOf();
-  expect(movingFrame).not.toBe(restFrame);
-
   await expect(logo).toHaveAttribute('aria-label', 'Nexter');
-  const frozenA = await frameOf();
+  const duringInputA = await frameOf();
   await page.waitForTimeout(400);
-  const frozenB = await frameOf();
-  expect(frozenB).toBe(frozenA);
+  const duringInputB = await frameOf();
+  expect(duringInputB).not.toBe(duringInputA);
 
-  await email.press('Backspace');
-  await expect(logo).toHaveAttribute('aria-label', 'Nexter — ввод данных');
-  await page.waitForTimeout(300);
-  expect(await frameOf()).not.toBe(frozenA);
+  await page.waitForTimeout(1000);
+  await expect(logo).toHaveAttribute('aria-label', 'Nexter');
+  const afterInputA = await frameOf();
+  await page.waitForTimeout(400);
+  const afterInputB = await frameOf();
+  expect(afterInputB).not.toBe(afterInputA);
 });

@@ -121,8 +121,9 @@ function shade(
   sp = Math.pow(sp, 24);
   let rim = Math.max(0, nx * RIM[0] + ny * RIM[1] + nz * RIM[2]);
   rim = rim * rim * rim;
-  let k = 0.26 + 0.8 * d;
-  if (bevel) k *= 1.3;
+  let k = 0.58 + 0.64 * d;
+  if (bevel) k *= 1.14;
+  k = Math.min(1.24, k);
   return `rgb(${Math.min(255, br * k + sp * 170 + rim * 56) | 0},${
     Math.min(255, bg * k + sp * 170 + rim * 10) | 0
   },${Math.min(255, bb * k + sp * 170 + rim * 33) | 0})`;
@@ -133,7 +134,7 @@ function sortDepth(a: Face, b: Face): number {
 }
 
 export interface MorphLogoController {
-  setActive(active: boolean, freezeOnStop: boolean): void;
+  setActive(active: boolean): void;
   destroy(): void;
 }
 
@@ -177,7 +178,6 @@ export function createMorphLogo(
   let to: Float32Array<ArrayBufferLike> = new Float32Array(0);
 
   let active = false;
-  let frozen = false;
   let mode: Mode = 'rest';
   let idx = 0;
   let target = 0;
@@ -280,7 +280,6 @@ export function createMorphLogo(
   }
 
   function startMorph(nextTarget: number, isReturning: boolean): void {
-    frozen = false;
     from = cur.slice();
     to = tables[nextTarget]!;
     target = nextTarget;
@@ -330,7 +329,7 @@ export function createMorphLogo(
     if (W <= 2 || H <= 2) return;
     ctx.clearRect(0, 0, W, H);
 
-    const moving = active || (mode !== 'rest' && !frozen);
+    const moving = active || mode !== 'rest';
     const breath = RM || !moving ? 0 : Math.sin(timeNow * 1.5) * 0.012;
     const wx = RM || !moving ? 0 : Math.sin(timeNow * 0.5) * 0.028;
     const wy = RM || !moving ? 0 : Math.cos(timeNow * 0.42) * 0.034;
@@ -482,21 +481,13 @@ export function createMorphLogo(
     const dF = Math.max(0, capNx * L[0] + capNy * L[1] + capNz * L[2]);
     let spF = Math.max(0, capNx * HV[0] + capNy * HV[1] + capNz * HV[2]);
     spF = Math.pow(spF, 24);
-    const kF = 0.35 + 0.75 * dF;
-    const litA = `rgb(${Math.min(255, rgbA.r * kF + spF * 140) | 0},${
-      Math.min(255, rgbA.g * kF + spF * 140) | 0
-    },${Math.min(255, rgbA.b * kF + spF * 140) | 0})`;
-    const litB = `rgb(${Math.min(255, rgbB.r * kF + spF * 140) | 0},${
-      Math.min(255, rgbB.g * kF + spF * 140) | 0
-    },${Math.min(255, rgbB.b * kF + spF * 140) | 0})`;
-    const dB = Math.max(0, -capNx * L[0] - capNy * L[1] - capNz * L[2]);
-    const kBF = (0.3 + 0.7 * dB) * 0.8;
-    const litAb = `rgb(${Math.min(255, rgbA.r * kBF) | 0},${Math.min(255, rgbA.g * kBF) | 0},${
-      Math.min(255, rgbA.b * kBF) | 0
-    })`;
-    const litBb = `rgb(${Math.min(255, rgbB.r * kBF) | 0},${Math.min(255, rgbB.g * kBF) | 0},${
-      Math.min(255, rgbB.b * kBF) | 0
-    })`;
+    const kF = 0.96 + 0.16 * dF;
+    const litA = `rgb(${Math.min(255, rgbA.r * kF + spF * 80) | 0},${
+      Math.min(255, rgbA.g * kF + spF * 80) | 0
+    },${Math.min(255, rgbA.b * kF + spF * 80) | 0})`;
+    const litB = `rgb(${Math.min(255, rgbB.r * kF + spF * 80) | 0},${
+      Math.min(255, rgbB.g * kF + spF * 80) | 0
+    },${Math.min(255, rgbB.b * kF + spF * 80) | 0})`;
 
     for (const fc of visible) {
       const k = fc.kind;
@@ -515,12 +506,12 @@ export function createMorphLogo(
           k === 0 ? mxx0 : mxx3,
           k === 0 ? mxy0 : mxy3,
         );
-        cg.addColorStop(0, k === 0 ? litA : litAb);
-        cg.addColorStop(1, k === 0 ? litB : litBb);
+        cg.addColorStop(0, litA);
+        cg.addColorStop(1, litB);
         ctx.fillStyle = cg;
         ctx.fill();
-        if (k === 0 && spF > 0.02) {
-          ctx.fillStyle = `rgba(255,255,255,${(spF * 0.4).toFixed(3)})`;
+        if (spF > 0.02) {
+          ctx.fillStyle = `rgba(255,255,255,${(spF * 0.2).toFixed(3)})`;
           ctx.fill();
         }
         ctx.strokeStyle = 'rgba(10,6,20,.22)';
@@ -549,7 +540,7 @@ export function createMorphLogo(
     timeNow = ts / 1000;
     tick(dt);
     render();
-    if (!active && (mode === 'rest' || frozen)) {
+    if (!active && mode === 'rest') {
       running = false;
       rafId = 0;
       return;
@@ -572,7 +563,7 @@ export function createMorphLogo(
 
   function sync(): void {
     if (destroyed) return;
-    const shouldRun = inView && !document.hidden && (active || (mode !== 'rest' && !frozen));
+    const shouldRun = inView && !document.hidden && (active || mode !== 'rest');
     if (shouldRun) startLoop();
     else {
       stopLoop();
@@ -595,18 +586,12 @@ export function createMorphLogo(
     render();
   }
 
-  function setActive(nextActive: boolean, freezeOnStop: boolean): void {
+  function setActive(nextActive: boolean): void {
     if (destroyed) return;
     const wasActive = active;
     active = nextActive;
 
     if (!nextActive && wasActive) {
-      if (freezeOnStop) {
-        frozen = true;
-        stopLoop();
-        render();
-        return;
-      }
       if (mode === 'rest' || (mode === 'dwell' && idx === 0)) {
         mode = 'rest';
         rX = 0;
@@ -621,7 +606,6 @@ export function createMorphLogo(
     }
 
     if (nextActive && !wasActive) {
-      frozen = false;
       if (mode === 'rest') startMorph(1, false);
       else if (mode === 'morph' && returning) startMorph(1, false);
       else if (mode === 'dwell') startMorph((idx + 1) % 4, false);
