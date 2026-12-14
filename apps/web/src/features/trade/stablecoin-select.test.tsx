@@ -35,7 +35,6 @@ describe('StablecoinSelect', () => {
   });
 });
 
-
 describe('TradeCurrencySelect', () => {
   it('renders a generalized source trigger with icon, symbol and optional balance', () => {
     const html = renderToStaticMarkup(

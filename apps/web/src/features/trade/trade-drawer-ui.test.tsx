@@ -175,7 +175,6 @@ describe('TradeReceiveCard', () => {
   });
 });
 
-
 describe('BorderlessAmountField highlight', () => {
   it('applies blue background and text classes for delayed token input', () => {
     const html = renderToStaticMarkup(

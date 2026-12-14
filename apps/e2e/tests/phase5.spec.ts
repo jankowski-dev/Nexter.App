@@ -373,8 +373,8 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await page.getByRole('button', { name: 'Продать · 2' }).click();
   const sellDrawer = page.getByRole('dialog').last();
   await expect(sellDrawer.getByRole('heading', { name: 'Закрытие 2 ордеров' })).toBeVisible();
-  await expect(sellDrawer.getByText('Выбранные ордера · 2')).toBeVisible();
-  await expect(sellDrawer.getByTestId('trade-amount-input')).toBeDisabled();
+  await expect(sellDrawer.getByTestId('trade-data-panel')).toContainText('Текущая сделка');
+  await expect(sellDrawer.getByTestId('trade-token-input')).toBeDisabled();
   expect(
     await sellDrawer
       .locator('[data-drawer-body]')
@@ -419,28 +419,23 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await page.getByTestId('token-block-XNY').getByRole('button', { name: 'Купить' }).click();
   const tradeDialog = page.getByRole('dialog');
   await expect(tradeDialog.getByRole('heading', { name: 'Создание ордера' })).toBeVisible();
-  await expect(tradeDialog.getByRole('switch', { name: /Тейк-профит/ })).toHaveAttribute(
+  await expect(tradeDialog.getByRole('switch', { name: 'Включить Автоматика' })).toHaveAttribute(
     'aria-checked',
     'false',
   );
-  await expect(tradeDialog.getByRole('switch', { name: /Стоп-лосс/ })).toHaveAttribute(
-    'aria-checked',
-    'false',
-  );
-  await expect(tradeDialog.getByTestId('trade-protection-sky-input')).toHaveCount(0);
-  await expect(tradeDialog.getByTestId('trade-protection-rose-input')).toHaveCount(0);
+  await expect(tradeDialog.getByTestId('trade-automation-block')).toHaveCount(0);
   await tradeDialog.getByRole('button', { name: 'Переключить на ручной режим' }).click();
   const manualOrderForm = tradeDialog.locator('#manual-order-form');
+  await expect(manualOrderForm).toBeVisible();
+  await expect(tradeDialog.getByTestId('trade-source-select')).toContainText('USDT');
   await manualOrderForm
     .locator('select')
     .nth(0)
     .selectOption(wallet?.id ?? '');
-  await manualOrderForm
-    .locator('select')
-    .nth(1)
-    .selectOption(usdt?.id ?? '');
-  await manualOrderForm.getByLabel('Количество XNY').fill('1');
-  await manualOrderForm.getByLabel('Сумма оплаты').fill('2');
+  await tradeDialog.getByTestId('trade-token-input').fill('1');
+  await tradeDialog.getByTestId('trade-usd-input').fill('2');
+  await expect(tradeDialog.getByTestId('trade-token-input')).toHaveValue('1');
+  await expect(tradeDialog.getByTestId('trade-usd-input')).toHaveValue('2');
   await tradeDialog.getByRole('button', { name: 'Сохранить покупку' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 

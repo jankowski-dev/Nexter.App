@@ -66,9 +66,7 @@ export function syncSellFromToken(
   const primary = tokenAmount.trim();
   if (!isPositiveValue(primary)) return { tokenAmount: '', usdAmount: '' };
   if (!isPositivePrice(price)) return { tokenAmount: primary, usdAmount: '' };
-  const usd = new Decimal(primary)
-    .mul((price as string).trim())
-    .toFixed(6, Decimal.ROUND_DOWN);
+  const usd = new Decimal(primary).mul((price as string).trim()).toFixed(6, Decimal.ROUND_DOWN);
   return {
     tokenAmount: primary,
     usdAmount: new Decimal(usd).gt(0) ? normalizeDecimalInput(usd) : '',
@@ -82,9 +80,7 @@ export function syncSellFromUsd(
   const primary = usdAmount.trim();
   if (!isPositiveValue(primary)) return { tokenAmount: '', usdAmount: '' };
   if (!isPositivePrice(price)) return { tokenAmount: '', usdAmount: primary };
-  const tokens = new Decimal(primary)
-    .div((price as string).trim())
-    .toFixed(8, Decimal.ROUND_DOWN);
+  const tokens = new Decimal(primary).div((price as string).trim()).toFixed(8, Decimal.ROUND_DOWN);
   return {
     tokenAmount: new Decimal(tokens).gt(0) ? normalizeDecimalInput(tokens) : '',
     usdAmount: primary,
