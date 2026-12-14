@@ -258,6 +258,12 @@ test('buy drawer preview and manual operations UI', async ({ page }) => {
   await expect(tokenInput).toBeEnabled();
   await expect(tokenInput).toHaveClass(/text-sky-700/);
   await expect(tokenInput.locator('..')).toHaveClass(/bg-sky-50/);
+  await automationBlock.getByTestId('trade-take-profit-input').fill('2000');
+  await expect(automationBlock).toContainText('допустимый диапазон 1–1000%');
+  await expect(
+    buyDrawer.getByRole('button', { name: 'Создать отложенную покупку' }),
+  ).toBeDisabled();
+  await automationBlock.getByTestId('trade-take-profit-input').fill('10');
   const shiftControls = buyDrawer.getByTestId('trade-shift-controls');
   await expect(shiftControls).toBeVisible();
   await expect(shiftControls).toContainText('−5%');

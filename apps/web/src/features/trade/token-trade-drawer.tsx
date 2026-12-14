@@ -1276,9 +1276,12 @@ export function TokenTradeDrawer({
     onClose();
   }
 
-  const delayedReady = Boolean(delayed && delayedReferencePrice && isPositiveDecimal(buyUsd));
+  const delayedReady = Boolean(
+    delayed && delayedReferencePrice && isPositiveDecimal(buyUsd) && !protectionError,
+  );
   const createPendingMutation = useMutation({
     mutationFn: () => {
+      if (protectionError) throw new Error(protectionError);
       if (!delayedReferencePrice || !isPositiveDecimal(buyUsd)) {
         throw new Error('Заполните сумму отложенной покупки.');
       }
@@ -1358,6 +1361,11 @@ export function TokenTradeDrawer({
             </div>
           ) : channel === 'manual' ? (
             <div className="w-full space-y-2">
+              {isBuy && protectionError ? (
+                <p role="alert" className="text-xs text-red-700">
+                  {protectionError}
+                </p>
+              ) : null}
               <div className="flex w-full items-center gap-3">
                 <Button variant="secondary" onClick={onClose} disabled={manualPending}>
                   Отмена
@@ -1366,7 +1374,7 @@ export function TokenTradeDrawer({
                   type="submit"
                   form="manual-order-form"
                   className="flex-1"
-                  disabled={manualPending}
+                  disabled={manualPending || (isBuy && Boolean(protectionError))}
                 >
                   {manualPending ? <ButtonSpinner /> : null}
                   {manualPending ? 'Сохраняю…' : isBuy ? 'Сохранить покупку' : 'Сохранить продажу'}
@@ -1715,6 +1723,7 @@ export function TokenTradeDrawer({
               quoteAssetId={manualQuoteAsset?.id ?? ''}
               stopLossPct={stopLoss.value}
               takeProfitPct={takeProfit.value}
+              protectionError={isBuy ? protectionError : null}
             />
           </div>
         </div>

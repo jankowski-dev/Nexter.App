@@ -1016,7 +1016,7 @@ describe.runIf(canRun)('Accounting e2e', () => {
     const groupId = buy.body.transaction.tradeGroupId as string;
     expect(groupId).toBeTruthy();
 
-    await create(agent, owner.csrf, {
+    const sellBody = {
       type: 'sell',
       accountId: wallet?.id,
       assetId: link?.id,
@@ -1024,7 +1024,20 @@ describe.runIf(canRun)('Accounting e2e', () => {
       proceedsAssetId: usdc?.id,
       proceedsAmount: '99.99',
       tradeGroupId: groupId,
-    });
+    };
+    const firstSell = await agent
+      .post('/api/v1/transactions')
+      .set('x-csrf-token', owner.csrf)
+      .set('idempotency-key', 'auto-dust-sell-1')
+      .send(sellBody)
+      .expect(201);
+    const replayedSell = await agent
+      .post('/api/v1/transactions')
+      .set('x-csrf-token', owner.csrf)
+      .set('idempotency-key', 'auto-dust-sell-1')
+      .send(sellBody)
+      .expect(201);
+    expect(replayedSell.body.transaction.id).toBe(firstSell.body.transaction.id);
 
     const detail = await agent.get(`/api/v1/trade-groups/${groupId}`).expect(200);
     expect(detail.body.group).toMatchObject({
@@ -1111,6 +1124,56 @@ describe.runIf(canRun)('Accounting e2e', () => {
       .where(and(eq(transactions.tradeGroupId, groupId), eq(transactions.subtype, 'adjustment')));
     expect(writeoffTransactions).toHaveLength(1);
     expect(writeoffTransactions[0]?.notes).toContain('Автоматическое списание пыли');
+  }, 30_000);
+
+  it('does not auto write off dust when its market value exceeds the threshold', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const assets = await getAssets(agent);
+    const usdc = assets.find((asset) => asset.chainCode === 'bsc' && asset.symbol === 'USDC');
+    const link = assets.find((asset) => asset.chainCode === 'bsc' && asset.symbol === 'LINK');
+    const wallet = (await getAccounts(agent)).find((account) => account.name === 'Tangem BSC');
+    expect(usdc).toBeDefined();
+    expect(link).toBeDefined();
+    expect(wallet).toBeDefined();
+
+    await create(agent, owner.csrf, {
+      type: 'deposit',
+      accountId: wallet?.id,
+      assetId: usdc?.id,
+      amount: '1000',
+      usdValue: '1000',
+    });
+    const buy = await create(agent, owner.csrf, {
+      type: 'buy',
+      accountId: wallet?.id,
+      assetId: link?.id,
+      amount: '10',
+      quoteAssetId: usdc?.id,
+      quoteAmount: '100',
+    });
+    const groupId = buy.body.transaction.tradeGroupId as string;
+    await setPrice(agent, owner.csrf, link!.id, '200');
+    await create(agent, owner.csrf, {
+      type: 'sell',
+      accountId: wallet?.id,
+      assetId: link?.id,
+      amount: '9.999',
+      proceedsAssetId: usdc?.id,
+      proceedsAmount: '99.99',
+      tradeGroupId: groupId,
+    });
+
+    const detail = await agent.get(`/api/v1/trade-groups/${groupId}`).expect(200);
+    expect(detail.body.group).toMatchObject({
+      status: 'partial',
+      remainingAmount: '0.001000000000000000',
+    });
+    const adjustments = await db
+      .select()
+      .from(transactions)
+      .where(and(eq(transactions.tradeGroupId, groupId), eq(transactions.subtype, 'adjustment')));
+    expect(adjustments).toHaveLength(0);
   }, 30_000);
 
   it('rejects a dust write-off when the remainder is above the threshold', async () => {

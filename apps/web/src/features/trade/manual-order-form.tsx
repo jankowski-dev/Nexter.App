@@ -25,6 +25,7 @@ export function validateManualOrderInput({
   remainingAmount,
   symbol,
   marketPriceUsd,
+  protectionError,
 }: {
   side: Side;
   tokenAmount: string;
@@ -32,7 +33,9 @@ export function validateManualOrderInput({
   remainingAmount?: string | null;
   symbol: string;
   marketPriceUsd?: string | null;
+  protectionError?: string | null;
 }): string | null {
+  if (protectionError) return protectionError;
   if (!positive(tokenAmount) || !positive(quoteAmount)) {
     return 'Введите положительные количества.';
   }
@@ -58,6 +61,7 @@ export function ManualOrderForm({
   quoteAssetId,
   stopLossPct,
   takeProfitPct,
+  protectionError,
 }: {
   token: Asset;
   side: Side;
@@ -71,6 +75,7 @@ export function ManualOrderForm({
   quoteAssetId: string;
   stopLossPct?: number | null;
   takeProfitPct?: number | null;
+  protectionError?: string | null;
 }) {
   const queryClient = useQueryClient();
   const idempotencyKey = useRef<string>(crypto.randomUUID());
@@ -112,6 +117,7 @@ export function ManualOrderForm({
         remainingAmount: trade?.group.remainingAmount ?? null,
         symbol: token.symbol,
         marketPriceUsd,
+        protectionError,
       });
       if (validationError) throw new ClientValidationError(validationError);
       if (side === 'sell' && !trade) {

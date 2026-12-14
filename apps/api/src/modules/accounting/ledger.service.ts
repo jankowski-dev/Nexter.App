@@ -41,6 +41,8 @@ import { AccountingBootstrapService } from './accounting-bootstrap.service';
 import { AccountsService } from './accounts.service';
 import { AssetsService } from './assets.service';
 import { FifoService } from './fifo.service';
+import { DUST_WRITE_OFF_MAX_RATIO, DUST_WRITE_OFF_MAX_USD, dustStatus } from './dust-policy';
+import { PricingService } from './pricing.service';
 import { TradeIntentService } from './trade-intent.service';
 import { TradePolicyService } from './trade-policy.service';
 
@@ -76,9 +78,6 @@ export interface LedgerMeta {
   tradeSource?: string;
 }
 
-const DUST_WRITE_OFF_MAX_USD = new Decimal('0.10');
-const DUST_WRITE_OFF_MAX_RATIO = new Decimal('0.001');
-
 export interface LedgerSourceOverride {
   source: TransactionSource;
   sourceId: string;
@@ -98,6 +97,7 @@ export class LedgerService {
     private readonly accounts: AccountsService,
     private readonly assets: AssetsService,
     private readonly fifo: FifoService,
+    private readonly pricing: PricingService,
     private readonly audit: AuditService,
     private readonly policy: TradePolicyService,
     private readonly intents: TradeIntentService,
@@ -824,8 +824,11 @@ export class LedgerService {
           }
           if (
             !options.allowAboveDust &&
-            (remainingCost.gt(DUST_WRITE_OFF_MAX_USD) ||
-              remaining.div(total).gt(DUST_WRITE_OFF_MAX_RATIO))
+            !dustStatus({
+              remainingAmount: remaining,
+              totalAmount: total,
+              remainingCostUsd: remainingCost,
+            }).isDust
           ) {
             throw new BadRequestException({
               code: 'TRADE_GROUP_DUST_TOO_LARGE',
@@ -1001,7 +1004,7 @@ export class LedgerService {
       }
     }
 
-    if (!result.replayed && (input.type === 'sell' || input.type === 'swap')) {
+    if (input.type === 'sell' || input.type === 'swap') {
       await this.autoWriteOffDustAfterSale(userId, result.transaction.id, meta);
     }
 
@@ -1015,86 +1018,113 @@ export class LedgerService {
     transactionId: string,
     meta: LedgerMeta,
   ): Promise<void> {
-    const groups = await this.db
-      .selectDistinct({ id: tradeGroups.id, assetId: tradeGroups.assetId })
-      .from(lotConsumptions)
-      .innerJoin(lots, eq(lotConsumptions.lotId, lots.id))
-      .innerJoin(tradeGroups, eq(lots.tradeGroupId, tradeGroups.id))
-      .where(
-        and(
-          eq(lotConsumptions.disposalTransactionId, transactionId),
-          eq(tradeGroups.userId, userId),
-          inArray(tradeGroups.status, ['open', 'partial']),
-        ),
-      );
-
-    for (const group of groups) {
-      try {
-        const [totals] = await this.db
-          .select({
-            total: sql<string>`coalesce(sum(${lots.amount}), 0)::text`,
-            remaining: sql<string>`coalesce(sum(${lots.remainingAmount}), 0)::text`,
-            remainingCost: sql<string>`coalesce(sum(${lots.remainingCostBasisUsd}), 0)::text`,
-          })
-          .from(lots)
-          .where(eq(lots.tradeGroupId, group.id));
-        const total = decimal(totals?.total ?? '0');
-        const remaining = decimal(totals?.remaining ?? '0');
-        const remainingCost = decimal(totals?.remainingCost ?? '0');
-        if (remaining.lte(0) || total.lte(0)) continue;
-        if (
-          remainingCost.gt(DUST_WRITE_OFF_MAX_USD) ||
-          remaining.div(total).gt(DUST_WRITE_OFF_MAX_RATIO)
-        ) {
-          continue;
-        }
-
-        const [firstLot] = await this.db
-          .select({ acquisitionTransactionId: lots.acquisitionTransactionId })
-          .from(lots)
-          .where(eq(lots.tradeGroupId, group.id))
-          .limit(1);
-        const [posting] = firstLot
-          ? await this.db
-              .select({ accountId: postings.accountId })
-              .from(postings)
-              .where(
-                and(
-                  eq(postings.transactionId, firstLot.acquisitionTransactionId),
-                  eq(postings.assetId, group.assetId),
-                  sql`${postings.amount} > 0`,
-                ),
-              )
-              .limit(1)
-          : [];
-        if (!posting) continue;
-
-        const [asset] = await this.db
-          .select({ symbol: assets.symbol })
-          .from(assets)
-          .where(eq(assets.id, group.assetId))
-          .limit(1);
-
-        await this.createManual(
-          userId,
-          {
-            type: 'writeoff',
-            accountId: posting.accountId,
-            assetId: group.assetId,
-            tradeGroupId: group.id,
-            reason: `Автоматическое списание пыли: ${remaining.toFixed(18)} ${asset?.symbol ?? ''} (${usdString(remainingCost)})`,
-          },
-          meta,
-          `auto-dust:${group.id}`,
-          { source: 'system', sourceId: `dust:${group.id}` },
+    try {
+      const groups = await this.db
+        .selectDistinct({ id: tradeGroups.id, assetId: tradeGroups.assetId })
+        .from(lotConsumptions)
+        .innerJoin(lots, eq(lotConsumptions.lotId, lots.id))
+        .innerJoin(tradeGroups, eq(lots.tradeGroupId, tradeGroups.id))
+        .where(
+          and(
+            eq(lotConsumptions.disposalTransactionId, transactionId),
+            eq(tradeGroups.userId, userId),
+            inArray(tradeGroups.status, ['open', 'partial']),
+          ),
         );
+      if (groups.length === 0) return;
+
+      let priceByAsset = new Map<string, { priceUsd: string }>();
+      try {
+        priceByAsset = await this.pricing.latestForAssets([
+          ...new Set(groups.map((group) => group.assetId)),
+        ]);
       } catch (error) {
         this.logger.warn(
-          `Automatic dust write-off failed for group ${group.id}: ${
+          `Automatic dust pricing failed before cleanup: ${
             error instanceof Error ? error.message : 'unknown error'
           }`,
         );
       }
+
+      for (const group of groups) {
+        try {
+          const [totals] = await this.db
+            .select({
+              total: sql<string>`coalesce(sum(${lots.amount}), 0)::text`,
+              remaining: sql<string>`coalesce(sum(${lots.remainingAmount}), 0)::text`,
+              remainingCost: sql<string>`coalesce(sum(${lots.remainingCostBasisUsd}), 0)::text`,
+            })
+            .from(lots)
+            .where(eq(lots.tradeGroupId, group.id));
+          const total = decimal(totals?.total ?? '0');
+          const remaining = decimal(totals?.remaining ?? '0');
+          const remainingCost = decimal(totals?.remainingCost ?? '0');
+          const quote = priceByAsset.get(group.assetId);
+          const marketValue = quote ? remaining.mul(decimal(quote.priceUsd)) : remainingCost;
+          if (
+            !dustStatus({
+              remainingAmount: remaining,
+              totalAmount: total,
+              remainingCostUsd: remainingCost,
+              marketValueUsd: marketValue,
+            }).isDust
+          ) {
+            continue;
+          }
+
+          const [firstLot] = await this.db
+            .select({ acquisitionTransactionId: lots.acquisitionTransactionId })
+            .from(lots)
+            .where(eq(lots.tradeGroupId, group.id))
+            .limit(1);
+          const [posting] = firstLot
+            ? await this.db
+                .select({ accountId: postings.accountId })
+                .from(postings)
+                .where(
+                  and(
+                    eq(postings.transactionId, firstLot.acquisitionTransactionId),
+                    eq(postings.assetId, group.assetId),
+                    sql`${postings.amount} > 0`,
+                  ),
+                )
+                .limit(1)
+            : [];
+          if (!posting) continue;
+
+          const [asset] = await this.db
+            .select({ symbol: assets.symbol })
+            .from(assets)
+            .where(eq(assets.id, group.assetId))
+            .limit(1);
+
+          await this.createManual(
+            userId,
+            {
+              type: 'writeoff',
+              accountId: posting.accountId,
+              assetId: group.assetId,
+              tradeGroupId: group.id,
+              reason: `Автоматическое списание пыли: ${remaining.toFixed(18)} ${asset?.symbol ?? ''} (${usdString(marketValue)})`,
+            },
+            meta,
+            `auto-dust:${group.id}`,
+            { source: 'system', sourceId: `dust:${group.id}` },
+          );
+        } catch (error) {
+          this.logger.warn(
+            `Automatic dust write-off failed for group ${group.id}: ${
+              error instanceof Error ? error.message : 'unknown error'
+            }`,
+          );
+        }
+      }
+    } catch (error) {
+      this.logger.warn(
+        `Automatic dust cleanup failed after transaction ${transactionId}: ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      );
     }
   }
 

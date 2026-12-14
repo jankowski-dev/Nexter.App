@@ -31,11 +31,9 @@ import { AuditService } from '../../shared/audit/audit.service';
 import { DB } from '../../shared/db/db.module';
 import { Decimal, decimal, usdString } from '../../shared/money/decimal';
 import { decodeCursor, encodeCursor, isUuid, makePage } from '../../shared/pagination/cursor';
+import { DUST_WRITE_OFF_MAX_RATIO, DUST_WRITE_OFF_MAX_USD, dustStatus } from './dust-policy';
 import { LedgerService, type LedgerMeta } from './ledger.service';
 import { PricingService, type PriceQuote } from './pricing.service';
-
-const DUST_WRITE_OFF_MAX_USD = new Decimal('0.10');
-const DUST_WRITE_OFF_MAX_RATIO = new Decimal('0.001');
 
 interface GroupRow {
   group: TradeGroup;
@@ -454,11 +452,14 @@ export class TradeGroupsService {
     const priceByAsset = await this.pricing.latestForAssets([group.assetId]);
     const quote = priceByAsset.get(group.assetId);
     const marketValue = quote ? remaining.mul(decimal(quote.priceUsd)) : remainingCost;
+    const dust = dustStatus({
+      remainingAmount: remaining,
+      totalAmount: total,
+      remainingCostUsd: remainingCost,
+      marketValueUsd: marketValue,
+    });
 
-    if (
-      marketValue.gt(DUST_WRITE_OFF_MAX_USD) ||
-      remaining.div(total).gt(DUST_WRITE_OFF_MAX_RATIO)
-    ) {
+    if (!dust.isDust) {
       throw new BadRequestException({
         code: 'TRADE_GROUP_DUST_TOO_LARGE',
         message: 'Remaining position is above the dust write-off threshold',

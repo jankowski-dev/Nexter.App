@@ -51,4 +51,16 @@ describe('validateManualOrderInput', () => {
       }),
     ).toBeNull();
   });
+
+  it('returns an active automation error before saving a manual buy', () => {
+    expect(
+      validateManualOrderInput({
+        side: 'buy',
+        tokenAmount: '2',
+        quoteAmount: '10',
+        symbol: 'BASED',
+        protectionError: 'Стоп-лосс: допустимый диапазон 1–90% или 0.',
+      }),
+    ).toBe('Стоп-лосс: допустимый диапазон 1–90% или 0.');
+  });
 });
