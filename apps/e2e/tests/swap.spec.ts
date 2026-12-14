@@ -54,7 +54,7 @@ test('buy drawer preview and manual operations UI', async ({ page }) => {
         providerMode: 'gateway',
         walletConnectProjectId: '11111111111111111111111111111111',
         buildEnabled: true,
-        executionEnabled: false,
+        executionEnabled: true,
         rpcConfigured: true,
         walletAllowlistConfigured: false,
         chains: [
@@ -74,7 +74,7 @@ test('buy drawer preview and manual operations UI', async ({ page }) => {
               },
             ],
             rpcConfigured: true,
-            executionEnabled: false,
+            executionEnabled: true,
           },
         ],
         quoteTtlSeconds: 15,
@@ -233,8 +233,20 @@ test('buy drawer preview and manual operations UI', async ({ page }) => {
   await delayedSwitch.click();
   await expect(delayedSwitch).toHaveAttribute('aria-checked', 'true');
   await expect(amountInput).toBeDisabled();
-  await expect(buyDrawer.getByTestId('trade-delayed-amount-input')).toBeVisible();
-  await expect(buyDrawer.getByTestId('trade-delayed-trigger-input')).toBeVisible();
+  const delayedBlock = buyDrawer.getByTestId('trade-block-trade-delayed');
+  const delayedAmountInput = buyDrawer.getByTestId('trade-delayed-amount-input');
+  const delayedTriggerInput = buyDrawer.getByTestId('trade-delayed-trigger-input');
+  await expect(delayedAmountInput).toBeVisible();
+  await expect(delayedTriggerInput).toBeVisible();
+  await delayedBlock.getByRole('button', { name: 'Вводить в BASED' }).click();
+  await expect(delayedBlock.getByRole('button', { name: 'Вводить в USDC' })).toBeVisible();
+  await delayedAmountInput.fill('10');
+  await delayedTriggerInput.fill('2');
+  await expect(delayedAmountInput).toHaveValue('10');
+  await expect(buyDrawer.getByRole('button', { name: 'Создать отложенную покупку' })).toBeEnabled();
+  await delayedBlock.getByRole('button', { name: 'Вводить в USDC' }).click();
+  await expect(delayedAmountInput).toHaveValue('20');
+  await expect(delayedTriggerInput).toHaveValue('2');
   await delayedSwitch.click();
   await expect(delayedSwitch).toHaveAttribute('aria-checked', 'false');
   await expect(amountInput).toBeEnabled();

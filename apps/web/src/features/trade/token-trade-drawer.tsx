@@ -36,7 +36,6 @@ import {
   formatTokenAmountCompact,
   formatUsd,
   formatUsdTight,
-  normalizeDecimalInput,
   pnlTone,
 } from '@/lib/format';
 import { useWallet } from '@/lib/wallet-context';
@@ -44,7 +43,22 @@ import { cn } from '@/lib/utils';
 import { formatTokenAmountForPrice, roundTokenAmount } from '@/lib/token-amount';
 import { useRuntimeSettings } from '../settings/use-settings';
 import { ManualOrderForm } from './manual-order-form';
-import { buyAmountIn, convertTradeInput, type TradeInputUnit } from './trade-amount';
+import {
+  buyAmountIn,
+  convertTradeInput,
+  isPositivePrice,
+  type TradeInputUnit,
+} from './trade-amount';
+import { resolveOnchainAvailability } from './trade-availability';
+import { quoteAndBuildWithRecovery } from './trade-build';
+import {
+  editDelayedAmount,
+  editDelayedPrice,
+  editDelayedQuantity,
+  toggleDelayedUnit,
+  validateDelayedOrder,
+  type DelayedDraft,
+} from './trade-delayed';
 import { swapPhaseAction } from './trade-action';
 import {
   BorderlessAmountField,
@@ -198,7 +212,6 @@ export function TokenTradeDrawer({
   const [delayedTriggerPrice, setDelayedTriggerPrice] = useState('');
   const [delayedQuantity, setDelayedQuantity] = useState('');
   const [manualQuoteAmount, setManualQuoteAmount] = useState('');
-  const delayedLastEdited = useRef<'price' | 'quantity' | 'amount'>('price');
   const [manualPending, setManualPending] = useState(false);
   const [quoteSymbol, setQuoteSymbol] = useState('USDC');
   const [inputUnit, setInputUnit] = useState<TradeInputUnit>('stable');
@@ -270,16 +283,18 @@ export function TokenTradeDrawer({
       ? config.data.chains.find((item) => item.code === chainCode)!
       : null;
   const assetAddress = swapTokenAddress(token, config.data);
-  const onchainConfigured = Boolean(config.data?.enabled && assetAddress);
-  const onchainReason = !config.data?.enabled
-    ? 'Ончейн-свопы отключены на сервере'
-    : !chain
-      ? `Сеть ${token.chainCode} не поддерживается для ончейн-свопов`
-      : !token.contractAddress
-        ? 'У токена не указан контракт — ончейн-своп невозможен'
-        : !assetAddress
-          ? 'Токен ещё не в swap-allowlist. Проверьте группу «Избранное», переключатель «Ончейн-свопы» и подождите до минуты.'
-          : null;
+  const availability = config.data
+    ? resolveOnchainAvailability({
+        enabled: config.data.enabled,
+        chainCode: token.chainCode,
+        chainSupported: Boolean(chain),
+        chainExecutionEnabled: Boolean(chain?.executionEnabled),
+        hasContract: Boolean(token.contractAddress),
+        hasAssetAddress: Boolean(assetAddress),
+      })
+    : { available: false, reason: null };
+  const onchainConfigured = availability.available;
+  const onchainReason = availability.reason;
   const quoteOptions = chainCode ? quoteAssetOptions(config.data, chainCode) : [];
   const quoteAsset = quoteOptions.find((item) => item.symbol === quoteSymbol) ?? quoteOptions[0];
   const quoteAddress = quoteAsset?.address ?? null;
@@ -309,7 +324,10 @@ export function TokenTradeDrawer({
         : (buyAmountIn('token', amount, effectiveMarketPrice, quoteAsset?.decimals ?? 6) ?? '')
       : amount;
   const buyTokenPriceMissing =
-    mode === 'buy' && inputUnit === 'token' && isPositiveDecimal(amount) && !effectiveMarketPrice;
+    mode === 'buy' &&
+    inputUnit === 'token' &&
+    isPositiveDecimal(amount) &&
+    !isPositivePrice(effectiveMarketPrice);
   const previewAmount = useDebouncedValue(quoteAmount, 800);
   const previewSettled = quoteAmount === previewAmount;
   const isMultiClose = trades.length > 1;
@@ -588,38 +606,19 @@ export function TokenTradeDrawer({
 
   async function buildWithRecovery(
     request: SwapQuoteRequest,
+    isStale: () => boolean,
   ): Promise<{ quoted: SwapOrderDetail; built: SwapBuildResponse }> {
-    let quoted = await quoteSwap(request);
-
-    for (let attempt = 0; attempt < 2; attempt += 1) {
-      if (!mountedRef.current) throw new Error('Окно закрыто');
-      setOrder(quoted);
-      setPhase('building');
-
-      try {
-        return { quoted, built: await buildSwap(quoted.id, wallet.address as string) };
-      } catch (err) {
-        const requiresStepUp = err instanceof ApiError && isStepUpRequired(err.code);
-        const retryable = err instanceof ApiError && isBuildRetryable(err.code);
-        if (!retryable || attempt === 1) {
-          await cancelSwap(quoted.id).catch(() => undefined);
-          throw err;
-        }
-
-        if (requiresStepUp) {
-          try {
-            await askStepUp();
-          } catch (stepUpError) {
-            await cancelSwap(quoted.id).catch(() => undefined);
-            throw stepUpError;
-          }
-        }
-        await cancelSwap(quoted.id).catch(() => undefined);
-        quoted = await quoteSwap(request);
-      }
-    }
-
-    throw new Error('Не удалось собрать обмен');
+    return quoteAndBuildWithRecovery<SwapOrderDetail, SwapBuildResponse>({
+      quote: () => quoteSwap(request),
+      build: (quoted) => buildSwap(quoted.id, wallet.address as string),
+      cancel: (quoted) => cancelSwap(quoted.id),
+      isStale,
+      isStepUpRequired: (err) => err instanceof ApiError && isStepUpRequired(err.code),
+      isBuildRetryable: (err) => err instanceof ApiError && isBuildRetryable(err.code),
+      askStepUp,
+      onQuoted: setOrder,
+      onBuilding: () => setPhase('building'),
+    });
   }
 
   async function walletHash(request: Promise<string>, kind: 'approval' | 'swap'): Promise<string> {
@@ -800,7 +799,7 @@ export function TokenTradeDrawer({
           : {}),
       };
 
-      const quotedResult = await buildWithRecovery(request);
+      const quotedResult = await buildWithRecovery(request, isStale);
       const quoted = quotedResult.quoted;
       let built = quotedResult.built;
       activeOrder = quoted;
@@ -1027,35 +1026,31 @@ export function TokenTradeDrawer({
     !executing &&
     !pendingSubmit;
 
-  function quantityFor(amountUsd: string, price: string): string {
-    if (!isPositiveDecimal(amountUsd) || !isPositiveDecimal(price)) return '';
-    return normalizeDecimalInput(new Decimal(amountUsd).div(price).toFixed(8));
+  function currentDelayedDraft(): DelayedDraft {
+    return {
+      amountUsd: delayedAmountUsd,
+      triggerPrice: delayedTriggerPrice,
+      quantity: delayedQuantity,
+      unit: delayedInputUnit,
+    };
   }
 
-  function priceFor(amountUsd: string, quantity: string): string {
-    if (!isPositiveDecimal(amountUsd) || !isPositiveDecimal(quantity)) return '';
-    return normalizeDecimalInput(new Decimal(amountUsd).div(quantity).toFixed(12));
+  function applyDelayedDraft(next: DelayedDraft): void {
+    setDelayedAmountUsd(next.amountUsd);
+    setDelayedTriggerPrice(next.triggerPrice);
+    setDelayedQuantity(next.quantity);
   }
 
   function changeDelayedAmount(value: string): void {
-    setDelayedAmountUsd(value);
-    if (delayedLastEdited.current === 'quantity' && delayedQuantity) {
-      setDelayedTriggerPrice(priceFor(value, delayedQuantity));
-    } else if (delayedTriggerPrice) {
-      setDelayedQuantity(quantityFor(value, delayedTriggerPrice));
-    }
+    applyDelayedDraft(editDelayedAmount(currentDelayedDraft(), value));
   }
 
   function changeDelayedPrice(value: string): void {
-    setDelayedTriggerPrice(value);
-    delayedLastEdited.current = 'price';
-    setDelayedQuantity(quantityFor(delayedAmountUsd, value));
+    applyDelayedDraft(editDelayedPrice(currentDelayedDraft(), value));
   }
 
   function changeDelayedQuantity(value: string): void {
-    setDelayedQuantity(value);
-    delayedLastEdited.current = 'quantity';
-    setDelayedTriggerPrice(priceFor(delayedAmountUsd, value));
+    applyDelayedDraft(editDelayedQuantity(currentDelayedDraft(), value));
   }
 
   const buyAmountUsd = delayed
@@ -1089,8 +1084,6 @@ export function TokenTradeDrawer({
     : isMultiClose
       ? `Закрытие ${trades.length} ордеров`
       : 'Закрытие ордера';
-  const modeToggleDisabled =
-    executing || pendingSubmit || stepUpOpen || manualPending || isMultiClose;
   const idleLabel = isBuy ? `Купить ${assetSymbol}` : `Продать ${assetSymbol}`;
   const phaseAction = swapPhaseAction(phase, idleLabel);
   const effectiveSlippageBps = slippageBps ?? config.data?.defaultSlippageBps ?? 50;
@@ -1129,27 +1122,10 @@ export function TokenTradeDrawer({
   }
 
   function toggleDelayedInputUnit(): void {
-    const next: TradeInputUnit = delayedInputUnit === 'stable' ? 'token' : 'stable';
-    if (
-      next === 'token' &&
-      !delayedQuantity &&
-      isPositiveDecimal(delayedAmountUsd) &&
-      effectiveMarketPrice
-    ) {
-      setDelayedQuantity(
-        convertTradeInput(delayedAmountUsd, 'stable', 'token', effectiveMarketPrice),
-      );
-    } else if (
-      next === 'stable' &&
-      !delayedAmountUsd &&
-      isPositiveDecimal(delayedQuantity) &&
-      effectiveMarketPrice
-    ) {
-      setDelayedAmountUsd(
-        convertTradeInput(delayedQuantity, 'token', 'stable', effectiveMarketPrice),
-      );
-    }
-    setDelayedInputUnit(next);
+    const current = currentDelayedDraft();
+    const next = toggleDelayedUnit(current, effectiveMarketPrice);
+    applyDelayedDraft(next);
+    setDelayedInputUnit(next.unit);
   }
 
   function toggleChannel(): void {
@@ -1169,7 +1145,6 @@ export function TokenTradeDrawer({
       runIdRef.current += 1;
       setPhase('idle');
       setError(null);
-      if (order) void cancelSwap(order.id).catch(() => undefined);
       return;
     }
     onClose();
@@ -1287,21 +1262,31 @@ export function TokenTradeDrawer({
     </>
   );
 
+  const delayedOrder = validateDelayedOrder(currentDelayedDraft());
   const createPendingMutation = useMutation({
-    mutationFn: () =>
-      createPendingOrder({
+    mutationFn: () => {
+      if (!delayedOrder) throw new Error('Заполните параметры отложенной покупки.');
+      return createPendingOrder({
         assetId: token.id,
-        amountUsd: delayedAmountUsd,
-        triggerPriceUsd: delayedTriggerPrice,
+        amountUsd: delayedOrder.amountUsd,
+        triggerPriceUsd: delayedOrder.triggerPrice,
         stopLossPct: stopLoss.value,
         takeProfitPct: takeProfit.value,
-      }),
+      });
+    },
     onSuccess: () => {
       onCompletedRef.current?.();
       onClose();
     },
     onError: (err) => setError(toRussianError(err, 'Не удалось создать отложенную покупку')),
   });
+  const modeToggleDisabled =
+    executing ||
+    pendingSubmit ||
+    stepUpOpen ||
+    manualPending ||
+    isMultiClose ||
+    createPendingMutation.isPending;
 
   return (
     <>
@@ -1348,11 +1333,7 @@ export function TokenTradeDrawer({
                 <Button
                   className="flex-1"
                   onClick={() => createPendingMutation.mutate()}
-                  disabled={
-                    createPendingMutation.isPending ||
-                    !isPositiveDecimal(delayedAmountUsd) ||
-                    !isPositiveDecimal(delayedTriggerPrice)
-                  }
+                  disabled={createPendingMutation.isPending || !delayedOrder}
                 >
                   {createPendingMutation.isPending ? <ButtonSpinner /> : null}
                   {createPendingMutation.isPending ? 'Создаю…' : 'Создать отложенную покупку'}
@@ -1427,7 +1408,7 @@ export function TokenTradeDrawer({
                 <Button variant="secondary" onClick={handleCancelClick} disabled={stepUpOpen}>
                   Отмена
                 </Button>
-                {!wallet.connected && phase === 'idle' ? (
+                {!wallet.connected && phase === 'idle' && !onchainUnavailable ? (
                   <Button
                     className="flex-1"
                     onClick={() => void wallet.connect()}
@@ -1625,7 +1606,9 @@ export function TokenTradeDrawer({
                     setDelayed(checked);
                     setError(null);
                   }}
-                  disabled={executing || createPendingMutation.isPending}
+                  disabled={
+                    executing || pendingSubmit || stepUpOpen || createPendingMutation.isPending
+                  }
                 >
                   <div className="space-y-3">
                     <BorderlessAmountField
@@ -1648,7 +1631,9 @@ export function TokenTradeDrawer({
                         else changeDelayedAmount(value);
                         setError(null);
                       }}
-                      disabled={executing || createPendingMutation.isPending}
+                      disabled={
+                        executing || pendingSubmit || stepUpOpen || createPendingMutation.isPending
+                      }
                       ariaLabel={
                         delayedInputUnit === 'token'
                           ? `Количество ${assetSymbol} для отложенной покупки`
@@ -1672,7 +1657,12 @@ export function TokenTradeDrawer({
                           setError(null);
                         }}
                         placeholder="0.00"
-                        disabled={executing || createPendingMutation.isPending}
+                        disabled={
+                          executing ||
+                          pendingSubmit ||
+                          stepUpOpen ||
+                          createPendingMutation.isPending
+                        }
                         className="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-2xl font-semibold tracking-tight text-zinc-900 outline-none placeholder:text-zinc-300 disabled:opacity-50"
                       />
                     </div>
@@ -1693,12 +1683,6 @@ export function TokenTradeDrawer({
                 </TradeCollapsibleBlock>
                 {channel === 'onchain' ? buyProtectionBlocks : null}
               </>
-            ) : !isMultiClose && trade && channel === 'onchain' ? (
-              <ProtectionEditor
-                trade={trade}
-                currentPrice={effectiveMarketPrice}
-                onUpdated={replaceTrade}
-              />
             ) : null}
           </div>
 
@@ -1717,14 +1701,15 @@ export function TokenTradeDrawer({
               onQuoteAmountChange={setManualQuoteAmount}
             />
             {isBuy && channel === 'manual' ? buyProtectionBlocks : null}
-            {!isBuy && !isMultiClose && trade && channel === 'manual' ? (
-              <ProtectionEditor
-                trade={trade}
-                currentPrice={effectiveMarketPrice}
-                onUpdated={replaceTrade}
-              />
-            ) : null}
           </div>
+
+          {!isBuy && !isMultiClose && trade ? (
+            <ProtectionEditor
+              trade={trade}
+              currentPrice={effectiveMarketPrice}
+              onUpdated={replaceTrade}
+            />
+          ) : null}
         </div>
       </Drawer>
 
@@ -1871,6 +1856,7 @@ function ProtectionEditor({
 
   useEffect(
     () => () => {
+      if (savingRef.current) return;
       const current = valuesRef.current;
       const key = effectiveKey(current);
       if (key === savedRef.current) return;

@@ -183,6 +183,18 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
   let sellDrawer = page.getByRole('dialog');
   await expect(sellDrawer.getByRole('heading', { name: 'Закрытие ордера' })).toBeVisible();
   await expect(sellDrawer.getByText('Текущая сделка')).toBeVisible();
+  const sellTakeProfitSwitch = sellDrawer.getByRole('switch', { name: /Тейк-профит/ });
+  await expect(sellTakeProfitSwitch).toHaveAttribute('aria-checked', 'false');
+  await sellTakeProfitSwitch.click();
+  const sellTakeProfitInput = sellDrawer.getByTestId('trade-protection-sky-input');
+  await sellTakeProfitInput.fill('15');
+  await sellDrawer.getByRole('button', { name: 'Переключить на ручной режим' }).click();
+  await expect(
+    sellDrawer.getByRole('button', { name: 'Переключить на ончейн режим' }),
+  ).toBeVisible();
+  await sellDrawer.getByRole('button', { name: 'Переключить на ончейн режим' }).click();
+  await expect(sellTakeProfitSwitch).toHaveAttribute('aria-checked', 'true');
+  await expect(sellTakeProfitInput).toHaveValue('15');
   // Partial manual sell from the selected trade.
   await sellDrawer.getByRole('button', { name: 'Переключить на ручной режим' }).click();
   const firstManualForm = sellDrawer.locator('#manual-order-form');

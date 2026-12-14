@@ -9,12 +9,16 @@ function trimmedPositive(value: string): string | null {
   return new Decimal(trimmed).gt(0) ? trimmed : null;
 }
 
-function positivePrice(price: string | null | undefined): Decimal | null {
-  if (!price) return null;
+export function isPositivePrice(price: string | null | undefined): boolean {
+  if (!price) return false;
   const trimmed = price.trim();
-  if (!/^\d+(?:\.\d+)?$/.test(trimmed)) return null;
-  const parsed = new Decimal(trimmed);
-  return parsed.gt(0) ? parsed : null;
+  if (!/^\d+(?:\.\d+)?$/.test(trimmed)) return false;
+  return new Decimal(trimmed).gt(0);
+}
+
+function positivePrice(price: string | null | undefined): Decimal | null {
+  if (!isPositivePrice(price)) return null;
+  return new Decimal((price as string).trim());
 }
 
 export function buyAmountIn(

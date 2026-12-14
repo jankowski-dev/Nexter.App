@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buyAmountIn, convertTradeInput } from './trade-amount';
+import { buyAmountIn, convertTradeInput, isPositivePrice } from './trade-amount';
 
 describe('buyAmountIn', () => {
   it('passes stable input through trimmed', () => {
@@ -17,6 +17,17 @@ describe('buyAmountIn', () => {
   it('requires a positive price for token input', () => {
     expect(buyAmountIn('token', '2', null)).toBeNull();
     expect(buyAmountIn('token', '2', '0')).toBeNull();
+  });
+});
+
+describe('isPositivePrice', () => {
+  it('rejects missing, zero, negative and malformed prices', () => {
+    expect(isPositivePrice('0.5')).toBe(true);
+    expect(isPositivePrice(null)).toBe(false);
+    expect(isPositivePrice('')).toBe(false);
+    expect(isPositivePrice('0')).toBe(false);
+    expect(isPositivePrice('-1')).toBe(false);
+    expect(isPositivePrice('abc')).toBe(false);
   });
 });
 
