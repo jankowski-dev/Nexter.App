@@ -70,3 +70,10 @@
 - Unit tests for `trade-drawer-ui`, `stablecoin-select`, `manual-order-form` remain green (424 web tests).
 - Playwright: `swap.spec.ts`, `manual-flows.spec.ts`, `phase5.spec.ts`, `mobile.spec.ts`, `studio-design.spec.ts` green; manual verification with screenshots of buy (default/filled/delayed+automation/manual), sell, exchange, deposit, withdrawal, adjustment and error status.
 - Rollback: previous deployment image `300cd43c-79c8-4bb7-a53b-d44feeaaf4eb` (`9a68813`); no migration.
+
+## Follow-up polish (deployed 2026-12-16, `1a5fdc7`)
+
+- Toggle pills: Tailwind v4's `.translate-x-*` uses the CSS `translate` property, so the 34px switch knob received both the utility translation and the scoped transform. Scoped CSS now resets `--tw-translate-x/--tw-translate-y` on the knob and uses a 36×20px switch with a 14px knob at 2px/18px offsets inside the pill.
+- Token menu icons: added `.om-token` base dimensions (24px, `object-fit: cover`) and `.om-token-md` (26px) so `<img>` token logos in the currency dropdown never render at intrinsic size.
+- Amount display: `compactAmountInput` formats unfocused token amount inputs price-aware — whole tokens at ≤ $0.10, up to 4 decimals otherwise; sell USD input up to 2 decimals. On focus the exact value is editable and state/submit values remain unrounded. Manual-mode balance label uses the selected `sourceSymbol`.
+- Verified with screenshots (POP delayed order and open currency dropdown) and Playwright `swap.spec.ts` + `manual-flows.spec.ts`.
