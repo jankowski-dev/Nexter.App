@@ -20,7 +20,11 @@ test('auth scene renders split visual and form panel on desktop and mobile', asy
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/login');
 
-  await expect(page.getByRole('heading', { name: 'Вход в Nexter' })).toBeVisible();
+  await expect(page.getByText('Личный кабинет')).toHaveCount(0);
+  await expect(page.getByText('Защищённый вход')).toHaveCount(0);
+  await expect(page.locator('.auth-welcome')).toHaveCount(0);
+  await expect(page.locator('.auth-visual-brand')).toHaveCount(0);
+  await expect(page.locator('.auth-panel-brand')).toContainText('Nexter');
   const visual = page.locator('.auth-visual');
   const panel = page.locator('.auth-panel');
   await expect(visual).toBeVisible();

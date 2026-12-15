@@ -161,19 +161,11 @@ function AuthFrame() {
       <div className="auth-scene">
         <aside className="auth-visual">
           <AuthBackdrop />
-          <div className="auth-visual-brand">
-            <div className="auth-brand-lockup">
-              <BrandMark />
-              <span className="auth-brand-name">Nexter</span>
-            </div>
-            <span className="auth-brand-caption">Personal finance · Analytics</span>
-          </div>
           <div className="auth-hero">
             <AuthOrbit />
             <div className="auth-hero-halo" aria-hidden="true" />
             <NexterLogo continuous className="auth-logo auth-hero-logo" />
           </div>
-          <div className="auth-visual-foot">Аналитика и автоматика вашего капитала</div>
         </aside>
 
         <main className="auth-panel-wrap">
@@ -183,10 +175,6 @@ function AuthFrame() {
                 <BrandMark small />
                 <span>Nexter</span>
               </div>
-              <span className="auth-secure-pill">
-                <span className="auth-secure-dot" aria-hidden="true" />
-                Защищённый вход
-              </span>
             </header>
             <div className="auth-content">
               <Outlet />

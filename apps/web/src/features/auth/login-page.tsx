@@ -64,12 +64,6 @@ export function LoginPage() {
 
   return (
     <div className="space-y-5">
-      <div className="auth-welcome">
-        <span className="auth-eyebrow">Личный кабинет</span>
-        <h1>Вход в Nexter</h1>
-        <p>Введите данные владельца, чтобы продолжить.</p>
-      </div>
-
       {error ? <FormError>{error}</FormError> : null}
 
       <form
