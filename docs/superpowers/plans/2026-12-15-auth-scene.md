@@ -66,3 +66,16 @@
 - Do not push/deploy until explicit owner approval.
 - Docs commit after deploy: update `AGENTS.md`, `docs/decisions.md`, spec/plan.
 - Keep `.auth-shell` rules intact for lock screen.
+
+## Final owner adjustments (deployed 2026-12-15)
+
+- `b058ca2` removed the extra captions/brand lockup/tagline, the panel secure
+  pill and the login welcome block — only the figure and the form panel with
+  its `Nexter` wordmark remain.
+- `9a68813` hides the form by default: the centered morph figure is a button
+  (`Открыть форму`/`Скрыть форму`); clicking reveals a translucent
+  backdrop-blurred panel that emerges from the figure while logo and panel
+  slide apart evenly (±25vw on desktop, vertical reveal on mobile). Closing
+  retracts to the figure without losing form state. Tests updated to click
+  `Открыть форму` on `/login` and `/setup` before filling fields; see
+  `docs/decisions.md` for final deploy evidence.

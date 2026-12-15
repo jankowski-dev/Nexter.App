@@ -20,19 +20,28 @@ right with micro-interactions that make typing and submitting feel intentional.
 
 - New split auth stage in `AuthLayout` used by all auth screens (login, setup,
   2FA, recovery, reset password):
-  - Left visual scene (~56% desktop): deep ink background with layered aurora
-    ribbons, soft nebula glows, fine star dust/grain, thin geometric orbit
-    rings and echoes of triangle/square/diamond/circle shapes in the logo
-    palette (`#ff3d81` → `#6d5bff`). The existing `NexterLogo` sits large and
-    centered in the visual (`clamp(220px, 24vw, 360px)`) with a soft aura and
-    orbital rings behind it, continuously morphing as today.
-  - Right form panel: floating warm-white/off-white rounded panel (~420–460px)
-    with subtle border/shadow, brand row (`Nexter` wordmark + small status dot
-    "защищённый вход"), then the existing page content styled for light
-    surfaces. Login gets a welcome heading (`Вход в Nexter` + short subtitle);
-    other pages keep their headings/text.
-  - Visual and panel have gentle entrance animation (fade/slide, staggered
-    content), slow ambient background movement, and interactive micro-effects.
+  - Deep-ink full-viewport background with layered aurora ribbons, soft nebula
+    glows, fine star dust/grain, thin geometric orbit rings and echoes of
+    triangle/square/diamond/circle shapes in the logo palette (`#ff3d81` →
+    `#6d5bff`). The existing `NexterLogo` sits large in the center
+    (`clamp(230px, 24vw, 360px)`) with a soft aura and orbital rings behind
+    it, continuously morphing as today.
+  - Default state (final owner adjustment): only the centered figure is
+    visible — the form panel is hidden, inert and `aria-hidden`, and there
+    are no extra captions, secure pill, brand lockup or login welcome block
+    (only the `Nexter` wordmark in the panel header remains).
+  - The figure is a button (`Открыть форму` / `Скрыть форму`,
+    `aria-expanded`, `aria-controls`). Clicking it reveals the right-hand
+    form panel: the logo slides left and a semi-transparent frosted-glass
+    rounded panel (~460px, `rgba(255,255,255,.92→.84)` + `backdrop-filter:
+blur(26px) saturate(150%)`) emerges from the figure center to the right.
+    Logo and panel move symmetrically ±25vw from viewport center with the
+    same `.85s cubic-bezier(.22,.8,.24,1)` timing, the panel also scaling
+    from 0.28 and unblurring. Re-clicking retracts it into the figure while
+    preserving form state. The existing page content stays styled for light
+    surfaces.
+  - Slow ambient background movement, gentle panel emergence, staggered
+    content and interactive micro-effects remain.
 - Background is procedural (CSS gradients, inline SVG shapes/noise, CSS
   keyframes) — no external images, fonts, trackers or new dependencies.
 - Form fields: light rounded inputs with smooth hover/focus border + soft glow
@@ -40,10 +49,11 @@ right with micro-interactions that make typing and submitting feel intentional.
   gradient, soft shadow, hover lift/sheen and active press; links with animated
   underline; error/success banners with subtle slide-in; existing 6-digit code
   input and recovery-code grids restyled consistently.
-- Responsive: desktop split; tablet keeps split with proportional panel;
-  mobile stacks dark visual header (compact logo + brand) above the form panel
-  with rounded top corners/overlap, no horizontal overflow, natural page scroll
-  for longer setup screens. Works at 1440×900 and 390×844.
+- Responsive: desktop split with centered figure when closed and symmetric
+  reveal when open; mobile starts with the figure centered full-screen, then
+  the figure shrinks/moves to the top while the glass panel emerges below in
+  normal flow with no horizontal overflow and natural page scroll for longer
+  setup screens. Works at 1440×900 and 390×844.
 - Accessibility & performance: reduced-motion turns off ambient/entrance
   motion; focus-visible states remain obvious; contrast on both panels meets
   readable levels; no continuous heavy JS except the existing logo canvas.
@@ -93,34 +103,35 @@ right with micro-interactions that make typing and submitting feel intentional.
 
 - `AuthLayout` becomes:
   - `.auth-page` full-viewport dark scene wrapper (`min-h-dvh`, `overflow-y-auto`).
-  - `.auth-visual` absolutely/flex left region with decorative layers:
-    `.auth-aurora` (2–3 blurred radial/linear gradient ribbons with slow
-    drift/rotation), `.auth-orbit` rings (SVG circles/ellipses/dashed arcs),
-    `.auth-constellation` small dots + connecting hairlines/geometric outline
-    shapes (subtle, low opacity), `.auth-grain` inline SVG noise overlay.
-    Center: `.auth-logo-halo` soft radial glow + `<NexterLogo continuous className="auth-hero-logo" />`
-    large, with maybe a second thin ring; brand lockup top-left: small geometric
-    mark + `Nexter` (uppercase/semibold, letterspaced), tiny caption
-    `PERSONAL FINANCE` / `ANALYTICS & AUTOMATION`; bottom-left subtle caption
-    e.g. `Тихий контроль капитала` or security line (minimal, not clutter).
-  - `.auth-panel` right/side floating light card: rounded-3xl,
-    off-white `#fbfbfd`, fine border `#ece9f5`, layered soft shadow, subtle
-    top gradient line; inner scroll if viewport short. Panel header row:
-    `Nexter` wordmark + small lock/secure pill `Защищённый вход`; page content
-    centered in `.auth-content` (width ~min(400px,100%)).
-  - Mobile: `.auth-page` single column; `.auth-visual` becomes top hero
-    (~38–42dvh) with logo ~170–210px and brand top; `.auth-panel` sits below
-    with `-mt-6` rounded-t-3xl and normal flow; desktop panel floats right
-    with generous padding; visual remains behind/around panel edge with subtle
-    overlap/glow.
-- Login heading: add centered/left welcome block in LoginPage:
-  `Вход в Nexter` (h1) + `Введите данные владельца, чтобы продолжить.`
-  (existing pages keep their own headings; all headings get consistent
-  larger semibold typography in auth panel). Existing tests don't assert a
-  login heading; other page heading texts stay unchanged.
+  - `.auth-visual-decor` is an absolute full-scene layer behind everything
+    with `.auth-aurora` (3 blurred radial gradients with slow drift),
+    `.auth-ribbons` (blurred SVG gradient ribbons), `.auth-stars` (twinkling
+    dots), geometric/orbit SVG and `.auth-grain` noise overlay.
+  - `.auth-scene` is a two-column grid on desktop. `.auth-visual` centers the
+    `.auth-hero` button (orbit + halo + `<NexterLogo continuous className="auth-logo auth-hero-logo" />`).
+    When closed it translates +50% (figure centered in the viewport); when
+    open it sits at 0 in the left column. `.auth-panel-wrap` sits in the
+    right column and animates from `translateX(-50%) scale(.28)` + blur/opacity
+    to its resting position, so both elements move equal distances in opposite
+    directions. When closed it is an inert, hidden, absolute overlay that does
+    not affect layout and keeps `<Outlet/>` state mounted.
+  - `.auth-panel` is a rounded-30px frosted glass card: translucent white
+    gradient, `backdrop-filter: blur(26px) saturate(150%)`, fine border,
+    layered shadow, top gradient accent line. Only the `Nexter` wordmark
+    header remains above `.auth-content` (width `min(400px, 100%)`).
+  - Mobile (<=880px): `.auth-scene` is a flex column; closed `.auth-visual`
+    fills 100dvh with the centered logo (~190–250px); open it shrinks via
+    animated `min-height` to ~34dvh (`clamp(240px,34dvh,310px)`) with a
+    smaller logo, and the panel emerges below in normal page flow using the
+    mobile vertical keyframes; the page scrolls naturally for long forms.
+    Closing retracts the panel vertically and restores the centered figure.
+- No welcome block in `LoginPage`; only page-native headings (setup, 2FA,
+  recovery, reset) remain inside panels.
 - Motion:
-  - Scene/panel entrance: `.auth-panel` fades/slides up 12px (~500ms);
-    logo fades/scales from 0.94; page content children stagger ~40ms.
+  - Scene/panel reveal: `.auth-panel-wrap` emerges from the figure center
+    (`auth-form-emerge` / retract on desktop, vertical variants on mobile,
+    `0.85s cubic-bezier(0.22,0.8,0.24,1)`); `.auth-visual` slides in sync;
+    page content children stagger ~40ms; logo fades/scales from 0.94.
   - Ambient: aurora ribbons drift/scale/rotate slowly (18–32s loops),
     constellation dots breathe softly, orbit rings rotate very slowly
     (60s+) — low opacity, never competing with logo.
@@ -135,11 +146,12 @@ right with micro-interactions that make typing and submitting feel intentional.
   for light panel scoped under `.auth-panel` (override `.text-zinc-*`,
   `.bg-*`, `.border-*`, `.text-emerald-*` used by auth form helpers to light
   palette, brand gradient primary button, brand link/focus ring).
-- Tests: existing `auth.spec.ts`, `logo.spec.ts`, `studio-design.spec.ts` must
-  pass (selectors `.auth-logo canvas`, labels/buttons/headings unchanged);
-  add/extend Playwright checks for login heading, split layout visibility,
-  mobile no-overflow, and logo still animated. Optional screenshot visual
-  check at 1440×900 and 390×844.
+- Tests: `auth-scene.spec.ts` covers hidden-by-default form, centered closed
+  figure, symmetric desktop reveal and translucency, close toggle, mobile and
+  `/setup` reveal/no-overflow/scroll, reduced-motion, and light/gradient/focus
+  isolation under persisted dark and Studio themes. `auth.spec.ts`,
+  `logo.spec.ts`, `mobile.spec.ts` and all setup-based specs click
+  `Открыть форму` before interacting with fields.
 
 ## Calls to confirm
 
@@ -147,6 +159,8 @@ right with micro-interactions that make typing and submitting feel intentional.
   recovery, reset); app lock keeps its current centered dark screen.
 - Background is procedural CSS/SVG in the logo's pink/violet palette on deep
   ink; no external image.
-- Right form panel uses light off-white surface with logo-palette gradient CTA
-  and subtle entrance/micro animations; login gets a welcome heading.
-- Logo becomes large centered hero (~220–360px) in the visual with aura/orbit.
+- Right form panel uses a semi-transparent frosted-glass light surface with
+  logo-palette gradient CTA and subtle emerge/micro animations; login has no
+  extra welcome heading or captions.
+- Logo becomes a large centered hero (~230–360px) shown alone by default;
+  clicking it splits figure (left) and form (right) symmetrically.
