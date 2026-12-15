@@ -46,3 +46,44 @@ test('auth scene renders split visual and form panel on desktop and mobile', asy
   expect(mobilePanelBox.width).toBeLessThanOrEqual(390);
   await expect(page.getByLabel('Email')).toBeVisible();
 });
+
+test('auth panel stays light and keeps gradient CTA under persisted dark and studio themes', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('nexter-theme', 'dark'));
+  await page.goto('/login');
+  await page.getByLabel('Email').fill('nobody@example.com');
+  await page.getByLabel('Пароль').fill('wrong-password-123');
+  await page.getByRole('button', { name: 'Войти' }).click();
+  const alert = page.locator('.auth-panel [role="alert"]');
+  await expect(alert).toBeVisible();
+
+  const darkStyles = await page.evaluate(() => {
+    const alertEl = document.querySelector('.auth-panel [role="alert"]');
+    const linkEl = document.querySelector('.auth-panel a');
+    const buttonEl = document.querySelector('.auth-panel .ui-button');
+    return {
+      alert: alertEl ? getComputedStyle(alertEl).color : '',
+      link: linkEl ? getComputedStyle(linkEl).color : '',
+      button: buttonEl ? getComputedStyle(buttonEl).backgroundImage : '',
+    };
+  });
+  expect(darkStyles.alert).toBe('rgb(180, 35, 69)');
+  expect(darkStyles.link).toBe('rgb(91, 63, 214)');
+  expect(darkStyles.button).toContain('linear-gradient');
+
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = 'light';
+    document.documentElement.dataset.design = 'studio';
+  });
+  const studioButton = await page
+    .locator('.auth-panel .ui-button')
+    .evaluate((element) => getComputedStyle(element).backgroundImage);
+  expect(studioButton).toContain('linear-gradient');
+  await page.getByLabel('Email').click();
+  await expect
+    .poll(() =>
+      page.getByLabel('Email').evaluate((element) => getComputedStyle(element).borderColor),
+    )
+    .toBe('rgb(106, 75, 232)');
+});
