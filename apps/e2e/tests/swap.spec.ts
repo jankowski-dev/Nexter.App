@@ -200,7 +200,7 @@ test('buy drawer preview and manual operations UI', async ({ page }) => {
   await expect(tradeHeader).toContainText('BNB Smart Chain');
   await expect(tradeHeader).toContainText('Создание ордера');
   await expect(tradeHeader.getByTestId('trade-header-network-badge')).toBeVisible();
-  await expect(buyDrawer.getByRole('button', { name: 'Закрыть' })).toHaveCount(0);
+  await expect(buyDrawer.getByRole('button', { name: 'Закрыть' })).toBeVisible();
   await expect(
     buyDrawer.getByRole('button', { name: 'Переключить на ручной режим' }),
   ).toBeVisible();

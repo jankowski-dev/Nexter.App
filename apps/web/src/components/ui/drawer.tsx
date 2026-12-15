@@ -23,6 +23,9 @@ export function Drawer({
   closeDisabled = false,
   bodyClassName,
   footerClassName,
+  panelClassName,
+  headerClassName,
+  overlayClassName,
   hideScrollbar = false,
   hideCloseButton = false,
 }: {
@@ -44,6 +47,9 @@ export function Drawer({
   closeDisabled?: boolean;
   bodyClassName?: string;
   footerClassName?: string;
+  panelClassName?: string;
+  headerClassName?: string;
+  overlayClassName?: string;
   hideScrollbar?: boolean;
   hideCloseButton?: boolean;
 }) {
@@ -97,7 +103,7 @@ export function Drawer({
 
   return createPortal(
     <div
-      className={`fixed inset-0 flex p-3 sm:p-4 ${placement === 'beside' ? 'z-[60] bg-transparent' : 'z-50 bg-zinc-900/30'} ${
+      className={`fixed inset-0 flex p-3 sm:p-4 ${placement === 'beside' ? 'z-[60] bg-transparent' : 'z-50 bg-zinc-900/30'} ${overlayClassName ?? ''} ${
         visible ? 'dialog-overlay-enter' : 'dialog-overlay-exit pointer-events-none'
       }`}
       role="presentation"
@@ -122,9 +128,15 @@ export function Drawer({
           resolvedSize === 'xl' && 'w-full max-w-5xl',
           resolvedSize === 'third' && 'w-full sm:w-1/3 sm:min-w-[420px] sm:max-w-[720px]',
           placement === 'beside' && 'lg:mr-[768px] lg:w-[calc(100vw-768px)]',
+          panelClassName,
         )}
       >
-        <div className="flex items-center justify-between gap-4 border-b border-zinc-200 px-6 py-4">
+        <div
+          className={cn(
+            'flex items-center justify-between gap-4 border-b border-zinc-200 px-6 py-4',
+            headerClassName,
+          )}
+        >
           {headerStart ? (
             <div className="min-w-0">{headerStart}</div>
           ) : (
@@ -152,7 +164,7 @@ export function Drawer({
                   type="button"
                   onClick={onClose}
                   disabled={closeDisabled}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-sm text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="drawer-close-button flex h-9 w-9 items-center justify-center rounded-lg text-sm text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40"
                   aria-label="Закрыть"
                 >
                   ✕

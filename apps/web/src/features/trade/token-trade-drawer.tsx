@@ -1,6 +1,8 @@
 import { Button } from '@/components/ui/button';
 import { Drawer } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
+import { OmIcon } from '@/components/ui/om-icons';
+import { StatusNotice } from '@/components/ui/status-notice';
 import { Switch } from '@/components/ui/switch';
 import { TokenIcon } from '@/components/token-icon';
 import {
@@ -29,8 +31,10 @@ import {
 import { toRussianError } from '@/lib/error-messages';
 import { useConfirm } from '@/lib/confirm';
 import {
+  formatPct,
   formatPrice,
   formatSignedUsdTight,
+  formatTokenAmount,
   formatUsd,
   formatUsdTight,
   normalizeDecimalInput,
@@ -80,7 +84,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createPortal } from 'react-dom';
 import { Decimal } from 'decimal.js';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import type {
   Asset,
   SwapConfigResponse,
@@ -205,6 +216,7 @@ export function TokenTradeDrawer({
   const prefilledSellTradeRef = useRef<string | null>(null);
   const [manualQuoteAssetId, setManualQuoteAssetId] = useState('');
   const [manualPending, setManualPending] = useState(false);
+  const [manualError, setManualError] = useState<string | null>(null);
   const [quoteSymbol, setQuoteSymbol] = useState('USDC');
   const [slippageBps, setSlippageBps] = useState<number | null>(null);
   const manualAssets = useQuery({
@@ -301,7 +313,6 @@ export function TokenTradeDrawer({
     manualCashAssets[0] ??
     null;
   const sourceSymbol = channel === 'manual' ? (manualQuoteAsset?.symbol ?? 'USDC') : quoteDisplay;
-  const sourceLogoUrl = channel === 'manual' ? (manualQuoteAsset?.logoUrl ?? null) : null;
   const sourceDecimals =
     channel === 'manual' ? (manualQuoteAsset?.decimals ?? 6) : (quoteAsset?.decimals ?? 6);
   const quoteAddress = quoteAsset?.address ?? null;
@@ -1246,10 +1257,38 @@ export function TokenTradeDrawer({
     setError(null);
   }
 
+  const buyBalance =
+    channel === 'onchain' && quoteDisplay ? (balanceBySymbol.get(quoteDisplay) ?? null) : null;
+  const buyBalancePositive = buyBalance && isPositiveDecimal(buyBalance) ? buyBalance : null;
+  const buyPercent =
+    buyBalancePositive && isPositiveDecimal(buyUsd)
+      ? Math.min(
+          100,
+          Math.max(0, Number(new Decimal(buyUsd).mul(100).div(buyBalancePositive).toFixed(2))),
+        )
+      : 0;
+  const sellPercent =
+    remainingForSell && remainingForSell.gt(0) && isPositiveDecimal(sellTokens)
+      ? Math.min(
+          100,
+          Math.max(0, Number(new Decimal(sellTokens).mul(100).div(remainingForSell).toFixed(1))),
+        )
+      : 0;
+
+  function setBuyPercent(pct: number): void {
+    if (!buyBalancePositive || channel !== 'onchain') return;
+    const value = normalizeDecimalInput(
+      new Decimal(buyBalancePositive).mul(pct).div(100).toFixed(8),
+      8,
+    );
+    changeBuyUsd(value || '0');
+  }
+
   function toggleChannel(): void {
     if (modeToggleDisabled) return;
     const next = channel === 'onchain' ? 'manual' : 'onchain';
     setChannel(next);
+    setManualError(null);
     if (next === 'manual' && delayed) {
       setDelayed(false);
       const decimals = manualQuoteAsset?.decimals ?? 6;
@@ -1307,6 +1346,221 @@ export function TokenTradeDrawer({
     isMultiClose ||
     createPendingMutation.isPending;
 
+  const singlePosition =
+    mode === 'sell' && !isMultiClose && trade
+      ? (() => {
+          const remaining = remainingForSell ?? new Decimal(trade.group.remainingAmount);
+          const invested = new Decimal(trade.group.remainingCostBasisUsd);
+          const currentValue =
+            effectiveMarketPrice && isPositiveDecimal(effectiveMarketPrice)
+              ? remaining.mul(effectiveMarketPrice)
+              : null;
+          const unrealized = trade.group.unrealizedPnlUsd
+            ? new Decimal(trade.group.unrealizedPnlUsd)
+            : currentValue
+              ? currentValue.minus(invested)
+              : null;
+          const pnlPct =
+            unrealized && invested.gt(0) ? unrealized.div(invested).mul(100).toFixed(2) : null;
+          const average =
+            remaining.gt(0) && invested.gt(0) ? invested.div(remaining).toFixed(12) : null;
+          return { remaining, invested, currentValue, unrealized, pnlPct, average };
+        })()
+      : null;
+
+  const recoveryActions =
+    (phase === 'signing' || phase === 'waiting_network') && order ? (
+      <span className="om-notice-links">
+        {phase === 'signing' || (phase === 'waiting_network' && stalledKind === 'swap') ? (
+          <button
+            type="button"
+            className="om-notice-btn"
+            onClick={() => void recoverOnChain(true)}
+            disabled={recovering}
+          >
+            {recovering ? '…' : 'Проверить'}
+          </button>
+        ) : null}
+        {explorerUrl ? (
+          <a href={explorerUrl} target="_blank" rel="noreferrer" title="История кошелька">
+            Кошелёк
+          </a>
+        ) : null}
+      </span>
+    ) : null;
+
+  const phaseNoticeText: Partial<Record<Phase, string>> = {
+    quoting: 'Получаем котировку…',
+    building: 'Готовим транзакцию…',
+    approval: 'Подтвердите разрешение в кошельке…',
+    signing: 'Подтвердите подпись в кошельке…',
+    waiting_network:
+      stalledKind === 'approval'
+        ? 'Ожидаем подтверждение разрешения…'
+        : 'Ожидаем подтверждение в сети…',
+    submitting: 'Отправляем транзакцию…',
+    confirming: 'Подтверждаем сделку в сети…',
+    accounting: 'Обновляем учёт сделки…',
+  };
+
+  let footerNotice: ReactNode = null;
+  if (error) {
+    footerNotice = <StatusNotice tone="error">{error}</StatusNotice>;
+  } else if (channel === 'manual' && manualError) {
+    footerNotice = <StatusNotice tone="error">{manualError}</StatusNotice>;
+  } else if (channel === 'manual' && isBuy && protectionError) {
+    footerNotice = <StatusNotice tone="error">{protectionError}</StatusNotice>;
+  } else if (phase === 'not_found') {
+    footerNotice = (
+      <StatusNotice tone="warning">
+        Транзакция не найдена. Средства не списаны — можно повторить.
+      </StatusNotice>
+    );
+  } else if (phase === 'action_required') {
+    footerNotice = (
+      <StatusNotice tone="warning">Сделка исполнена, учёт проверяется автоматически.</StatusNotice>
+    );
+  } else if (phase === 'success') {
+    footerNotice = <StatusNotice tone="success">Сделка исполнена и учтена</StatusNotice>;
+  } else if (phaseNoticeText[phase]) {
+    footerNotice = (
+      <StatusNotice tone="loading" action={recoveryActions}>
+        {phaseNoticeText[phase]}
+      </StatusNotice>
+    );
+  } else if (previewErrorMessage && channel === 'onchain' && !delayed) {
+    footerNotice = (
+      <StatusNotice
+        tone="warning"
+        action={
+          <button
+            type="button"
+            className="om-notice-btn"
+            onClick={() => void preview.refetch()}
+            disabled={preview.isFetching}
+          >
+            {preview.isFetching ? '…' : 'Обновить'}
+          </button>
+        }
+      >
+        {previewErrorMessage}
+      </StatusNotice>
+    );
+  } else if (channel === 'onchain' && phase === 'idle' && onchainUnavailable) {
+    footerNotice = (
+      <StatusNotice tone="warning">
+        {onchainReason ?? 'Ончейн-свопы сейчас недоступны'}
+      </StatusNotice>
+    );
+  } else if (
+    channel === 'onchain' &&
+    phase === 'idle' &&
+    !delayed &&
+    !wallet.connected &&
+    !onchainUnavailable
+  ) {
+    footerNotice = (
+      <StatusNotice tone="info">Подключите кошелёк, чтобы отправить ордер</StatusNotice>
+    );
+  }
+
+  const buyBalanceText = buyBalance ? formatTokenAmount(buyBalance, 4) : '—';
+  const quoteCurrencySelect = (
+    <TradeCurrencySelect
+      options={channel === 'manual' ? manualSourceOptions : onchainSourceOptions}
+      value={channel === 'manual' ? (manualQuoteAsset?.symbol ?? '') : quoteDisplay}
+      onChange={(symbol) => {
+        if (channel === 'manual') {
+          const found = manualCashAssets.find((asset) => asset.symbol === symbol);
+          if (found) setManualQuoteAssetId(found.id);
+        } else {
+          setQuoteSymbol(symbol);
+        }
+        setError(null);
+      }}
+      disabled={channel === 'manual' ? manualPending : executing || pendingSubmit || manualPending}
+      ariaLabel={isBuy ? 'Счёт USD' : 'Валюта получения'}
+      showBalance={false}
+    />
+  );
+
+  const staticTokenPill = (
+    <span className="om-static-pill">
+      <TokenIcon
+        logoUrl={token.logoUrl}
+        symbol={assetSymbol}
+        className="om-token om-token-sm text-[8px]"
+      />
+      <span>{assetSymbol}</span>
+    </span>
+  );
+
+  const buySlider = buyBalancePositive ? (
+    <div className="om-range-wrap">
+      <div className="om-range-head">
+        <span>Сумма от баланса</span>
+        <b>{buyPercent.toFixed(1)}%</b>
+      </div>
+      <input
+        type="range"
+        className="om-range"
+        style={{ '--om-fill': `${buyPercent}%` } as CSSProperties}
+        min={0}
+        max={100}
+        step={1}
+        value={buyPercent}
+        aria-label="Процент от баланса"
+        onChange={(event) => setBuyPercent(Number(event.target.value))}
+        disabled={executing || pendingSubmit || manualPending || stepUpOpen}
+      />
+      <div className="om-range-marks">
+        {[25, 50, 75, 100].map((pct) => (
+          <button
+            key={pct}
+            type="button"
+            onClick={() => setBuyPercent(pct)}
+            disabled={executing || pendingSubmit || manualPending || stepUpOpen}
+          >
+            {pct}%
+          </button>
+        ))}
+      </div>
+    </div>
+  ) : null;
+
+  const sellSlider = !isMultiClose ? (
+    <div className="om-range-wrap">
+      <div className="om-range-head">
+        <span>Доля позиции</span>
+        <b>{Math.round(sellPercent)}%</b>
+      </div>
+      <input
+        type="range"
+        className="om-range"
+        style={{ '--om-fill': `${sellPercent}%` } as CSSProperties}
+        min={0}
+        max={100}
+        step={1}
+        value={sellPercent}
+        aria-label="Доля позиции, %"
+        onChange={(event) => setSellPercent(Number(event.target.value))}
+        disabled={executing || pendingSubmit || !remainingForSell}
+      />
+      <div className="om-range-marks">
+        {[25, 50, 75, 100].map((pct) => (
+          <button
+            key={pct}
+            type="button"
+            onClick={() => setSellPercent(pct)}
+            disabled={executing || pendingSubmit || !remainingForSell}
+          >
+            {pct}%
+          </button>
+        ))}
+      </div>
+    </div>
+  ) : null;
+
   return (
     <>
       <Drawer
@@ -1314,7 +1568,6 @@ export function TokenTradeDrawer({
         onClose={onClose}
         closeDisabled={closeBlocked}
         title={`${headerAction} · ${assetSymbol}`}
-        hideCloseButton
         headerStart={
           <TradeDrawerHeaderInfo
             token={token}
@@ -1324,117 +1577,99 @@ export function TokenTradeDrawer({
           />
         }
         headerActions={
-          <TradeModeToggle
-            channel={channel}
-            onToggle={toggleChannel}
-            disabled={modeToggleDisabled}
-          />
+          <>
+            <span
+              className={
+                isBuy ? 'om-chip-action om-chip-action--buy' : 'om-chip-action om-chip-action--sell'
+              }
+            >
+              <OmIcon name={isBuy ? 'arrow-up-right' : 'arrow-down-left'} />
+              {isBuy ? 'Покупка' : 'Продажа'}
+            </span>
+            <TradeModeToggle
+              channel={channel}
+              onToggle={toggleChannel}
+              disabled={modeToggleDisabled}
+            />
+          </>
         }
         size="lg"
         placement={placement}
-        bodyClassName="p-4"
+        panelClassName={clsxOm('om-modal', isBuy ? 'om-modal--buy' : 'om-modal--sell')}
+        headerClassName="om-header"
+        overlayClassName="om-overlay"
+        bodyClassName="om-body"
+        footerClassName="om-footer"
         footer={
-          delayed ? (
-            <div className="w-full space-y-2">
-              {error ? (
-                <p role="alert" className="text-xs text-red-700">
-                  {error}
-                </p>
-              ) : null}
-              <div className="flex w-full items-center gap-3">
-                <Button
-                  variant="secondary"
+          <div className="om-footer-inner">
+            {footerNotice}
+            {delayed ? (
+              <div className="om-footer-actions">
+                <button
+                  type="button"
+                  className="om-btn-ghost"
                   onClick={onClose}
                   disabled={createPendingMutation.isPending}
                 >
                   Отмена
-                </Button>
-                <Button
-                  className="flex-1"
+                </button>
+                <button
+                  type="button"
+                  className="om-btn-primary"
                   onClick={() => createPendingMutation.mutate()}
                   disabled={createPendingMutation.isPending || !delayedReady}
                 >
-                  {createPendingMutation.isPending ? <ButtonSpinner /> : null}
+                  {createPendingMutation.isPending ? <ButtonSpinner /> : <OmIcon name="clock" />}
                   {createPendingMutation.isPending ? 'Создаю…' : 'Создать отложенную покупку'}
-                </Button>
+                </button>
               </div>
-            </div>
-          ) : channel === 'manual' ? (
-            <div className="w-full space-y-2">
-              {isBuy && protectionError ? (
-                <p role="alert" className="text-xs text-red-700">
-                  {protectionError}
-                </p>
-              ) : null}
-              <div className="flex w-full items-center gap-3">
-                <Button variant="secondary" onClick={onClose} disabled={manualPending}>
+            ) : channel === 'manual' ? (
+              <div className="om-footer-actions">
+                <button
+                  type="button"
+                  className="om-btn-ghost"
+                  onClick={onClose}
+                  disabled={manualPending}
+                >
                   Отмена
-                </Button>
-                <Button
+                </button>
+                <button
                   type="submit"
                   form="manual-order-form"
-                  className="flex-1"
+                  className="om-btn-primary"
                   disabled={manualPending || (isBuy && Boolean(protectionError))}
                 >
-                  {manualPending ? <ButtonSpinner /> : null}
+                  {manualPending ? (
+                    <ButtonSpinner />
+                  ) : (
+                    <OmIcon name={isBuy ? 'arrow-up-right' : 'arrow-down-left'} />
+                  )}
                   {manualPending ? 'Сохраняю…' : isBuy ? 'Сохранить покупку' : 'Сохранить продажу'}
-                </Button>
+                </button>
               </div>
-            </div>
-          ) : phase === 'success' ? (
-            <Button className="w-full" onClick={onClose}>
-              Готово
-            </Button>
-          ) : (
-            <div className="w-full space-y-2">
-              {(phase === 'signing' || phase === 'waiting_network') && order ? (
-                <div className="flex items-center gap-3 text-[11px]">
-                  {phase === 'signing' ||
-                  (phase === 'waiting_network' && stalledKind === 'swap') ? (
-                    <button
-                      type="button"
-                      className="font-medium text-emerald-700 underline-offset-2 hover:underline disabled:opacity-50"
-                      onClick={() => void recoverOnChain(true)}
-                      disabled={recovering}
-                    >
-                      {recovering ? '…' : 'Проверить'}
-                    </button>
-                  ) : null}
-                  {explorerUrl ? (
-                    <a
-                      href={explorerUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-zinc-500 underline-offset-2 hover:underline"
-                      title="История кошелька"
-                    >
-                      Кошелёк
-                    </a>
-                  ) : null}
-                </div>
-              ) : null}
-              {error ? (
-                <p role="alert" className="text-xs text-red-700">
-                  {error}
-                </p>
-              ) : null}
-              {phase === 'not_found' ? (
-                <p className="text-xs text-amber-700">
-                  Транзакция не найдена. Средства не списаны — можно повторить.
-                </p>
-              ) : null}
-              {phase === 'action_required' ? (
-                <p className="text-xs text-amber-700">
-                  Сделка исполнена, учёт проверяется автоматически.
-                </p>
-              ) : null}
-              <div className="flex w-full items-center gap-3">
-                <Button variant="secondary" onClick={handleCancelClick} disabled={stepUpOpen}>
+            ) : phase === 'success' ? (
+              <button
+                type="button"
+                className="om-btn-primary om-btn-primary--full"
+                onClick={onClose}
+              >
+                <OmIcon name="check" />
+                Готово
+              </button>
+            ) : (
+              <div className="om-footer-actions">
+                <button
+                  type="button"
+                  className="om-btn-ghost"
+                  onClick={handleCancelClick}
+                  disabled={stepUpOpen}
+                >
                   Отмена
-                </Button>
+                </button>
                 {!wallet.connected && phase === 'idle' && !onchainUnavailable ? (
-                  <Button
-                    className="flex-1"
+                  <button
+                    type="button"
+                    className="om-btn-primary"
                     onClick={() => void wallet.connect()}
                     disabled={
                       wallet.connecting ||
@@ -1444,12 +1679,17 @@ export function TokenTradeDrawer({
                     }
                     title={onchainUnavailable ? (onchainReason ?? undefined) : undefined}
                   >
-                    {wallet.connecting || wallet.restoring ? <ButtonSpinner /> : null}
+                    {wallet.connecting || wallet.restoring ? (
+                      <ButtonSpinner />
+                    ) : (
+                      <OmIcon name="wallet" />
+                    )}
                     {wallet.connecting || wallet.restoring ? 'Подключение…' : 'Подключить кошелёк'}
-                  </Button>
+                  </button>
                 ) : (
-                  <Button
-                    className="flex-1"
+                  <button
+                    type="button"
+                    className="om-btn-primary"
                     onClick={
                       phaseAction.kind === 'retry'
                         ? () => void retrySubmit()
@@ -1470,82 +1710,227 @@ export function TokenTradeDrawer({
                         : undefined
                     }
                   >
-                    {phaseAction.loading ? <ButtonSpinner /> : null}
+                    {phaseAction.loading ? (
+                      <ButtonSpinner />
+                    ) : (
+                      <OmIcon name={isBuy ? 'arrow-up-right' : 'arrow-down-left'} />
+                    )}
                     {onchainUnavailable && phase === 'idle' ? 'Недоступно' : phaseAction.label}
-                  </Button>
+                  </button>
                 )}
               </div>
-            </div>
-          )
+            )}
+          </div>
         }
       >
-        <div className="space-y-3">
-          <div
-            data-testid="trade-controls-row"
-            className="flex flex-wrap items-center gap-x-4 gap-y-2"
-          >
-            {channel === 'manual' ? (
-              <TradeCurrencySelect
-                options={manualSourceOptions}
-                value={manualQuoteAsset?.symbol ?? ''}
-                onChange={(symbol) => {
-                  const found = manualCashAssets.find((asset) => asset.symbol === symbol);
-                  if (found) setManualQuoteAssetId(found.id);
-                  setError(null);
-                }}
-                disabled={manualPending}
-                ariaLabel="Счёт USD"
-              />
-            ) : (
-              <TradeCurrencySelect
-                options={onchainSourceOptions}
-                value={quoteDisplay}
-                onChange={(symbol) => {
-                  setQuoteSymbol(symbol);
-                  setError(null);
-                }}
-                disabled={executing || pendingSubmit || manualPending}
-                ariaLabel={isBuy ? 'Счёт USD' : 'Валюта получения'}
-              />
-            )}
-            {isBuy ? (
-              <>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-medium text-zinc-700">
-                    Автоматика{' '}
-                    <span className="text-[10px] font-normal text-zinc-400">стоп и тейки</span>
-                  </span>
+        <div className="om-content">
+          {isBuy ? (
+            <div className="om-mode-row">
+              <div className="om-toggle-pill">
+                <OmIcon name="target" />
+                <span>Автоматика</span>
+                <Switch
+                  label="Включить Автоматика"
+                  checked={automationEnabled}
+                  onChange={(checked) => {
+                    setAutomationEnabled(checked);
+                    setError(null);
+                  }}
+                  disabled={executing || pendingSubmit || manualPending || stepUpOpen}
+                />
+              </div>
+              {channel === 'onchain' ? (
+                <div className="om-toggle-pill">
+                  <OmIcon name="clock" />
+                  <span>Отложенная</span>
                   <Switch
-                    label="Включить Автоматика"
-                    checked={automationEnabled}
-                    onChange={(checked) => {
-                      setAutomationEnabled(checked);
-                      setError(null);
-                    }}
-                    disabled={executing || pendingSubmit || manualPending || stepUpOpen}
+                    label="Включить Отложенная"
+                    checked={delayed}
+                    onChange={changeDelayedMode}
+                    disabled={
+                      executing || pendingSubmit || stepUpOpen || createPendingMutation.isPending
+                    }
                   />
                 </div>
-                {channel === 'onchain' ? (
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-medium text-zinc-700">
-                      Отложенная{' '}
-                      <span className="text-[10px] font-normal text-zinc-400">
-                        купить когда курс будет
-                      </span>
-                    </span>
-                    <Switch
-                      label="Включить Отложенная"
-                      checked={delayed}
-                      onChange={changeDelayedMode}
-                      disabled={
-                        executing || pendingSubmit || stepUpOpen || createPendingMutation.isPending
-                      }
-                    />
+              ) : null}
+            </div>
+          ) : null}
+
+          {singlePosition ? (
+            <div className="om-position-card">
+              <div className="om-pos-main">
+                <div>
+                  <div className="om-pos-label">Остаток позиции</div>
+                  <div className="om-pos-value">
+                    {formatTokenAmountForPrice(
+                      singlePosition.remaining.toString(),
+                      effectiveMarketPrice,
+                    )}{' '}
+                    <span>{assetSymbol}</span>
                   </div>
-                ) : null}
-              </>
-            ) : null}
+                </div>
+                <div className="om-pos-pnl">
+                  <span
+                    className={`om-pnl-value ${
+                      singlePosition.unrealized?.gte(0) ? 'is-positive' : 'is-negative'
+                    }`}
+                  >
+                    {singlePosition.unrealized
+                      ? formatSignedUsdTight(singlePosition.unrealized.toFixed(2))
+                      : '—'}
+                  </span>
+                  <span className="om-pnl-chip">
+                    {singlePosition.pnlPct ? formatPct(singlePosition.pnlPct) : '—'}
+                  </span>
+                </div>
+              </div>
+              <div className="om-pos-grid">
+                <div>
+                  <span>Вложено</span>
+                  <b>{formatUsdTight(singlePosition.invested.toFixed(2))}</b>
+                </div>
+                <div>
+                  <span>Сейчас</span>
+                  <b>
+                    {singlePosition.currentValue
+                      ? formatUsdTight(singlePosition.currentValue.toFixed(2))
+                      : '—'}
+                  </b>
+                </div>
+                <div>
+                  <span>Средняя цена</span>
+                  <b>{singlePosition.average ? `$${formatPrice(singlePosition.average)}` : '—'}</b>
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          <div className="om-stack">
+            <div className="om-amount-card om-pay-card">
+              <div className="om-card-top">
+                <span className="om-card-label">{isBuy ? 'Отдаёте' : 'Продаёте'}</span>
+                <span className="om-balance">
+                  {isBuy ? (
+                    <>
+                      Баланс{' '}
+                      <b>
+                        {buyBalanceText} {quoteDisplay}
+                      </b>
+                      {buyBalancePositive ? (
+                        <button
+                          type="button"
+                          onClick={() => setBuyPercent(100)}
+                          disabled={executing || pendingSubmit || manualPending || stepUpOpen}
+                        >
+                          Макс
+                        </button>
+                      ) : null}
+                    </>
+                  ) : (
+                    <>
+                      Доступно <b>{closeRemainingText ?? '—'}</b>
+                    </>
+                  )}
+                </span>
+              </div>
+              <div className="om-amount-row">
+                {isBuy ? (
+                  <BorderlessAmountField
+                    icon={null}
+                    value={buyUsd}
+                    onValueChange={changeBuyUsd}
+                    disabled={executing || pendingSubmit || manualPending || stepUpOpen}
+                    ariaLabel={`Сумма покупки, ${sourceSymbol}`}
+                    testId="trade-usd-input"
+                    right={quoteCurrencySelect}
+                  />
+                ) : (
+                  <BorderlessAmountField
+                    icon={null}
+                    value={sellTokens}
+                    onValueChange={changeSellTokens}
+                    disabled={executing || pendingSubmit || isMultiClose}
+                    ariaLabel={`Количество ${assetSymbol}`}
+                    testId="trade-token-input"
+                    right={staticTokenPill}
+                  />
+                )}
+              </div>
+              {isBuy ? buySlider : sellSlider}
+            </div>
           </div>
+
+          {isBuy ? (
+            <TradeDataPanel
+              outputLabel={`Получите ${assetSymbol}`}
+              outputValue={buyOutputValue}
+              difference={channel === 'onchain' && !delayed ? difference : null}
+              metrics={metrics}
+              subblockTitle={delayed ? 'Отложенная сделка' : 'Предварительная сделка'}
+              subblockRows={delayed ? delayedRows : preliminaryRows}
+              receiveInput={
+                <BorderlessAmountField
+                  icon={null}
+                  value={buyTokens}
+                  onValueChange={changeBuyTokens}
+                  disabled={executing || pendingSubmit || manualPending || stepUpOpen}
+                  ariaLabel={`Количество ${assetSymbol}`}
+                  testId="trade-token-input"
+                  right={staticTokenPill}
+                  highlight={delayed}
+                />
+              }
+              previewFetching={channel === 'onchain' && !delayed && preview.isFetching}
+              delayed={delayed}
+            />
+          ) : (
+            <TradeDataPanel
+              outputLabel={`Получите ${sourceSymbol}`}
+              outputValue={sellOutputValue}
+              difference={channel === 'onchain' ? difference : null}
+              metrics={metrics}
+              subblockTitle="Текущая сделка"
+              subblockRows={sellRows}
+              subblockExtra={sellExtra}
+              receiveInput={
+                <BorderlessAmountField
+                  icon={null}
+                  value={sellUsd}
+                  onValueChange={changeSellUsd}
+                  disabled={executing || pendingSubmit || isMultiClose}
+                  ariaLabel={`Сумма получения, ${sourceSymbol}`}
+                  testId="trade-usd-input"
+                  right={quoteCurrencySelect}
+                />
+              }
+              previewFetching={channel === 'onchain' && preview.isFetching}
+            />
+          )}
+
+          {!isBuy && !isMultiClose && sellExceedsRemaining && trade ? (
+            <StatusNotice tone="error">
+              Нельзя продать больше остатка:{' '}
+              {formatTokenAmountForPrice(remainingForSell?.toString() ?? '0', effectiveMarketPrice)}{' '}
+              {assetSymbol}.
+            </StatusNotice>
+          ) : null}
+
+          {!isBuy && !isMultiClose && tradeProtectionLabel ? (
+            <div className="om-protect-row">
+              <div className="om-protect-pills">
+                <OmIcon name="shield" />
+                <span>Защита позиции</span>
+                {trade?.group.takeProfitPct && Number(trade.group.takeProfitPct) > 0 ? (
+                  <span className="om-tag om-tag--tp">
+                    TP +{Number(trade.group.takeProfitPct)}%
+                  </span>
+                ) : null}
+                {trade?.group.stopLossPct && Number(trade.group.stopLossPct) > 0 ? (
+                  <span className="om-tag om-tag--sl">SL −{Number(trade.group.stopLossPct)}%</span>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
 
           {isBuy && automationEnabled ? (
             <TradeAutomationBlock
@@ -1567,165 +1952,35 @@ export function TokenTradeDrawer({
             />
           ) : null}
 
-          {isBuy ? (
-            <TradeDataPanel
-              outputLabel={`Получите ${assetSymbol}`}
-              outputValue={buyOutputValue}
-              difference={channel === 'onchain' && !delayed ? difference : null}
-              metrics={metrics}
-              subblockTitle={delayed ? 'Отложенная сделка' : 'Предварительная сделка'}
-              subblockRows={delayed ? delayedRows : preliminaryRows}
-              previewError={previewErrorMessage}
-              previewFetching={preview.isFetching}
-              onRetryPreview={() => void preview.refetch()}
-              delayed={delayed}
+          {isBuy && delayed && channel === 'onchain' ? (
+            <TradeShiftControls
+              shiftPct={delayedShiftPct}
+              onChange={changeDelayedShift}
+              disabled={executing || pendingSubmit || stepUpOpen || createPendingMutation.isPending}
             />
-          ) : (
-            <TradeDataPanel
-              outputLabel={`Получите ${sourceSymbol}`}
-              outputValue={sellOutputValue}
-              difference={channel === 'onchain' ? difference : null}
-              metrics={metrics}
-              subblockTitle="Текущая сделка"
-              subblockRows={sellRows}
-              subblockExtra={sellExtra}
-              previewError={previewErrorMessage}
-              previewFetching={preview.isFetching}
-              onRetryPreview={() => void preview.refetch()}
-            />
-          )}
+          ) : null}
 
-          {isBuy ? (
-            <div data-testid="trade-fields" className="grid gap-3 sm:grid-cols-2">
-              <div className="min-w-0">
-                <BorderlessAmountField
-                  icon={
-                    <TokenIcon
-                      logoUrl={sourceLogoUrl}
-                      symbol={sourceSymbol}
-                      className="h-10 w-10 text-sm"
-                    />
-                  }
-                  value={buyUsd}
-                  onValueChange={changeBuyUsd}
-                  disabled={executing || pendingSubmit || manualPending || stepUpOpen}
-                  ariaLabel={`Сумма покупки, ${sourceSymbol}`}
-                  testId="trade-usd-input"
-                />
-              </div>
-              <div className="min-w-0">
-                <BorderlessAmountField
-                  icon={
-                    <TokenIcon
-                      logoUrl={token.logoUrl}
-                      symbol={assetSymbol}
-                      className="h-10 w-10 text-sm"
-                    />
-                  }
-                  value={buyTokens}
-                  onValueChange={changeBuyTokens}
-                  disabled={executing || pendingSubmit || manualPending || stepUpOpen}
-                  ariaLabel={`Количество ${assetSymbol}`}
-                  testId="trade-token-input"
-                  highlight={delayed}
-                />
-                {delayed ? (
-                  <div className="mt-2 sm:pl-[50px]">
-                    <TradeShiftControls
-                      shiftPct={delayedShiftPct}
-                      onChange={changeDelayedShift}
-                      disabled={
-                        executing || pendingSubmit || stepUpOpen || createPendingMutation.isPending
-                      }
-                    />
-                  </div>
-                ) : null}
-              </div>
+          {channel === 'manual' ? (
+            <div className="om-manual-wrap">
+              <ManualOrderForm
+                key={`${mode}-${token.id}-${tradeGroupIds.join('-') || 'new'}`}
+                token={token}
+                side={mode}
+                trade={trade}
+                marketPriceUsd={effectiveMarketPrice}
+                onSaved={() => onCompletedRef.current?.()}
+                onClose={onClose}
+                onPendingChange={setManualPending}
+                onErrorChange={setManualError}
+                tokenAmount={isBuy ? buyTokens : sellTokens}
+                quoteAmount={isBuy ? buyUsd : sellUsd}
+                quoteAssetId={manualQuoteAsset?.id ?? ''}
+                stopLossPct={stopLoss.value}
+                takeProfitPct={takeProfit.value}
+                protectionError={isBuy ? protectionError : null}
+              />
             </div>
-          ) : (
-            <div data-testid="trade-fields" className="grid gap-3 sm:grid-cols-2">
-              <div className="min-w-0">
-                <BorderlessAmountField
-                  icon={
-                    <TokenIcon
-                      logoUrl={token.logoUrl}
-                      symbol={assetSymbol}
-                      className="h-10 w-10 text-sm"
-                    />
-                  }
-                  value={sellTokens}
-                  onValueChange={changeSellTokens}
-                  disabled={executing || pendingSubmit || isMultiClose}
-                  ariaLabel={`Количество ${assetSymbol}`}
-                  testId="trade-token-input"
-                />
-                {!isMultiClose ? (
-                  <div className="mt-2 flex flex-wrap gap-1.5 sm:pl-[50px]">
-                    {[10, 25, 50, 100].map((pct) => (
-                      <button
-                        key={pct}
-                        type="button"
-                        className="rounded-md border border-zinc-200 bg-white px-1.5 py-0.5 text-[10px] text-zinc-600 hover:border-emerald-300 hover:text-emerald-700 disabled:opacity-50"
-                        onClick={() => setSellPercent(pct)}
-                        disabled={executing || pendingSubmit || !remainingForSell}
-                      >
-                        {pct}%
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-                {sellExceedsRemaining && trade ? (
-                  <p className="mt-1.5 text-xs text-red-700 sm:pl-[50px]">
-                    Нельзя продать больше остатка:{' '}
-                    {formatTokenAmountForPrice(
-                      remainingForSell?.toString() ?? '0',
-                      effectiveMarketPrice,
-                    )}{' '}
-                    {assetSymbol}.
-                  </p>
-                ) : null}
-              </div>
-              <div className="min-w-0">
-                <BorderlessAmountField
-                  icon={
-                    <TokenIcon
-                      logoUrl={sourceLogoUrl}
-                      symbol={sourceSymbol}
-                      className="h-10 w-10 text-sm"
-                    />
-                  }
-                  value={sellUsd}
-                  onValueChange={changeSellUsd}
-                  disabled={executing || pendingSubmit || isMultiClose}
-                  ariaLabel={`Сумма получения, ${sourceSymbol}`}
-                  testId="trade-usd-input"
-                />
-              </div>
-            </div>
-          )}
-
-          <div
-            className={
-              channel === 'manual' ? 'rounded-xl border border-zinc-200 bg-white p-3' : 'hidden'
-            }
-          >
-            <ManualOrderForm
-              key={`${mode}-${token.id}-${tradeGroupIds.join('-') || 'new'}`}
-              token={token}
-              side={mode}
-              trade={trade}
-              marketPriceUsd={effectiveMarketPrice}
-              onSaved={() => onCompletedRef.current?.()}
-              onClose={onClose}
-              onPendingChange={setManualPending}
-              tokenAmount={isBuy ? buyTokens : sellTokens}
-              quoteAmount={isBuy ? buyUsd : sellUsd}
-              quoteAssetId={manualQuoteAsset?.id ?? ''}
-              stopLossPct={stopLoss.value}
-              takeProfitPct={takeProfit.value}
-              protectionError={isBuy ? protectionError : null}
-            />
-          </div>
+          ) : null}
         </div>
       </Drawer>
 
@@ -1768,6 +2023,10 @@ export function TokenTradeDrawer({
         : null}
     </>
   );
+}
+
+function clsxOm(...values: Array<string | false | null | undefined>): string {
+  return values.filter(Boolean).join(' ');
 }
 
 function ButtonSpinner() {

@@ -1,4 +1,5 @@
 import { TokenIcon } from '@/components/token-icon';
+import { OmIcon } from '@/components/ui/om-icons';
 import { formatTokenAmount } from '@/lib/format';
 import type { SwapToken } from '@nexter/contracts';
 import { useEffect, useRef, useState } from 'react';
@@ -22,6 +23,7 @@ export function TradeCurrencySelect({
   disabled = false,
   testId = 'trade-source-select',
   ariaLabel = 'Выбор валюты',
+  showBalance = true,
 }: {
   options: TradeCurrencyOption[];
   value: string;
@@ -29,6 +31,7 @@ export function TradeCurrencySelect({
   disabled?: boolean;
   testId?: string;
   ariaLabel?: string;
+  showBalance?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -57,11 +60,11 @@ export function TradeCurrencySelect({
   }, [open]);
 
   return (
-    <div ref={rootRef} className="relative shrink-0">
+    <div ref={rootRef} className="om-currency-root">
       <button
         type="button"
         data-testid={testId}
-        className="flex h-9 items-center gap-1.5 rounded-full bg-zinc-100/80 px-2.5 text-left text-xs text-zinc-900 outline-none transition hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-emerald-500/30 disabled:cursor-not-allowed disabled:opacity-50"
+        className="om-currency-pill"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={
@@ -76,26 +79,18 @@ export function TradeCurrencySelect({
           <TokenIcon
             logoUrl={selected.logoUrl ?? null}
             symbol={selected.symbol}
-            className="h-5 w-5 text-[8px]"
+            className="om-token om-token-sm text-[8px]"
           />
         ) : null}
-        <span className="font-semibold">{selected?.symbol ?? '—'}</span>
-        {selected?.balance !== undefined ? (
-          <span className="font-mono text-[11px] tabular-nums text-zinc-500">
-            {balanceLabel(selected.balance)}
-          </span>
+        <span className="om-currency-symbol">{selected?.symbol ?? '—'}</span>
+        {showBalance && selected?.balance !== undefined ? (
+          <span className="om-currency-balance">{balanceLabel(selected.balance)}</span>
         ) : null}
-        <span aria-hidden="true" className="text-[10px] text-zinc-400">
-          ▾
-        </span>
+        <OmIcon name="chevron-down" className="om-currency-chevron" />
       </button>
 
       {open ? (
-        <div
-          className="absolute right-0 top-full z-30 mt-1 w-64 overflow-hidden rounded-xl border border-zinc-200 bg-white p-1 shadow-xl"
-          role="listbox"
-          aria-label={ariaLabel}
-        >
+        <div className="om-currency-menu" role="listbox" aria-label={ariaLabel}>
           {options.map((option) => {
             const active = option.symbol === selected?.symbol;
             return (
@@ -104,33 +99,30 @@ export function TradeCurrencySelect({
                 type="button"
                 role="option"
                 aria-selected={active}
-                className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm transition ${
-                  active ? 'bg-emerald-50 text-emerald-900' : 'text-zinc-800 hover:bg-zinc-50'
-                }`}
+                className={`om-currency-option ${active ? 'is-active' : ''}`}
                 onClick={() => {
                   onChange(option.symbol);
                   setOpen(false);
                 }}
               >
-                <span className="flex min-w-0 items-center gap-2">
+                <span className="om-currency-option-main">
                   <TokenIcon
                     logoUrl={option.logoUrl ?? null}
                     symbol={option.symbol}
-                    className="h-7 w-7 text-[10px]"
+                    className="om-token om-token-md text-[10px]"
                   />
-                  <span className="min-w-0">
-                    <span className="block font-medium">{option.symbol}</span>
-                    <span className="block truncate text-[11px] text-zinc-500">{option.name}</span>
+                  <span className="om-currency-option-text">
+                    <span className="om-currency-option-symbol">{option.symbol}</span>
+                    <span className="om-currency-option-name">{option.name}</span>
                   </span>
                 </span>
                 {option.balance !== undefined ? (
-                  <span className="shrink-0 text-right">
-                    <span className="block font-mono text-xs text-zinc-800">
-                      {balanceLabel(option.balance)}
-                    </span>
-                    <span className="block text-[10px] text-zinc-500">на кошельке</span>
+                  <span className="om-currency-option-balance">
+                    <span>{balanceLabel(option.balance)}</span>
+                    <small>на кошельке</small>
                   </span>
                 ) : null}
+                {active ? <OmIcon name="check" className="om-currency-option-check" /> : null}
               </button>
             );
           })}

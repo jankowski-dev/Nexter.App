@@ -56,6 +56,7 @@ export function ManualOrderForm({
   onSaved,
   onClose,
   onPendingChange,
+  onErrorChange,
   tokenAmount,
   quoteAmount,
   quoteAssetId,
@@ -70,6 +71,7 @@ export function ManualOrderForm({
   onSaved?: () => void;
   onClose: () => void;
   onPendingChange?: (pending: boolean) => void;
+  onErrorChange?: (error: string | null) => void;
   tokenAmount: string;
   quoteAmount: string;
   quoteAssetId: string;
@@ -169,10 +171,14 @@ export function ManualOrderForm({
     onPendingChange?.(save.isPending);
   }, [save.isPending, onPendingChange]);
 
+  useEffect(() => {
+    onErrorChange?.(error);
+  }, [error, onErrorChange]);
+
   return (
     <form
       id="manual-order-form"
-      className="space-y-3"
+      className="om-manual-form"
       autoComplete="off"
       onSubmit={(event) => {
         event.preventDefault();
@@ -180,11 +186,11 @@ export function ManualOrderForm({
         save.mutate();
       }}
     >
-      <div className="grid gap-3 sm:grid-cols-3">
-        <label className="block text-sm text-zinc-600">
-          Кошелёк
+      <div className="om-manual-grid">
+        <label className="om-manual-field">
+          <span className="om-manual-label">Кошелёк</span>
           <Select
-            className="mt-1"
+            className="om-manual-select"
             value={effectiveAccountId}
             onChange={(event) => setAccountId(event.target.value)}
             disabled={save.isPending}
@@ -199,9 +205,9 @@ export function ManualOrderForm({
             ))}
           </Select>
         </label>
-        <div className="block text-sm text-zinc-600">
-          Дата
-          <div className="mt-1">
+        <div className="om-manual-field">
+          <span className="om-manual-label">Дата</span>
+          <div className="om-manual-date">
             <DatePicker
               label="Дата"
               value={occurredAt}
@@ -210,10 +216,10 @@ export function ManualOrderForm({
             />
           </div>
         </div>
-        <label className="block text-sm text-zinc-600">
-          Заметка
+        <label className="om-manual-field">
+          <span className="om-manual-label">Заметка</span>
           <Input
-            className="mt-1"
+            className="om-manual-note border-0"
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
             placeholder="Комментарий"
@@ -223,15 +229,9 @@ export function ManualOrderForm({
       </div>
 
       {side === 'sell' && trade ? (
-        <p className="text-xs text-zinc-500">
+        <p className="om-manual-hint">
           Себестоимость остатка: {formatUsd(trade.group.remainingCostBasisUsd)}.
         </p>
-      ) : null}
-
-      {error ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {error}
-        </div>
       ) : null}
     </form>
   );
