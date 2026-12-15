@@ -1,5 +1,6 @@
 import { NexterLogo } from '@/components/nexter-logo';
 import { Outlet } from '@tanstack/react-router';
+import { useEffect, useState } from 'react';
 import { AuthVisualProvider } from '@/features/auth/auth-visual';
 
 const stars = [
@@ -155,20 +156,48 @@ function BrandMark({ small = false }: { small?: boolean }) {
   );
 }
 
-function AuthFrame() {
-  return (
-    <div className="auth-page">
-      <div className="auth-scene">
-        <aside className="auth-visual">
-          <AuthBackdrop />
-          <div className="auth-hero">
-            <AuthOrbit />
-            <div className="auth-hero-halo" aria-hidden="true" />
-            <NexterLogo continuous className="auth-logo auth-hero-logo" />
-          </div>
-        </aside>
+type ScenePhase = 'closed' | 'open' | 'closing';
 
-        <main className="auth-panel-wrap">
+function AuthFrame() {
+  const [phase, setPhase] = useState<ScenePhase>('closed');
+  const revealed = phase === 'open';
+
+  useEffect(() => {
+    if (phase !== 'closing') return;
+    const timer = window.setTimeout(() => setPhase('closed'), 560);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
+
+  function togglePanel() {
+    setPhase((current) => (current === 'open' ? 'closing' : 'open'));
+  }
+
+  return (
+    <div className="auth-page" data-revealed={revealed ? 'true' : 'false'}>
+      <div className="auth-scene">
+        <AuthBackdrop />
+        <div className="auth-visual">
+          <button
+            type="button"
+            className="auth-hero"
+            onClick={togglePanel}
+            aria-expanded={revealed}
+            aria-controls="auth-panel"
+            aria-label={revealed ? 'Скрыть форму' : 'Открыть форму'}
+          >
+            <AuthOrbit />
+            <span className="auth-hero-halo" aria-hidden="true" />
+            <NexterLogo continuous className="auth-logo auth-hero-logo" />
+          </button>
+        </div>
+
+        <main
+          className="auth-panel-wrap"
+          id="auth-panel"
+          data-phase={phase}
+          aria-hidden={!revealed}
+          inert={!revealed}
+        >
           <section className="auth-panel">
             <header className="auth-panel-head">
               <div className="auth-panel-brand">

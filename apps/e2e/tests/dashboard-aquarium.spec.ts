@@ -27,6 +27,7 @@ test('dashboard finance, four-row blocks and expansion stay responsive', async (
   const email = `playwright-dashboard-${Date.now()}@example.com`;
 
   await page.goto('/setup');
+  await page.getByRole('button', { name: 'Открыть форму' }).click();
   await page.getByLabel('Setup token').fill(setupToken);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Пароль (минимум 12 символов)').fill(password);

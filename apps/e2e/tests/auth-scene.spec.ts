@@ -16,7 +16,20 @@ test.beforeAll(async () => {
   }
 });
 
-test('auth scene renders split visual and form panel on desktop and mobile', async ({ page }) => {
+async function waitForPanelOpen(page: import('@playwright/test').Page) {
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const wrap = document.querySelector('.auth-panel-wrap');
+        return wrap ? getComputedStyle(wrap).opacity : '0';
+      }),
+    )
+    .toBe('1');
+}
+
+test('auth scene shows only the figure until clicked, then form emerges beside it', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/login');
 
@@ -25,30 +38,117 @@ test('auth scene renders split visual and form panel on desktop and mobile', asy
   await expect(page.locator('.auth-welcome')).toHaveCount(0);
   await expect(page.locator('.auth-visual-brand')).toHaveCount(0);
   await expect(page.locator('.auth-panel-brand')).toContainText('Nexter');
+
   const visual = page.locator('.auth-visual');
   const panel = page.locator('.auth-panel');
+  const logo = page.locator('.auth-logo');
   await expect(visual).toBeVisible();
+  await expect(logo.locator('canvas')).toBeVisible();
+  await expect(panel).toBeHidden();
+  await expect(page.getByLabel('Email')).toBeHidden();
+
+  const closedBox = await logo.boundingBox();
+  if (!closedBox) throw new Error('Auth logo is not visible');
+  expect(Math.abs(closedBox.x + closedBox.width / 2 - 720)).toBeLessThan(24);
+
+  const reveal = page.getByRole('button', { name: 'Открыть форму' });
+  await expect(reveal).toHaveAttribute('aria-expanded', 'false');
+  await reveal.click();
+  await expect(page.getByRole('button', { name: 'Скрыть форму' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  await waitForPanelOpen(page);
   await expect(panel).toBeVisible();
-  await expect(visual.locator('.auth-logo canvas')).toBeVisible();
   await expect(page.getByLabel('Email')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Войти' })).toBeVisible();
 
-  const visualBox = await visual.boundingBox();
+  const logoBox = await logo.boundingBox();
   const panelBox = await panel.boundingBox();
-  if (!visualBox || !panelBox) throw new Error('Auth scene blocks are not visible');
-  expect(panelBox.x).toBeGreaterThan(visualBox.x + visualBox.width / 2);
-  expect(panelBox.x + panelBox.width).toBeLessThanOrEqual(1440);
+  if (!logoBox || !panelBox) throw new Error('Auth scene blocks are not visible');
+  const logoCenter = logoBox.x + logoBox.width / 2;
+  const panelCenter = panelBox.x + panelBox.width / 2;
+  expect(logoCenter).toBeLessThan(620);
+  expect(panelCenter).toBeGreaterThan(820);
+  expect(panelBox.x).toBeGreaterThan(logoBox.x + logoBox.width);
+  expect(Math.abs(720 - logoCenter - (panelCenter - 720))).toBeLessThan(30);
 
+  const panelStyle = await panel.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { background: style.backgroundImage, backdrop: style.backdropFilter };
+  });
+  expect(panelStyle.background).toContain('rgba(');
+  expect(panelStyle.backdrop).toContain('blur');
+
+  await page.getByRole('button', { name: 'Скрыть форму' }).click();
+  await expect(page.getByRole('button', { name: 'Открыть форму' })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
+  await expect(panel).toBeHidden();
+});
+
+test('auth scene figure is centered and form emerges without overflow on mobile and setup', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/login');
+
+  const panel = page.locator('.auth-panel');
+  const logo = page.locator('.auth-logo');
+  await expect(logo.locator('canvas')).toBeVisible();
+  await expect(panel).toBeHidden();
+  const closedBox = await logo.boundingBox();
+  if (!closedBox) throw new Error('Mobile auth logo is not visible');
+  expect(Math.abs(closedBox.x + closedBox.width / 2 - 195)).toBeLessThan(16);
+
+  await page.getByRole('button', { name: 'Открыть форму' }).click();
+  await waitForPanelOpen(page);
   await expect(panel).toBeVisible();
+  await expect(page.getByLabel('Email')).toBeVisible();
+
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
+  const mobileLogoBox = await logo.boundingBox();
   const mobilePanelBox = await panel.boundingBox();
-  if (!mobilePanelBox) throw new Error('Auth panel is not visible on mobile');
+  if (!mobileLogoBox || !mobilePanelBox) throw new Error('Mobile auth blocks are not visible');
   expect(mobilePanelBox.width).toBeLessThanOrEqual(390);
+  expect(mobileLogoBox.y + mobileLogoBox.height).toBeLessThan(mobilePanelBox.y);
+
+  await page.goto('/setup');
+  await expect(panel).toBeHidden();
+  await page.getByRole('button', { name: 'Открыть форму' }).click();
+  await waitForPanelOpen(page);
+  await expect(page.getByRole('heading', { name: 'Первый запуск' })).toBeVisible();
+  const setupOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(setupOverflow).toBeLessThanOrEqual(0);
+  const setupToken = page.getByLabel('Setup token');
+  await setupToken.scrollIntoViewIfNeeded();
+  await expect(setupToken).toBeVisible();
+  const scrollable = await page.evaluate(
+    () => document.documentElement.scrollHeight > window.innerHeight,
+  );
+  expect(scrollable).toBe(true);
+});
+
+test('auth scene reveals the form without motion when reduced motion is preferred', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/login');
+  const panel = page.locator('.auth-panel');
+  await expect(panel).toBeHidden();
+  await page.getByRole('button', { name: 'Открыть форму' }).click();
+  await expect(panel).toBeVisible();
   await expect(page.getByLabel('Email')).toBeVisible();
+  const animation = await page
+    .locator('.auth-panel-wrap')
+    .evaluate((element) => getComputedStyle(element).animationName);
+  expect(animation).toBe('none');
 });
 
 test('auth panel stays light and keeps gradient CTA under persisted dark and studio themes', async ({
@@ -56,6 +156,8 @@ test('auth panel stays light and keeps gradient CTA under persisted dark and stu
 }) => {
   await page.addInitScript(() => localStorage.setItem('nexter-theme', 'dark'));
   await page.goto('/login');
+  await page.getByRole('button', { name: 'Открыть форму' }).click();
+  await waitForPanelOpen(page);
   await page.getByLabel('Email').fill('nobody@example.com');
   await page.getByLabel('Пароль').fill('wrong-password-123');
   await page.getByRole('button', { name: 'Войти' }).click();
