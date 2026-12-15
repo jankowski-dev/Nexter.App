@@ -77,6 +77,7 @@ export function BorderlessAmountField({
   iconDisabled = false,
   value,
   onValueChange,
+  onFocus,
   onBlur,
   placeholder = '999',
   disabled = false,
@@ -93,6 +94,7 @@ export function BorderlessAmountField({
   iconDisabled?: boolean;
   value: string;
   onValueChange: (value: string) => void;
+  onFocus?: () => void;
   onBlur?: () => void;
   placeholder?: string;
   disabled?: boolean;
@@ -134,6 +136,7 @@ export function BorderlessAmountField({
         spellCheck={false}
         value={value}
         onChange={(event) => onValueChange(event.target.value)}
+        onFocus={onFocus}
         onBlur={onBlur}
         placeholder={placeholder}
         disabled={disabled}

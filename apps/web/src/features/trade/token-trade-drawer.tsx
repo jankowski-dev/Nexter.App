@@ -108,6 +108,15 @@ function isPositiveDecimal(value: string): boolean {
   return /^\d+(?:\.\d+)?$/.test(value) && Number(value) > 0;
 }
 
+/** Compact display for amount inputs: whole cheap tokens, up to 4 decimals otherwise. */
+function compactAmountInput(value: string, digits: number): string {
+  const trimmed = value.trim();
+  if (!/^\d+(?:\.\d+)?$/.test(trimmed)) return value;
+  const fixed = new Decimal(trimmed).toDecimalPlaces(digits, Decimal.ROUND_DOWN).toFixed(digits);
+  if (!fixed.includes('.')) return fixed;
+  return fixed.replace(/\.?0+$/, '') || '0';
+}
+
 /** Ledger amounts are stored with 18 decimals; never truncate a sell amount to 8. */
 function tokenAmountDigits(token: Asset): number {
   return Math.min(Math.max(token.decimals, 0), 18);
@@ -217,6 +226,7 @@ export function TokenTradeDrawer({
   const [manualQuoteAssetId, setManualQuoteAssetId] = useState('');
   const [manualPending, setManualPending] = useState(false);
   const [manualError, setManualError] = useState<string | null>(null);
+  const [focusedAmount, setFocusedAmount] = useState<string | null>(null);
   const [quoteSymbol, setQuoteSymbol] = useState('USDC');
   const [slippageBps, setSlippageBps] = useState<number | null>(null);
   const manualAssets = useQuery({
@@ -1464,6 +1474,19 @@ export function TokenTradeDrawer({
     );
   }
 
+  const tokenDisplayDigits =
+    effectiveMarketPrice && isPositiveDecimal(effectiveMarketPrice)
+      ? new Decimal(effectiveMarketPrice).lte('0.1')
+        ? 0
+        : 4
+      : 4;
+  const buyTokensDisplay =
+    focusedAmount === 'buy-token' ? buyTokens : compactAmountInput(buyTokens, tokenDisplayDigits);
+  const sellTokensDisplay =
+    focusedAmount === 'sell-token'
+      ? sellTokens
+      : compactAmountInput(sellTokens, tokenDisplayDigits);
+  const sellUsdDisplay = focusedAmount === 'sell-usd' ? sellUsd : compactAmountInput(sellUsd, 2);
   const buyBalanceText = buyBalance ? formatTokenAmount(buyBalance, 4) : '—';
   const quoteCurrencySelect = (
     <TradeCurrencySelect
@@ -1814,7 +1837,7 @@ export function TokenTradeDrawer({
                     <>
                       Баланс{' '}
                       <b>
-                        {buyBalanceText} {quoteDisplay}
+                        {buyBalanceText} {sourceSymbol}
                       </b>
                       {buyBalancePositive ? (
                         <button
@@ -1847,8 +1870,10 @@ export function TokenTradeDrawer({
                 ) : (
                   <BorderlessAmountField
                     icon={null}
-                    value={sellTokens}
+                    value={sellTokensDisplay}
                     onValueChange={changeSellTokens}
+                    onFocus={() => setFocusedAmount('sell-token')}
+                    onBlur={() => setFocusedAmount(null)}
                     disabled={executing || pendingSubmit || isMultiClose}
                     ariaLabel={`Количество ${assetSymbol}`}
                     testId="trade-token-input"
@@ -1871,8 +1896,10 @@ export function TokenTradeDrawer({
               receiveInput={
                 <BorderlessAmountField
                   icon={null}
-                  value={buyTokens}
+                  value={buyTokensDisplay}
                   onValueChange={changeBuyTokens}
+                  onFocus={() => setFocusedAmount('buy-token')}
+                  onBlur={() => setFocusedAmount(null)}
                   disabled={executing || pendingSubmit || manualPending || stepUpOpen}
                   ariaLabel={`Количество ${assetSymbol}`}
                   testId="trade-token-input"
@@ -1895,8 +1922,10 @@ export function TokenTradeDrawer({
               receiveInput={
                 <BorderlessAmountField
                   icon={null}
-                  value={sellUsd}
+                  value={sellUsdDisplay}
                   onValueChange={changeSellUsd}
+                  onFocus={() => setFocusedAmount('sell-usd')}
+                  onBlur={() => setFocusedAmount(null)}
                   disabled={executing || pendingSubmit || isMultiClose}
                   ariaLabel={`Сумма получения, ${sourceSymbol}`}
                   testId="trade-usd-input"

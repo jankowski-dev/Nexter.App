@@ -2902,12 +2902,21 @@ button:focus-visible,
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  object-fit: cover;
   border-radius: 999px !important;
   background: linear-gradient(135deg, #ff3d81 0%, #8b5cf6 100%) !important;
   color: #fff !important;
   font-weight: 800 !important;
   line-height: 1;
   overflow: hidden;
+}
+
+.om-token-md {
+  width: 26px !important;
+  height: 26px !important;
+  font-size: 10px !important;
 }
 
 .om-token-lg {
@@ -3052,6 +3061,17 @@ button:focus-visible,
   flex-direction: column;
   padding: 6px 22px 14px !important;
   background: transparent !important;
+  scrollbar-width: thin;
+  scrollbar-color: #d9d4e6 transparent;
+}
+
+.om-modal .om-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.om-modal .om-body::-webkit-scrollbar-thumb {
+  border-radius: 99px;
+  background: #d9d4e6;
 }
 
 .om-content {
@@ -3175,8 +3195,9 @@ button:focus-visible,
 }
 
 .om-toggle-pill [role='switch'] {
-  width: 34px !important;
+  width: 36px !important;
   height: 20px !important;
+  padding: 0 !important;
   border-color: #d9d4e6 !important;
   background: #e5e1ee !important;
 }
@@ -3187,13 +3208,17 @@ button:focus-visible,
 }
 
 .om-toggle-pill [role='switch'] > span {
+  --tw-translate-x: 0px !important;
+  --tw-translate-y: 0px !important;
   width: 14px !important;
   height: 14px !important;
   transform: translateX(2px) !important;
 }
 
 .om-toggle-pill [role='switch'][aria-checked='true'] > span {
-  transform: translateX(16px) !important;
+  --tw-translate-x: 0px !important;
+  --tw-translate-y: 0px !important;
+  transform: translateX(18px) !important;
 }
 
 /* amount cards */
