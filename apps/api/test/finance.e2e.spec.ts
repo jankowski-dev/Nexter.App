@@ -223,6 +223,25 @@ describe.runIf(canRun)('Finance API', () => {
       netBase: '996.50',
     });
 
+    const statistics = await agent
+      .get('/api/v1/finance/statistics?preset=month&anchor=2026-11-30')
+      .expect(200);
+    expect(statistics.body.totals).toMatchObject({
+      incomeBase: '1296.50',
+      expenseBase: '300.00',
+      netBase: '996.50',
+      incomeCount: 2,
+      expenseCount: 2,
+    });
+    expect(statistics.body.buckets).toHaveLength(4);
+    expect(statistics.body.expenseCategories).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'Продукты', amountBase: '200.00' }),
+        expect.objectContaining({ name: 'Погашение кредита', amountBase: '100.00' }),
+      ]),
+    );
+    expect(statistics.body.metrics.creditRepaidBase).toBe('100.00');
+
     const allTime = await agent.get('/api/v1/finance/summary?all=true&months=2').expect(200);
     expect(Number(allTime.body.incomeBase)).toBeGreaterThanOrEqual(1296.5);
     expect(Number(allTime.body.expenseBase)).toBeGreaterThanOrEqual(300);

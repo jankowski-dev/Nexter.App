@@ -61,8 +61,12 @@ test('mobile navigation and dialogs', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Trading' })).toBeVisible();
 
   await page.goto('/finance/statistics?view=crypto');
-  await expect(page.getByRole('tab', { name: 'Крипта' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('button', { name: '30 дней' })).toBeVisible();
+  await expect(page).toHaveURL(/\/trading\/statistics$/);
+  await expect(page.getByTestId('crypto-statistics')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('tab', { name: 'Всё время' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
 
   await page.goto('/trading/operations');
   await page.getByRole('button', { name: 'Новая операция' }).click();

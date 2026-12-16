@@ -314,46 +314,26 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(page.getByText('Пополнение').first()).toBeVisible();
 
   await page.goto('/finance/statistics?view=crypto');
-  await expect(page.getByRole('tab', { name: 'Крипта' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByText('Итоги за период')).toBeVisible();
-  await expect(page.getByRole('button', { name: '12 месяцев' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Всё время' })).toHaveAttribute(
-    'aria-pressed',
+  await expect(page).toHaveURL(/\/trading\/statistics$/);
+  const cryptoStats = page.getByTestId('crypto-statistics');
+  await expect(cryptoStats).toBeVisible({ timeout: 15_000 });
+  await expect(cryptoStats.getByRole('tab', { name: 'Всё время', exact: true })).toHaveAttribute(
+    'aria-selected',
     'true',
   );
-  await expect(page.getByText('Разбивка по активам')).toHaveCount(0);
-  await page.getByRole('button', { name: '30 дней' }).click();
-  await expect(page.getByText('Профит-фактор').first()).toBeVisible();
-  await expect(page.getByText('Чистые пополнения')).toBeVisible();
-  await expect(page.getByText('Чистая прибыль за период')).toHaveCount(0);
-  await expect(page.getByText('Реализованный PL по FIFO и ключевые метрики периода.')).toHaveCount(
-    0,
+  await expect(cryptoStats.getByTestId('statistics-period-all')).toHaveClass(/rounded-full/);
+  await cryptoStats.getByTestId('statistics-period-week').click();
+  await expect(cryptoStats.getByTestId('statistics-period-week')).toHaveAttribute(
+    'aria-selected',
+    'true',
   );
-  await expect(page.getByText('Последние 12 месяцев выбранного периода.')).toHaveCount(0);
-  await expect(page.getByText('PL, сборы, газ и количество операций.')).toHaveCount(0);
-  await expect(page.getByRole('columnheader', { name: 'Операции' })).toHaveCount(0);
-  await expect(page.getByRole('columnheader', { name: 'Сальдо' })).toBeVisible({
-    timeout: 15_000,
-  });
-  await expect(page.getByRole('heading', { name: 'Реализованный PL по месяцам' })).toBeVisible();
-  const pnlChart = page.getByRole('img', { name: 'Реализованный PL по месяцам' });
-  await expect(pnlChart).toBeVisible();
-  const pnlPoint = pnlChart.getByRole('button').first();
-  await expect(pnlPoint).toBeVisible({ timeout: 15_000 });
-  await pnlPoint.hover();
-  await expect(page.getByTestId('pnl-tooltip')).toBeVisible();
-  await expect(page.getByText('Наведите на месяц')).toHaveCount(0);
+  await expect(cryptoStats.getByText('Детализация по дням').first()).toBeVisible();
 
-  await page.getByRole('button', { name: 'Свой период' }).click();
-  await page.getByRole('button', { name: /Начало периода/ }).click();
-  await page.getByRole('button', { name: '2026-12-31' }).click();
-  await page.getByRole('button', { name: /Конец периода/ }).click();
-  await page.getByRole('button', { name: '2026-12-01' }).click();
-  await expect(page.getByText('Дата начала не может быть позже даты конца.')).toBeVisible();
-  await page
-    .getByRole('tablist', { name: 'Разделы статистики' })
-    .getByRole('tab', { name: 'Финансы' })
-    .click();
+  await page.goto('/finance/statistics');
+  await expect(page.getByTestId('finance-stats-period-month')).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
   await expect(page.getByText('Средний расход в день')).toBeVisible();
 
   await page.goto('/trading/sandbox');
@@ -648,7 +628,8 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
     'true',
   );
   await page.goto('/finance/statistics?view=crypto');
-  await expect(page.getByRole('tab', { name: 'Крипта' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page).toHaveURL(/\/trading\/statistics$/);
+  await expect(page.getByTestId('crypto-statistics')).toBeVisible({ timeout: 15_000 });
 
   for (const removed of ['/portfolio', '/statistics', '/tasks']) {
     await page.goto(removed);

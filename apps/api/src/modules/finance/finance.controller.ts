@@ -29,6 +29,8 @@ import type {
   FinanceImportsResponse,
   FinanceJournalResponse,
   FinanceListQuery,
+  FinanceStatisticsQuery,
+  FinanceStatisticsResponse,
   FinanceSummary,
   FinanceSummaryQuery,
   FinanceTransactionCreateRequest,
@@ -50,6 +52,7 @@ import {
   financeFxRateUpdateRequestSchema,
   financeImportRequestSchema,
   financeListQuerySchema,
+  financeStatisticsQuerySchema,
   financeSummaryQuerySchema,
   financeTransactionCreateRequestSchema,
   financeTransactionUpdateRequestSchema,
@@ -256,6 +259,14 @@ export class FinanceController {
     @Query(new ZodValidationPipe(financeListQuerySchema)) query: FinanceListQuery,
   ): Promise<FinanceJournalResponse> {
     return this.finance.journal(auth.user.id, query);
+  }
+
+  @Get('statistics')
+  statistics(
+    @CurrentAuth() auth: AuthContext,
+    @Query(new ZodValidationPipe(financeStatisticsQuerySchema)) query: FinanceStatisticsQuery,
+  ): Promise<FinanceStatisticsResponse> {
+    return this.finance.statistics(auth.user.id, query);
   }
 
   @Get('summary')

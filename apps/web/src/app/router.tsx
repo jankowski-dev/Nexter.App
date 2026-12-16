@@ -1,5 +1,5 @@
 import { DashboardPage } from '@/features/dashboard/dashboard-page';
-import { FinancePage } from '@/features/finance/finance-page';
+import { FinanceAccountsRoute, FinancePage } from '@/features/finance/finance-page';
 import { ImportPage } from '@/features/import/import-page';
 import { LoginPage } from '@/features/auth/login-page';
 import { RecoveryPage } from '@/features/auth/recovery-page';
@@ -285,27 +285,48 @@ const financeOverviewRoute = createRoute({
   component: () => <FinancePage tab="overview" />,
 });
 
+const financeJournalRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/finance/journal',
+  component: () => <FinancePage tab="journal" />,
+});
+
 const financeOperationsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/finance/operations',
-  component: () => <FinancePage tab="operations" />,
+  beforeLoad: () => {
+    throw redirect({ to: '/finance/journal' });
+  },
 });
 
 const financeAccountsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/finance/accounts',
-  component: () => <FinancePage tab="accounts" />,
+  validateSearch: (search: Record<string, unknown>): { section?: 'categories' } => ({
+    section: search.section === 'categories' ? 'categories' : undefined,
+  }),
+  component: FinanceAccountsRoute,
 });
 
 const financeCategoriesRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/finance/categories',
-  component: () => <FinancePage tab="categories" />,
+  beforeLoad: () => {
+    throw redirect({ to: '/finance/accounts', search: { section: 'categories' } });
+  },
 });
 
 const financeStatisticsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/finance/statistics',
+  validateSearch: (search: Record<string, unknown>): { view?: 'crypto' } => ({
+    view: search.view === 'crypto' ? 'crypto' : undefined,
+  }),
+  beforeLoad: ({ search }) => {
+    if (search.view === 'crypto') {
+      throw redirect({ to: '/trading/statistics' });
+    }
+  },
   component: () => <FinancePage tab="statistics" />,
 });
 
@@ -479,6 +500,7 @@ const routeTree = rootRoute.addChildren([
     importRoute,
     financeRoute,
     financeOverviewRoute,
+    financeJournalRoute,
     financeOperationsRoute,
     financeAccountsRoute,
     financeCategoriesRoute,

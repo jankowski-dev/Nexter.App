@@ -9,7 +9,9 @@ function previousMonthLabel(): string {
   const date = new Date();
   date.setDate(1);
   date.setMonth(date.getMonth() - 1);
-  const value = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric' }).format(date);
+  const value = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric' })
+    .format(date)
+    .replace(' г.', '');
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
@@ -17,10 +19,6 @@ function dateInputValue(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
     date.getDate(),
   ).padStart(2, '0')}`;
-}
-
-function monthInputValue(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 }
 
 test.skip(process.env.NEXTER_TEST_DB !== '1', 'Test DB only');
@@ -125,52 +123,26 @@ test('finance accounts, operations, transfers and overview through the UI', asyn
 
   await page.goto('/finance');
   await expect(page.getByRole('heading', { name: 'Finance' })).toBeVisible();
-  await expect(page.getByText('Чистый капитал')).toBeVisible();
+  await expect(page.getByText('Чистый капитал')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText('Net worth')).toHaveCount(0);
   await expect(page.getByText('850,00 BYN').first()).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Текущий месяц' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await expect(page.getByRole('button', { name: 'Прошлый месяц' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Выбрать месяц' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'За год' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'За всё время' })).toBeVisible();
+  await expect(
+    page.locator('[aria-label="Разделы финансов"]').getByRole('tab', { name: 'Обзор' }),
+  ).toHaveAttribute('aria-selected', 'true');
   const flowChart = page.getByRole('img', { name: 'Доходы и расходы по месяцам' });
   await expect(flowChart).toBeVisible();
-  await flowChart.getByRole('button').first().hover();
+  await flowChart.locator('rect[fill="transparent"]').first().hover();
   await expect(page.getByTestId('finance-month-tooltip')).toBeVisible();
+  await expect(page.locator('.donut-wrap')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Прошлый месяц' }).click();
-  await expect(page.getByRole('button', { name: 'Прошлый месяц' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await page.getByRole('button', { name: 'Предыдущий месяц' }).click();
   await expect(page.getByText(previousMonthLabel()).first()).toBeVisible();
-  await page.getByRole('button', { name: 'За всё время' }).click();
-  await expect(page.getByRole('button', { name: 'За всё время' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await page.getByRole('button', { name: 'Текущий месяц' }).click();
+  await expect(page.getByRole('button', { name: 'Следующий месяц' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Следующий месяц' }).click();
+  await expect(page.getByRole('button', { name: 'Следующий месяц' })).toBeDisabled();
 
-  await page.getByRole('button', { name: 'Выбрать месяц' }).click();
-  const previousMonth = new Date();
-  previousMonth.setDate(1);
-  previousMonth.setMonth(previousMonth.getMonth() - 1);
-  await page.getByRole('button', { name: /^Месяц периода/ }).click();
-  const monthDialog = page.getByRole('dialog', { name: 'Выбор месяца' });
-  await expect(monthDialog).toBeVisible();
-  if (previousMonth.getFullYear() !== new Date().getFullYear()) {
-    await monthDialog.getByRole('button', { name: 'Предыдущий год' }).click();
-  }
-  await monthDialog.getByRole('button', { name: monthInputValue(previousMonth) }).click();
-  await expect(page.getByRole('button', { name: /^Месяц периода/ })).toHaveText(
-    previousMonthLabel(),
-  );
-  await page.getByRole('button', { name: 'Текущий месяц' }).click();
-
-  await page.getByRole('tab', { name: 'Категории' }).click();
+  await page.locator('[aria-label="Разделы финансов"]').getByRole('tab', { name: 'Счета' }).click();
+  await page.getByTestId('finance-categories-tab').click();
   await page.getByRole('button', { name: '+ Категория' }).first().click();
   const categoryDialog = page.getByRole('dialog');
   await categoryDialog.getByLabel('Название').fill('Проверка цвета');
@@ -194,11 +166,22 @@ test('finance accounts, operations, transfers and overview through the UI', asyn
   await editCategoryDialog.getByRole('button', { name: 'Сохранить' }).click();
   await expect(page.getByText('Проверка цвета')).toBeVisible();
 
-  await page.getByRole('tab', { name: 'Операции' }).click();
+  await page
+    .locator('[aria-label="Разделы финансов"]')
+    .getByRole('tab', { name: 'Журнал' })
+    .click();
+  await expect(page).toHaveURL(/\/finance\/journal$/);
+  await expect(page.getByRole('button', { name: 'Новая операция' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Сортировка: По дате' })).toBeVisible();
+  await expect(page.getByLabel('Поиск по журналу')).toBeVisible();
+  await expect(page.getByTestId('finance-journal-tab-all')).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
   await expect(page.getByText('Зарплата')).toBeVisible();
   await expect(page.getByText('Продукты').first()).toBeVisible();
 
-  const incomeRow = page.getByRole('row').filter({ hasText: 'Зарплата' });
+  const incomeRow = page.locator('.journal-row').filter({ hasText: 'Зарплата' }).first();
   await incomeRow.getByRole('button', { name: 'Изменить' }).click();
   const dialog = page.getByRole('dialog');
   await expect(
@@ -221,11 +204,12 @@ test('finance accounts, operations, transfers and overview through the UI', asyn
   await dialog.getByRole('button', { name: 'Сохранить' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await page.getByRole('tab', { name: 'Счета' }).click();
+  await page.locator('[aria-label="Разделы финансов"]').getByRole('tab', { name: 'Счета' }).click();
+  await expect(page.getByTestId('finance-accounts-tab')).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByText('950,00 BYN').first()).toBeVisible();
   await expect(page.getByText('100,00 BYN').first()).toBeVisible();
 
-  await page.getByRole('button', { name: '+ Счёт' }).click();
+  await page.getByRole('button', { name: 'Новый счёт' }).click();
   const accountDialog = page.getByRole('dialog');
   await accountDialog.getByLabel('Название').fill('Доллары');
   await accountDialog.getByLabel('Валюта').selectOption('USD');
@@ -252,5 +236,45 @@ test('finance accounts, operations, transfers and overview through the UI', asyn
   await expect(page.getByText('Кредит на авто')).toBeVisible();
   await expect(page.getByText('1 450,00 BYN').first()).toBeVisible();
 
+  await page
+    .locator('[aria-label="Разделы финансов"]')
+    .getByRole('tab', { name: 'Статистика' })
+    .click();
+  await expect(page.getByTestId('finance-stats-period-month')).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.getByText('Структура расходов')).toBeVisible();
+  await expect(page.getByText('Погашено кредита').first()).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Доходы и расходы по периодам' })).toBeVisible();
+  await expect(page.locator('.donut-wrap')).toHaveCount(0);
+  await page.getByTestId('finance-stats-period-week').click();
+  await expect(page.getByTestId('finance-stats-period-week')).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.getByText('Сравнение к прошлой неделе').first()).toBeVisible();
+
   await expect(page.getByRole('tab', { name: 'Импорт' })).toHaveCount(0);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/finance/journal');
+  const mobileJournalRow = page.locator('.journal-row').first();
+  await expect(mobileJournalRow).toBeVisible();
+  await expect(mobileJournalRow.getByRole('button', { name: 'Изменить' })).toBeVisible();
+  await expect(mobileJournalRow.getByRole('button', { name: 'Отменить' })).toBeVisible();
+  await expect(mobileJournalRow.locator('.account-cell')).toBeHidden();
+  const mobileJournalOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(mobileJournalOverflow).toBe(0);
+  await page.setViewportSize({ width: 1280, height: 720 });
+
+  await page.goto('/finance/operations');
+  await expect(page).toHaveURL(/\/finance\/journal$/);
+  await page.goto('/finance/categories');
+  await expect(page).toHaveURL(/\/finance\/accounts\?section=categories$/);
+  await expect(page.getByTestId('finance-categories-tab')).toHaveAttribute('aria-selected', 'true');
+  await page.goto('/finance/statistics?view=crypto');
+  await expect(page).toHaveURL(/\/trading\/statistics$/);
 });

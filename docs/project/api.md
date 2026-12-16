@@ -147,28 +147,29 @@ Swap orders now expose `reconciliationState` (`PENDING`, `CHAIN_UNKNOWN`, `MATCH
 
 ## 8. Finance (BYN)
 
-| Метод | Путь                                | Описание                                                              |
-| ----- | ----------------------------------- | --------------------------------------------------------------------- |
-| GET   | `/finance/accounts`                 | счета                                                                 |
-| POST  | `/finance/accounts`                 | создать счёт                                                          |
-| PATCH | `/finance/accounts/:id`             | изменить/архивировать                                                 |
-| GET   | `/finance/categories`               | категории                                                             |
-| POST  | `/finance/categories`               | создать                                                               |
-| PATCH | `/finance/categories/:id`           | изменить                                                              |
-| GET   | `/finance/transactions`             | журнал (period, cancelled)                                            |
-| POST  | `/finance/transactions`             | операция                                                              |
-| PATCH | `/finance/transactions/:id/cancel`  | отменить                                                              |
-| PATCH | `/finance/transactions/:id/restore` | вернуть                                                               |
-| GET   | `/finance/transfers`                | переводы                                                              |
-| POST  | `/finance/transfers`                | перевод                                                               |
-| GET   | `/finance/summary`                  | сводка (`from/to` или `all=true`); погашение кредита входит в расходы |
-| GET   | `/finance/rates`                    | текущие курсы USD/EUR/CNY к BYN и флаг stale                          |
-| POST  | `/finance/rates/refresh`            | обновить курсы из НБРБ; ручные курсы не перезаписываются              |
-| PATCH | `/finance/rates/:currency`          | сохранить ручной курс USD/EUR/CNY                                     |
-| POST  | `/finance/rates/:currency/reset`    | вернуть курс валюты к НБРБ                                            |
-| POST  | `/finance/import/preview`           | preview                                                               |
-| POST  | `/finance/import/commit`            | commit                                                                |
-| POST  | `/finance/import/rollback`          | rollback                                                              |
+| Метод | Путь                                | Описание                                                                                                                                                 |
+| ----- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET   | `/finance/accounts`                 | счета                                                                                                                                                    |
+| POST  | `/finance/accounts`                 | создать счёт                                                                                                                                             |
+| PATCH | `/finance/accounts/:id`             | изменить/архивировать                                                                                                                                    |
+| GET   | `/finance/categories`               | категории                                                                                                                                                |
+| POST  | `/finance/categories`               | создать                                                                                                                                                  |
+| PATCH | `/finance/categories/:id`           | изменить                                                                                                                                                 |
+| GET   | `/finance/transactions`             | журнал (period, cancelled)                                                                                                                               |
+| POST  | `/finance/transactions`             | операция                                                                                                                                                 |
+| PATCH | `/finance/transactions/:id/cancel`  | отменить                                                                                                                                                 |
+| PATCH | `/finance/transactions/:id/restore` | вернуть                                                                                                                                                  |
+| GET   | `/finance/transfers`                | переводы                                                                                                                                                 |
+| POST  | `/finance/transfers`                | перевод                                                                                                                                                  |
+| GET   | `/finance/summary`                  | сводка (`from/to` или `all=true`); погашение кредита входит в расходы                                                                                    |
+| GET   | `/finance/statistics`               | статистика (`preset=day\|week\|month\|ytd\|year\|all`, `anchor=YYYY-MM-DD`): итоги, сравнение, бакеты, категории и метрики; погашение кредита в расходах |
+| GET   | `/finance/rates`                    | текущие курсы USD/EUR/CNY к BYN и флаг stale                                                                                                             |
+| POST  | `/finance/rates/refresh`            | обновить курсы из НБРБ; ручные курсы не перезаписываются                                                                                                 |
+| PATCH | `/finance/rates/:currency`          | сохранить ручной курс USD/EUR/CNY                                                                                                                        |
+| POST  | `/finance/rates/:currency/reset`    | вернуть курс валюты к НБРБ                                                                                                                               |
+| POST  | `/finance/import/preview`           | preview                                                                                                                                                  |
+| POST  | `/finance/import/commit`            | commit                                                                                                                                                   |
+| POST  | `/finance/import/rollback`          | rollback                                                                                                                                                 |
 
 ## 8.1 Market quotes
 

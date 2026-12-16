@@ -96,6 +96,7 @@ test('studio and financial appearances toggle and roll back to light', async ({ 
   expect(tabUnderline).toBe(primaryBackground);
 
   await page.goto('/finance/categories');
+  await expect(page).toHaveURL(/\/finance\/accounts\?section=categories$/);
   const hint = page.getByRole('img', { name: /^Подсказка: Категории для операций/ }).first();
   await hint.hover();
   const tooltip = hint.locator('..').getByRole('tooltip');

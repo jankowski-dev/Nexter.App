@@ -34,6 +34,8 @@ import type {
   FinanceJournalResponse,
   FinanceListQuery,
   FinanceMonthTotal,
+  FinanceStatisticsQuery,
+  FinanceStatisticsResponse,
   FinanceSummary,
   FinanceSummaryQuery,
   FinanceTransaction as FinanceTransactionContract,
@@ -50,6 +52,7 @@ import { AuditService } from '../../shared/audit/audit.service';
 import { DB } from '../../shared/db/db.module';
 import { Decimal, decimal } from '../../shared/money/decimal';
 import { financeBaseAmount, roundFinanceAmount } from './finance-money';
+import { buildFinanceStatistics } from './finance-statistics';
 
 function rethrowUnique(error: unknown, message: string): never {
   const candidate =
@@ -944,6 +947,44 @@ export class FinanceService {
     );
 
     return toTransfer(updated);
+  }
+
+  async statistics(
+    userId: string,
+    query: FinanceStatisticsQuery,
+  ): Promise<FinanceStatisticsResponse> {
+    const anchor = query.anchor ?? new Date().toISOString().slice(0, 10);
+    const [accounts, transactions, transfers, categories] = await Promise.all([
+      this.db.select().from(financeAccounts).where(eq(financeAccounts.userId, userId)),
+      this.db
+        .select()
+        .from(financeTransactions)
+        .where(and(eq(financeTransactions.userId, userId), isNull(financeTransactions.archivedAt))),
+      this.db
+        .select()
+        .from(financeTransfers)
+        .where(and(eq(financeTransfers.userId, userId), isNull(financeTransfers.archivedAt))),
+      this.db.select().from(financeCategories).where(eq(financeCategories.userId, userId)),
+    ]);
+
+    return buildFinanceStatistics({
+      preset: query.preset,
+      anchor,
+      transactions: transactions.map((row) => ({
+        kind: row.kind,
+        occurredOn: row.occurredOn,
+        baseAmount: row.baseAmount,
+        categoryId: row.categoryId,
+      })),
+      transfers: transfers.map((row) => ({
+        occurredOn: row.occurredOn,
+        fromAccountId: row.fromAccountId,
+        toAccountId: row.toAccountId,
+        fromBaseAmount: row.fromBaseAmount,
+      })),
+      accounts: accounts.map((row) => ({ id: row.id, kind: row.kind })),
+      categories: categories.map((row) => ({ id: row.id, name: row.name })),
+    });
   }
 
   async summary(userId: string, query: FinanceSummaryQuery): Promise<FinanceSummary> {

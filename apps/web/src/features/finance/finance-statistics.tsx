@@ -1,218 +1,567 @@
-import { MonthPicker } from '@/components/ui/date-picker';
-import { SegmentedControl } from '@/components/ui/segmented-control';
+import { FilterTabs } from '@/components/ui/filter-tabs';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
-import { fetchFinanceFxRates, fetchFinanceSummary } from '@/lib/api';
+import { fetchFinanceStatistics } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
+import { pluralizeRu } from '@/lib/format';
 import { useQuery } from '@tanstack/react-query';
 import { Decimal } from 'decimal.js';
 import { useMemo, useState } from 'react';
-import type { FinanceAccountWithBalance, FinanceCategory } from '@nexter/contracts';
+import type {
+  FinanceCategory,
+  FinanceStatisticsBucket,
+  FinanceStatisticsPreset,
+} from '@nexter/contracts';
+import { FinanceIcon, type FinanceIconName } from './finance-icons';
 import {
-  currentFinanceMonth,
-  financePeriodDays,
-  financePeriodLabels,
-  financePeriodRange,
-  type FinancePeriodPreset,
-} from './finance-period';
-import { financeMoney as money } from './finance-view-model';
+  FinanceCardHead,
+  FinanceCategoryList,
+  FinanceDeltaChip,
+  FinanceInfoLine,
+} from './finance-ui';
 import {
-  FinanceAccountsBlock,
-  FinanceCategoriesBlock,
-  FinanceMonthsBlock,
-  Kpi,
-} from './finance-visuals';
-import { CryptoStatistics } from './statistics/crypto-statistics';
+  buildExpenseBreakdown,
+  categoryHexFor,
+  financeMoney,
+  formatCompactBase,
+  formatFinanceBucketLabel,
+  formatFinanceRangeLabel,
+  formatSignedBase,
+  formatSignedPercent,
+  savingsPercent,
+  todayIso,
+} from './finance-view-model';
 
-type StatisticsView = 'finance' | 'crypto';
+const PERIODS: ReadonlyArray<{ value: FinanceStatisticsPreset; label: string }> = [
+  { value: 'day', label: 'Сегодня' },
+  { value: 'week', label: 'Неделя' },
+  { value: 'month', label: 'Месяц' },
+  { value: 'ytd', label: 'Текущий год' },
+  { value: 'year', label: 'Последний год' },
+  { value: 'all', label: 'Всё время' },
+];
 
-function initialView(): StatisticsView {
-  if (typeof window === 'undefined') return 'finance';
-  return new URLSearchParams(window.location.search).get('view') === 'crypto'
-    ? 'crypto'
-    : 'finance';
+const COMPARISON_LABEL: Record<FinanceStatisticsPreset, string | null> = {
+  day: 'ко вчерашнему дню',
+  week: 'к прошлой неделе',
+  month: 'к прошлому месяцу',
+  ytd: 'к тому же периоду прошлого года',
+  year: 'к предыдущим 365 дням',
+  all: null,
+};
+
+function formatSignedPp(value: number): string {
+  const sign = value > 0 ? '+' : value < 0 ? '−' : '';
+  const formatted = new Intl.NumberFormat('ru-RU', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(Math.abs(value));
+  return `${sign}${formatted} п.п.`;
 }
 
-export function FinanceStatistics({
-  accounts,
-  categories,
-  onManageAccounts,
-  onAddExpense,
-}: {
-  accounts: FinanceAccountWithBalance[];
-  categories: FinanceCategory[];
-  onManageAccounts?: () => void;
-  onAddExpense?: () => void;
-}) {
-  const [view, setView] = useState<StatisticsView>(initialView);
-  const [period, setPeriod] = useState<FinancePeriodPreset>('current');
-  const [customMonth, setCustomMonth] = useState(currentFinanceMonth);
-  const periodRange = useMemo(() => financePeriodRange(period, customMonth), [period, customMonth]);
-  const periodDays = useMemo(() => financePeriodDays(period, periodRange), [period, periodRange]);
-  const summary = useQuery({
-    queryKey: [
-      'finance-summary',
-      periodRange.from ?? null,
-      periodRange.to ?? null,
-      periodRange.all,
-      periodRange.month,
-    ],
-    queryFn: () =>
-      fetchFinanceSummary({
-        month: periodRange.month,
-        months: 12,
-        from: periodRange.from,
-        to: periodRange.to,
-        all: periodRange.all,
-      }),
-    enabled: view === 'finance',
-  });
-  const fxRates = useQuery({
-    queryKey: ['finance-fx-rates'],
-    queryFn: fetchFinanceFxRates,
-    enabled: view === 'finance',
-  });
-  const categoryRows = categories;
-  const categoryColorById = new Map(categoryRows.map((category) => [category.id, category.color]));
-  const rateRows = fxRates.data?.rates ?? [];
-  const usdRate =
-    rateRows.find((rate) => rate.currency === 'USD')?.rate ??
-    accounts.find((account) => account.currency === 'USD' && !account.archivedAt)?.fxRate ??
-    null;
-  const avgIncome =
-    summary.data && periodDays
-      ? new Decimal(summary.data.incomeBase).div(periodDays).toFixed(2)
-      : null;
-  const avgExpense =
-    summary.data && periodDays
-      ? new Decimal(summary.data.expenseBase).div(periodDays).toFixed(2)
-      : null;
+function deltaNumber(current: string, previous: string | undefined): number | null {
+  if (previous === undefined) return null;
+  return new Decimal(current).minus(previous).toNumber();
+}
 
-  function changeView(next: StatisticsView): void {
-    setView(next);
-    window.history.replaceState(null, '', `/finance/statistics?view=${next}`);
-  }
+function StatsChart({
+  buckets,
+  preset,
+  bucketKind,
+}: {
+  buckets: FinanceStatisticsBucket[];
+  preset: FinanceStatisticsPreset;
+  bucketKind: 'day' | 'month';
+}) {
+  const [hovered, setHovered] = useState<number | null>(null);
+  const W = 820;
+  const H = 270;
+  const pad = { l: 56, r: 14, t: 18, b: 38 };
+  const plotW = W - pad.l - pad.r;
+  const plotH = H - pad.t - pad.b;
+  const baseY = pad.t + plotH;
+  const maxData = Math.max(
+    1,
+    ...buckets.flatMap((bucket) => [Number(bucket.incomeBase), Number(bucket.expenseBase)]),
+  );
+  const niceSteps = [
+    25, 50, 100, 200, 250, 500, 750, 1000, 1500, 2000, 2500, 5000, 7500, 10000, 15000, 25000, 50000,
+  ];
+  const step = niceSteps.find((candidate) => candidate * 4 >= maxData) ?? Math.ceil(maxData / 4);
+  const maxValue = step * 4;
+  const y = (value: number) => pad.t + ((maxValue - value) / maxValue) * plotH;
+  const slot = plotW / Math.max(buckets.length, 1);
+  const barW = Math.min(26, Math.max(8, slot * 0.22));
+  const gap = 6;
+  const ticks = [0, step, step * 2, step * 3, step * 4];
+  const hoveredBucket = hovered !== null ? buckets[hovered] : null;
+  const hoveredCenter = hovered !== null ? pad.l + slot * (hovered + 0.5) : 0;
 
   return (
-    <div className="space-y-4">
-      <SegmentedControl
-        value={view}
-        onChange={changeView}
-        ariaLabel="Разделы статистики"
-        role="tablist"
-        options={[
-          { value: 'finance', label: 'Финансы' },
-          { value: 'crypto', label: 'Крипта' },
-        ]}
-      />
-
-      {view === 'crypto' ? <CryptoStatistics /> : null}
-
-      {view === 'finance' ? (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <SegmentedControl
-              value={period}
-              onChange={setPeriod}
-              ariaLabel="Период статистики"
-              options={(Object.keys(financePeriodLabels) as FinancePeriodPreset[]).map((value) => ({
-                value,
-                label: financePeriodLabels[value],
-              }))}
+    <div className="chart-wrap">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Доходы и расходы по периодам">
+        {ticks.map((tick) => (
+          <g key={tick}>
+            <line
+              x1={pad.l}
+              x2={W - pad.r}
+              y1={y(tick)}
+              y2={y(tick)}
+              stroke={tick === 0 ? 'var(--fw-chart-line)' : 'var(--fw-chart-grid)'}
+              strokeDasharray={tick === 0 ? undefined : '3 5'}
+              strokeWidth="1"
             />
-            {period === 'custom' ? (
-              <div className="w-44">
-                <MonthPicker
-                  label="Месяц периода"
-                  value={customMonth}
-                  onChange={(value) => setCustomMonth(value || currentFinanceMonth())}
-                  clearable={false}
-                />
-              </div>
-            ) : null}
-            <span className="text-xs text-zinc-500">{periodRange.label}</span>
+            <text
+              x={pad.l - 10}
+              y={y(tick) + 4}
+              textAnchor="end"
+              fontSize="11.5"
+              fill="var(--fw-chart-axis)"
+            >
+              {tick === 0 ? '0' : formatCompactBase(tick)}
+            </text>
+          </g>
+        ))}
+        {buckets.map((bucket, index) => {
+          const center = pad.l + slot * (index + 0.5);
+          const income = Number(bucket.incomeBase);
+          const expense = Number(bucket.expenseBase);
+          const incomeH = Math.max(income > 0 ? 2 : 0, baseY - y(income));
+          const expenseH = Math.max(expense > 0 ? 2 : 0, baseY - y(expense));
+          const label = formatFinanceBucketLabel(bucket, preset, bucketKind);
+          return (
+            <g key={bucket.key}>
+              <rect
+                x={center - gap / 2 - barW}
+                y={y(income)}
+                width={barW}
+                height={incomeH}
+                rx="4"
+                fill="#0b9f6e"
+                opacity={hovered === null || hovered === index ? 1 : 0.55}
+              />
+              <rect
+                x={center + gap / 2}
+                y={y(expense)}
+                width={barW}
+                height={expenseH}
+                rx="4"
+                fill="#e11d48"
+                opacity={hovered === null || hovered === index ? 1 : 0.55}
+              />
+              <text
+                x={center}
+                y={H - 12}
+                textAnchor="middle"
+                fontSize="11.5"
+                fill="var(--fw-chart-axis)"
+              >
+                {label}
+              </text>
+              <rect
+                x={center - slot / 2}
+                y={pad.t}
+                width={slot}
+                height={plotH}
+                fill="transparent"
+                onMouseEnter={() => setHovered(index)}
+                onMouseMove={() => setHovered(index)}
+                onMouseLeave={() => setHovered((current) => (current === index ? null : current))}
+              >
+                <title>
+                  {`${label}: доходы ${financeMoney(bucket.incomeBase, 'BYN')}, расходы ${financeMoney(bucket.expenseBase, 'BYN')}`}
+                </title>
+              </rect>
+            </g>
+          );
+        })}
+      </svg>
+      {hoveredBucket ? (
+        <div
+          className="chart-tooltip show"
+          data-testid="finance-stats-tooltip"
+          style={{
+            left: `${(hoveredCenter / W) * 100}%`,
+            top: '12px',
+            transform: 'translate(-50%, 0)',
+          }}
+        >
+          <b>{formatFinanceBucketLabel(hoveredBucket, preset, bucketKind, true)}</b>
+          <div>
+            <span>Доходы</span>
+            <span className="mono pos">{financeMoney(hoveredBucket.incomeBase, 'BYN')}</span>
           </div>
-
-          {summary.isPending ? <LoadingRows rows={6} /> : null}
-          {summary.isError ? (
-            <ErrorState
-              message={toRussianError(summary.error, 'Не удалось загрузить статистику финансов')}
-              onRetry={() => void summary.refetch()}
-            />
-          ) : null}
-
-          {!summary.isPending && !summary.isError && summary.data ? (
-            <div className="space-y-8">
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-                <Kpi
-                  label="Средний расход в день"
-                  value={periodDays ? money(avgExpense, 'BYN') : '—'}
-                  hint={periodDays ? `${periodDays} дн. периода` : 'За всё время'}
-                  tone="text-red-700"
-                  surface="rose"
-                />
-                <Kpi
-                  label="Средний доход в день"
-                  value={periodDays ? money(avgIncome, 'BYN') : '—'}
-                  hint={periodDays ? `${periodDays} дн. периода` : 'За всё время'}
-                  tone="text-emerald-700"
-                  surface="emerald"
-                />
-                <Kpi
-                  label="Расходы"
-                  value={money(summary.data.expenseBase, 'BYN')}
-                  hint={periodRange.label}
-                  tone="text-red-700"
-                  surface="rose"
-                />
-                <Kpi
-                  label="Доходы"
-                  value={money(summary.data.incomeBase, 'BYN')}
-                  hint={periodRange.label}
-                  tone="text-emerald-700"
-                  surface="emerald"
-                />
-                <Kpi
-                  label="Чистый поток"
-                  value={money(summary.data.netBase, 'BYN')}
-                  hint="Доходы − расходы"
-                  tone={
-                    Number(summary.data.netBase ?? 0) >= 0 ? 'text-emerald-700' : 'text-red-700'
-                  }
-                  surface="sky"
-                />
-                <Kpi
-                  label="Чистый капитал"
-                  value={money(summary.data.netWorthBase, 'BYN')}
-                  hint={`Активы ${money(summary.data.assetsBase, 'BYN')} · кредит ${money(summary.data.liabilitiesBase, 'BYN')}`}
-                  surface="violet"
-                />
-              </div>
-              <p className="text-xs text-zinc-500">
-                Погашение кредита уменьшает долг и входит в расходы; итоговый капитал при этом не
-                меняется. Сама операция — во вкладке «Операции».
-              </p>
-
-              <div className="grid items-stretch gap-6 xl:grid-cols-2">
-                <FinanceAccountsBlock
-                  accounts={accounts}
-                  assetsBase={summary.data.assetsBase}
-                  liabilitiesBase={summary.data.liabilitiesBase}
-                  netWorthBase={summary.data.netWorthBase}
-                  onManage={onManageAccounts ?? (() => undefined)}
-                />
-                <FinanceCategoriesBlock
-                  categories={summary.data.categories}
-                  colorById={categoryColorById}
-                  periodLabel={periodRange.label}
-                  onAddExpense={onAddExpense ?? (() => undefined)}
-                />
-              </div>
-
-              <FinanceMonthsBlock months={summary.data.months} usdRate={usdRate} />
-            </div>
-          ) : null}
+          <div>
+            <span>Расходы</span>
+            <span className="mono neg">{financeMoney(hoveredBucket.expenseBase, 'BYN')}</span>
+          </div>
+          <div>
+            <span>Сальдо</span>
+            <span className={`mono ${Number(hoveredBucket.netBase) >= 0 ? 'pos' : 'neg'}`}>
+              {formatSignedBase(hoveredBucket.netBase)}
+            </span>
+          </div>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+export function FinanceStatistics({ categories }: { categories: FinanceCategory[] }) {
+  const [preset, setPreset] = useState<FinanceStatisticsPreset>('month');
+  const [anchor] = useState(todayIso);
+  const stats = useQuery({
+    queryKey: ['finance-statistics', preset, anchor],
+    queryFn: () => fetchFinanceStatistics({ preset, anchor }),
+  });
+
+  const categoryById = useMemo(
+    () => new Map(categories.map((category) => [category.id, category])),
+    [categories],
+  );
+
+  if (stats.isPending) return <LoadingRows rows={8} />;
+  if (stats.isError) {
+    return (
+      <ErrorState
+        message={toRussianError(stats.error, 'Не удалось загрузить статистику финансов')}
+        onRetry={() => void stats.refetch()}
+      />
+    );
+  }
+
+  const data = stats.data;
+  const totals = data.totals;
+  const previous = data.previous;
+  const incomeDelta = previous ? deltaNumber(totals.incomeBase, previous.incomeBase) : null;
+  const expenseDelta = previous ? deltaNumber(totals.expenseBase, previous.expenseBase) : null;
+  const netDelta = previous ? deltaNumber(totals.netBase, previous.netBase) : null;
+  const savings = savingsPercent(totals.incomeBase, totals.netBase);
+  const previousSavings = previous ? savingsPercent(previous.incomeBase, previous.netBase) : null;
+  const savingsDelta =
+    savings !== null && previousSavings !== null ? savings - previousSavings : null;
+  const breakdown = buildExpenseBreakdown(data.expenseCategories, categories, 6);
+  const rangeLabel = formatFinanceRangeLabel(data);
+  const comparisonLabel = COMPARISON_LABEL[preset];
+  const operationsCount = totals.incomeCount + totals.expenseCount;
+  const sources = data.incomeCategories.map((item, index) => {
+    const category = item.categoryId ? categoryById.get(item.categoryId) : undefined;
+    return {
+      ...item,
+      hex: categoryHexFor(category, item.name, index),
+      percent:
+        Number(totals.incomeBase) > 0
+          ? (Number(item.amountBase) / Number(totals.incomeBase)) * 100
+          : 0,
+    };
+  });
+
+  const metricCells: Array<{
+    label: string;
+    value: string;
+    sub: string;
+    icon: FinanceIconName;
+  }> = [
+    {
+      label: 'Средний доход в день',
+      value: financeMoney(data.metrics.avgIncomePerDay, 'BYN'),
+      sub: `${data.metrics.days} ${pluralizeRu(data.metrics.days, 'день', 'дня', 'дней')} периода`,
+      icon: 'arrowDown',
+    },
+    {
+      label: 'Средний расход в день',
+      value: financeMoney(data.metrics.avgExpensePerDay, 'BYN'),
+      sub: `${data.metrics.days} ${pluralizeRu(data.metrics.days, 'день', 'дня', 'дней')} периода`,
+      icon: 'arrowUp',
+    },
+    {
+      label: 'Операций',
+      value: String(operationsCount),
+      sub: `${data.metrics.activeDays} ${pluralizeRu(data.metrics.activeDays, 'день', 'дня', 'дней')} с движением`,
+      icon: 'list',
+    },
+    {
+      label: 'Крупнейшая трата',
+      value:
+        Number(data.metrics.largestExpenseBase) > 0
+          ? financeMoney(data.metrics.largestExpenseBase, 'BYN')
+          : '—',
+      sub: 'за период',
+      icon: 'alert',
+    },
+    {
+      label: 'Крупнейший доход',
+      value:
+        Number(data.metrics.largestIncomeBase) > 0
+          ? financeMoney(data.metrics.largestIncomeBase, 'BYN')
+          : '—',
+      sub: 'за период',
+      icon: 'trend',
+    },
+    {
+      label: 'Категорий',
+      value: String(data.metrics.categoriesCount),
+      sub: 'расходов и доходов',
+      icon: 'folder',
+    },
+    {
+      label: 'Погашено кредита',
+      value:
+        Number(data.metrics.creditRepaidBase) > 0
+          ? financeMoney(data.metrics.creditRepaidBase, 'BYN')
+          : '—',
+      sub: 'в расходах периода',
+      icon: 'credit',
+    },
+    {
+      label: 'Средний чек',
+      value:
+        Number(data.metrics.averageExpenseBase) > 0
+          ? financeMoney(data.metrics.averageExpenseBase, 'BYN')
+          : '—',
+      sub: 'на расходную операцию',
+      icon: 'cart',
+    },
+  ];
+
+  return (
+    <div className="stack">
+      <div className="stats-period-bar">
+        <FilterTabs
+          value={preset}
+          onChange={setPreset}
+          ariaLabel="Период статистики"
+          options={PERIODS.map((period) => ({
+            value: period.value,
+            label: period.label,
+            icon: <FinanceIcon name="calendar" className="h-4 w-4" />,
+            testId: `finance-stats-period-${period.value}`,
+          }))}
+        />
+        <div className="stats-range">
+          <FinanceIcon name="calendar" className="h-4 w-4" /> {rangeLabel}
+        </div>
+        <div className="stats-compare">
+          <FinanceIcon name={comparisonLabel ? 'refresh' : 'info'} className="h-3.5 w-3.5" />
+          {comparisonLabel ? `Сравнение ${comparisonLabel}` : 'Весь период · сравнение недоступно'}
+        </div>
+      </div>
+
+      <div className="kpi-grid">
+        <article className="card kpi-card green">
+          <div className="kpi-head">
+            <span className="kpi-label">
+              <FinanceIcon name="arrowDown" className="h-4 w-4" /> Доходы
+            </span>
+            <FinanceDeltaChip delta={incomeDelta} />
+          </div>
+          <div className="kpi-value pos">{financeMoney(totals.incomeBase, 'BYN')}</div>
+          <div className="kpi-meta">
+            <span>
+              {totals.incomeCount}{' '}
+              {pluralizeRu(totals.incomeCount, 'поступление', 'поступления', 'поступлений')}
+            </span>
+            <span>·</span>
+            <span>
+              {data.incomeCategories.length}{' '}
+              {pluralizeRu(data.incomeCategories.length, 'источник', 'источника', 'источников')}
+            </span>
+          </div>
+        </article>
+        <article className="card kpi-card rose">
+          <div className="kpi-head">
+            <span className="kpi-label">
+              <FinanceIcon name="arrowUp" className="h-4 w-4" /> Расходы
+            </span>
+            <FinanceDeltaChip delta={expenseDelta} inverse />
+          </div>
+          <div className="kpi-value neg">{financeMoney(totals.expenseBase, 'BYN')}</div>
+          <div className="kpi-meta">
+            <span>
+              {totals.expenseCount}{' '}
+              {pluralizeRu(totals.expenseCount, 'операция', 'операции', 'операций')}
+            </span>
+            <span>·</span>
+            <span>{data.expenseCategories.length} категорий</span>
+          </div>
+        </article>
+        <article className="card kpi-card violet">
+          <div className="kpi-head">
+            <span className="kpi-label">
+              <FinanceIcon name="wallet" className="h-4 w-4" /> Чистый поток
+            </span>
+            <FinanceDeltaChip delta={netDelta} />
+          </div>
+          <div className={`kpi-value ${Number(totals.netBase) >= 0 ? 'pos' : 'neg'}`}>
+            {formatSignedBase(totals.netBase)}
+          </div>
+          <div className="kpi-meta">Доходы минус расходы</div>
+        </article>
+        <article className="card kpi-card sky">
+          <div className="kpi-head">
+            <span className="kpi-label">
+              <FinanceIcon name="target" className="h-4 w-4" /> Норма сбережений
+            </span>
+            <FinanceDeltaChip
+              delta={savingsDelta}
+              formatter={formatSignedPp}
+              flatLabel={data.previous ? 'нет данных' : 'весь период'}
+            />
+          </div>
+          <div className="kpi-value">{savings === null ? '—' : formatSignedPercent(savings)}</div>
+          <div className="kpi-meta">Доля дохода, оставшаяся в периоде</div>
+        </article>
+      </div>
+
+      <div className="metrics-strip">
+        {metricCells.map((cell) => (
+          <div className="metric-cell" key={cell.label}>
+            <div className="metric-label">
+              <FinanceIcon name={cell.icon} className="h-3 w-3" /> {cell.label}
+            </div>
+            <div className="metric-value">{cell.value}</div>
+            <div className="metric-sub">{cell.sub}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="stats-grid">
+        <article className="card stats-card">
+          <FinanceCardHead
+            icon="chart"
+            title="Доходы и расходы"
+            subtitle={`${rangeLabel} · ${data.bucketKind === 'month' ? 'по месяцам' : preset === 'month' ? 'по неделям месяца' : 'по дням'}`}
+          />
+          <StatsChart buckets={data.buckets} preset={preset} bucketKind={data.bucketKind} />
+          <div className="chart-legend">
+            <span>
+              <i style={{ background: '#0b9f6e' }} /> Доходы
+            </span>
+            <span>
+              <i style={{ background: '#e11d48' }} /> Расходы
+            </span>
+            <span style={{ marginLeft: 'auto' }}>
+              {comparisonLabel
+                ? `Сравнение ${comparisonLabel}`
+                : 'Все операции в базовой валюте BYN'}
+            </span>
+          </div>
+        </article>
+
+        <article className="card stats-card">
+          <FinanceCardHead
+            tone="rose"
+            icon="folder"
+            title="Структура расходов"
+            subtitle={rangeLabel}
+          />
+          <FinanceCategoryList items={breakdown} emptyText="За период расходов нет" />
+        </article>
+      </div>
+
+      <div className="stats-tables-grid">
+        <article className="card stats-card">
+          <FinanceCardHead
+            tone="sky"
+            icon="list"
+            title="Детализация по периодам"
+            subtitle="Доходы, расходы и сальдо"
+          />
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Период</th>
+                  <th>Доходы</th>
+                  <th>Расходы</th>
+                  <th>Сальдо</th>
+                  <th>Норма</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.buckets.length === 0 ? (
+                  <tr>
+                    <td colSpan={5}>Нет данных за период</td>
+                  </tr>
+                ) : (
+                  data.buckets.map((bucket) => {
+                    const net = new Decimal(bucket.incomeBase).minus(bucket.expenseBase);
+                    const bucketSavings = savingsPercent(bucket.incomeBase, net.toFixed(2));
+                    return (
+                      <tr key={bucket.key}>
+                        <td>{formatFinanceBucketLabel(bucket, preset, data.bucketKind, true)}</td>
+                        <td className={Number(bucket.incomeBase) > 0 ? 'pos' : undefined}>
+                          {Number(bucket.incomeBase) > 0
+                            ? financeMoney(bucket.incomeBase, 'BYN')
+                            : '—'}
+                        </td>
+                        <td className={Number(bucket.expenseBase) > 0 ? 'neg' : undefined}>
+                          {Number(bucket.expenseBase) > 0
+                            ? financeMoney(bucket.expenseBase, 'BYN')
+                            : '—'}
+                        </td>
+                        <td className={net.gte(0) ? 'pos' : 'neg'}>
+                          {net.isZero() ? '—' : formatSignedBase(net.toFixed(2))}
+                        </td>
+                        <td>{bucketSavings === null ? '—' : formatSignedPercent(bucketSavings)}</td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td>Итого</td>
+                  <td className="pos">{financeMoney(totals.incomeBase, 'BYN')}</td>
+                  <td className="neg">{financeMoney(totals.expenseBase, 'BYN')}</td>
+                  <td className={Number(totals.netBase) >= 0 ? 'pos' : 'neg'}>
+                    {formatSignedBase(totals.netBase)}
+                  </td>
+                  <td>{savings === null ? '—' : formatSignedPercent(savings)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </article>
+
+        <article className="card stats-card">
+          <FinanceCardHead
+            tone="green"
+            icon="trend"
+            title="Источники дохода"
+            subtitle={rangeLabel}
+          />
+          {sources.length === 0 ? (
+            <div className="empty-state">Доходов за период нет</div>
+          ) : (
+            <div>
+              {sources.map((source) => (
+                <div className="income-source-row" key={`${source.categoryId ?? source.name}`}>
+                  <i className="dot" style={{ background: source.hex }} />
+                  <span className="income-source-name">{source.name}</span>
+                  <span className="income-source-meta">
+                    {source.count} {pluralizeRu(source.count, 'операция', 'операции', 'операций')} ·{' '}
+                    {Math.round(source.percent)}%
+                  </span>
+                  <span className="income-source-amount pos">
+                    {financeMoney(source.amountBase, 'BYN')}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="mt-4">
+            <FinanceInfoLine>
+              Переводы между своими счетами не считаются доходом или расходом. Погашение кредита
+              учитывается в расходах, но не меняет чистый капитал.
+            </FinanceInfoLine>
+          </div>
+        </article>
+      </div>
+
+      <FinanceInfoLine>
+        Финансовая статистика ведётся в BYN по курсам счетов и учитывает погашения кредита в
+        расходах периода.
+      </FinanceInfoLine>
     </div>
   );
 }
