@@ -3,8 +3,7 @@ import { generateSync } from 'otplib';
 import { Client } from 'pg';
 
 async function chooseWorkspaceFilter(page: Page, label: string): Promise<void> {
-  await page.getByRole('button', { name: /^Фильтр:/ }).click();
-  await page.getByRole('menuitemradio', { name: label, exact: true }).click();
+  await page.getByRole('tab', { name: new RegExp(`^${label}`) }).click();
 }
 
 async function chooseWorkspaceSort(page: Page, label: string): Promise<void> {
@@ -141,7 +140,10 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
     'aria-pressed',
     'true',
   );
-  await expect(page.getByRole('button', { name: 'Фильтр: Открытые' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: /^Открытые/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
 
   const today = new Date();
   const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(
@@ -272,8 +274,11 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await expect(page.getByLabel('Мастер-пароль')).toBeVisible();
 
   await nav.getByRole('link', { name: 'Workspace' }).click();
-  await page.getByRole('tab', { name: 'Заметки' }).click();
-  await expect(page.getByRole('tab', { name: 'Заметки' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', { name: 'Заметки', exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'Заметки', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
   await expect(page.getByRole('button', { name: 'Список' })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -329,7 +334,7 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await expect(page.getByText('Идея по портфелю')).toBeVisible();
   await chooseWorkspaceFilter(page, 'С аудио');
   await expect(page.getByText('Идея по портфелю')).toHaveCount(0);
-  await chooseWorkspaceFilter(page, 'Все');
+  await chooseWorkspaceFilter(page, 'Все заметки');
 
   await page.getByLabel('Поиск по рабочему пространству').fill('корреляцию');
   await expect(page.getByText('Идея по портфелю')).toBeVisible();

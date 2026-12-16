@@ -1,32 +1,48 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
+import { FilterTabs } from '@/components/ui/filter-tabs';
+import { SortIcon } from '@/components/ui/icons';
 import { Input } from '@/components/ui/input';
+import { OmIcon, type OmIconName } from '@/components/ui/om-icons';
 import { PageHeader } from '@/components/ui/page-header';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { TokenIcon } from '@/components/token-icon';
-import { FilterIcon } from '@/components/ui/icons';
 import { fetchAccounts, fetchAssets, fetchTransactions } from '@/lib/api';
 import { useStudioDesign } from '@/lib/design';
 import { toRussianError } from '@/lib/error-messages';
 import { formatDateTime, formatTokenAmount, formatUsd } from '@/lib/format';
 import { filterBySearch } from '@/lib/search';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Decimal } from 'decimal.js';
 import { useMemo, useState, type ReactNode } from 'react';
-import type { Transaction } from '@nexter/contracts';
+import type { Transaction, TransactionsListQuery } from '@nexter/contracts';
 import { TradeGroupDrawer } from '../operations/trade-group-drawer';
 import { ManualOperationDialog } from '../operations/manual-operation-dialog';
 import { JournalEntryDrawer } from './journal-entry-drawer';
 import { WorkspaceMenu } from '../workspace/workspace-menu';
 
-export type JournalTab = 'swap' | 'deposit' | 'withdrawal';
+export type JournalTab = 'swap' | 'deposit' | 'buy' | 'withdrawal';
+export type JournalSort = 'date' | 'amount';
 
 export const journalTabs: ReadonlyArray<{ value: JournalTab; label: string }> = [
   { value: 'swap', label: 'Обмен' },
   { value: 'deposit', label: 'Пополнение' },
+  { value: 'buy', label: 'Ввод' },
   { value: 'withdrawal', label: 'Вывод' },
 ];
+
+export const journalSortOptions: ReadonlyArray<{ value: JournalSort; label: string }> = [
+  { value: 'date', label: 'По дате' },
+  { value: 'amount', label: 'По сумме' },
+];
+
+const journalTabIcons: Record<JournalTab, OmIconName> = {
+  swap: 'swap-h',
+  deposit: 'deposit',
+  buy: 'arrow-down',
+  withdrawal: 'withdraw',
+};
 
 const typeLabels: Record<string, string> = {
   trade: 'Сделка',
@@ -50,6 +66,55 @@ const subtypeLabels: Record<string, string> = {
   adjustment: 'Корректировка',
 };
 
+function journalQueryForTab(tab: JournalTab): Partial<TransactionsListQuery> {
+  if (tab === 'swap') return { subtype: 'swap' };
+  if (tab === 'deposit') return { type: 'deposit' };
+  if (tab === 'buy') return { type: 'trade', subtype: 'buy' };
+  return { type: 'withdrawal' };
+}
+
+async function fetchAllJournalTransactions(tab: JournalTab): Promise<Transaction[]> {
+  const filters = journalQueryForTab(tab);
+  const all: Transaction[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < 50; page += 1) {
+    const response = await fetchTransactions({
+      limit: 100,
+      cursor,
+      ...filters,
+    });
+    all.push(...response.transactions);
+    if (!response.page.hasMore || !response.page.nextCursor) break;
+    cursor = response.page.nextCursor;
+  }
+  return all;
+}
+
+/** Operation size in USD: the largest absolute posting value (trade/deposit/withdrawal leg). */
+export function transactionAmountUsd(transaction: Transaction): Decimal {
+  let value = new Decimal(0);
+  for (const posting of transaction.postings) {
+    const usd = new Decimal(posting.usdValue ?? '0').abs();
+    if (usd.gt(value)) value = usd;
+  }
+  return value;
+}
+
+export function sortJournalTransactions(
+  transactions: readonly Transaction[],
+  sort: JournalSort,
+): Transaction[] {
+  return [...transactions].sort((left, right) => {
+    const byDate =
+      right.occurredAt.localeCompare(left.occurredAt) || right.id.localeCompare(left.id);
+    if (sort === 'amount') {
+      const byAmount = transactionAmountUsd(right).comparedTo(transactionAmountUsd(left));
+      if (byAmount !== 0) return byAmount;
+    }
+    return byDate;
+  });
+}
+
 export function JournalPage({
   embedded = true,
   sectionTabs,
@@ -59,6 +124,7 @@ export function JournalPage({
 }) {
   const studio = useStudioDesign();
   const [tab, setTab] = useState<JournalTab>('swap');
+  const [sort, setSort] = useState<JournalSort>('date');
   const [search, setSearch] = useState('');
   const [manualOpen, setManualOpen] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
@@ -66,16 +132,9 @@ export function JournalPage({
 
   const accounts = useQuery({ queryKey: ['accounts'], queryFn: fetchAccounts });
   const assets = useQuery({ queryKey: ['assets'], queryFn: fetchAssets });
-  const transactions = useInfiniteQuery({
+  const transactions = useQuery({
     queryKey: ['journal', tab],
-    queryFn: ({ pageParam }) =>
-      fetchTransactions({
-        limit: 50,
-        cursor: pageParam ?? undefined,
-        ...(tab === 'swap' ? { subtype: 'swap' as const } : { type: tab }),
-      }),
-    initialPageParam: null as string | null,
-    getNextPageParam: (last) => (last.page.hasMore ? last.page.nextCursor : undefined),
+    queryFn: () => fetchAllJournalTransactions(tab),
     refetchInterval: 30_000,
   });
 
@@ -87,27 +146,27 @@ export function JournalPage({
     () => new Map((assets.data?.assets ?? []).map((asset) => [asset.id, asset])),
     [assets.data],
   );
-  const rows = useMemo(
-    () => transactions.data?.pages.flatMap((page) => page.transactions) ?? [],
-    [transactions.data],
-  );
-  const visibleRows = filterBySearch(rows, search, (transaction) => {
-    const tokens = transaction.postings.flatMap((posting) => {
-      const asset = assetById.get(posting.assetId);
-      return asset ? [asset.symbol, asset.name] : [];
+  const rows = useMemo(() => transactions.data ?? [], [transactions.data]);
+  const visibleRows = useMemo(() => {
+    const searched = filterBySearch(rows, search, (transaction) => {
+      const tokens = transaction.postings.flatMap((posting) => {
+        const asset = assetById.get(posting.assetId);
+        return asset ? [asset.symbol, asset.name] : [];
+      });
+      const accountsForPostings = transaction.postings.flatMap((posting) => {
+        const account = accountById.get(posting.accountId);
+        return account ? [account.name] : [];
+      });
+      return [
+        typeLabels[transaction.type] ?? transaction.type,
+        subtypeLabels[transaction.subtype] ?? transaction.subtype,
+        transaction.notes,
+        ...tokens,
+        ...accountsForPostings,
+      ];
     });
-    const accountsForPostings = transaction.postings.flatMap((posting) => {
-      const account = accountById.get(posting.accountId);
-      return account ? [account.name] : [];
-    });
-    return [
-      typeLabels[transaction.type] ?? transaction.type,
-      subtypeLabels[transaction.subtype] ?? transaction.subtype,
-      transaction.notes,
-      ...tokens,
-      ...accountsForPostings,
-    ];
-  });
+    return sortJournalTransactions(searched, sort);
+  }, [rows, search, sort, accountById, assetById]);
 
   const invalidate = () => {
     void transactions.refetch();
@@ -120,11 +179,11 @@ export function JournalPage({
         actions={
           <>
             <WorkspaceMenu
-              label="Фильтр"
-              icon={<FilterIcon />}
-              value={tab}
-              options={journalTabs}
-              onChange={setTab}
+              label="Сортировка"
+              icon={<SortIcon />}
+              value={sort}
+              options={journalSortOptions}
+              onChange={setSort}
             />
             <Input
               type="search"
@@ -149,6 +208,17 @@ export function JournalPage({
         </Button>
       </div>
 
+      <FilterTabs
+        value={tab}
+        onChange={setTab}
+        ariaLabel="Фильтр журнала"
+        options={journalTabs.map((item) => ({
+          ...item,
+          icon: <OmIcon name={journalTabIcons[item.value]} className="h-4 w-4" />,
+          testId: `journal-tab-${item.value}`,
+        }))}
+      />
+
       {transactions.isPending ? <LoadingRows rows={8} /> : null}
       {transactions.isError ? (
         <ErrorState
@@ -159,7 +229,12 @@ export function JournalPage({
 
       {!transactions.isPending && !transactions.isError ? (
         <Card>
-          <CardTitle>{journalTabs.find((item) => item.value === tab)?.label ?? 'Журнал'}</CardTitle>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle>
+              {journalTabs.find((item) => item.value === tab)?.label ?? 'Журнал'}
+            </CardTitle>
+            <span className="text-xs text-zinc-500">{visibleRows.length}</span>
+          </div>
           {visibleRows.length === 0 ? (
             <p className="mt-4 text-sm text-zinc-600">
               {rows.length === 0 ? 'Операций нет.' : 'Ничего не найдено.'}
@@ -242,18 +317,6 @@ export function JournalPage({
               })}
             </div>
           )}
-
-          {transactions.hasNextPage ? (
-            <div className="mt-4 flex justify-center">
-              <Button
-                variant="secondary"
-                onClick={() => void transactions.fetchNextPage()}
-                disabled={transactions.isFetchingNextPage}
-              >
-                {transactions.isFetchingNextPage ? 'Загружаю…' : 'Загрузить ещё'}
-              </Button>
-            </div>
-          ) : null}
         </Card>
       ) : null}
 

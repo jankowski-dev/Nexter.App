@@ -1,33 +1,98 @@
+import { FilterTabs } from '@/components/ui/filter-tabs';
+import { FolderIcon, SortIcon } from '@/components/ui/icons';
 import { Input } from '@/components/ui/input';
+import { OmIcon } from '@/components/ui/om-icons';
 import { PageHeader } from '@/components/ui/page-header';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { Card, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { FilterIcon } from '@/components/ui/icons';
 import { fetchAccounts, fetchTradeGroups } from '@/lib/api';
 import { useStudioDesign } from '@/lib/design';
 import { toRussianError } from '@/lib/error-messages';
 import { filterBySearch } from '@/lib/search';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
+import { Decimal } from 'decimal.js';
 import { useMemo, useState, type ReactNode } from 'react';
-import type { TradeGroupSummary, TradeGroupView } from '@nexter/contracts';
+import type { TradeGroupSummary } from '@nexter/contracts';
 import { TradeGroupBlock } from '../trades/trades-panel';
 import { TradeGroupDrawer } from '../operations/trade-group-drawer';
 import { WorkspaceMenu } from '../workspace/workspace-menu';
 
-export const orderFilterOptions: ReadonlyArray<{ value: TradeGroupView; label: string }> = [
-  { value: 'active', label: 'Активные' },
+export type OrderFilter = 'closed' | 'losing' | 'profitable';
+export type OrderSort = 'date' | 'profit' | 'invested' | 'return';
+
+export const orderFilterOptions: ReadonlyArray<{ value: OrderFilter; label: string }> = [
   { value: 'closed', label: 'Закрытые' },
   { value: 'losing', label: 'Убыточные' },
   { value: 'profitable', label: 'Прибыльные' },
 ];
 
-const viewTitles: Record<TradeGroupView, string> = {
-  active: 'Активные ордера',
+export const orderSortOptions: ReadonlyArray<{ value: OrderSort; label: string }> = [
+  { value: 'date', label: 'По дате' },
+  { value: 'profit', label: 'По прибыли' },
+  { value: 'invested', label: 'По инвестициям' },
+  { value: 'return', label: 'По доходности' },
+];
+
+const viewTitles: Record<OrderFilter, string> = {
   closed: 'Закрытые ордера',
   losing: 'Убыточные ордера',
   profitable: 'Прибыльные ордера',
 };
+
+async function fetchAllClosedGroups(): Promise<TradeGroupSummary[]> {
+  const all: TradeGroupSummary[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < 50; page += 1) {
+    const response = await fetchTradeGroups({
+      view: 'closed',
+      limit: 100,
+      cursor,
+    });
+    all.push(...response.data);
+    if (!response.page.hasMore || !response.page.nextCursor) break;
+    cursor = response.page.nextCursor;
+  }
+  return all;
+}
+
+function isLosing(group: TradeGroupSummary): boolean {
+  return group.totalPnlUsd !== null && new Decimal(group.totalPnlUsd).lt(0);
+}
+
+function isProfitable(group: TradeGroupSummary): boolean {
+  return group.totalPnlUsd !== null && new Decimal(group.totalPnlUsd).gt(0);
+}
+
+function compareDesc(left: string | null, right: string | null): number {
+  if (left === null && right === null) return 0;
+  if (left === null) return 1;
+  if (right === null) return -1;
+  return new Decimal(right).comparedTo(left);
+}
+
+export function sortClosedGroups(
+  groups: readonly TradeGroupSummary[],
+  sort: OrderSort,
+): TradeGroupSummary[] {
+  return [...groups].sort((left, right) => {
+    if (sort === 'profit') {
+      return compareDesc(left.totalPnlUsd ?? '0', right.totalPnlUsd ?? '0');
+    }
+    if (sort === 'invested') {
+      return compareDesc(left.buyUsd, right.buyUsd);
+    }
+    if (sort === 'return') {
+      return compareDesc(left.returnPct, right.returnPct);
+    }
+    const leftDate = left.closedAt ?? left.openedAt;
+    const rightDate = right.closedAt ?? right.openedAt;
+    return (
+      rightDate.localeCompare(leftDate) ||
+      right.openedAt.localeCompare(left.openedAt) ||
+      right.id.localeCompare(left.id)
+    );
+  });
+}
 
 export function OrdersPage({
   embedded = true,
@@ -37,32 +102,35 @@ export function OrdersPage({
   sectionTabs?: ReactNode;
 }) {
   const studio = useStudioDesign();
-  const [view, setView] = useState<TradeGroupView>('active');
+  const [filter, setFilter] = useState<OrderFilter>('closed');
+  const [sort, setSort] = useState<OrderSort>('date');
   const [search, setSearch] = useState('');
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
 
-  const groups = useInfiniteQuery({
-    queryKey: ['orders', view, search],
-    queryFn: ({ pageParam }) =>
-      fetchTradeGroups({
-        view,
-        search: search.trim() || undefined,
-        limit: 25,
-        cursor: pageParam ?? undefined,
-      }),
-    initialPageParam: null as string | null,
-    getNextPageParam: (last) => (last.page.hasMore ? last.page.nextCursor : undefined),
+  const groups = useQuery({
+    queryKey: ['orders', 'closed'],
+    queryFn: fetchAllClosedGroups,
     refetchInterval: 30_000,
   });
   const accounts = useQuery({ queryKey: ['accounts'], queryFn: fetchAccounts });
 
-  const rows = useMemo(() => groups.data?.pages.flatMap((page) => page.data) ?? [], [groups.data]);
-  const visibleRows = filterBySearch(rows, search, (group) => [
-    group.asset.symbol,
-    group.asset.name,
-    group.notes,
-    group.status,
-  ]);
+  const rows = useMemo(() => groups.data ?? [], [groups.data]);
+  const losingRows = useMemo(() => rows.filter(isLosing), [rows]);
+  const profitableRows = useMemo(() => rows.filter(isProfitable), [rows]);
+  const tabRows = filter === 'closed' ? rows : filter === 'losing' ? losingRows : profitableRows;
+  const visibleRows = useMemo(
+    () =>
+      sortClosedGroups(
+        filterBySearch(tabRows, search, (group) => [
+          group.asset.symbol,
+          group.asset.name,
+          group.notes,
+          group.status,
+        ]),
+        sort,
+      ),
+    [tabRows, search, sort],
+  );
   const logos = useMemo(
     () => new Map(rows.map((group) => [group.asset.id, group.asset.logoUrl] as const)),
     [rows],
@@ -73,6 +141,37 @@ export function OrdersPage({
     setSelectedGroupId(group.id);
   }
 
+  const filterTabs = (
+    <FilterTabs
+      value={filter}
+      onChange={setFilter}
+      ariaLabel="Фильтр ордеров"
+      options={[
+        {
+          value: 'closed',
+          label: 'Закрытые',
+          count: rows.length,
+          icon: <FolderIcon className="h-4 w-4" />,
+          testId: 'orders-tab-closed',
+        },
+        {
+          value: 'losing',
+          label: 'Убыточные',
+          count: losingRows.length,
+          icon: <OmIcon name="arrow-down" className="h-4 w-4" />,
+          testId: 'orders-tab-losing',
+        },
+        {
+          value: 'profitable',
+          label: 'Прибыльные',
+          count: profitableRows.length,
+          icon: <OmIcon name="arrow-up" className="h-4 w-4" />,
+          testId: 'orders-tab-profitable',
+        },
+      ]}
+    />
+  );
+
   return (
     <div className="space-y-4">
       <PageHeader
@@ -80,11 +179,11 @@ export function OrdersPage({
         actions={
           <>
             <WorkspaceMenu
-              label="Фильтр"
-              icon={<FilterIcon />}
-              value={view}
-              options={orderFilterOptions}
-              onChange={setView}
+              label="Сортировка"
+              icon={<SortIcon />}
+              value={sort}
+              options={orderSortOptions}
+              onChange={setSort}
             />
             <Input
               type="search"
@@ -106,6 +205,8 @@ export function OrdersPage({
         <div className="min-w-0">{sectionTabs}</div>
       </div>
 
+      {filterTabs}
+
       {groups.isPending ? <LoadingRows rows={6} /> : null}
       {groups.isError ? (
         <ErrorState
@@ -117,11 +218,8 @@ export function OrdersPage({
       {!groups.isPending && !groups.isError ? (
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle>{viewTitles[view]}</CardTitle>
-            <span className="text-xs text-zinc-500">
-              {visibleRows.length}
-              {groups.hasNextPage ? '+' : ''}
-            </span>
+            <CardTitle>{viewTitles[filter]}</CardTitle>
+            <span className="text-xs text-zinc-500">{visibleRows.length}</span>
           </div>
           {visibleRows.length === 0 ? (
             <p className="mt-4 text-sm text-zinc-600">
@@ -136,22 +234,11 @@ export function OrdersPage({
                   logos={logos}
                   onOpen={openGroup}
                   showStatus
-                  showClosedDate={group.status === 'closed'}
+                  showClosedDate
                 />
               ))}
             </div>
           )}
-          {groups.hasNextPage ? (
-            <div className="mt-4 flex justify-center">
-              <Button
-                variant="secondary"
-                onClick={() => void groups.fetchNextPage()}
-                disabled={groups.isFetchingNextPage}
-              >
-                {groups.isFetchingNextPage ? 'Загружаю…' : 'Загрузить ещё'}
-              </Button>
-            </div>
-          ) : null}
         </Card>
       ) : null}
 

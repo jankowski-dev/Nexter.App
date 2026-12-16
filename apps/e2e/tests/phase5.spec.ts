@@ -92,10 +92,12 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   ).accounts;
   const based = assets.find((asset) => asset.symbol === 'BASED');
   const xny = assets.find((asset) => asset.symbol === 'XNY');
+  const link = assets.find((asset) => asset.symbol === 'LINK');
   const usdt = assets.find((asset) => asset.symbol === 'USDT');
   const wallet = accounts.find((account) => account.name === 'Tangem BSC');
   expect(based).toBeDefined();
   expect(xny).toBeDefined();
+  expect(link).toBeDefined();
   expect(usdt).toBeDefined();
   expect(wallet).toBeDefined();
 
@@ -188,6 +190,44 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
     usdValue: '5',
     reason: 'Playwright adjustment',
   });
+  await page.request.post(`/api/v1/prices/${link?.id}`, {
+    headers: { 'x-csrf-token': csrf },
+    data: { priceUsd: '1.00' },
+  });
+  await page.request.post('/api/v1/watchlist', {
+    headers: { 'x-csrf-token': csrf },
+    data: { assetId: link?.id },
+  });
+  expect(
+    (
+      await post('/api/v1/transactions', {
+        type: 'buy',
+        accountId: wallet?.id,
+        assetId: link?.id,
+        amount: '10',
+        quoteAssetId: usdt?.id,
+        quoteAmount: '10',
+      })
+    ).status(),
+  ).toBe(201);
+  const linkGroups = (await (
+    await page.request.get(`/api/v1/trade-groups?assetId=${link?.id}&view=active`)
+  ).json()) as { data: Array<{ id: string }> };
+  expect(linkGroups.data[0]?.id).toBeTruthy();
+  expect(
+    (
+      await post('/api/v1/transactions', {
+        type: 'sell',
+        accountId: wallet?.id,
+        assetId: link?.id,
+        tradeGroupId: linkGroups.data[0]?.id,
+        amount: '10',
+        proceedsAssetId: usdt?.id,
+        proceedsAmount: '12',
+        usdValue: '12',
+      })
+    ).status(),
+  ).toBe(201);
 
   await page.goto('/dashboard');
   await expect(
@@ -227,29 +267,39 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(page.getByRole('button', { name: 'Прочитать все' })).toHaveCount(0);
 
   await page.goto('/trading/orders');
-  await expect(page.getByRole('button', { name: 'Фильтр: Активные' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Активные ордера' })).toBeVisible();
+  await expect(page.getByTestId('orders-tab-closed')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('heading', { name: 'Закрытые ордера' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Активные' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Сортировка: По дате' })).toBeVisible();
   await page
-    .getByRole('button', { name: /Открыть сделку BASED/ })
+    .getByRole('button', { name: /Открыть сделку LINK/ })
     .first()
     .click();
   const orderDrawer = page.getByRole('dialog');
-  await expect(orderDrawer.getByRole('heading', { name: /Ордер · BASED/ })).toBeVisible();
+  await expect(orderDrawer.getByRole('heading', { name: /Ордер · LINK/ })).toBeVisible();
   await expect(orderDrawer.getByText('Продаж', { exact: true })).toBeVisible();
   await expect(orderDrawer.getByText('В работе', { exact: true })).toBeVisible();
   await expect(orderDrawer.getByText('Операции сделки')).toHaveCount(0);
   await expect(orderDrawer.getByText('Лоты', { exact: true })).toHaveCount(0);
   await expect(orderDrawer.getByRole('button', { name: 'Продать' })).toHaveCount(0);
   await orderDrawer.getByLabel('Закрыть').click();
-  await page.getByRole('button', { name: 'Фильтр: Активные' }).click();
-  await page.getByRole('menuitemradio', { name: 'Закрытые' }).click();
+  await page.getByTestId('orders-tab-losing').click();
+  await expect(page.getByRole('heading', { name: 'Убыточные ордера' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Открыть сделку LINK/ })).toHaveCount(0);
+  await page.getByTestId('orders-tab-profitable').click();
+  await expect(page.getByRole('heading', { name: 'Прибыльные ордера' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Открыть сделку LINK/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Сортировка: По дате' }).click();
+  await page.getByRole('menuitemradio', { name: 'По прибыли' }).click();
+  await expect(page.getByRole('button', { name: 'Сортировка: По прибыли' })).toBeVisible();
+  await page.getByTestId('orders-tab-closed').click();
   await expect(page.getByRole('heading', { name: 'Закрытые ордера' })).toBeVisible();
 
   await page.goto('/trading/operations');
   await expect(page).toHaveURL(/\/trading\/journal$/);
-  await expect(page.getByRole('button', { name: 'Фильтр: Обмен' })).toBeVisible();
-  await page.getByRole('button', { name: 'Фильтр: Обмен' }).click();
-  await page.getByRole('menuitemradio', { name: 'Пополнение' }).click();
+  await expect(page.getByRole('tab', { name: 'Обмен' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('button', { name: 'Сортировка: По дате' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Пополнение' }).click();
   await expect(page.getByRole('heading', { name: 'Пополнение' })).toBeVisible();
   const depositRow = page.locator('[role="button"]').filter({ hasText: 'Пополнение' }).first();
   await expect(depositRow).toBeVisible();
@@ -400,7 +450,7 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(page.getByTestId('pl-today-bots')).toBeVisible();
   await expect(page.getByText('Активные ордера')).toBeVisible();
   await expect(page.getByText('Запущенные роботы')).toBeVisible();
-  await page.getByRole('tab', { name: 'Токены' }).click();
+  await page.getByRole('tab', { name: 'Токены', exact: true }).click();
   await expect(page.getByRole('tab', { name: /^Избранное/ })).toHaveAttribute(
     'aria-selected',
     'true',
@@ -441,7 +491,10 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.goto('/trading/tokens');
-  await expect(page.getByRole('tab', { name: 'Токены' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Токены', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
   await page.getByRole('button', { name: 'Новый актив' }).click();
   const addTokenDrawer = page.getByRole('dialog');
   await expect(addTokenDrawer.getByRole('heading', { name: 'Добавить токен' })).toBeVisible();
@@ -552,11 +605,13 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
     'true',
   );
   await expect(page.getByRole('button', { name: 'Список' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Фильтр: Открытые' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: /^Открытые/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.getByRole('tab', { name: /^Выполненные/ })).toBeVisible();
+  await expect(page.getByRole('tab', { name: /^Все задачи/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Сортировка: По изменению' })).toBeVisible();
-  await page.getByRole('button', { name: /^Фильтр:/ }).click();
-  await expect(page.getByRole('menuitemradio', { name: 'Все задачи' })).toBeVisible();
-  await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'Новая задача' }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Предыдущий месяц' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Следующий месяц' })).toBeVisible();
@@ -566,13 +621,17 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
     'aria-pressed',
     'true',
   );
-  await page.getByRole('tab', { name: 'Заметки' }).click();
-  await expect(page.getByRole('tab', { name: 'Заметки' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('button', { name: 'Фильтр: Все' })).toBeVisible();
-  await page.getByRole('button', { name: /^Фильтр:/ }).click();
-  await expect(page.getByRole('menuitemradio', { name: 'С файлами' })).toBeVisible();
-  await expect(page.getByRole('menuitemradio', { name: 'С аудио' })).toBeVisible();
-  await page.keyboard.press('Escape');
+  await page.getByRole('tab', { name: 'Заметки', exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'Заметки', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.getByRole('tab', { name: /^Все заметки/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.getByRole('tab', { name: /^С аудио/ })).toBeVisible();
+  await expect(page.getByRole('tab', { name: /^С файлами/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Новая заметка' }).first()).toBeVisible();
 
   await page.goto('/workspace/secrets');
@@ -584,7 +643,10 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(page.getByRole('button', { name: 'Новый файл' }).first()).toBeVisible();
 
   await page.goto('/trading/tokens');
-  await expect(page.getByRole('tab', { name: 'Токены' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Токены', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
   await page.goto('/finance/statistics?view=crypto');
   await expect(page.getByRole('tab', { name: 'Крипта' })).toHaveAttribute('aria-selected', 'true');
 

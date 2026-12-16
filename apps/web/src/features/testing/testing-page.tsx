@@ -3,7 +3,15 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { Drawer } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
-import { CheckIcon, FilterIcon, SortIcon } from '@/components/ui/icons';
+import { FilterTabs } from '@/components/ui/filter-tabs';
+import {
+  CheckIcon,
+  FolderIcon,
+  PencilIcon,
+  PlayIcon,
+  SortIcon,
+  StopIcon,
+} from '@/components/ui/icons';
 import { PageHeader } from '@/components/ui/page-header';
 import { Select } from '@/components/ui/select';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
@@ -40,7 +48,6 @@ import type {
 import { BotDetailDrawer } from './bot-detail-drawer';
 import { fetchSandboxPresets } from '../sandbox/sandbox-api';
 import { BotCard } from './bot-card';
-import { BotStrategyTabs } from './bot-strategy-tabs';
 import { TokenGroupTabs } from '../watchlist/token-groups';
 import { StrategyIcon } from './strategy-icon';
 import { StrategyParamInputs } from './strategy-param-inputs';
@@ -71,11 +78,18 @@ const sortOptions: Array<{ value: Sort; label: string }> = [
 type BotStatusFilter = 'all' | 'running' | 'stopped' | 'draft';
 
 const statusFilterOptions: Array<{ value: BotStatusFilter; label: string }> = [
-  { value: 'all', label: 'Все' },
+  { value: 'all', label: 'Все роботы' },
   { value: 'running', label: 'Работают' },
   { value: 'stopped', label: 'Остановлены' },
   { value: 'draft', label: 'Черновики' },
 ];
+
+const statusFilterIcons = {
+  all: <FolderIcon className="h-4 w-4" />,
+  running: <PlayIcon className="h-4 w-4" />,
+  stopped: <StopIcon className="h-4 w-4" />,
+  draft: <PencilIcon className="h-4 w-4" />,
+} as const;
 
 const defaultParams: Record<string, unknown> = {};
 
@@ -126,7 +140,6 @@ export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
   const [sort, setSort] = useState<Sort>('pnl');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<BotStatusFilter>('all');
-  const [strategyFilter, setStrategyFilter] = useState<string | null>(null);
   const [botDialogOpen, setBotDialogOpen] = useState(false);
   const [presetId, setPresetId] = useState('');
   const [editingBot, setEditingBot] = useState<BotSummary | null>(null);
@@ -214,9 +227,9 @@ export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
     };
   })();
   const allBots = bots.data?.data ?? [];
-  const filteredBots = allBots
-    .filter((bot) => statusFilter === 'all' || bot.status === statusFilter)
-    .filter((bot) => strategyFilter === null || bot.strategy.key === strategyFilter);
+  const filteredBots = allBots.filter(
+    (bot) => statusFilter === 'all' || bot.status === statusFilter,
+  );
   const sortedBots = filterBySearch(filteredBots, search, (bot) => [bot.name]).sort((a, b) =>
     compareBots(a, b, sort),
   );
@@ -564,13 +577,6 @@ export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
               aria-label="Поиск роботов"
               className="h-9 w-full rounded-full border-zinc-200/70 bg-white px-5 shadow-sm sm:w-[300px] xl:w-[340px]"
             />
-            <WorkspaceMenu
-              label="Фильтр"
-              icon={<FilterIcon />}
-              value={statusFilter}
-              options={statusFilterOptions}
-              onChange={setStatusFilter}
-            />
           </div>
         }
       />
@@ -588,7 +594,17 @@ export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
         </div>
       ) : null}
 
-      <BotStrategyTabs bots={allBots} value={strategyFilter} onChange={setStrategyFilter} />
+      <FilterTabs
+        value={statusFilter}
+        onChange={setStatusFilter}
+        ariaLabel="Фильтр роботов"
+        options={statusFilterOptions.map((item) => ({
+          ...item,
+          icon: statusFilterIcons[item.value],
+          testId: `robots-tab-${item.value}`,
+          count: allBots.filter((bot) => item.value === 'all' || bot.status === item.value).length,
+        }))}
+      />
 
       {bots.isPending ? (
         <LoadingRows rows={6} />

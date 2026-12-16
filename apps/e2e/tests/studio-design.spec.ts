@@ -121,7 +121,10 @@ test('studio and financial appearances toggle and roll back to light', async ({ 
   await page.goto('/workspace/notes');
   await expect(page.locator('.studio-workspace')).toHaveCount(1);
   await expect(page.getByRole('status', { name: 'Загрузка страницы' })).toHaveCount(0);
-  await expect(page.getByRole('tab', { name: 'Заметки' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Заметки', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/workspace/notes');
@@ -150,7 +153,10 @@ test('studio and financial appearances toggle and roll back to light', async ({ 
   await expect(page.locator('.financial-workspace')).toHaveCount(1);
   await expect(page.locator('.financial-rail')).toHaveCount(1);
   await expect(page.getByRole('link', { name: 'Workspace' })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Заметки' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Заметки', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/workspace/notes');

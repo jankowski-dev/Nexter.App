@@ -1,8 +1,7 @@
-import { FilterIcon, GridIcon, ListIcon, SortIcon } from '@/components/ui/icons';
+import { GridIcon, ListIcon } from '@/components/ui/icons';
 import { useFinancialDesign, useStudioDesign } from '@/lib/design';
 import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
-import { WorkspaceMenu } from './workspace-menu';
 
 export type WorkspaceView = 'list' | 'grid';
 
@@ -81,25 +80,13 @@ export function WorkspaceViewToggle({
   );
 }
 
-export function WorkspaceToolbar<TFilter extends string, TSort extends string>({
+export function WorkspaceToolbar({
   sectionTabs,
-  filters,
-  filter,
-  onFilter,
-  sorts,
-  sort,
-  onSort,
   view,
   onView,
   action,
 }: {
   sectionTabs: ReactNode;
-  filters?: ReadonlyArray<{ value: TFilter; label: string }>;
-  filter?: TFilter;
-  onFilter?: (value: TFilter) => void;
-  sorts?: ReadonlyArray<{ value: TSort; label: string }>;
-  sort?: TSort;
-  onSort?: (value: TSort) => void;
   view?: WorkspaceView;
   onView?: (value: WorkspaceView) => void;
   action?: ReactNode;
@@ -111,24 +98,6 @@ export function WorkspaceToolbar<TFilter extends string, TSort extends string>({
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-0">{sectionTabs}</div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          {!studio && filters && filter !== undefined && onFilter ? (
-            <WorkspaceMenu
-              label="Фильтр"
-              icon={<FilterIcon />}
-              value={filter}
-              options={filters}
-              onChange={onFilter}
-            />
-          ) : null}
-          {!studio && sorts && sort !== undefined && onSort ? (
-            <WorkspaceMenu
-              label="Сортировка"
-              icon={<SortIcon />}
-              value={sort}
-              options={sorts}
-              onChange={onSort}
-            />
-          ) : null}
           {studio && action ? (
             <div className="flex flex-wrap items-center gap-2 [&_.ui-button]:h-9">{action}</div>
           ) : null}

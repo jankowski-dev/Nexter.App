@@ -208,16 +208,6 @@ export function FilesPage({
       />
       <WorkspaceToolbar
         sectionTabs={sectionTabs}
-        sorts={
-          studio
-            ? undefined
-            : [
-                { value: 'updated', label: 'По изменению' },
-                { value: 'created', label: 'По созданию' },
-              ]
-        }
-        sort={sort}
-        onSort={changeSort}
         view={view}
         onView={setView}
         action={

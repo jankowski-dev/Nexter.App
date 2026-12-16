@@ -2,6 +2,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { FilterTabs } from '@/components/ui/filter-tabs';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { fetchNotes, updateNote } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
@@ -10,7 +11,14 @@ import { useStudioDesign } from '@/lib/design';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import type { Note } from '@nexter/contracts';
-import { BookmarkIcon, NotebookIcon, PaperclipIcon, TrashIcon } from '@/components/ui/icons';
+import {
+  AudioIcon,
+  BookmarkIcon,
+  FolderIcon,
+  NotebookIcon,
+  PaperclipIcon,
+  TrashIcon,
+} from '@/components/ui/icons';
 import { NoteDrawer } from './note-drawer';
 import { sortNotes } from './notes-sort';
 import { WorkspaceToolbar } from '../workspace/workspace-toolbar';
@@ -25,10 +33,16 @@ type NoteSort = 'updated' | 'created';
 type NoteView = 'list' | 'grid';
 
 const noteFilters: ReadonlyArray<{ value: NoteFilter; label: string }> = [
-  { value: 'all', label: 'Все' },
-  { value: 'files', label: 'С файлами' },
+  { value: 'all', label: 'Все заметки' },
   { value: 'audio', label: 'С аудио' },
+  { value: 'files', label: 'С файлами' },
 ];
+
+const noteFilterIcons = {
+  all: <FolderIcon className="h-4 w-4" />,
+  audio: <AudioIcon className="h-4 w-4" />,
+  files: <PaperclipIcon className="h-4 w-4" />,
+} as const;
 
 const noteSorts: ReadonlyArray<{ value: NoteSort; label: string }> = [
   { value: 'updated', label: 'По изменению' },
@@ -109,9 +123,6 @@ export function NotesPage({
       <WorkspaceHeader
         search={search}
         onSearch={onSearch}
-        filters={noteFilters}
-        filter={filter}
-        onFilter={setFilter}
         sorts={noteSorts}
         sort={sort}
         onSort={changeSort}
@@ -120,15 +131,19 @@ export function NotesPage({
       />
       <WorkspaceToolbar
         sectionTabs={sectionTabs}
-        filters={studio ? undefined : noteFilters}
-        filter={filter}
-        onFilter={setFilter}
-        sorts={studio ? undefined : noteSorts}
-        sort={sort}
-        onSort={changeSort}
         view={view}
         onView={setView}
         action={<Button onClick={() => setDrawer({ note: null })}>Новая заметка</Button>}
+      />
+
+      <FilterTabs
+        value={filter}
+        onChange={setFilter}
+        ariaLabel="Фильтр заметок"
+        options={noteFilters.map((item) => ({
+          ...item,
+          icon: noteFilterIcons[item.value],
+        }))}
       />
 
       {error ? (

@@ -1,4 +1,6 @@
 import { OmIcon, type OmIconName } from '@/components/ui/om-icons';
+import { FilterTabs } from '@/components/ui/filter-tabs';
+import { CalendarIcon } from '@/components/ui/icons';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { TokenIcon } from '@/components/token-icon';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
@@ -357,6 +359,7 @@ export function CryptoStatisticsPage() {
   const periodOptions = statisticsPeriods.map((period) => ({
     value: period.value,
     label: period.label,
+    icon: <CalendarIcon className="h-4 w-4" />,
     testId: `statistics-period-${period.value}`,
   }));
   const equityModeOptions: ReadonlyArray<{
@@ -371,7 +374,7 @@ export function CryptoStatisticsPage() {
   return (
     <div className="cs-page" data-testid="crypto-statistics" aria-busy={stats.isFetching}>
       <div className="cs-period-bar">
-        <SegmentedControl
+        <FilterTabs
           value={preset}
           onChange={setPreset}
           options={periodOptions}
@@ -930,12 +933,6 @@ export function CryptoStatisticsPage() {
           </table>
         </div>
       </article>
-
-      <div className="cs-note cs-note--bottom">
-        <OmIcon name="info" className="cs-icon-xs" />
-        Налоги не рассчитываются. Статистика построена по FIFO-списаниям, комиссиям и сетевым
-        сборам; данные обновляются автоматически.
-      </div>
     </div>
   );
 }

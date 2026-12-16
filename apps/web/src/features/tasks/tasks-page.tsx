@@ -1,5 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { FilterTabs } from '@/components/ui/filter-tabs';
+import { CheckIcon, ClockIcon, FolderIcon } from '@/components/ui/icons';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { createTask, fetchTasks, updateTask } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
@@ -11,7 +13,6 @@ import { TaskDialog } from './task-dialog';
 import { TaskCompactRow } from './task-row';
 import { WorkspaceToolbar } from '../workspace/workspace-toolbar';
 import { WorkspaceHeader } from '../workspace/workspace-header';
-import { useStudioDesign } from '@/lib/design';
 
 type TaskFilter = 'all' | 'open' | 'done';
 type TaskView = 'list' | 'calendar';
@@ -22,6 +23,12 @@ const taskFilters: ReadonlyArray<{ value: TaskFilter; label: string }> = [
   { value: 'done', label: 'Выполненные' },
   { value: 'all', label: 'Все задачи' },
 ];
+
+const taskFilterIcons = {
+  open: <ClockIcon className="h-4 w-4" />,
+  done: <CheckIcon className="h-4 w-4" />,
+  all: <FolderIcon className="h-4 w-4" />,
+} as const;
 
 const taskSorts: ReadonlyArray<{ value: TaskSort; label: string }> = [
   { value: 'updated', label: 'По изменению' },
@@ -58,7 +65,6 @@ export function TasksPage({
   sectionTabs: ReactNode;
 }) {
   const queryClient = useQueryClient();
-  const studio = useStudioDesign();
   const [view, setView] = useState<TaskView>('calendar');
   const [month, setMonth] = useState(
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
@@ -186,9 +192,6 @@ export function TasksPage({
       <WorkspaceHeader
         search={search}
         onSearch={onSearch}
-        filters={taskFilters}
-        filter={filter}
-        onFilter={setFilter}
         sorts={taskSorts}
         sort={sort}
         onSort={changeSort}
@@ -197,12 +200,6 @@ export function TasksPage({
       />
       <WorkspaceToolbar
         sectionTabs={sectionTabs}
-        filters={studio ? undefined : taskFilters}
-        filter={filter}
-        onFilter={setFilter}
-        sorts={studio ? undefined : taskSorts}
-        sort={sort}
-        onSort={changeSort}
         view={view === 'calendar' ? 'grid' : 'list'}
         onView={(next) => setView(next === 'grid' ? 'calendar' : 'list')}
         action={
@@ -212,6 +209,18 @@ export function TasksPage({
             Новая задача
           </Button>
         }
+      />
+
+      <FilterTabs
+        value={filter}
+        onChange={setFilter}
+        ariaLabel="Фильтр задач"
+        options={taskFilters.map((item) => ({
+          ...item,
+          icon: taskFilterIcons[item.value],
+          count: rows.filter((task) => (item.value === 'all' ? true : task.status === item.value))
+            .length,
+        }))}
       />
 
       {error ? (

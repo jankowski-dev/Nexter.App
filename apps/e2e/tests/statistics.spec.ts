@@ -187,18 +187,23 @@ test('trading statistics renders the cockpit with presets and charts', async ({ 
   await expect(root.locator('svg.recharts-surface').first()).toBeVisible();
 
   for (const label of ['Сегодня', 'Неделя', 'Месяц', 'Текущий год', 'Последний год', 'Всё время']) {
-    await expect(root.getByRole('button', { name: label, exact: true })).toBeVisible();
+    await expect(root.getByRole('tab', { name: label, exact: true })).toBeVisible();
   }
 
-  // Period tabs use the shared SegmentedControl and stay in normal page flow.
+  // Period filter tabs follow the Tokens/Files chip language and stay in normal flow.
   const periodBar = root.locator('.cs-period-bar');
   await expect
     .poll(() => periodBar.evaluate((element) => getComputedStyle(element).position))
     .toBe('static');
-  const periodGroup = root.getByTestId('statistics-period-all').locator('xpath=..');
-  await expect(periodGroup).toHaveClass(/rounded-xl/);
-  await expect(periodGroup).toHaveClass(/border-zinc-200/);
-  await expect(root.getByTestId('statistics-period-all')).toHaveClass(/bg-emerald-50/);
+  const allTab = root.getByTestId('statistics-period-all');
+  await expect(allTab).toHaveAttribute('role', 'tab');
+  await expect(allTab).toHaveAttribute('aria-selected', 'true');
+  await expect(allTab).toHaveClass(/rounded-full/);
+  await expect(allTab).toHaveClass(/border-emerald-200/);
+  await expect(allTab).toHaveClass(/bg-emerald-50/);
+  await expect(root.getByTestId('statistics-period-day')).toHaveClass(/rounded-full/);
+  await expect(root.getByTestId('statistics-period-day')).toHaveClass(/bg-white/);
+  await expect(root.getByText(/Налоги не рассчитываются/)).toHaveCount(0);
 
   await expect.poll(async () => root.locator('path.cs-lc-bar').count()).toBeGreaterThan(0);
 
@@ -210,7 +215,7 @@ test('trading statistics renders the cockpit with presets and charts', async ({ 
   );
   await root.getByTestId('statistics-period-week').click();
   await weekResponse;
-  await expect(root.getByTestId('statistics-period-week')).toHaveAttribute('aria-pressed', 'true');
+  await expect(root.getByTestId('statistics-period-week')).toHaveAttribute('aria-selected', 'true');
   await expect(root.getByText('Детализация по дням').first()).toBeVisible();
   await expect
     .poll(async () => root.locator('path.cs-lc-bar[fill^="url(#cs-neg"]').count())
@@ -252,7 +257,7 @@ test('trading statistics renders the cockpit with presets and charts', async ({ 
     await root.getByTestId(`statistics-period-${preset}`).click();
     await responsePromise;
     await expect(root.getByTestId(`statistics-period-${preset}`)).toHaveAttribute(
-      'aria-pressed',
+      'aria-selected',
       'true',
     );
     await expect(root.getByText('Детализация по месяцам').first()).toBeVisible();
