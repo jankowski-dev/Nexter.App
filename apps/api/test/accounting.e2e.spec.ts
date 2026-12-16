@@ -10,6 +10,7 @@ import {
   createDb,
   lots,
   notifications,
+  portfolioSnapshots,
   postings,
   tradeGroups,
   transactions,
@@ -2207,5 +2208,416 @@ describe.runIf(canRun)('Accounting e2e', () => {
     const netDeposits = new Decimal(summary.body.netDepositsUsd);
     const totalPnl = new Decimal(summary.body.totalPnlUsd);
     expect(equity.minus(netDeposits).toFixed(8)).toBe(totalPnl.toFixed(8));
+  }, 60_000);
+
+  it('builds crypto statistics for presets, comparison, series and records', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const assets = await getAssets(agent);
+    const usdc = assets.find((asset) => asset.chainCode === 'bsc' && asset.symbol === 'USDC');
+    const link = assets.find((asset) => asset.chainCode === 'bsc' && asset.symbol === 'LINK');
+    const wallet = (await getAccounts(agent)).find((account) => account.name === 'Tangem BSC');
+    expect(usdc).toBeDefined();
+    expect(link).toBeDefined();
+    expect(wallet).toBeDefined();
+
+    const emptyDay = await agent.get('/api/v1/reports/statistics?preset=day').expect(200);
+    expect(emptyDay.body.summary).toMatchObject({
+      realizedPnlUsd: '0.00000000',
+      netPnlUsd: '0.00000000',
+      tradesCount: 0,
+      transactionsCount: 0,
+    });
+    expect(emptyDay.body.byAsset).toEqual([]);
+    expect(emptyDay.body.series.buckets.length).toBeGreaterThan(0);
+    expect(
+      emptyDay.body.series.buckets.every(
+        (bucket: { tradesCount: number; realizedPnlUsd: string }) =>
+          bucket.tradesCount === 0 && bucket.realizedPnlUsd === '0.00000000',
+      ),
+    ).toBe(true);
+    const emptyAll = await agent.get('/api/v1/reports/statistics?preset=all').expect(200);
+    expect(emptyAll.body.period.from).toBeNull();
+    expect(emptyAll.body.comparison).toBeNull();
+    expect(emptyAll.body.series.buckets).toEqual([]);
+    expect(emptyAll.body.byAsset).toEqual([]);
+
+    const shift = (value: string, days: number) => {
+      const date = new Date(`${value}T00:00:00.000Z`);
+      date.setUTCDate(date.getUTCDate() + days);
+      return date.toISOString().slice(0, 10);
+    };
+    const today = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Europe/Minsk',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+    const yesterday = shift(today, -1);
+    const yesterdayAt = new Date(`${yesterday}T12:00:00.000+03:00`).toISOString();
+    const todayAt = new Date(`${today}T12:00:00.000+03:00`).toISOString();
+
+    async function openGroups() {
+      const response = await agent
+        .get(`/api/v1/trade-groups?assetId=${link?.id}&limit=100`)
+        .expect(200);
+      return response.body.data as Array<{
+        id: string;
+        status: string;
+        remainingAmount: string;
+      }>;
+    }
+
+    // Previous day: +5 LINK for 100 USDC, sell 2 LINK for 30 USDC -> realized -10.
+    await create(agent, owner.csrf, {
+      type: 'deposit',
+      accountId: wallet?.id,
+      assetId: usdc?.id,
+      amount: '500',
+      usdValue: '500',
+      occurredAt: yesterdayAt,
+    });
+    await create(agent, owner.csrf, {
+      type: 'buy',
+      accountId: wallet?.id,
+      assetId: link?.id,
+      amount: '5',
+      quoteAssetId: usdc?.id,
+      quoteAmount: '100',
+      occurredAt: yesterdayAt,
+    });
+    const yesterdayGroup = (await openGroups()).find(
+      (group) => group.status !== 'closed' && Number(group.remainingAmount) > 0,
+    );
+    expect(yesterdayGroup).toBeDefined();
+    await create(agent, owner.csrf, {
+      type: 'sell',
+      accountId: wallet?.id,
+      assetId: link?.id,
+      tradeGroupId: yesterdayGroup?.id,
+      amount: '2',
+      proceedsAssetId: usdc?.id,
+      proceedsAmount: '30',
+      occurredAt: yesterdayAt,
+    });
+
+    // Today: +10 LINK for 150 USDC, sell 4 LINK for 80 USDC -> realized +20.
+    await create(agent, owner.csrf, {
+      type: 'deposit',
+      accountId: wallet?.id,
+      assetId: usdc?.id,
+      amount: '1000',
+      usdValue: '1000',
+      occurredAt: todayAt,
+    });
+    await create(agent, owner.csrf, {
+      type: 'buy',
+      accountId: wallet?.id,
+      assetId: link?.id,
+      amount: '10',
+      quoteAssetId: usdc?.id,
+      quoteAmount: '150',
+      occurredAt: todayAt,
+    });
+    const todayGroup = (await openGroups()).find(
+      (group) =>
+        group.id !== yesterdayGroup?.id &&
+        group.status !== 'closed' &&
+        Number(group.remainingAmount) > 0,
+    );
+    expect(todayGroup).toBeDefined();
+    await create(agent, owner.csrf, {
+      type: 'sell',
+      accountId: wallet?.id,
+      assetId: link?.id,
+      tradeGroupId: todayGroup?.id,
+      amount: '4',
+      proceedsAssetId: usdc?.id,
+      proceedsAmount: '80',
+      occurredAt: todayAt,
+    });
+
+    const day = await agent.get('/api/v1/reports/statistics?preset=day').expect(200);
+    expect(day.body.preset).toBe('day');
+    expect(day.body.period).toMatchObject({ from: today, to: today, timezone: 'Europe/Minsk' });
+    expect(day.body.comparisonPeriod).toEqual({ from: yesterday, to: yesterday });
+    expect(day.body.summary).toMatchObject({
+      realizedPnlUsd: '20.00000000',
+      netPnlUsd: '20.00000000',
+      volumeUsd: '80.00000000',
+      tradesCount: 1,
+      winningTrades: 1,
+      losingTrades: 0,
+      winRatePct: '100.00',
+      activeDays: 1,
+      depositsUsd: '1000.00000000',
+      averageWinUsd: '20.00000000',
+      averageLossUsd: null,
+      expectancyUsd: '20.00000000',
+      averageHoldingDays: '0.00',
+    });
+    expect(day.body.summary.bestTrade).toMatchObject({
+      tradeGroupId: todayGroup?.id,
+      symbol: 'LINK',
+      realizedPnlUsd: '20.00000000',
+      returnPct: '33.33',
+    });
+    expect(day.body.summary.worstTrade).toMatchObject({
+      tradeGroupId: todayGroup?.id,
+      symbol: 'LINK',
+      realizedPnlUsd: '20.00000000',
+      returnPct: '33.33',
+    });
+    expect(day.body.comparison).toEqual({
+      periodFrom: yesterday,
+      periodTo: yesterday,
+      realizedPnlDeltaUsd: '30.00000000',
+      netPnlDeltaUsd: '30.00000000',
+      volumeDeltaUsd: '50.00000000',
+      tradesDelta: 0,
+      winRateDeltaPp: '100.00',
+      profitFactorDelta: null,
+    });
+    expect(day.body.byAsset).toEqual([
+      expect.objectContaining({
+        asset: expect.objectContaining({ symbol: 'LINK' }),
+        realizedPnlUsd: '20.00000000',
+        sharePct: '100.00',
+        winRatePct: '100.00',
+      }),
+    ]);
+    expect(day.body.series.buckets.length).toBeGreaterThan(0);
+    expect(day.body.series.buckets.length).toBeLessThanOrEqual(6);
+    expect(
+      day.body.series.buckets.reduce(
+        (sum: number, bucket: { realizedPnlUsd: string }) => sum + Number(bucket.realizedPnlUsd),
+        0,
+      ),
+    ).toBeCloseTo(20, 6);
+    expect(day.body.series.buckets).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          realizedPnlUsd: '20.00000000',
+          depositsUsd: '1000.00000000',
+          tradesCount: 1,
+        }),
+      ]),
+    );
+    expect(day.body.series.equity.length).toBeGreaterThan(0);
+    expect(day.body.series.equity[day.body.series.equity.length - 1]).toEqual(
+      expect.objectContaining({
+        label: expect.any(String),
+        equityUsd: expect.any(String),
+      }),
+    );
+    expect(day.body.summary.capitalEndUsd).toBeTruthy();
+    expect(day.body.summary.maxDrawdownPct).not.toBeNull();
+
+    const week = await agent.get('/api/v1/reports/statistics?preset=week').expect(200);
+    expect(week.body.period).toMatchObject({ from: shift(today, -6), to: today });
+    expect(week.body.comparisonPeriod).toEqual({
+      from: shift(today, -13),
+      to: shift(today, -7),
+    });
+    expect(week.body.summary).toMatchObject({
+      realizedPnlUsd: '10.00000000',
+      netPnlUsd: '10.00000000',
+      grossProfitUsd: '20.00000000',
+      grossLossUsd: '10.00000000',
+      profitFactor: '2.0000',
+      volumeUsd: '110.00000000',
+      tradesCount: 2,
+      winningTrades: 1,
+      losingTrades: 1,
+      winRatePct: '50.00',
+      activeDays: 2,
+      averageWinUsd: '20.00000000',
+      averageLossUsd: '10.00000000',
+      expectancyUsd: '5.00000000',
+      averageHoldingDays: '0.00',
+    });
+    expect(week.body.comparison).toMatchObject({
+      periodFrom: shift(today, -13),
+      periodTo: shift(today, -7),
+      realizedPnlDeltaUsd: '10.00000000',
+      netPnlDeltaUsd: '10.00000000',
+      volumeDeltaUsd: '110.00000000',
+      tradesDelta: 2,
+      winRateDeltaPp: null,
+      profitFactorDelta: null,
+    });
+    expect(week.body.series.buckets).toHaveLength(7);
+    const weekByKey = new Map<string, { realizedPnlUsd: string; tradesCount: number }>(
+      week.body.series.buckets.map(
+        (bucket: { key: string; realizedPnlUsd: string; tradesCount: number }) => [
+          bucket.key,
+          bucket,
+        ],
+      ),
+    );
+    expect(weekByKey.get(today)).toMatchObject({
+      realizedPnlUsd: '20.00000000',
+      tradesCount: 1,
+    });
+    expect(weekByKey.get(yesterday)).toMatchObject({
+      realizedPnlUsd: '-10.00000000',
+      tradesCount: 1,
+    });
+    expect(
+      week.body.series.buckets.reduce(
+        (sum: number, bucket: { tradesCount: number }) => sum + bucket.tradesCount,
+        0,
+      ),
+    ).toBe(week.body.summary.tradesCount);
+
+    const month = await agent.get('/api/v1/reports/statistics?preset=month').expect(200);
+    expect(month.body.period).toMatchObject({ from: shift(today, -29), to: today });
+    expect(month.body.series.buckets).toHaveLength(10);
+    expect(
+      month.body.series.buckets.reduce(
+        (sum: number, bucket: { realizedPnlUsd: string }) => sum + Number(bucket.realizedPnlUsd),
+        0,
+      ),
+    ).toBeCloseTo(10, 6);
+    expect(
+      month.body.series.buckets.reduce(
+        (sum: number, bucket: { tradesCount: number }) => sum + bucket.tradesCount,
+        0,
+      ),
+    ).toBe(month.body.summary.tradesCount);
+
+    const yearStart = shift(today, -364);
+    const year = await agent.get('/api/v1/reports/statistics?preset=year').expect(200);
+    expect(year.body.period).toMatchObject({ from: yearStart, to: today });
+    expect(year.body.comparisonPeriod).toEqual({
+      from: shift(yearStart, -365),
+      to: shift(yearStart, -1),
+    });
+    expect(year.body.summary).toMatchObject({ realizedPnlUsd: '10.00000000', tradesCount: 2 });
+    expect(year.body.series.buckets.length).toBeGreaterThanOrEqual(12);
+    expect(year.body.series.buckets.length).toBeLessThanOrEqual(13);
+    expect(
+      year.body.series.buckets.reduce(
+        (sum: number, bucket: { realizedPnlUsd: string }) => sum + Number(bucket.realizedPnlUsd),
+        0,
+      ),
+    ).toBeCloseTo(10, 6);
+
+    const yearNumber = Number(today.slice(0, 4));
+    const monthNumber = Number(today.slice(5, 7));
+    const dayNumber = Number(today.slice(8, 10));
+    const previousYear = yearNumber - 1;
+    const maxDay = new Date(Date.UTC(previousYear, monthNumber, 0)).getUTCDate();
+    const previousYearSameDate = `${previousYear}-${String(monthNumber).padStart(2, '0')}-${String(
+      Math.min(dayNumber, maxDay),
+    ).padStart(2, '0')}`;
+    const ytd = await agent.get('/api/v1/reports/statistics?preset=ytd').expect(200);
+    expect(ytd.body.period).toMatchObject({ from: `${yearNumber}-01-01`, to: today });
+    expect(ytd.body.comparisonPeriod).toEqual({
+      from: `${previousYear}-01-01`,
+      to: previousYearSameDate,
+    });
+    expect(ytd.body.series.buckets).toHaveLength(monthNumber);
+    const ytdIncludesYesterday = yesterday >= `${yearNumber}-01-01`;
+    expect(ytd.body.summary).toMatchObject(
+      ytdIncludesYesterday
+        ? { realizedPnlUsd: '10.00000000', tradesCount: 2, activeDays: 2 }
+        : { realizedPnlUsd: '20.00000000', tradesCount: 1, activeDays: 1 },
+    );
+
+    const all = await agent.get('/api/v1/reports/statistics?preset=all').expect(200);
+    expect(all.body.preset).toBe('all');
+    expect(all.body.period).toMatchObject({
+      from: yesterday,
+      to: today,
+      timezone: 'Europe/Minsk',
+    });
+    expect(all.body.comparison).toBeNull();
+    expect(all.body.comparisonPeriod).toBeNull();
+    expect(all.body.summary).toMatchObject({
+      realizedPnlUsd: '10.00000000',
+      netPnlUsd: '10.00000000',
+      volumeUsd: '110.00000000',
+      tradesCount: 2,
+      winningTrades: 1,
+      losingTrades: 1,
+      winRatePct: '50.00',
+      activeDays: 2,
+      depositsUsd: '1500.00000000',
+    });
+    expect(all.body.summary.bestTrade).toMatchObject({
+      symbol: 'LINK',
+      realizedPnlUsd: '20.00000000',
+      returnPct: '33.33',
+    });
+    expect(all.body.summary.worstTrade).toMatchObject({
+      symbol: 'LINK',
+      realizedPnlUsd: '-10.00000000',
+      returnPct: '-25.00',
+    });
+    expect(all.body.byAsset).toEqual([
+      expect.objectContaining({
+        asset: expect.objectContaining({ symbol: 'LINK' }),
+        realizedPnlUsd: '10.00000000',
+        grossProfitUsd: '20.00000000',
+        grossLossUsd: '10.00000000',
+        profitFactor: '2.0000',
+        winningTrades: 1,
+        losingTrades: 1,
+        sharePct: '100.00',
+        winRatePct: '50.00',
+      }),
+    ]);
+    expect(all.body.series.buckets.length).toBeGreaterThanOrEqual(1);
+    expect(
+      all.body.series.buckets.reduce(
+        (sum: number, bucket: { realizedPnlUsd: string }) => sum + Number(bucket.realizedPnlUsd),
+        0,
+      ),
+    ).toBeCloseTo(10, 6);
+    expect(
+      all.body.series.buckets.reduce(
+        (sum: number, bucket: { tradesCount: number }) => sum + bucket.tradesCount,
+        0,
+      ),
+    ).toBe(all.body.summary.tradesCount);
+
+    // Snapshot-backed equity: ytd/year/all collapse daily snapshots to one point per month
+    // (with a unique label), while week keeps daily points. Drawdown stays deterministic.
+    await db.insert(portfolioSnapshots).values([
+      {
+        userId: owner.userId,
+        snapshotDate: yesterday,
+        cashUsd: '100.00000000',
+        positionsValueUsd: '900.00000000',
+        equityUsd: '1000.00000000',
+      },
+      {
+        userId: owner.userId,
+        snapshotDate: today,
+        cashUsd: '120.00000000',
+        positionsValueUsd: '900.00000000',
+        equityUsd: '1020.00000000',
+      },
+    ]);
+    const sameMonth = yesterday.slice(0, 7) === today.slice(0, 7);
+    const allSnapshots = await agent.get('/api/v1/reports/statistics?preset=all').expect(200);
+    expect(allSnapshots.body.series.equity).toHaveLength(sameMonth ? 1 : 2);
+    const allSnapshotLabels = (
+      allSnapshots.body.series.equity as Array<{ label: string; equityUsd: string }>
+    ).map((point) => point.label);
+    expect(new Set(allSnapshotLabels).size).toBe(allSnapshotLabels.length);
+    expect(allSnapshots.body.series.equity.at(-1)).toMatchObject({
+      equityUsd: '1020.00000000',
+    });
+    expect(allSnapshots.body.summary.maxDrawdownPct).toBe('0.00');
+    const weekSnapshots = await agent.get('/api/v1/reports/statistics?preset=week').expect(200);
+    expect(weekSnapshots.body.series.equity).toHaveLength(2);
+    expect(
+      weekSnapshots.body.series.equity.map((point: { equityUsd: string }) => point.equityUsd),
+    ).toEqual(['1000.00000000', '1020.00000000']);
+    expect(weekSnapshots.body.summary.capitalEndUsd).toBe('1020.00000000');
+
+    await agent.get('/api/v1/reports/statistics?preset=nope').expect(400);
   }, 60_000);
 });

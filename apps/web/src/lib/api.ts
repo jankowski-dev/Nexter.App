@@ -65,6 +65,7 @@ import {
   portfolioSnapshotSchema,
   positionsResponseSchema,
   reportsResponseSchema,
+  statisticsResponseSchema,
   settingsSchema,
   systemStatusSchema,
   stepUpResponseSchema,
@@ -180,6 +181,8 @@ import {
   type PortfolioSnapshot,
   type PositionsResponse,
   type ReportsResponse,
+  type StatisticsPreset,
+  type StatisticsResponse,
   type Settings,
   type SystemStatus,
   type StepUpResponse,
@@ -533,6 +536,14 @@ export async function capturePortfolioSnapshot(): Promise<PortfolioSnapshot> {
 
 export async function fetchReports(from?: string, to?: string): Promise<ReportsResponse> {
   return apiFetch(`/api/v1/reports${queryString({ from, to })}`, {}, reportsResponseSchema);
+}
+
+export async function fetchCryptoStatistics(preset: StatisticsPreset): Promise<StatisticsResponse> {
+  return apiFetch(
+    `/api/v1/reports/statistics${queryString({ preset })}`,
+    {},
+    statisticsResponseSchema,
+  );
 }
 
 export async function fetchTradeGroups(

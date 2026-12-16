@@ -118,11 +118,13 @@ describe('MarketDataService.getPriceHistory', () => {
   }
 
   it('prefers GeckoTerminal candles and falls back to CoinGecko when they are shorter', async () => {
-    const gecko = { getDailyCandles: vi.fn().mockResolvedValue([candle('2026-11-13', '1.5')]) };
+    const recentDate = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+    const earlierDate = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
+    const gecko = { getDailyCandles: vi.fn().mockResolvedValue([candle(recentDate, '1.5')]) };
     const coingecko = {
       getDailyCandles: vi
         .fn()
-        .mockResolvedValue([candle('2026-11-12', '1.2'), candle('2026-11-13', '1.5')]),
+        .mockResolvedValue([candle(earlierDate, '1.2'), candle(recentDate, '1.5')]),
     };
     const service = new MarketDataService(
       {} as never,
@@ -139,8 +141,8 @@ describe('MarketDataService.getPriceHistory', () => {
     expect(coingecko.getDailyCandles).toHaveBeenCalledWith('token', 365);
     expect(history.source).toBe('coingecko');
     expect(history.points).toEqual([
-      { date: '2026-11-12', priceUsd: '1.2' },
-      { date: '2026-11-13', priceUsd: '1.5' },
+      { date: earlierDate, priceUsd: '1.2' },
+      { date: recentDate, priceUsd: '1.5' },
     ]);
   });
 

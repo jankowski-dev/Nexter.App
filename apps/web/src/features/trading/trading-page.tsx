@@ -1,6 +1,8 @@
+import { Suspense, lazy } from 'react';
 import { NavIcon } from '@/components/nav-icon';
 import { SectionTabs } from '@/components/section-tabs';
 import { SegmentedControl } from '@/components/ui/segmented-control';
+import { LoadingRows } from '@/components/ui/states';
 import { useFinancialDesign, useStudioDesign } from '@/lib/design';
 import { JournalPage } from '../journal/journal-page';
 import { OrdersPage } from '../orders/orders-page';
@@ -10,6 +12,12 @@ import { WatchlistPage } from '../watchlist/watchlist-page';
 import { TradingOverview } from './trading-overview';
 import { tradingTabs, type TradingTab } from './trading-tabs';
 import { useNavigate } from '@tanstack/react-router';
+
+const CryptoStatisticsPage = lazy(() =>
+  import('../statistics/crypto-statistics-page').then((module) => ({
+    default: module.CryptoStatisticsPage,
+  })),
+);
 
 export function TradingPage({ tab }: { tab: TradingTab }) {
   const navigate = useNavigate();
@@ -21,6 +29,7 @@ export function TradingPage({ tab }: { tab: TradingTab }) {
     | '/trading/tokens'
     | '/trading/orders'
     | '/trading/journal'
+    | '/trading/statistics'
     | '/trading/robots'
     | '/trading/sandbox'
   > = {
@@ -28,6 +37,7 @@ export function TradingPage({ tab }: { tab: TradingTab }) {
     tokens: '/trading/tokens',
     orders: '/trading/orders',
     journal: '/trading/journal',
+    statistics: '/trading/statistics',
     robots: '/trading/robots',
     sandbox: '/trading/sandbox',
   };
@@ -77,6 +87,11 @@ export function TradingPage({ tab }: { tab: TradingTab }) {
         onChange={(next) => void navigate({ to: routeByTab[next] })}
       />
       {tab === 'overview' ? <TradingOverview /> : null}
+      {tab === 'statistics' ? (
+        <Suspense fallback={<LoadingRows rows={8} />}>
+          <CryptoStatisticsPage />
+        </Suspense>
+      ) : null}
       {tab === 'sandbox' ? <SandboxPage embedded /> : null}
     </div>
   );

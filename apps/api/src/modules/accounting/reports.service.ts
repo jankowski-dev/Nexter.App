@@ -81,8 +81,12 @@ function assetContract(asset: typeof assets.$inferSelect, chainCode: string): As
 export class ReportsService {
   constructor(@Inject(DB) private readonly db: Database) {}
 
-  async report(userId: string, query: ReportsQuery): Promise<ReportsResponse> {
-    const period = await resolveReportPeriod(this.db, userId, query.from, query.to);
+  async report(
+    userId: string,
+    query: ReportsQuery,
+    options: { allowLongRange?: boolean } = {},
+  ): Promise<ReportsResponse> {
+    const period = await resolveReportPeriod(this.db, userId, query.from, query.to, options);
     const timezoneLiteral = sql.raw(`'${period.timezone.replaceAll("'", "''")}'`);
     const monthExpression = sql<string>`to_char(date_trunc('month', ${transactions.occurredAt} AT TIME ZONE ${timezoneLiteral}), 'YYYY-MM')`;
     const monthGroup = sql`date_trunc('month', ${transactions.occurredAt} AT TIME ZONE ${timezoneLiteral})`;

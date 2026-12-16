@@ -71,10 +71,13 @@
 | GET   | `/prices/:assetId`                 | история ручных цен                                                            |
 | POST  | `/prices/:assetId`                 | установить ручную цену fallback                                               |
 | GET   | `/reports`                         | period report (`from`,`to`)                                                   |
+| GET   | `/reports/statistics`              | crypto statistics cockpit (`preset=day\|week\|month\|ytd\|year\|all`)         |
 | GET   | `/export/:dataset.:format`         | CSV export (transactions/trades/etc.)                                         |
 | POST  | `/dashboard/snapshot`              | ручной snapshot                                                               |
 
 `GET /dashboard/summary` includes `closedPnl24hUsd` — lifetime realized P&L of trade groups whose `closed_at` falls in the rolling last 24 hours — and `closedPnlTodayUsd` — the same realized P&L for groups closed since local midnight in `settings.timezone` (used by the manual `PL за сегодня` card). `GET /reports` asset rows include `grossProfitUsd`, `grossLossUsd`, `profitFactor`, `winningTrades` and `losingTrades`, calculated from the same trade-group outcomes as the report summary. `GET /trade-groups?view=profitable|losing` selects closed groups; `active` selects all non-closed groups and `closed` all closed groups.
+
+`GET /reports/statistics?preset=day|week|month|ytd|year|all` (default `all`) returns the `Trading → Статистика` cockpit payload: `period`, `comparisonPeriod`, `summary` (report summary plus volume, average win/loss, expectancy, average holding days, active days, max drawdown, capital start/end and best/worst trade with `returnPct` to cost basis), `comparison` deltas against the previous equal period (`day` yesterday, `week` previous 7 days, `month` previous 30 days, `ytd` the same dates last year, `year` previous 365 days, `all` null), `series.equity`, `series.buckets` (4-hour blocks for `day`, days for `week`, ten 3-day blocks for `month`, months for `ytd`/`year`/`all`), `byAsset` with `sharePct`/`winRatePct`, and `operations`. Period boundaries use `settings.timezone`; calculations reuse `ReportsService.report` and existing snapshots/equity-curve/positions, so FIFO accounting and report formulas are unchanged. No schema migration is required.
 
 ## 5. Watchlist / База токенов
 

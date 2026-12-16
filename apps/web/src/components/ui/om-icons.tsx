@@ -26,7 +26,17 @@ export type OmIconName =
   | 'chevron-right'
   | 'dollar'
   | 'pencil'
-  | 'link';
+  | 'link'
+  | 'calculator'
+  | 'coins'
+  | 'line-chart'
+  | 'coin-stacks'
+  | 'pie'
+  | 'trophy'
+  | 'trending'
+  | 'list'
+  | 'arrow-up'
+  | 'arrow-down';
 
 const paths: Record<OmIconName, React.ReactNode> = {
   bolt: <path d="m13 2-9 12h7l-1 8 9-12h-7Z" />,
@@ -114,6 +124,44 @@ const paths: Record<OmIconName, React.ReactNode> = {
       <path d="M14 11a5 5 0 0 0-7.07 0l-2 2a5 5 0 0 0 7.07 7.07l1.2-1.2" />
     </>
   ),
+  calculator: (
+    <>
+      <rect x="5" y="3" width="14" height="18" rx="2" />
+      <path d="M8 7h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h.01M16 18h.01" />
+    </>
+  ),
+  coins: (
+    <>
+      <ellipse cx="12" cy="6" rx="8" ry="3" />
+      <path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" />
+    </>
+  ),
+  'line-chart': <path d="M4 19V5M4 19h16M7 15l4-5 3 2 4-6" />,
+  'coin-stacks': (
+    <>
+      <rect x="4" y="10" width="7" height="10" rx="1.5" />
+      <rect x="13" y="6" width="7" height="14" rx="1.5" />
+      <path d="M4 14h7M13 10h7" />
+    </>
+  ),
+  pie: (
+    <>
+      <path d="M12 3a9 9 0 1 0 9 9h-9Z" />
+      <path d="M15 3.5V9h5.5A9 9 0 0 0 15 3.5Z" />
+    </>
+  ),
+  trophy: (
+    <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0ZM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3" />
+  ),
+  trending: (
+    <>
+      <path d="m3 17 6-6 4 4 8-8" />
+      <path d="M15 7h6v6" />
+    </>
+  ),
+  list: <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />,
+  'arrow-up': <path d="M12 19V5M6 11l6-6 6 6" />,
+  'arrow-down': <path d="M12 5v14M6 13l6 6 6-6" />,
 };
 
 export function OmIcon({ name, className }: { name: OmIconName; className?: string }) {
