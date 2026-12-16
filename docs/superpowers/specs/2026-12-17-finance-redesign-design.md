@@ -97,6 +97,9 @@ Implementation:
 
 ## Rollout / rollback
 
-- No database migration or schema change. No accounting/tax logic change.
-- Pre-deploy encrypted backup and production verification are recorded in `docs/decisions.md` after deploy.
-- Rollback: redeploy the previous Railway image (commit `3a9fee2` / deployment `1dee1a14-136a-4aec-bc2e-c181fa2286c1`); the additive `/finance/statistics` API endpoint is backward compatible and requires no data rollback. The old route redirects remain in the new bundle; rolling back restores the old five-tab UI and old API behavior.
+- Deployed commit `6c43925`; Railway deployment `e14e1d46-b87a-475c-b3d7-1372e5fab4f9` reached `SUCCESS` (build 02:17:19, deploy 02:17:46, success 02:18:12 local).
+- Pre-deploy encrypted backup: `C:\Users\user\nexter-backups\nexter-2026-12-16T22-52-36-483Z.dump.enc` (40,216,295 bytes; plaintext dump SHA-256 `81a98498467edfa85b739436cb720460d705607184c436734a71ac9e81d970a5`, encrypted SHA-256 `4b65e4d5a98f5b177f113f9ac8d9915818d5fcad33ef66888bda10a0c6d1f591`, createdAt `2026-12-16T22:53:45.252Z`).
+- Baseline before deploy: commit `3a9fee2`, deployment `1dee1a14-136a-4aec-bc2e-c181fa2286c1`, `/health`/`/ready` 200, bundle `assets/index-BUqln7Cq.js` / `assets/index-_NY2dJP1.css`.
+- Production verification: `/health` 200, `/ready` 200 (`database: "ok"`), `/finance`, `/finance/journal`, `/finance/accounts`, `/finance/statistics`, `/finance/operations`, `/finance/categories`, `/finance/statistics?view=crypto`, `/trading/statistics`, `/login` all 200 serving new bundle `assets/index-3hjBVsaQ.js` / `assets/index-BtQZmNdP.css` (contains `finance/journal` and `finance-workspace`); unauthenticated `/api/v1/finance/statistics?preset=month` and `/api/v1/finance/summary` return 401.
+- Migrations: unchanged at 66; no schema/data migration.
+- Rollback: redeploy previous image `1dee1a14-136a-4aec-bc2e-c181fa2286c1` (commit `3a9fee2`) in Railway and verify `/health`, `/ready` and old bundle. The additive `/finance/statistics` endpoint is backward compatible and requires no data rollback. The old route redirects remain in the new bundle; rolling back restores the old five-tab UI and old API behavior.
