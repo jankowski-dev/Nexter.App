@@ -112,6 +112,29 @@ test('setup, TOTP, login and password change through the real UI', async ({ page
   await page.getByRole('button', { name: 'Сохранить и заблокировать' }).click();
 
   await expect(page.getByText('Приложение заблокировано')).toBeVisible();
+  await expect(page.locator('.auth-page--lock .auth-panel')).toBeVisible();
+  await expect(page.locator('.auth-page--lock .auth-orbit')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Разблокировать' })).toBeVisible();
+  const lockScene = await page.locator('.auth-page--lock .auth-panel').evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { background: style.backgroundImage, backdrop: style.backdropFilter };
+  });
+  expect(lockScene.background).toContain('rgba(');
+  expect(lockScene.backdrop).toContain('blur');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const lockMobile = await page.locator('.auth-page--lock').evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return {
+      overflow: element.scrollWidth - element.clientWidth,
+      left: rect.left,
+      right: rect.right,
+      viewport: window.innerWidth,
+    };
+  });
+  expect(lockMobile.overflow).toBeLessThanOrEqual(0);
+  expect(lockMobile.left).toBeGreaterThanOrEqual(0);
+  expect(lockMobile.right).toBeLessThanOrEqual(lockMobile.viewport);
+  await page.setViewportSize({ width: 1280, height: 720 });
   const lockLogo = page.locator('.auth-logo');
   const lockCanvas = lockLogo.locator('canvas');
   await expect(lockLogo).toHaveAttribute('aria-label', 'Nexter');

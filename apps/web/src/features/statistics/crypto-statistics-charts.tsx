@@ -138,16 +138,16 @@ export function StatisticsBarChart({
               dataKey="label"
               tickLine={false}
               axisLine={false}
-              tick={{ fill: chartPalette.axis, fontSize: 10 }}
+              tick={{ fill: chartPalette.axis, fontSize: 12 }}
               interval="preserveStartEnd"
               minTickGap={8}
             />
             <YAxis
               tickLine={false}
               axisLine={false}
-              tick={{ fill: chartPalette.axis, fontSize: 10 }}
+              tick={{ fill: chartPalette.axis, fontSize: 12 }}
               tickFormatter={(value: number) => formatUsdCompact(String(value))}
-              width={58}
+              width={72}
             />
             <ReferenceLine y={0} stroke={chartPalette.zero} strokeWidth={1.2} />
             <Tooltip
@@ -159,7 +159,7 @@ export function StatisticsBarChart({
             />
             <Bar
               dataKey="realized"
-              maxBarSize={44}
+              maxBarSize={48}
               isAnimationActive
               animationDuration={550}
               shape={(props: BarShapeProps) => <RoundedBar {...props} />}
@@ -251,16 +251,16 @@ export function StatisticsLineChart({
             dataKey="label"
             tickLine={false}
             axisLine={false}
-            tick={{ fill: chartPalette.axis, fontSize: 10 }}
+            tick={{ fill: chartPalette.axis, fontSize: 12 }}
             interval="preserveStartEnd"
             minTickGap={18}
           />
           <YAxis
             tickLine={false}
             axisLine={false}
-            tick={{ fill: chartPalette.axis, fontSize: 10 }}
+            tick={{ fill: chartPalette.axis, fontSize: 12 }}
             tickFormatter={(value: number) => formatUsdCompact(String(value))}
-            width={58}
+            width={72}
             domain={['auto', 'auto']}
           />
           <Tooltip

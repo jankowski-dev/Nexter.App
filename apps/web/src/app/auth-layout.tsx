@@ -22,7 +22,7 @@ const stars = [
   { x: 330, y: 336, r: 0.6, delay: '-1.9s', duration: '5.9s' },
 ] as const;
 
-function AuthBackdrop() {
+export function AuthBackdrop() {
   return (
     <div className="auth-visual-decor" aria-hidden="true">
       <div className="auth-aurora auth-aurora--rose" />
@@ -86,7 +86,7 @@ function AuthBackdrop() {
   );
 }
 
-function AuthOrbit() {
+export function AuthOrbit() {
   return (
     <svg className="auth-orbit" viewBox="0 0 800 800" fill="none" aria-hidden="true">
       <defs>
@@ -147,7 +147,7 @@ function AuthOrbit() {
   );
 }
 
-function BrandMark({ small = false }: { small?: boolean }) {
+export function BrandMark({ small = false }: { small?: boolean }) {
   return (
     <span
       className={small ? 'auth-brand-mark auth-brand-mark--small' : 'auth-brand-mark'}

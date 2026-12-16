@@ -190,6 +190,16 @@ test('trading statistics renders the cockpit with presets and charts', async ({ 
     await expect(root.getByRole('button', { name: label, exact: true })).toBeVisible();
   }
 
+  // Period tabs use the shared SegmentedControl and stay in normal page flow.
+  const periodBar = root.locator('.cs-period-bar');
+  await expect
+    .poll(() => periodBar.evaluate((element) => getComputedStyle(element).position))
+    .toBe('static');
+  const periodGroup = root.getByTestId('statistics-period-all').locator('xpath=..');
+  await expect(periodGroup).toHaveClass(/rounded-xl/);
+  await expect(periodGroup).toHaveClass(/border-zinc-200/);
+  await expect(root.getByTestId('statistics-period-all')).toHaveClass(/bg-emerald-50/);
+
   await expect.poll(async () => root.locator('path.cs-lc-bar').count()).toBeGreaterThan(0);
 
   // Week has two non-empty buckets: today's profit and yesterday's loss.

@@ -1,4 +1,5 @@
 import { OmIcon, type OmIconName } from '@/components/ui/om-icons';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { TokenIcon } from '@/components/token-icon';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { fetchCryptoStatistics } from '@/lib/api';
@@ -353,24 +354,29 @@ export function CryptoStatisticsPage() {
   const detailEmpty = data.series.buckets.length === 0 || summary.transactionsCount === 0;
   const hasEquity = data.series.equity.length > 0;
   const barEmpty = summary.tradesCount === 0;
+  const periodOptions = statisticsPeriods.map((period) => ({
+    value: period.value,
+    label: period.label,
+    testId: `statistics-period-${period.value}`,
+  }));
+  const equityModeOptions: ReadonlyArray<{
+    value: 'equity' | 'pnl';
+    label: string;
+    testId: string;
+  }> = [
+    { value: 'equity', label: 'Капитал', testId: 'statistics-equity-mode-equity' },
+    { value: 'pnl', label: 'Накопленный PL', testId: 'statistics-equity-mode-pnl' },
+  ];
 
   return (
     <div className="cs-page" data-testid="crypto-statistics" aria-busy={stats.isFetching}>
       <div className="cs-period-bar">
-        <div className="cs-period-pills" role="group" aria-label="Период статистики">
-          {statisticsPeriods.map((period) => (
-            <button
-              key={period.value}
-              type="button"
-              className={preset === period.value ? 'active' : undefined}
-              aria-pressed={preset === period.value}
-              data-testid={`statistics-period-${period.value}`}
-              onClick={() => setPreset(period.value)}
-            >
-              {period.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          value={preset}
+          onChange={setPreset}
+          options={periodOptions}
+          ariaLabel="Период статистики"
+        />
         <div className="cs-range">
           <OmIcon name="calendar" className="cs-icon-sm" />
           <span>{rangeLabel}</span>
@@ -612,24 +618,13 @@ export function CryptoStatisticsPage() {
                 <small>{chartSubtitle}</small>
               </div>
             </div>
-            <div className="cs-seg" role="group" aria-label="Режим графика капитала">
-              <button
-                type="button"
-                className={equityMode === 'equity' ? 'active' : undefined}
-                aria-pressed={equityMode === 'equity'}
-                onClick={() => setEquityMode('equity')}
-              >
-                Капитал
-              </button>
-              <button
-                type="button"
-                className={equityMode === 'pnl' ? 'active' : undefined}
-                aria-pressed={equityMode === 'pnl'}
-                onClick={() => setEquityMode('pnl')}
-              >
-                Накопленный PL
-              </button>
-            </div>
+            <SegmentedControl
+              value={equityMode}
+              onChange={setEquityMode}
+              options={equityModeOptions}
+              ariaLabel="Режим графика капитала"
+              size="sm"
+            />
           </div>
           <StatisticsLineChart
             data={chartData}

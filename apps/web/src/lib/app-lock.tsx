@@ -1,6 +1,8 @@
+import { AuthBackdrop, AuthOrbit, BrandMark } from '@/app/auth-layout';
 import { NexterLogo } from '@/components/nexter-logo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { FormError } from '@/features/auth/form-helpers';
 import { apiPost } from '@/lib/api';
 import { useBodyScrollLock } from '@/lib/use-body-scroll-lock';
 import { useConfirm } from './confirm';
@@ -109,14 +111,33 @@ function delay(ms: number): Promise<void> {
 function LockShell({ children }: { children: ReactNode }) {
   return (
     <div
-      className="auth-shell lock-overlay"
+      className="auth-page auth-page--lock lock-overlay"
+      data-revealed="true"
       role="dialog"
       aria-modal="true"
       aria-label="Блокировка Nexter"
     >
-      <main className="auth-stage">
-        <div className="lock-panel">{children}</div>
-      </main>
+      <div className="auth-scene">
+        <AuthBackdrop />
+        <div className="auth-visual">
+          <div className="auth-hero auth-hero--static">
+            <AuthOrbit />
+            <span className="auth-hero-halo" aria-hidden="true" />
+            <NexterLogo continuous className="auth-logo auth-hero-logo" />
+          </div>
+        </div>
+        <main className="auth-panel-wrap" id="lock-panel">
+          <section className="auth-panel">
+            <header className="auth-panel-head">
+              <div className="auth-panel-brand">
+                <BrandMark small />
+                <span>Nexter</span>
+              </div>
+            </header>
+            <div className="auth-content">{children}</div>
+          </section>
+        </main>
+      </div>
     </div>
   );
 }
@@ -214,28 +235,22 @@ function UnlockScreen({
 
   return (
     <LockShell>
-      <div className="flex flex-col items-center text-center">
-        <NexterLogo continuous className="auth-logo" />
-        <h1 className="mt-7 text-xl font-semibold">
-          {success ? 'Разблокировано' : 'Приложение заблокировано'}
-        </h1>
-        <p className="mt-1 text-sm text-[#c7c7c7]">
-          {success
-            ? 'Сейчас откроем рабочее пространство.'
-            : 'Введите 6-значный код, чтобы продолжить.'}
-        </p>
+      <div className="space-y-5">
+        <div className="text-center">
+          <h1 className="text-xl font-semibold">
+            {success ? 'Разблокировано' : 'Приложение заблокировано'}
+          </h1>
+          <p className="mt-1 text-sm text-zinc-600">
+            {success
+              ? 'Сейчас откроем рабочее пространство.'
+              : 'Введите 6-значный код, чтобы продолжить.'}
+          </p>
+        </div>
 
-        {error ? (
-          <div
-            role="alert"
-            className="mt-5 w-full rounded-lg border border-[#e93f5b]/40 bg-[#e93f5b]/10 px-3 py-2 text-sm text-[#ffb3bf]"
-          >
-            {error}
-          </div>
-        ) : null}
+        {error ? <FormError>{error}</FormError> : null}
 
         <form
-          className={`mt-5 w-full space-y-3 ${shake ? 'auth-shake' : ''}`}
+          className={`space-y-4 ${shake ? 'auth-shake' : ''}`}
           autoComplete="off"
           onSubmit={(event) => {
             event.preventDefault();
@@ -250,6 +265,7 @@ function UnlockScreen({
             maxLength={6}
             autoComplete="off"
             aria-label="Код блокировки"
+            placeholder="••••••"
             value={pin}
             onChange={(event) => {
               const next = event.target.value.replace(/\D/g, '');
@@ -262,7 +278,11 @@ function UnlockScreen({
             autoFocus
             disabled={busy || success || cooldownSeconds > 0}
           />
-          <div className="h-4 text-xs text-[#a8a8a8]" role="status" aria-live="polite">
+          <div
+            className="min-h-5 text-center text-xs text-zinc-500"
+            role="status"
+            aria-live="polite"
+          >
             {success
               ? 'Разблокировано'
               : cooldownSeconds > 0
@@ -271,15 +291,20 @@ function UnlockScreen({
                   ? 'Проверяем…'
                   : ''}
           </div>
+          <Button
+            className="w-full"
+            type="submit"
+            disabled={busy || success || cooldownSeconds > 0 || pin.length !== 6}
+          >
+            {busy ? 'Проверяем…' : 'Разблокировать'}
+          </Button>
         </form>
 
-        <button
-          type="button"
-          className="mt-5 text-xs text-[#a8a8a8] underline-offset-4 hover:text-white hover:underline"
-          onClick={() => void resetAndLogout()}
-        >
-          Забыли код? Сбросить и выйти
-        </button>
+        <div className="text-center text-sm">
+          <button type="button" className="auth-panel-link" onClick={() => void resetAndLogout()}>
+            Забыли код? Сбросить и выйти
+          </button>
+        </div>
       </div>
     </LockShell>
   );
@@ -322,24 +347,18 @@ function SetupScreen({
 
   return (
     <LockShell>
-      <div className="flex flex-col items-center text-center">
-        <NexterLogo continuous className="auth-logo" />
-        <h1 className="mt-7 text-xl font-semibold">Код блокировки</h1>
-        <p className="mt-1 text-sm text-[#c7c7c7]">
-          Придумайте 6 цифр для быстрой разблокировки. Код хранится только на этом устройстве.
-        </p>
+      <div className="space-y-5">
+        <div className="text-center">
+          <h1 className="text-xl font-semibold">Код блокировки</h1>
+          <p className="mt-1 text-sm text-zinc-600">
+            Придумайте 6 цифр для быстрой разблокировки. Код хранится только на этом устройстве.
+          </p>
+        </div>
 
-        {error ? (
-          <div
-            role="alert"
-            className="mt-5 w-full rounded-lg border border-[#e93f5b]/40 bg-[#e93f5b]/10 px-3 py-2 text-sm text-[#ffb3bf]"
-          >
-            {error}
-          </div>
-        ) : null}
+        {error ? <FormError>{error}</FormError> : null}
 
         <form
-          className="mt-5 w-full space-y-3"
+          className="space-y-4"
           autoComplete="off"
           onSubmit={(event) => {
             event.preventDefault();
@@ -379,16 +398,13 @@ function SetupScreen({
           </Button>
         </form>
 
-        <button
-          type="button"
-          className="mt-5 text-xs text-[#a8a8a8] underline-offset-4 hover:text-white hover:underline"
-          onClick={onClose}
-          disabled={busy}
-        >
-          Отмена
-        </button>
+        <div className="text-center text-sm">
+          <button type="button" className="auth-panel-link" onClick={onClose} disabled={busy}>
+            Отмена
+          </button>
+        </div>
 
-        <p className="mt-4 text-[11px] leading-relaxed text-[#8e8e8e]">
+        <p className="text-center text-xs leading-relaxed text-zinc-500">
           Это экран приватности, а не замена паролю и 2FA. Он скрывает данные от случайных глаз, но
           не защищает от злоумышленника с доступом к устройству.
         </p>

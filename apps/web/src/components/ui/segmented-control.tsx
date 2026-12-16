@@ -7,6 +7,7 @@ export interface SegmentedOption<T extends string> {
   label: ReactNode;
   disabled?: boolean;
   title?: string;
+  testId?: string;
 }
 
 export function SegmentedControl<T extends string>({
@@ -99,6 +100,7 @@ export function SegmentedControl<T extends string>({
           <button
             key={option.value}
             type="button"
+            data-testid={option.testId}
             role={tabs ? 'tab' : undefined}
             aria-selected={tabs ? active : undefined}
             aria-pressed={tabs ? undefined : active}
