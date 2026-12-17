@@ -117,7 +117,7 @@ Status: deployed and verified in production (2026-12-17).
 
 ### Stage 2B — Trade drawers (`.om-modal`) (2026-12-17)
 
-Status: implemented and verified locally; production deploy pending owner deploy approval.
+Status: deployed and verified in production (2026-12-17).
 
 - Scope: only `html[data-ui='v2'][data-ui-scope='trading-finance'] .om-overlay .om-modal` (and `.om-totp-*` portal markers) are restyled; legacy `.om-modal` CSS in `styles.css` is untouched; Dashboard, `/trading/robots`, `/trading/sandbox`, Auth and Stage 3 surfaces remain untouched.
 - Added scoped Stage 2B layer at the end of `apps/web/src/ui-v2.css`: remaps `.om-*` variables to `--nx-*`; semantic tone classes (buy/exchange/adjust primary, sell/withdrawal danger, deposit success); 16px/1px surface + overlay shadow; Inter header 18/600, 12px sub; 20px body padding; 32px icon/close buttons; segmented controls 10px container/32px/8px active; 16px amount cards with primary-soft receive card; 36px mono amount values; currency pills/menu; details strip/summary/position/protection/automation/delayed panels; semantic TP success/SL danger chips; status notices; 40px solid-tone footer buttons (no gradient); manual-order and journal forms 36px/12px controls with a reset journal date trigger (no nested border); quote-refresh spinner; `.om-totp-overlay`/`.om-totp-modal` full UI 2.0 step-up surface including 36px input, primary/ghost buttons, red error paragraph and dark tokens; mobile 14px padding and 30px amounts.
@@ -125,6 +125,14 @@ Status: implemented and verified locally; production deploy pending owner deploy
 - Verification: web **449** passed in 96 files; Playwright `ui-v2-stage2b.spec.ts` 1 passed (buy drawer light/dark/rollback, sell-tone variable mapping, currency menu, automation/delayed, manual form, Journal `Новая операция` including deposit tone/error notice/date reset, TOTP surface/controls/error probe light+dark, mobile 390 no overflow, 1440×900 no body scroll); regressions `swap.spec.ts` 1, `manual-flows.spec.ts` 1, `ui-v2-stage2.spec.ts` 1 passed; `ui-v2-stage1.spec.ts` passed standalone (a combined run hit a pre-existing timing flake before its workspace style assertions). `format:check`, `lint` (0 errors; 8 pre-existing warnings only in untracked `design-preview/`), `typecheck`, full `build` green (local web bundle `assets/index-BtjT_Dm3.js` / CSS `assets/index-UFfDEUzA.css`).
 - Local screenshots reviewed: buy drawer light/dark/mobile, automation/delayed, manual mode, Journal `Новая операция`.
 - No migration, API or accounting changes.
+
+Stage 2B rollout / rollback (documented before push):
+
+- Owner approved production deployment on 2026-12-17.
+- Baseline before Stage 2B deploy: Stage 2 underline-tabs deployment `9e1acb71-ca8b-4d1e-8339-b3607cd0b192` (commit `caf8c84`) Online at `https://nexter.up.railway.app`, production bundle `assets/index-D-PDxClS.js` / `assets/index-DbrdhyPK.css`; `/health` 200, `/ready` 200, `/login` 200, `/ui-config.js` 200 `no-store` `true`; `UI_V2_ENABLED` unset (defaults `true`).
+- Pre-deploy encrypted backup: `C:\Users\user\nexter-backups\nexter-2026-12-17T19-57-48-276Z.dump.enc` (119,776,550 bytes; plaintext dump SHA-256 `d5f51d811084705bf878fca7cf0875a0e937d622bd5277e3ac66113a37318a98`, encrypted SHA-256 `6aaf4b20c7f78a83d2bb196eb90bc7f6065909cfdcef16be5ab50d67a0a06af4`; createdAt `2026-12-17T19:57:49.908Z`). Taken via in-container `pg_dump --format=custom --compress=0 | xz -9` over Railway SSH, split into 8 chunks, reassembled with matching xz SHA-256, verified with `pg_restore --list` (646 entries, 94 TABLE DATA), encrypted with `BACKUP_ENCRYPTION_KEY`, round-trip decrypted with matching dump SHA-256.
+- Rollback: toggle off in `Настройки → Интерфейс` / choose any legacy theme (instant), or set `UI_V2_ENABLED=false`, or redeploy previous image `9e1acb71-ca8b-4d1e-8339-b3607cd0b192` (commit `caf8c84`). No schema/data rollback needed.
+- Deployed commit `fe75d0c`; Railway deployment `d06dac23-6256-445f-8545-1cc2bfab6ad1` reached `SUCCESS` at 2026-12-17T20:00:11Z. Production bundle `assets/index-DNf4g2Jp.js` / `assets/index-3vOuS45O.css`; `/health`/`/ready` 200, `/ui-config.js` 200 `no-store` `true`, `/login`, `/trading`, `/trading/tokens`, `/trading/orders`, `/trading/journal`, `/finance`, `/finance/journal`, `/workspace/tasks` 200 with `src="/ui-config.js"`; JS contains `om-totp-overlay`/`om-totp-modal` and Stage 2 markers (`trading-finance`, `ui2-token-row`, `ui-tabs`), CSS contains `.om-totp-modal`, `.om-date-pill`, `.om-btn-primary`, `--om-tone-hover`, `trading-finance`, `--nx-primary`, `.ui-tabs`; both assets 200 immutable; unauthenticated `/api/v1/settings` 401. No migration; schema remains 66 migrations.
 
 ## Rollout / rollback
 

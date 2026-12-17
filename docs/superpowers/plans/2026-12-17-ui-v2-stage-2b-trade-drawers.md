@@ -70,4 +70,4 @@
 - Modify: `docs/decisions.md`
 - Modify: `AGENTS.md`
 
-- [x] Record Stage 2B local verification results (production deploy evidence pending owner deploy approval); no migration.
+- [x] Record Stage 2B local verification and production deployment evidence (`fe75d0c` / `d06dac23-6256-445f-8545-1cc2bfab6ad1`, backup `nexter-2026-12-17T19-57-48-276Z.dump.enc`, rollback `9e1acb71-ca8b-4d1e-8339-b3607cd0b192` / `caf8c84`); no migration.
