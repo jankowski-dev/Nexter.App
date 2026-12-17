@@ -53,7 +53,7 @@ No legacy selector consumes `--nx-*` in Stage 0. `resolveAppearance` / `applyDoc
 
 ## Stage 1 — Settings + Workspace
 
-Status: implemented and verified locally; production deploy pending owner approval.
+Status: deployed and verified in production (2026-12-17).
 
 - **Scope:** `RootLayout` resolves `ui2Scope` from the route (`isUi2Stage1Path`: `/settings`, `/settings/*`, `/workspace`, `/workspace/*`), the local UI version and the server flag. `data-ui-scope="settings-workspace"` is applied pre-paint by `theme.js` and kept in sync by the RootLayout effect; it is removed on every other route. `Ui2ScopeProvider` exposes the active scope to Workspace header/toolbar/page.
 - **Shared primitives:** marker classes on `Button`, `Card`/`CardTitle`/`InfoHint`, `Input`, `Textarea`, `Select`, `Switch`, `Badge` (`data-tone`), `FilterTabs` (also used by Files group chips), `SegmentedControl`, `Drawer`, `ConfirmDialog`, `PageHeader`, states and `AttachmentsPanel`. Scoped rules in `apps/web/src/ui-v2.css` map them to UI 2.0 tokens: 36px/12px controls, solid primary buttons, 16px cards with 16/600 titles, 24/600 page titles, 32px chips, 10px segmented container with 28px options, 40×24 switch, semantic badges/alerts, table style, popover/select/drawer/confirm surfaces.
@@ -66,6 +66,16 @@ Stage 1 verification:
 - Playwright: `ui-v2-stage1.spec.ts` 1 passed (computed styles for Settings/Workspace controls, cards, chips, segmented tabs, calendar, drawer portal; Notes/Files; mobile 390 no horizontal overflow; `/trading` isolation; instant rollback; Dark, Studio and Financial base themes); `ui-v2.spec.ts` 1, `studio-design.spec.ts` 1, `phase5.spec.ts` 1 and `mobile.spec.ts` 1 passed (2.2m combined run).
 - Screenshots reviewed locally: Settings interface light/dark, Workspace tasks/notes, task drawer, dark tokens.
 - No migration; API/accounting behavior unchanged. `format:check`, `lint` (0 errors; 8 pre-existing warnings only in untracked `design-preview/` local files), `typecheck` and `build` pass.
+
+Stage 1 rollout / rollback (documented before deploy):
+
+- Owner approved production deployment on 2026-12-17.
+- Baseline before Stage 1 deploy: Stage 0 deployment `739030d1-10e2-45be-82b8-9db8767c0397` (commit `535f309`; docs head `9690fc4`) Online at `https://nexter.up.railway.app`, production bundle `assets/index-C9C2jF8U.js` / `assets/index-BockEdMs.css`; `/health` 200, `/ready` 200, `/login` 200, `/ui-config.js` 200 `no-store` `true`; `UI_V2_ENABLED` unset (defaults `true`).
+- Pre-deploy encrypted backup: `C:\Users\user\nexter-backups\nexter-2026-12-17T16-10-20-153Z.dump.enc` (40,106,429 bytes; plaintext dump SHA-256 `283bfd66316d71f6f198ab773e014f5e7a8b7d2094553d5552327545459042b6`, encrypted SHA-256 `37f2676f9d66111ea9b5c4c5e5fd8cd8e9c5caf2707904232285aed32c6cead5`; createdAt `2026-12-17T16:12:30.985Z`). Encrypted file SHA-256 rechecked locally.
+- Rollback: toggle off in `Настройки → Интерфейс` / choose any legacy theme (instant, no deploy), or set `UI_V2_ENABLED=false` (server kill switch forces legacy everywhere), or redeploy previous Stage 0 image `739030d1-10e2-45be-82b8-9db8767c0397` (commit `535f309`; docs `9690fc4`). No schema/data rollback needed; restore the dump only for an unrelated database incident.
+- Deployed commit `ab27217`; Railway deployment `d9ef8e48-c832-474a-bb4e-5f346513ce0c` reached `SUCCESS` at 2026-12-17T16:14:52Z.
+- Stage 1 production verification after deploy: `/health` 200, `/ready` 200, `/ui-config.js` 200 `no-store` with `window.__NEXTER_UI_V2_ENABLED__ = true;`; `/login`, `/settings/interface` and `/workspace/tasks` 200 with `src="/ui-config.js"` and production bundle `assets/index-CYqWf2IU.js` / `assets/index-OWnlnfNF.css` (JS contains `UI 2.0 (эксперимент)`, `settings-workspace`, `ui-filter-tab`, `ui-segmented-option`, `ui2-workspace-tabs`, `ui2-task-row`; CSS contains `--nx-primary` and `data-ui-scope=settings-workspace`; both assets 200 immutable); unauthenticated `GET /api/v1/settings` 401.
+- No migration ran/applied; schema remains 66 migrations.
 
 ## Rollout / rollback
 
