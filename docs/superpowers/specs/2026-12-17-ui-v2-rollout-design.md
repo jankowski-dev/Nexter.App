@@ -79,7 +79,7 @@ Stage 1 rollout / rollback (documented before deploy):
 
 ## Stage 2A + 2C — Trading and Finance
 
-Status: implemented and verified locally; production deploy pending owner approval.
+Status: deployed and verified in production (2026-12-17).
 
 - **Scope:** `resolveUi2Scope` adds `trading-finance` for `/trading`, `/trading/overview`, `/trading/tokens`, `/trading/orders`, `/trading/journal`, `/trading/statistics` and all `/finance*` routes; `/trading/robots`, `/trading/sandbox`, `/trading/trades/*` and all other routes remain out of scope. Pre-paint `theme.js` applies the same path matching.
 - **Shared primitives:** all Stage 1 UI 2.0 rules in `ui-v2.css` now target `:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])`, so shared Button/Input/Select/Badge/Switch/FilterTabs/SegmentedControl/WorkspaceMenu/Card/PageHeader/Drawer/Confirm/Alert/table styles automatically work on the selected Trading and Finance screens without duplicating CSS. Stage 1 selectors for Workspace-only classes remain harmless no-ops elsewhere.
@@ -93,6 +93,16 @@ Stage 2 verification:
 - Playwright: `ui-v2-stage2.spec.ts` 1 passed (Finance overview/journal/accounts/statistics + operation drawer, Trading overview/tokens/orders/journal/statistics, excluded robots/sandbox, mobile 390 no horizontal overflow, rollback, Dark); regressions `ui-v2-stage1.spec.ts`, `ui-v2.spec.ts`, `finance.spec.ts`, `statistics.spec.ts`, `studio-design.spec.ts`, `mobile.spec.ts` 6 passed; `token-groups.spec.ts` + `phase5.spec.ts` 2 passed.
 - Screenshots reviewed locally: Finance overview/journal light + dark, Trading overview (light/dark), Tokens, Journal.
 - No migration; API/accounting behavior unchanged. `format:check` green; `lint` 0 errors (8 pre-existing warnings only in untracked `design-preview/` local files); `typecheck` green; full `build` green (local web bundle `assets/index-C0OibjEN.js` / CSS `assets/index-BvVYX1SW.css`).
+
+Stage 2 rollout / rollback (documented before deploy):
+
+- Owner approved production deployment on 2026-12-17.
+- Baseline before Stage 2 deploy: Stage 1 deployment `d9ef8e48-c832-474a-bb4e-5f346513ce0c` (commit `ab27217`; docs head `45124a2`) Online at `https://nexter.up.railway.app`, production bundle `assets/index-CYqWf2IU.js` / `assets/index-OWnlnfNF.css`; `/health` 200, `/ready` 200, `/login` 200, `/ui-config.js` 200 `no-store` `true`; `UI_V2_ENABLED` unset (defaults `true`).
+- Pre-deploy encrypted backup: `C:\Users\user\nexter-backups\nexter-2026-12-17T18-14-12-029Z.dump.enc` (119,793,472 bytes; plaintext dump SHA-256 `7864d9c90cc6871ff9c80a240b6f573efa7013a4dfba31f108d6571baadf9463`, encrypted SHA-256 `42e8e72613445653f9195db59effd7284e6f865cb333f4dd808c40ab6e8d7593`; createdAt `2026-12-17T18:14:13.825Z`). The standard tunnel pg_dump stalled twice (~5 MB) due slow Railway tunnel throughput; backup was taken via `railway ssh --service Postgres` using in-container `pg_dump --format=custom --compress=0 | xz -9`, split into 4 parallel chunks, reassembled with matching xz SHA-256, verified with `pg_restore --list` (646 entries, 94 TABLE DATA), encrypted locally with `BACKUP_ENCRYPTION_KEY`, and round-trip decrypted via `packages/db/scripts/backup.mjs --decrypt` with matching dump SHA-256.
+- Rollback: toggle off in `Настройки → Интерфейс` / choose any legacy theme (instant), or set `UI_V2_ENABLED=false`, or redeploy previous Stage 1 image `d9ef8e48-c832-474a-bb4e-5f346513ce0c` (commit `ab27217`; docs `45124a2`). No schema/data rollback needed.
+- Deployed commit `8a3cebb`; Railway deployment `0aca6243-8a63-40c0-a1ea-a94deb0813f9` reached `SUCCESS` at 2026-12-17T18:16:47Z.
+- Stage 2 production verification after deploy: `/health` 200, `/ready` 200, `/ui-config.js` 200 `no-store` `true`; `/login`, `/trading`, `/trading/tokens`, `/trading/orders`, `/trading/journal`, `/trading/statistics`, `/finance`, `/finance/journal`, `/finance/accounts`, `/finance/statistics`, `/trading/robots` and `/trading/sandbox` 200 serving production bundle `assets/index-cxOphw0q.js` / `assets/index-BEaxgXDM.css` (JS contains `UI 2.0 (эксперимент)`, `trading-finance`, `ui2-panel-header`, `ui2-token-row`, `ui2-trade-row`, `ui2-journal-row`, `ui2-portfolio-token`, `ui2-token-chip`, `finance-workspace`; CSS contains `--nx-primary` and `data-ui-scope=trading-finance`; both assets 200 immutable); unauthenticated `GET /api/v1/settings` 401.
+- No migration ran/applied; schema remains 66 migrations.
 
 ## Rollout / rollback
 
