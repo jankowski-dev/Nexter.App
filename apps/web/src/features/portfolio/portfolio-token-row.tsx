@@ -164,7 +164,7 @@ export function PortfolioTokenRow({
   return (
     <div
       ref={rootRef}
-      className="overflow-hidden rounded-xl bg-zinc-50 transition-colors hover:bg-zinc-100"
+      className="ui2-portfolio-token overflow-hidden rounded-xl bg-zinc-50 transition-colors hover:bg-zinc-100"
     >
       <div
         role="button"
@@ -311,7 +311,7 @@ export function PortfolioTokenRow({
         }`}
       >
         <div className="overflow-hidden">
-          <div className="bg-white px-3 pb-3 pt-0.5">
+          <div className="ui2-portfolio-orders bg-white px-3 pb-3 pt-0.5">
             {detail.isPending ? <LoadingRows rows={2} /> : null}
             {detail.isError ? (
               <ErrorState
@@ -361,7 +361,7 @@ export function PortfolioTokenRow({
                             selectOrder(group.id, index, event.shiftKey);
                           }
                         }}
-                        className={`cursor-pointer select-none rounded-lg border p-2.5 text-sm transition-colors min-[1850px]:-mx-[9px] ${
+                        className={`ui2-portfolio-order cursor-pointer select-none rounded-lg border p-2.5 text-sm transition-colors min-[1850px]:-mx-[9px] ${
                           selected
                             ? 'border-sky-600 bg-sky-50/70'
                             : 'border-zinc-200 bg-white hover:border-sky-300'

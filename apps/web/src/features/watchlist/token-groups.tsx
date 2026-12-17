@@ -6,7 +6,7 @@ import { toggleGroupSelection } from './group-checklist';
 
 function groupClass(active: boolean, studio: boolean): string {
   return cn(
-    'inline-flex h-9 items-center gap-2 rounded-full border px-3 text-sm transition',
+    'ui-filter-tab inline-flex h-9 items-center gap-2 rounded-full border px-3 text-sm transition',
     active
       ? studio
         ? 'border-[#ddd3ff] bg-[#f1edff] font-medium text-[#5b21b6]'
@@ -17,7 +17,7 @@ function groupClass(active: boolean, studio: boolean): string {
 
 function countClass(active: boolean, studio: boolean): string {
   return cn(
-    'rounded-full px-1.5 text-[10px] tabular-nums',
+    'ui-filter-count rounded-full px-1.5 text-[10px] tabular-nums',
     active
       ? studio
         ? 'bg-white/80 text-[#5b21b6]'
@@ -40,7 +40,7 @@ export function TokenGroupTabs({
   const studio = useStudioDesign();
 
   return (
-    <div className="flex flex-wrap gap-2" role="tablist" aria-label="Группы токенов">
+    <div className="ui-filter-tabs flex flex-wrap gap-2" role="tablist" aria-label="Группы токенов">
       {showAll ? (
         <button
           type="button"

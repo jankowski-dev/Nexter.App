@@ -329,7 +329,7 @@ test('UI 2.0 stage 1 restyles Settings and Workspace, keeps legacy rollback, dar
   ).toBeLessThanOrEqual(0);
 
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/trading');
+  await page.goto('/dashboard');
   await expect(html).not.toHaveAttribute('data-ui-scope');
   await expect(html).toHaveAttribute('data-ui', 'v2');
 

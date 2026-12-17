@@ -278,7 +278,7 @@ export function JournalPage({
                         setSelectedTransaction(transaction);
                       }
                     }}
-                    className="cursor-pointer rounded-xl border border-zinc-200 px-3 py-2 transition-colors hover:border-sky-300 hover:bg-sky-50/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40"
+                    className="ui2-journal-row cursor-pointer rounded-xl border border-zinc-200 px-3 py-2 transition-colors hover:border-sky-300 hover:bg-sky-50/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40"
                   >
                     <div className="flex flex-wrap items-center gap-3">
                       <TokenIcon

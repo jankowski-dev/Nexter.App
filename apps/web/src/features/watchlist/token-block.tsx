@@ -12,7 +12,7 @@ const TOKEN_METRIC_LABELS = ['7д', '30д', '3 мес', '1г', 'Кап.'] as con
 
 export function TokenMetricsHeader() {
   return (
-    <div className={`${TOKEN_METRIC_GRID} hidden xl:grid`}>
+    <div className={`ui2-token-metrics-header ${TOKEN_METRIC_GRID} hidden xl:grid`}>
       {TOKEN_METRIC_LABELS.map((label) => (
         <div key={label} className="text-[10px] font-medium uppercase tracking-wide text-zinc-400">
           {label}
@@ -76,7 +76,7 @@ export function TokenBlock({
           onOpen();
         }
       }}
-      className="cursor-pointer rounded-xl border border-zinc-200 px-2.5 py-2 text-left transition-colors hover:border-emerald-300 hover:bg-emerald-50/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
+      className="ui2-token-row cursor-pointer rounded-xl border border-zinc-200 px-2.5 py-2 text-left transition-colors hover:border-emerald-300 hover:bg-emerald-50/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 2xl:flex-nowrap">
         <div className="flex w-[320px] min-w-[320px] max-w-[320px] shrink-0 items-center gap-2.5">

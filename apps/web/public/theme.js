@@ -12,6 +12,7 @@
     if (uiVersion === 'v2' && window.__NEXTER_UI_V2_ENABLED__ !== false) {
       document.documentElement.dataset.ui = 'v2';
       var path = window.location.pathname;
+      if (path.length > 1) path = path.replace(/\/+$/, '');
       if (
         path === '/settings' ||
         path.indexOf('/settings/') === 0 ||
@@ -19,6 +20,17 @@
         path.indexOf('/workspace/') === 0
       ) {
         document.documentElement.dataset.uiScope = 'settings-workspace';
+      } else if (
+        path === '/trading' ||
+        path === '/trading/overview' ||
+        path === '/trading/tokens' ||
+        path === '/trading/orders' ||
+        path === '/trading/journal' ||
+        path === '/trading/statistics' ||
+        path === '/finance' ||
+        path.indexOf('/finance/') === 0
+      ) {
+        document.documentElement.dataset.uiScope = 'trading-finance';
       }
     }
     var theme = localStorage.getItem('nexter-theme');

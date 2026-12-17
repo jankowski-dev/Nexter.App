@@ -26,7 +26,7 @@ function sumUsd(values: readonly string[]): string {
 
 function PanelHeader({ title, actions }: { title: string; actions?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="ui2-panel-header flex flex-wrap items-center justify-between gap-2">
       <div className="text-sm font-medium text-zinc-600">{title}</div>
       {actions}
     </div>
@@ -115,7 +115,7 @@ export function TradingStatsGrid({ metrics }: { metrics: TradingMetric[] }) {
 
 function TokenChip({ asset }: { asset: Asset }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 text-[11px] text-zinc-600">
+    <span className="ui2-token-chip inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 text-[11px] text-zinc-600">
       <TokenIcon logoUrl={asset.logoUrl} symbol={asset.symbol} className="h-4 w-4 text-[6px]" />
       {asset.symbol}
     </span>
@@ -285,7 +285,7 @@ export function MarketTokenRow({ entry, onOpen }: { entry: WatchlistEntry; onOpe
       tabIndex={0}
       onClick={onOpen}
       onKeyDown={(event) => handleMarketRowKeyDown(event, onOpen)}
-      className="grid cursor-pointer grid-cols-[minmax(0,1fr)_72px_minmax(0,1fr)] items-center gap-2 rounded-lg px-1 py-1.5 text-left transition-colors hover:bg-zinc-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--positive)]"
+      className="ui2-market-row grid cursor-pointer grid-cols-[minmax(0,1fr)_72px_minmax(0,1fr)] items-center gap-2 rounded-lg px-1 py-1.5 text-left transition-colors hover:bg-zinc-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--positive)]"
     >
       <div className="flex min-w-0 items-center gap-2">
         <TokenIcon

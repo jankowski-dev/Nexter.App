@@ -150,7 +150,32 @@ describe('UI 2.0 stage 1 scope', () => {
     expect(resolveUi2Scope('/workspace/tasks', 'v2', true)).toBe('settings-workspace');
     expect(resolveUi2Scope('/workspace/tasks', 'legacy', true)).toBeNull();
     expect(resolveUi2Scope('/workspace/tasks', 'v2', false)).toBeNull();
-    expect(resolveUi2Scope('/trading', 'v2', true)).toBeNull();
+  });
+});
+
+describe('UI 2.0 stage 2 scope', () => {
+  it('matches Trading screens except robots, sandbox and trade detail', () => {
+    expect(resolveUi2Scope('/trading', 'v2', true)).toBe('trading-finance');
+    expect(resolveUi2Scope('/trading/overview', 'v2', true)).toBe('trading-finance');
+    expect(resolveUi2Scope('/trading/tokens', 'v2', true)).toBe('trading-finance');
+    expect(resolveUi2Scope('/trading/orders', 'v2', true)).toBe('trading-finance');
+    expect(resolveUi2Scope('/trading/journal', 'v2', true)).toBe('trading-finance');
+    expect(resolveUi2Scope('/trading/statistics', 'v2', true)).toBe('trading-finance');
+    expect(resolveUi2Scope('/trading/robots', 'v2', true)).toBeNull();
+    expect(resolveUi2Scope('/trading/sandbox', 'v2', true)).toBeNull();
+    expect(resolveUi2Scope('/trading/trades/abc', 'v2', true)).toBeNull();
+    expect(resolveUi2Scope('/dashboard', 'v2', true)).toBeNull();
+  });
+
+  it('matches all Finance routes and respects legacy/server flags', () => {
+    expect(resolveUi2Scope('/finance', 'v2', true)).toBe('trading-finance');
+    expect(resolveUi2Scope('/finance/overview', 'v2', true)).toBe('trading-finance');
+    expect(resolveUi2Scope('/finance/journal', 'v2', true)).toBe('trading-finance');
+    expect(resolveUi2Scope('/finance/accounts', 'v2', true)).toBe('trading-finance');
+    expect(resolveUi2Scope('/finance/statistics', 'v2', true)).toBe('trading-finance');
+    expect(resolveUi2Scope('/finance/accounts', 'legacy', true)).toBeNull();
+    expect(resolveUi2Scope('/trading/tokens', 'v2', false)).toBeNull();
+    expect(resolveUi2Scope('/financex', 'v2', true)).toBeNull();
   });
 });
 

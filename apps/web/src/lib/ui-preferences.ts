@@ -1,6 +1,6 @@
 export type ThemePreference = 'light' | 'dark' | 'studio' | 'financial';
 export type UiVersion = 'legacy' | 'v2';
-export type Ui2Scope = 'settings-workspace' | null;
+export type Ui2Scope = 'settings-workspace' | 'trading-finance' | null;
 
 export interface DocumentAppearance {
   theme: 'light' | 'dark';
@@ -159,14 +159,33 @@ export function isUi2Stage1Path(pathname: string): boolean {
   );
 }
 
+const UI2_TRADING_PATHS = new Set([
+  '/trading',
+  '/trading/overview',
+  '/trading/tokens',
+  '/trading/orders',
+  '/trading/journal',
+  '/trading/statistics',
+]);
+
+export function isUi2TradingFinancePath(pathname: string): boolean {
+  const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  return (
+    UI2_TRADING_PATHS.has(normalized) ||
+    normalized === '/finance' ||
+    normalized.startsWith('/finance/')
+  );
+}
+
 export function resolveUi2Scope(
   pathname: string,
   uiVersion: UiVersion,
   serverUiV2Enabled: boolean,
 ): Ui2Scope {
-  return uiVersion === 'v2' && serverUiV2Enabled && isUi2Stage1Path(pathname)
-    ? 'settings-workspace'
-    : null;
+  if (uiVersion !== 'v2' || !serverUiV2Enabled) return null;
+  if (isUi2Stage1Path(pathname)) return 'settings-workspace';
+  if (isUi2TradingFinancePath(pathname)) return 'trading-finance';
+  return null;
 }
 
 export function applyDocumentAppearance(appearance: DocumentAppearance): void {

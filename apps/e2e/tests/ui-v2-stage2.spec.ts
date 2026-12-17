@@ -1,0 +1,492 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { generateSync } from 'otplib';
+import { Client } from 'pg';
+
+const setupToken = process.env.SETUP_TOKEN ?? '';
+const password = 'correct horse battery staple';
+
+test.skip(
+  process.env.NEXTER_TEST_DB !== '1',
+  'Set NEXTER_TEST_DB=1 and use a dedicated test database; this suite truncates auth tables.',
+);
+
+test.beforeAll(async () => {
+  if (process.env.NEXTER_TEST_DB !== '1') return;
+
+  const client = new Client({ connectionString: process.env.DATABASE_URL });
+  await client.connect();
+
+  try {
+    await client.query(
+      'truncate table prices, market_quotes, audit_log, sessions, settings, rate_limits, users restart identity cascade',
+    );
+  } finally {
+    await client.end();
+  }
+});
+
+async function setupOwner(page: Page): Promise<void> {
+  const email = `playwright-ui-v2-stage2-${Date.now()}@example.com`;
+  await page.goto('/setup');
+  await page.getByRole('button', { name: 'Открыть форму' }).click();
+  await page.getByLabel('Setup token').fill(setupToken);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Пароль (минимум 12 символов)').fill(password);
+  await page.getByLabel('Повторите пароль').fill(password);
+  await page.getByRole('button', { name: 'Создать владельца' }).click();
+  await page.getByRole('button', { name: 'Я сохранил коды — продолжить' }).click();
+  const secret = (await page.locator('code').textContent())?.trim() ?? '';
+  await page.getByLabel('Код из приложения').fill(generateSync({ secret }));
+  await page.getByRole('button', { name: 'Включить 2FA' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+}
+
+async function styleOf(locator: Locator, keys: string[]): Promise<Record<string, string>> {
+  return locator.evaluate((element, styleKeys) => {
+    const style = getComputedStyle(element);
+    return Object.fromEntries(styleKeys.map((key) => [key, style.getPropertyValue(key).trim()]));
+  }, keys);
+}
+
+async function waitLoaded(page: Page): Promise<void> {
+  await expect(page.getByRole('status', { name: 'Загрузка страницы' })).toHaveCount(0);
+}
+
+test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and rollback', async ({
+  page,
+}) => {
+  await setupOwner(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  const shotsDir = process.env.UI2_SHOTS_DIR;
+  if (shotsDir) mkdirSync(shotsDir, { recursive: true });
+  const shot = async (name: string) => {
+    if (shotsDir) await page.screenshot({ path: join(shotsDir, name), fullPage: true });
+  };
+
+  const html = page.locator('html');
+  await page.goto('/settings/interface');
+  await page.getByRole('button', { name: 'Включить UI 2.0', exact: true }).click();
+  await expect(html).toHaveAttribute('data-ui', 'v2');
+  await expect(html).toHaveAttribute('data-ui-scope', 'settings-workspace');
+
+  // Finance overview
+  await page.goto('/finance');
+  await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
+  await expect(page.locator('.finance-workspace .card').first()).toBeVisible();
+  await waitLoaded(page);
+  await page.waitForTimeout(200);
+  await shot('finance-overview-light.png');
+  expect(await styleOf(page.locator('#main h1'), ['font-size', 'font-weight'])).toMatchObject({
+    'font-size': '24px',
+    'font-weight': '600',
+  });
+  expect(
+    await styleOf(page.locator('.finance-workspace .card').first(), [
+      'border-radius',
+      'background-color',
+      'border-color',
+      'box-shadow',
+    ]),
+  ).toMatchObject({
+    'border-radius': '16px',
+    'background-color': 'rgb(255, 255, 255)',
+    'border-color': 'rgb(231, 230, 239)',
+  });
+  const financePrimary = page.getByRole('button', { name: 'Новая операция' }).first();
+  expect(
+    await styleOf(financePrimary, [
+      'height',
+      'border-radius',
+      'background-color',
+      'color',
+      'font-size',
+    ]),
+  ).toMatchObject({
+    height: '36px',
+    'border-radius': '12px',
+    'background-color': 'rgb(91, 76, 240)',
+    color: 'rgb(255, 255, 255)',
+    'font-size': '13px',
+  });
+  expect(
+    await styleOf(page.locator('.finance-workspace .btn.soft-green').first(), [
+      'height',
+      'border-radius',
+      'border-color',
+      'color',
+      'background-color',
+      'font-size',
+    ]),
+  ).toMatchObject({
+    height: '32px',
+    'border-radius': '8px',
+    'border-color': 'rgb(188, 235, 218)',
+    color: 'rgb(8, 116, 84)',
+    'background-color': 'rgb(233, 249, 243)',
+    'font-size': '12px',
+  });
+
+  // Finance operation drawer uses the shared UI 2.0 surface
+  await financePrimary.click();
+  const operationDrawer = page.locator('.drawer-panel');
+  await expect(operationDrawer).toBeVisible();
+  expect(
+    await styleOf(operationDrawer, ['border-radius', 'background-color', 'border-color']),
+  ).toMatchObject({
+    'border-radius': '16px',
+    'background-color': 'rgb(255, 255, 255)',
+    'border-color': 'rgb(231, 230, 239)',
+  });
+  expect(
+    await styleOf(operationDrawer.locator('.ui-input').first(), [
+      'height',
+      'border-radius',
+      'font-size',
+    ]),
+  ).toMatchObject({ height: '36px', 'border-radius': '12px', 'font-size': '13px' });
+  await page.keyboard.press('Escape');
+  await expect(operationDrawer).toHaveCount(0);
+
+  // Finance journal
+  await page.goto('/finance/journal');
+  await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
+  await waitLoaded(page);
+  await page.waitForTimeout(200);
+  await shot('finance-journal-light.png');
+  expect(
+    await styleOf(page.locator('.ui-input').first(), [
+      'height',
+      'border-radius',
+      'border-color',
+      'font-size',
+    ]),
+  ).toMatchObject({
+    height: '36px',
+    'border-radius': '12px',
+    'border-color': 'rgb(213, 211, 225)',
+    'font-size': '13px',
+  });
+  const financeJournalTabs = page.getByRole('tablist', {
+    name: 'Тип операций журнала',
+  });
+  const activeFinancePeriod = await styleOf(financeJournalTabs.getByRole('tab').first(), [
+    'height',
+    'border-radius',
+    'background-color',
+    'color',
+  ]);
+  expect(activeFinancePeriod).toMatchObject({
+    height: '32px',
+    'border-radius': '999px',
+    'background-color': 'rgb(241, 239, 255)',
+    color: 'rgb(63, 47, 196)',
+  });
+
+  // Finance accounts and statistics
+  await page.goto('/finance/accounts');
+  await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
+  await waitLoaded(page);
+  await page.waitForTimeout(200);
+  await shot('finance-accounts-light.png');
+  const addAccountCard = page.locator('.finance-workspace .account-add-card').first();
+  await expect(addAccountCard).toBeVisible();
+  expect(
+    await styleOf(addAccountCard, ['border-radius', 'border-color', 'background-color']),
+  ).toMatchObject({
+    'border-radius': '16px',
+    'border-color': 'rgb(213, 211, 225)',
+    'background-color': 'rgb(249, 249, 252)',
+  });
+
+  await page.goto('/finance/statistics');
+  await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
+  await waitLoaded(page);
+  const financeKpi = page.locator('.finance-workspace .kpi-card').first();
+  await expect(financeKpi).toBeVisible();
+  expect(
+    await styleOf(financeKpi, ['border-radius', 'background-color', 'border-color']),
+  ).toMatchObject({
+    'border-radius': '16px',
+    'background-color': 'rgb(255, 255, 255)',
+    'border-color': 'rgb(231, 230, 239)',
+  });
+  const kpiAccent = await financeKpi.evaluate((element) => {
+    const after = getComputedStyle(element, '::after');
+    return { display: after.display, opacity: after.opacity };
+  });
+  expect(kpiAccent.display === 'none' || kpiAccent.opacity === '0').toBe(true);
+  await page.waitForTimeout(200);
+  await shot('finance-statistics-light.png');
+
+  // Trading overview
+  await page.goto('/trading');
+  await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
+  await waitLoaded(page);
+  await page.waitForTimeout(200);
+  await shot('trading-overview-light.png');
+  expect(await styleOf(page.locator('#main h1'), ['font-size', 'font-weight'])).toMatchObject({
+    'font-size': '24px',
+    'font-weight': '600',
+  });
+  expect(
+    await styleOf(page.locator('#main .ui-card').first(), [
+      'border-radius',
+      'background-color',
+      'border-color',
+      'box-shadow',
+    ]),
+  ).toMatchObject({
+    'border-radius': '16px',
+    'background-color': 'rgb(255, 255, 255)',
+    'border-color': 'rgb(231, 230, 239)',
+  });
+  const panelHeader = page.locator('#main .ui2-panel-header > div').first();
+  await expect(panelHeader).toBeVisible();
+  expect(await styleOf(panelHeader, ['font-size', 'font-weight', 'color'])).toMatchObject({
+    'font-size': '16px',
+    'font-weight': '600',
+    color: 'rgb(27, 24, 41)',
+  });
+  expect(
+    await styleOf(page.locator('#main [data-metric-block]').first(), [
+      'border-radius',
+      'background-color',
+    ]),
+  ).toMatchObject({ 'border-radius': '12px', 'background-color': 'rgb(249, 249, 252)' });
+
+  // Trading tokens
+  await page.goto('/trading/tokens');
+  await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
+  await waitLoaded(page);
+  await page.waitForTimeout(200);
+  await shot('trading-tokens-light.png');
+  expect(await styleOf(page.locator('#main h1'), ['font-size', 'font-weight'])).toMatchObject({
+    'font-size': '24px',
+    'font-weight': '600',
+  });
+  expect(
+    await styleOf(page.getByRole('button', { name: 'Новый актив' }).first(), [
+      'height',
+      'border-radius',
+      'background-color',
+      'font-size',
+    ]),
+  ).toMatchObject({
+    height: '36px',
+    'border-radius': '12px',
+    'background-color': 'rgb(91, 76, 240)',
+    'font-size': '13px',
+  });
+  expect(
+    await styleOf(page.getByRole('button', { name: 'Новая группа' }).first(), [
+      'height',
+      'border-radius',
+      'background-color',
+      'border-color',
+    ]),
+  ).toMatchObject({
+    height: '36px',
+    'border-radius': '12px',
+    'background-color': 'rgb(255, 255, 255)',
+    'border-color': 'rgb(213, 211, 225)',
+  });
+  expect(
+    await styleOf(page.locator('.ui-input').first(), [
+      'height',
+      'border-radius',
+      'border-color',
+      'font-size',
+    ]),
+  ).toMatchObject({
+    height: '36px',
+    'border-radius': '12px',
+    'border-color': 'rgb(213, 211, 225)',
+    'font-size': '13px',
+  });
+  const tokenGroups = page.getByRole('tablist', { name: 'Группы токенов' });
+  expect(
+    await styleOf(tokenGroups.locator('[role="tab"][aria-selected="true"]').first(), [
+      'height',
+      'border-radius',
+      'background-color',
+      'color',
+    ]),
+  ).toMatchObject({
+    height: '32px',
+    'border-radius': '999px',
+    'background-color': 'rgb(241, 239, 255)',
+    color: 'rgb(63, 47, 196)',
+  });
+
+  // Trading orders
+  await page.goto('/trading/orders');
+  await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
+  await waitLoaded(page);
+  const orderTabs = page.getByRole('tablist', { name: 'Фильтр ордеров' });
+  expect(
+    await styleOf(orderTabs.getByRole('tab').first(), [
+      'height',
+      'border-radius',
+      'background-color',
+      'color',
+    ]),
+  ).toMatchObject({
+    height: '32px',
+    'border-radius': '999px',
+    'background-color': 'rgb(241, 239, 255)',
+    color: 'rgb(63, 47, 196)',
+  });
+  expect(
+    await styleOf(page.locator('#main .ui2-menu-trigger').first(), [
+      'height',
+      'border-radius',
+      'border-color',
+    ]),
+  ).toMatchObject({
+    height: '36px',
+    'border-radius': '12px',
+    'border-color': 'rgb(213, 211, 225)',
+  });
+  await page.waitForTimeout(200);
+  await shot('trading-orders-light.png');
+
+  // Trading journal
+  await page.goto('/trading/journal');
+  await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
+  await waitLoaded(page);
+  await page.waitForTimeout(200);
+  await shot('trading-journal-light.png');
+  expect(
+    await styleOf(page.getByRole('button', { name: 'Новая операция' }).first(), [
+      'height',
+      'border-radius',
+      'background-color',
+    ]),
+  ).toMatchObject({
+    height: '36px',
+    'border-radius': '12px',
+    'background-color': 'rgb(91, 76, 240)',
+  });
+  expect(
+    await styleOf(page.getByRole('tablist', { name: 'Фильтр журнала' }).getByRole('tab').first(), [
+      'height',
+      'border-radius',
+      'background-color',
+      'color',
+    ]),
+  ).toMatchObject({
+    height: '32px',
+    'border-radius': '999px',
+    'background-color': 'rgb(241, 239, 255)',
+    color: 'rgb(63, 47, 196)',
+  });
+  expect(
+    await styleOf(page.locator('.ui-input').first(), ['height', 'border-radius', 'font-size']),
+  ).toMatchObject({ height: '36px', 'border-radius': '12px', 'font-size': '13px' });
+
+  // Trading statistics
+  await page.goto('/trading/statistics');
+  await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
+  await waitLoaded(page);
+  const statsPage = page.locator('.cs-page').first();
+  await expect(statsPage).toBeVisible();
+  expect(await styleOf(statsPage, ['color'])).toMatchObject({ color: 'rgb(27, 24, 41)' });
+  const statsKpi = page.locator('.cs-kpi').first();
+  await expect(statsKpi).toBeVisible();
+  expect(
+    await styleOf(statsKpi, ['border-radius', 'background-color', 'border-color']),
+  ).toMatchObject({
+    'border-radius': '16px',
+    'background-color': 'rgb(255, 255, 255)',
+    'border-color': 'rgb(231, 230, 239)',
+  });
+  await page.waitForTimeout(200);
+  await shot('trading-statistics-light.png');
+
+  // Excluded Trading subpages remain legacy even with UI 2.0 active
+  await page.goto('/trading/robots');
+  await expect(html).toHaveAttribute('data-ui', 'v2');
+  await expect(html).not.toHaveAttribute('data-ui-scope');
+  await page.goto('/trading/sandbox');
+  await expect(html).toHaveAttribute('data-ui', 'v2');
+  await expect(html).not.toHaveAttribute('data-ui-scope');
+
+  // Mobile overflow
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/finance/journal');
+  await waitLoaded(page);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+  await page.goto('/trading/tokens');
+  await waitLoaded(page);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+
+  // Rollback to legacy
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/settings/interface');
+  await page.getByRole('button', { name: 'Светлая', exact: true }).click();
+  await expect(html).not.toHaveAttribute('data-ui', 'v2');
+  await expect(html).not.toHaveAttribute('data-ui-scope');
+  await page.goto('/trading/tokens');
+  await expect(html).not.toHaveAttribute('data-ui-scope');
+  await waitLoaded(page);
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(200);
+  const legacyTokenButton = await styleOf(
+    page.getByRole('button', { name: 'Новый актив' }).first(),
+    ['height', 'background-color'],
+  );
+  expect(legacyTokenButton.height).toBe('40px');
+  expect(legacyTokenButton['background-color']).not.toBe('rgb(91, 76, 240)');
+
+  // Dark theme
+  await page.goto('/settings/interface');
+  await page.getByRole('button', { name: 'Тёмная', exact: true }).click();
+  await page.getByRole('button', { name: 'Включить UI 2.0', exact: true }).click();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await page.goto('/finance');
+  await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
+  await expect(page.locator('.finance-workspace .card').first()).toBeVisible();
+  await waitLoaded(page);
+  await page.waitForTimeout(200);
+  await shot('finance-overview-dark.png');
+  expect(
+    await styleOf(page.locator('.finance-workspace .card').first(), [
+      'background-color',
+      'border-color',
+      'color',
+    ]),
+  ).toMatchObject({
+    'background-color': 'rgb(26, 24, 35)',
+    'border-color': 'rgb(46, 43, 59)',
+    color: 'rgb(244, 243, 248)',
+  });
+  expect(await styleOf(page.locator('.finance-workspace .pos').first(), ['color'])).toMatchObject({
+    color: 'rgb(18, 168, 122)',
+  });
+
+  await page.goto('/trading');
+  await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
+  await waitLoaded(page);
+  await page.waitForTimeout(200);
+  await shot('trading-overview-dark.png');
+  expect(
+    await styleOf(page.locator('#main .ui-card').first(), ['background-color', 'border-color']),
+  ).toMatchObject({
+    'background-color': 'rgb(26, 24, 35)',
+    'border-color': 'rgb(46, 43, 59)',
+  });
+  expect(await styleOf(page.locator('#main h1'), ['color'])).toMatchObject({
+    color: 'rgb(244, 243, 248)',
+  });
+});

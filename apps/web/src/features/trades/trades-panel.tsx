@@ -82,7 +82,7 @@ export function TradeGroupBlock({
       type="button"
       onClick={() => onOpen(group)}
       aria-label={`Открыть сделку ${group.asset.symbol}`}
-      className="block w-full rounded-xl border border-zinc-200 p-3.5 text-left transition-colors hover:border-emerald-300 hover:bg-emerald-50/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
+      className="ui2-trade-row block w-full rounded-xl border border-zinc-200 p-3.5 text-left transition-colors hover:border-emerald-300 hover:bg-emerald-50/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
     >
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 xl:flex-nowrap">
         <div className="flex w-full min-w-[150px] max-w-[220px] items-center gap-2.5 sm:w-[250px] sm:max-w-none sm:shrink-0">

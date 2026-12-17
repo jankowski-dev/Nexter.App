@@ -77,6 +77,23 @@ Stage 1 rollout / rollback (documented before deploy):
 - Stage 1 production verification after deploy: `/health` 200, `/ready` 200, `/ui-config.js` 200 `no-store` with `window.__NEXTER_UI_V2_ENABLED__ = true;`; `/login`, `/settings/interface` and `/workspace/tasks` 200 with `src="/ui-config.js"` and production bundle `assets/index-CYqWf2IU.js` / `assets/index-OWnlnfNF.css` (JS contains `UI 2.0 (эксперимент)`, `settings-workspace`, `ui-filter-tab`, `ui-segmented-option`, `ui2-workspace-tabs`, `ui2-task-row`; CSS contains `--nx-primary` and `data-ui-scope=settings-workspace`; both assets 200 immutable); unauthenticated `GET /api/v1/settings` 401.
 - No migration ran/applied; schema remains 66 migrations.
 
+## Stage 2A + 2C — Trading and Finance
+
+Status: implemented and verified locally; production deploy pending owner approval.
+
+- **Scope:** `resolveUi2Scope` adds `trading-finance` for `/trading`, `/trading/overview`, `/trading/tokens`, `/trading/orders`, `/trading/journal`, `/trading/statistics` and all `/finance*` routes; `/trading/robots`, `/trading/sandbox`, `/trading/trades/*` and all other routes remain out of scope. Pre-paint `theme.js` applies the same path matching.
+- **Shared primitives:** all Stage 1 UI 2.0 rules in `ui-v2.css` now target `:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])`, so shared Button/Input/Select/Badge/Switch/FilterTabs/SegmentedControl/WorkspaceMenu/Card/PageHeader/Drawer/Confirm/Alert/table styles automatically work on the selected Trading and Finance screens without duplicating CSS. Stage 1 selectors for Workspace-only classes remain harmless no-ops elsewhere.
+- **Trading:** `--positive`/`--negative` map to `--nx-success`/`--nx-danger`; Overview panel headers/token chips/metric blocks/market rows/portfolio token and expanded order rows are token-styled; Tokens rows/group chips/metrics header, Orders trade rows, Journal rows and Statistics `.cs-*` variables/cards/KPI/chips/tooltips are mapped to `--nx-*`. Tokens/Orders/Journal keep shared toolbar/menu/input/chip primitives.
+- **Finance:** `.finance-workspace` CSS variables are remapped to `--nx-*` (text, lines, surfaces, primary/success/danger/warning families, charts, fonts, shadow); `.card`/`.account-card`/`.kpi-card`/`.stats-card`/`.journal-card`/`.summary-strip` use 16px radius + `--nx-shadow-card`; custom `.btn`/`.chip`/`.delta-chip`/quick actions/account-add tile match UI 2.0 Button/Badge primitives; icon tiles, recent/journal rows, category tracks, month stepper, info lines, empty states and chart tooltips use semantic tokens. Shared Finance controls are the same 36px/13px UI 2.0 primitives as Trading. No donut charts added.
+- **Out of scope for this pass:** Stage 2B trade drawers (`.om-modal` trade execution UI), `/trading/robots`, `/trading/sandbox` and Stage 3 Auth remain legacy; shared Drawer/Confirm shells and Finance operation/account dialogs are already styled through the shared primitives.
+
+Stage 2 verification:
+
+- Web: 447 passed in 95 files (4 new scope tests total).
+- Playwright: `ui-v2-stage2.spec.ts` 1 passed (Finance overview/journal/accounts/statistics + operation drawer, Trading overview/tokens/orders/journal/statistics, excluded robots/sandbox, mobile 390 no horizontal overflow, rollback, Dark); regressions `ui-v2-stage1.spec.ts`, `ui-v2.spec.ts`, `finance.spec.ts`, `statistics.spec.ts`, `studio-design.spec.ts`, `mobile.spec.ts` 6 passed; `token-groups.spec.ts` + `phase5.spec.ts` 2 passed.
+- Screenshots reviewed locally: Finance overview/journal light + dark, Trading overview (light/dark), Tokens, Journal.
+- No migration; API/accounting behavior unchanged. `format:check` green; `lint` 0 errors (8 pre-existing warnings only in untracked `design-preview/` local files); `typecheck` green; full `build` green (local web bundle `assets/index-C0OibjEN.js` / CSS `assets/index-BvVYX1SW.css`).
+
 ## Rollout / rollback
 
 - Code-only change; no migration, no accounting/API behavioral change.
