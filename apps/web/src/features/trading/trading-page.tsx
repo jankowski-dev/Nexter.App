@@ -90,7 +90,7 @@ export function TradingPage({ tab }: { tab: TradingTab }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className={ui2 && tab === 'overview' ? 'toc-page space-y-3' : 'space-y-6'}>
       <SectionTabs
         title="Trading"
         ariaLabel="Разделы трейдинга"

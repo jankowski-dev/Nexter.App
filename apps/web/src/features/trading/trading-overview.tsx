@@ -8,6 +8,7 @@ import {
   updateWatchlist,
 } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
+import { useUi2Scope } from '@/lib/ui-v2';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useState } from 'react';
@@ -20,9 +21,11 @@ import { TokenTradeDrawer } from '../trade/token-trade-drawer';
 import { TokenDrawer } from '../watchlist/token-drawer';
 import { useWatchlistLogos } from '../watchlist/use-watchlist-logos';
 import { TradingOverviewCards } from './trading-overview-cards';
+import { TradingOverviewCommand } from './trading-overview-command';
 
 export function TradingOverview() {
   const navigate = useNavigate();
+  const ui2 = useUi2Scope();
   const queryClient = useQueryClient();
   const runtime = useRuntimeSettings();
   const portfolioPoll = runtime.portfolioPollSeconds * 1000;
@@ -100,6 +103,75 @@ export function TradingOverview() {
 
   const data = positions.data;
   const positionByAsset = new Map(data.positions.map((position) => [position.asset.id, position]));
+  const modals = (
+    <>
+      {buyTarget ? (
+        <TokenTradeDrawer
+          token={buyTarget.asset}
+          initialMode="buy"
+          marketPriceUsd={buyTarget.marketPriceUsd}
+          onClose={() => setBuyTarget(null)}
+          onCompleted={refetchPositions}
+        />
+      ) : null}
+
+      {marketToken ? (
+        <TokenDrawer
+          entry={marketToken}
+          groups={watchlistGroups.data?.groups ?? []}
+          defaultGroupId={defaultGroupId}
+          onGroupsChange={(entry, groupIds) =>
+            changeGroupsMutation.mutate({ id: entry.id, groupIds })
+          }
+          groupBusy={changeGroupsMutation.isPending}
+          onClose={() => setMarketToken(null)}
+          onSwapChange={(entry, swapEnabled) => swapMutation.mutate({ id: entry.id, swapEnabled })}
+          swapBusy={swapMutation.isPending}
+          onBuy={(entry) => {
+            setMarketToken(null);
+            setBuyTarget({ asset: entry.asset, marketPriceUsd: entry.priceUsd });
+          }}
+        />
+      ) : null}
+
+      {sellGroups && sellGroups.length > 0 ? (
+        <TokenTradeDrawer
+          token={sellGroups[0].asset}
+          initialMode="sell"
+          tradeGroupIds={sellGroups.map((group) => group.id)}
+          marketPriceUsd={positionByAsset.get(sellGroups[0].asset.id)?.priceUsd ?? null}
+          onClose={() => setSellGroups(null)}
+          onCompleted={refetchPositions}
+        />
+      ) : null}
+    </>
+  );
+
+  if (ui2) {
+    return (
+      <div className="space-y-4">
+        <SwapReviewPanel />
+        <SwapRecoveryPanel />
+        <TradingOverviewCommand
+          summaries={tokenSummaries.data?.data ?? []}
+          summariesPending={tokenSummaries.isPending}
+          summariesError={tokenSummaries.isError ? tokenSummaries.error : null}
+          onRetrySummaries={() => void tokenSummaries.refetch()}
+          positions={data.positions}
+          cashUsd={data.cashUsd}
+          depositsUsd={dashboard.data?.depositsUsd ?? '0'}
+          closedPnlTodayUsd={dashboard.data?.closedPnlTodayUsd ?? '0'}
+          logoByAsset={watchlistLogos}
+          defaultGroupId={defaultGroupId}
+          onBuyTarget={(asset, marketPriceUsd) => setBuyTarget({ asset, marketPriceUsd })}
+          onOpenMarketToken={setMarketToken}
+          onSellOrders={setSellGroups}
+          onOpenOrder={openTradeGroup}
+        />
+        {modals}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -149,45 +221,7 @@ export function TradingOverview() {
         </Card>
       ) : null}
 
-      {buyTarget ? (
-        <TokenTradeDrawer
-          token={buyTarget.asset}
-          initialMode="buy"
-          marketPriceUsd={buyTarget.marketPriceUsd}
-          onClose={() => setBuyTarget(null)}
-          onCompleted={refetchPositions}
-        />
-      ) : null}
-
-      {marketToken ? (
-        <TokenDrawer
-          entry={marketToken}
-          groups={watchlistGroups.data?.groups ?? []}
-          defaultGroupId={defaultGroupId}
-          onGroupsChange={(entry, groupIds) =>
-            changeGroupsMutation.mutate({ id: entry.id, groupIds })
-          }
-          groupBusy={changeGroupsMutation.isPending}
-          onClose={() => setMarketToken(null)}
-          onSwapChange={(entry, swapEnabled) => swapMutation.mutate({ id: entry.id, swapEnabled })}
-          swapBusy={swapMutation.isPending}
-          onBuy={(entry) => {
-            setMarketToken(null);
-            setBuyTarget({ asset: entry.asset, marketPriceUsd: entry.priceUsd });
-          }}
-        />
-      ) : null}
-
-      {sellGroups && sellGroups.length > 0 ? (
-        <TokenTradeDrawer
-          token={sellGroups[0].asset}
-          initialMode="sell"
-          tradeGroupIds={sellGroups.map((group) => group.id)}
-          marketPriceUsd={positionByAsset.get(sellGroups[0].asset.id)?.priceUsd ?? null}
-          onClose={() => setSellGroups(null)}
-          onCompleted={refetchPositions}
-        />
-      ) : null}
+      {modals}
     </div>
   );
 }
