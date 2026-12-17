@@ -1,6 +1,21 @@
 export type ThemePreference = 'light' | 'dark' | 'studio' | 'financial';
+export type UiVersion = 'legacy' | 'v2';
+
+export interface DocumentAppearance {
+  theme: 'light' | 'dark';
+  design: 'studio' | 'financial' | null;
+  ui: 'v2' | null;
+  themeColor: string;
+}
+
+declare global {
+  interface Window {
+    __NEXTER_UI_V2_ENABLED__?: boolean;
+  }
+}
 
 const THEME_KEY = 'nexter-theme';
+const UI_VERSION_KEY = 'nexter-ui-version';
 const IDLE_LOCK_KEY = 'nexter-idle-lock-minutes';
 const POSITIVE_COLOR_KEY = 'nexter-positive-color';
 const NEGATIVE_COLOR_KEY = 'nexter-negative-color';
@@ -81,6 +96,75 @@ export function writeTheme(theme: ThemePreference): void {
     // Storage may be unavailable; the current session still uses the theme.
   }
   emitPreference(THEME_KEY);
+}
+
+export function readUiVersion(): UiVersion {
+  try {
+    return localStorage.getItem(UI_VERSION_KEY) === 'v2' ? 'v2' : 'legacy';
+  } catch {
+    return 'legacy';
+  }
+}
+
+export function writeUiVersion(version: UiVersion): void {
+  try {
+    localStorage.setItem(UI_VERSION_KEY, version);
+  } catch {
+    // Storage may be unavailable; the current session still uses the version.
+  }
+  emitPreference(UI_VERSION_KEY);
+}
+
+export function readServerUiV2Enabled(): boolean {
+  if (typeof window === 'undefined') return true;
+  return window.__NEXTER_UI_V2_ENABLED__ !== false;
+}
+
+export function resolveAppearance(
+  theme: ThemePreference,
+  uiVersion: UiVersion,
+  serverUiV2Enabled: boolean,
+): DocumentAppearance {
+  const resolvedTheme = theme === 'dark' ? 'dark' : 'light';
+  const design = theme === 'financial' ? 'financial' : theme === 'studio' ? 'studio' : null;
+  const ui = uiVersion === 'v2' && serverUiV2Enabled ? 'v2' : null;
+
+  return {
+    theme: resolvedTheme,
+    design,
+    ui,
+    themeColor:
+      ui === 'v2'
+        ? resolvedTheme === 'dark'
+          ? '#111017'
+          : '#f5f6fa'
+        : theme === 'dark'
+          ? '#202329'
+          : design === 'financial'
+            ? '#c9c6d4'
+            : design === 'studio'
+              ? '#e7ebf1'
+              : '#f6f7f9',
+  };
+}
+
+export function applyDocumentAppearance(appearance: DocumentAppearance): void {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  root.dataset.theme = appearance.theme;
+  if (appearance.design) {
+    root.dataset.design = appearance.design;
+  } else {
+    delete root.dataset.design;
+  }
+  if (appearance.ui === 'v2') {
+    root.dataset.ui = 'v2';
+  } else {
+    delete root.dataset.ui;
+  }
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', appearance.themeColor);
 }
 
 export function readIdleLockMinutes(): number {

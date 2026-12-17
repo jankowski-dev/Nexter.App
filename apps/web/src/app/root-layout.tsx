@@ -13,7 +13,16 @@ import { mainNavigation } from './navigation';
 import { useWallet, WalletProvider } from '@/lib/wallet-context';
 import { LockProvider, useAppLock } from '@/lib/app-lock';
 import { ConfirmProvider } from '@/lib/confirm';
-import { readTheme, subscribeUiPreference, type ThemePreference } from '@/lib/ui-preferences';
+import {
+  applyDocumentAppearance,
+  readServerUiV2Enabled,
+  readTheme,
+  readUiVersion,
+  resolveAppearance,
+  subscribeUiPreference,
+  type ThemePreference,
+  type UiVersion,
+} from '@/lib/ui-preferences';
 import { DesignProvider, useFinancialDesign, useStudioDesign, type DesignSkin } from '@/lib/design';
 import { isLockShortcut } from '@/lib/lock-shortcut';
 import { cn } from '@/lib/utils';
@@ -327,8 +336,12 @@ function RootLayoutContent() {
   const refreshing = useLiveRefreshing();
   const runtime = useRuntimeSettings();
   const [theme, setTheme] = useState<ThemePreference>(() => readTheme());
+  const [uiVersion, setUiVersion] = useState<UiVersion>(() => readUiVersion());
   useEffect(() => {
     return subscribeUiPreference('nexter-theme', () => setTheme(readTheme()));
+  }, []);
+  useEffect(() => {
+    return subscribeUiPreference('nexter-ui-version', () => setUiVersion(readUiVersion()));
   }, []);
   const wallet = useWallet();
   const unreadNotifications = useQuery({
@@ -343,24 +356,11 @@ function RootLayoutContent() {
     retry: false,
   });
 
+  const serverUiV2Enabled = readServerUiV2Enabled() && runtime.uiV2Enabled;
+
   useEffect(() => {
-    const studio = theme === 'studio';
-    const financial = theme === 'financial';
-    document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light';
-    if (financial) {
-      document.documentElement.dataset.design = 'financial';
-    } else if (studio) {
-      document.documentElement.dataset.design = 'studio';
-    } else {
-      delete document.documentElement.dataset.design;
-    }
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute(
-        'content',
-        theme === 'dark' ? '#202329' : financial ? '#c9c6d4' : studio ? '#e7ebf1' : '#f6f7f9',
-      );
-  }, [theme]);
+    applyDocumentAppearance(resolveAppearance(theme, uiVersion, serverUiV2Enabled));
+  }, [theme, uiVersion, serverUiV2Enabled]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent): void {

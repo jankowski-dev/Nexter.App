@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { router } from './app/router';
 import { applyAccentColors, readAccentColors } from './lib/ui-preferences';
 import './styles.css';
+import './ui-v2.css';
 
 applyAccentColors(readAccentColors());
 

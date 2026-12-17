@@ -234,7 +234,7 @@ Swap orders now expose `reconciliationState` (`PENDING`, `CHAIN_UNKNOWN`, `MATCH
 | Метод | Путь                        | Описание                                                             |
 | ----- | --------------------------- | -------------------------------------------------------------------- |
 | GET   | `/audit-log`                | audit entries (action/entityType/period/cursor)                      |
-| GET   | `/settings`                 | настройки, включая `audioMaxMb`                                      |
+| GET   | `/settings`                 | настройки, включая `audioMaxMb` и read-only `uiV2Enabled`            |
 | PATCH | `/settings`                 | изменить; `audioMaxMb` 1–20                                          |
 | GET   | `/settings/tokens`          | `{ buyGroupId, robotGroupId }` (nullable)                            |
 | PATCH | `/settings/tokens`          | частичное; nullable = default `Избранное`; чужая группа → 404; аудит |
@@ -256,7 +256,7 @@ Swap orders now expose `reconciliationState` (`PENDING`, `CHAIN_UNKNOWN`, `MATCH
 | GET   | `/notifications/viber?limit=` | последние доставки Viber                |
 | POST  | `/notifications/viber/test`   | поставить тестовое сообщение в очередь  |
 
-Все ответы owner-scoped. Уведомления создаются сервером; отдельного пользовательского создания нет. Viber-очередь (`viber_notifications`) заполняется при закрытии сделки/остановке робота и при изменении капитала на ±5% за 5 минут, если включены соответствующие тумблеры и главный переключатель Viber. Состояние окна хранится в `settings.capital_alert_state`.
+Все ответы owner-scoped. `uiV2Enabled` в `GET /settings` — read-only отражение env-флага `UI_V2_ENABLED` (kill switch UI 2.0; не сохраняется через `PATCH /settings`). Публичный `/ui-config.js` отдаёт `Cache-Control: no-store` и выставляет `window.__NEXTER_UI_V2_ENABLED__` до загрузки SPA. Уведомления создаются сервером; отдельного пользовательского создания нет. Viber-очередь (`viber_notifications`) заполняется при закрытии сделки/остановке робота и при изменении капитала на ±5% за 5 минут, если включены соответствующие тумблеры и главный переключатель Viber. Состояние окна хранится в `settings.capital_alert_state`.
 
 ## 11.2. Buy/robot token groups
 

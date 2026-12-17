@@ -2,9 +2,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_ACCENT_COLORS,
   readAccentColors,
+  readServerUiV2Enabled,
   readTheme,
+  readUiVersion,
+  resolveAppearance,
   writeAccentColors,
   writeTheme,
+  writeUiVersion,
 } from './ui-preferences';
 
 const store = new Map<string, string>();
@@ -41,6 +45,90 @@ describe('theme preference', () => {
     stubStorage();
     store.set('nexter-theme', 'unknown');
     expect(readTheme()).toBe('light');
+  });
+});
+
+describe('UI version preference', () => {
+  it('defaults to legacy when nothing is stored', () => {
+    stubStorage();
+    expect(readUiVersion()).toBe('legacy');
+    expect(readServerUiV2Enabled()).toBe(true);
+  });
+
+  it('persists and reads UI 2.0', () => {
+    stubStorage();
+    writeUiVersion('v2');
+    expect(store.get('nexter-ui-version')).toBe('v2');
+    expect(readUiVersion()).toBe('v2');
+  });
+
+  it('falls back to legacy for an unknown value', () => {
+    stubStorage();
+    store.set('nexter-ui-version', 'v3');
+    expect(readUiVersion()).toBe('legacy');
+  });
+
+  it('forces legacy when the server kill switch is off', () => {
+    stubStorage();
+    writeUiVersion('v2');
+    vi.stubGlobal('window', { __NEXTER_UI_V2_ENABLED__: false });
+    expect(readServerUiV2Enabled()).toBe(false);
+    expect(resolveAppearance('light', readUiVersion(), readServerUiV2Enabled())).toEqual({
+      theme: 'light',
+      design: null,
+      ui: null,
+      themeColor: '#f6f7f9',
+    });
+  });
+});
+
+describe('resolveAppearance', () => {
+  it('keeps legacy attributes unchanged by default', () => {
+    expect(resolveAppearance('light', 'legacy', true)).toEqual({
+      theme: 'light',
+      design: null,
+      ui: null,
+      themeColor: '#f6f7f9',
+    });
+    expect(resolveAppearance('dark', 'legacy', true)).toEqual({
+      theme: 'dark',
+      design: null,
+      ui: null,
+      themeColor: '#202329',
+    });
+    expect(resolveAppearance('studio', 'legacy', true)).toEqual({
+      theme: 'light',
+      design: 'studio',
+      ui: null,
+      themeColor: '#e7ebf1',
+    });
+    expect(resolveAppearance('financial', 'legacy', true)).toEqual({
+      theme: 'light',
+      design: 'financial',
+      ui: null,
+      themeColor: '#c9c6d4',
+    });
+  });
+
+  it('enables the UI 2.0 token layer only when requested and allowed', () => {
+    expect(resolveAppearance('light', 'v2', true)).toEqual({
+      theme: 'light',
+      design: null,
+      ui: 'v2',
+      themeColor: '#f5f6fa',
+    });
+    expect(resolveAppearance('dark', 'v2', true)).toEqual({
+      theme: 'dark',
+      design: null,
+      ui: 'v2',
+      themeColor: '#111017',
+    });
+    expect(resolveAppearance('dark', 'v2', false)).toEqual({
+      theme: 'dark',
+      design: null,
+      ui: null,
+      themeColor: '#202329',
+    });
   });
 });
 

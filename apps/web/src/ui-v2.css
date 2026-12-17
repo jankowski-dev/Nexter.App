@@ -1,0 +1,160 @@
+/* ============================================================
+   Nexter UI 2.0 — Stage 0 token layer
+   Scoped to html[data-ui='v2']; legacy styles stay untouched.
+   ============================================================ */
+
+html[data-ui='v2'] {
+  /* Typography — 8 sizes, 2 families, 3 weights */
+  --nx-font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --nx-font-mono: 'JetBrains Mono', 'Cascadia Mono', ui-monospace, Consolas, monospace;
+  --nx-fs-display: 32px;
+  --nx-fs-h1: 24px;
+  --nx-fs-h2: 18px;
+  --nx-fs-h3: 16px;
+  --nx-fs-body: 14px;
+  --nx-fs-small: 13px;
+  --nx-fs-caption: 12px;
+  --nx-fs-micro: 11px;
+  --nx-fw-regular: 400;
+  --nx-fw-medium: 500;
+  --nx-fw-semibold: 600;
+
+  /* Spacing */
+  --nx-sp-1: 4px;
+  --nx-sp-2: 8px;
+  --nx-sp-3: 12px;
+  --nx-sp-4: 16px;
+  --nx-sp-5: 20px;
+  --nx-sp-6: 24px;
+  --nx-sp-8: 32px;
+  --nx-sp-12: 48px;
+
+  /* Shape and elevation */
+  --nx-radius-sm: 8px;
+  --nx-radius-md: 12px;
+  --nx-radius-lg: 16px;
+  --nx-radius-full: 999px;
+  --nx-shadow-card: 0 1px 2px rgba(20, 18, 38, 0.04), 0 8px 24px -18px rgba(20, 18, 38, 0.22);
+  --nx-shadow-overlay:
+    0 24px 64px -20px rgba(15, 13, 30, 0.38), 0 4px 14px -6px rgba(15, 13, 30, 0.16);
+  --nx-control-sm: 32px;
+  --nx-control-md: 36px;
+  --nx-control-lg: 40px;
+  --nx-focus-ring: 0 0 0 3px color-mix(in srgb, var(--nx-primary) 20%, transparent);
+
+  /* Neutrals (light) */
+  --nx-bg: #f5f6fa;
+  --nx-surface: #ffffff;
+  --nx-surface-2: #f9f9fc;
+  --nx-surface-3: #f0f1f6;
+  --nx-surface-hover: #f4f4f9;
+  --nx-border: #e7e6ef;
+  --nx-border-strong: #d5d3e1;
+  --nx-text: #1b1829;
+  --nx-text-2: #565168;
+  --nx-text-3: #817c93;
+  --nx-text-inverse: #ffffff;
+
+  /* Semantic families: primary (action/brand/info), success, warning, danger */
+  --nx-primary: #5b4cf0;
+  --nx-primary-hover: #4b3de0;
+  --nx-primary-soft: #f1efff;
+  --nx-primary-border: #d8d1ff;
+  --nx-primary-strong: #3f2fc4;
+  --nx-success: #0b9f6e;
+  --nx-success-hover: #087f58;
+  --nx-success-soft: #e9f9f3;
+  --nx-success-border: #bcebda;
+  --nx-success-strong: #087454;
+  --nx-warning: #b45309;
+  --nx-warning-soft: #fff7ed;
+  --nx-warning-border: #fde1b9;
+  --nx-warning-strong: #8a4307;
+  --nx-danger: #e11d48;
+  --nx-danger-hover: #c5183e;
+  --nx-danger-soft: #fff1f4;
+  --nx-danger-border: #ffcfda;
+  --nx-danger-strong: #b3133a;
+
+  /* Charts: semantic families plus neutral */
+  --nx-chart-grid: #edeaf5;
+  --nx-chart-axis: #817c93;
+  --nx-chart-1: var(--nx-primary);
+  --nx-chart-2: var(--nx-success);
+  --nx-chart-3: var(--nx-warning);
+  --nx-chart-4: var(--nx-danger);
+  --nx-chart-5: #94a3b8;
+}
+
+html[data-ui='v2'][data-theme='dark'] {
+  --nx-bg: #111017;
+  --nx-surface: #1a1823;
+  --nx-surface-2: #211f2c;
+  --nx-surface-3: #292635;
+  --nx-surface-hover: #2d2a3a;
+  --nx-border: #2e2b3b;
+  --nx-border-strong: #3e3a52;
+  --nx-text: #f4f3f8;
+  --nx-text-2: #bcb7cc;
+  --nx-text-3: #918ba5;
+  --nx-text-inverse: #15121f;
+  --nx-primary: #7b6cf2;
+  --nx-primary-hover: #8c7ff7;
+  --nx-primary-soft: rgba(123, 108, 242, 0.16);
+  --nx-primary-border: rgba(164, 152, 255, 0.34);
+  --nx-primary-strong: #c9c0ff;
+  --nx-success: #12a87a;
+  --nx-success-hover: #16b887;
+  --nx-success-soft: rgba(18, 168, 122, 0.14);
+  --nx-success-border: rgba(60, 210, 165, 0.3);
+  --nx-success-strong: #8cebc8;
+  --nx-warning: #d99518;
+  --nx-warning-soft: rgba(217, 149, 24, 0.13);
+  --nx-warning-border: rgba(251, 191, 36, 0.28);
+  --nx-warning-strong: #fbd38d;
+  --nx-danger: #df3058;
+  --nx-danger-hover: #ee456b;
+  --nx-danger-soft: rgba(223, 48, 88, 0.14);
+  --nx-danger-border: rgba(251, 113, 133, 0.3);
+  --nx-danger-strong: #ffb1c1;
+  --nx-chart-grid: #282536;
+  --nx-chart-axis: #918ba5;
+  --nx-chart-5: #64748b;
+  --nx-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --nx-shadow-overlay: 0 24px 70px -16px rgba(0, 0, 0, 0.7), 0 4px 14px -4px rgba(0, 0, 0, 0.4);
+}
+
+/* Accent is a token swap, not a component variant */
+html[data-ui='v2'][data-accent='emerald'] {
+  --nx-primary: #059669;
+  --nx-primary-hover: #047857;
+  --nx-primary-soft: #ecfdf5;
+  --nx-primary-border: #a7f3d0;
+  --nx-primary-strong: #065f46;
+  --nx-chart-1: var(--nx-primary);
+}
+
+html[data-ui='v2'][data-theme='dark'][data-accent='emerald'] {
+  --nx-primary: #0f9f76;
+  --nx-primary-hover: #14b286;
+  --nx-primary-soft: rgba(15, 159, 118, 0.15);
+  --nx-primary-border: rgba(52, 211, 153, 0.3);
+  --nx-primary-strong: #8cebc8;
+}
+
+html[data-ui='v2'][data-accent='blue'] {
+  --nx-primary: #2563eb;
+  --nx-primary-hover: #1d4ed8;
+  --nx-primary-soft: #eff5ff;
+  --nx-primary-border: #bfd5ff;
+  --nx-primary-strong: #1e40af;
+  --nx-chart-1: var(--nx-primary);
+}
+
+html[data-ui='v2'][data-theme='dark'][data-accent='blue'] {
+  --nx-primary: #2f6fed;
+  --nx-primary-hover: #4b84f5;
+  --nx-primary-soft: rgba(47, 111, 237, 0.16);
+  --nx-primary-border: rgba(96, 150, 255, 0.34);
+  --nx-primary-strong: #b7d0ff;
+}

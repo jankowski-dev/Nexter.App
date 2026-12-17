@@ -93,6 +93,27 @@ describe('parseEnv', () => {
   });
 });
 
+describe('UI_V2_ENABLED parsing', () => {
+  it.each([
+    ['true', true],
+    ['false', false],
+  ])('parses %s', (raw, expected) => {
+    const parsed = parseEnv({ NODE_ENV: 'test', UI_V2_ENABLED: raw });
+
+    expect(parsed.UI_V2_ENABLED).toBe(expected);
+  });
+
+  it('defaults to enabled so the owner can opt in', () => {
+    const parsed = parseEnv({ NODE_ENV: 'test' });
+
+    expect(parsed.UI_V2_ENABLED).toBe(true);
+  });
+
+  it('rejects other values', () => {
+    expect(() => parseEnv({ NODE_ENV: 'test', UI_V2_ENABLED: 'yes' })).toThrow();
+  });
+});
+
 describe('SANDBOX_ENABLED parsing', () => {
   it.each([
     ['true', true],

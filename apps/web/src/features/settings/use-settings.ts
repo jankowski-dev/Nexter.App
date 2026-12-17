@@ -30,6 +30,7 @@ export function useRuntimeSettings() {
   return {
     ...settingsInputDefaults,
     ...(query.data ?? {}),
+    uiV2Enabled: query.data?.uiV2Enabled ?? true,
   };
 }
 

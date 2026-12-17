@@ -563,6 +563,7 @@ describe.runIf(canRun)('Phase 5 MVP-1 UI API', () => {
       baseCurrency: 'USD',
       displayCurrency: 'USD',
       taxMethod: 'FIFO',
+      uiV2Enabled: expect.any(Boolean),
       includeGasInCostBasis: true,
       timezone: 'Europe/Minsk',
       tradeDefaultStopLossPct: 10,

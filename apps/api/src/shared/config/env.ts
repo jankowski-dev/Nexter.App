@@ -127,6 +127,10 @@ export const envSchema = z.object({
     .enum(['true', 'false', '1', '0'])
     .default('true')
     .transform((value) => value === 'true' || value === '1'),
+  UI_V2_ENABLED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
   RECONCILIATION_ENABLED: z
     .enum(['true', 'false'])
     .default('false')

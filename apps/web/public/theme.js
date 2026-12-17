@@ -8,6 +8,10 @@
     if (negative && /^#[0-9a-f]{6}$/i.test(negative)) {
       document.documentElement.style.setProperty('--negative', negative);
     }
+    var uiVersion = localStorage.getItem('nexter-ui-version');
+    if (uiVersion === 'v2' && window.__NEXTER_UI_V2_ENABLED__ !== false) {
+      document.documentElement.dataset.ui = 'v2';
+    }
     var theme = localStorage.getItem('nexter-theme');
     var meta = document.querySelector('meta[name="theme-color"]');
     if (theme === 'dark') {

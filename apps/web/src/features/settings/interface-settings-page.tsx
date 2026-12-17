@@ -13,12 +13,16 @@ import {
   idleLockOptions,
   readAccentColors,
   readIdleLockMinutes,
+  readServerUiV2Enabled,
   readTheme,
+  readUiVersion,
   subscribeUiPreference,
   writeAccentColors,
   writeIdleLockMinutes,
   writeTheme,
+  writeUiVersion,
   type ThemePreference,
+  type UiVersion,
 } from '@/lib/ui-preferences';
 import { useWallet } from '@/lib/wallet-context';
 import { useEffect, useState } from 'react';
@@ -124,12 +128,18 @@ function PollingSettingsCard() {
 export function InterfaceSettingsPage() {
   const appLock = useAppLock();
   const wallet = useWallet();
+  const settings = useSettings();
   const [theme, setTheme] = useState<ThemePreference>(() => readTheme());
+  const [uiVersion, setUiVersion] = useState<UiVersion>(() => readUiVersion());
   const [idleMinutes, setIdleMinutes] = useState(() => readIdleLockMinutes());
   const [accentColors, setAccentColors] = useState(() => readAccentColors());
   const [colorsSaved, setColorsSaved] = useState(false);
 
   useEffect(() => subscribeUiPreference('nexter-theme', () => setTheme(readTheme())), []);
+  useEffect(
+    () => subscribeUiPreference('nexter-ui-version', () => setUiVersion(readUiVersion())),
+    [],
+  );
   useEffect(
     () =>
       subscribeUiPreference('nexter-idle-lock-minutes', () =>
@@ -142,9 +152,21 @@ export function InterfaceSettingsPage() {
     [],
   );
 
+  const serverUiV2Enabled = (settings.data?.uiV2Enabled ?? true) && readServerUiV2Enabled();
+  const uiV2Active = uiVersion === 'v2' && serverUiV2Enabled;
+
   function changeTheme(next: ThemePreference) {
     writeTheme(next);
+    writeUiVersion('legacy');
     setTheme(next);
+    setUiVersion('legacy');
+  }
+
+  function toggleUiV2() {
+    if (!serverUiV2Enabled) return;
+    const next: UiVersion = uiV2Active ? 'legacy' : 'v2';
+    writeUiVersion(next);
+    setUiVersion(next);
   }
 
   function changeIdleMinutes(next: number) {
@@ -200,6 +222,40 @@ export function InterfaceSettingsPage() {
           Финансовый — светлый редакционный стиль с иконным меню и пастельными карточками.
         </p>
         <p className="mt-1 text-xs text-zinc-500">Откат — «Светлая».</p>
+      </Card>
+
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle hint="UI 2.0 — экспериментальная дизайн-система. Сейчас включается только слой токенов, страницы переводятся поэтапно; обычный интерфейс остаётся доступен.">
+            UI 2.0 (эксперимент)
+          </CardTitle>
+          <Badge tone={!serverUiV2Enabled ? 'warning' : uiV2Active ? 'success' : 'neutral'}>
+            {!serverUiV2Enabled ? 'Недоступен' : uiV2Active ? 'Включён' : 'Выключен'}
+          </Badge>
+        </div>
+        <p className="mt-3 text-sm text-zinc-600">
+          Включает новый слой токенов и постепенный перевод разделов. По умолчанию приложение
+          работает на обычном интерфейсе.
+        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <Button
+            variant={uiV2Active ? 'secondary' : 'primary'}
+            onClick={toggleUiV2}
+            disabled={!serverUiV2Enabled}
+            aria-pressed={uiV2Active}
+          >
+            {uiV2Active ? 'Выключить UI 2.0' : 'Включить UI 2.0'}
+          </Button>
+          {!serverUiV2Enabled ? (
+            <span className="text-xs text-zinc-500">UI 2.0 отключён на сервере</span>
+          ) : uiV2Active ? (
+            <span className="text-xs text-zinc-500">
+              Откат — выключите переключатель или выберите любую тему выше.
+            </span>
+          ) : (
+            <span className="text-xs text-zinc-500">Выбор запоминается в этом браузере.</span>
+          )}
+        </div>
       </Card>
 
       <Card>
