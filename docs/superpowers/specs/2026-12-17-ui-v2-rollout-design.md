@@ -51,6 +51,22 @@ No legacy selector consumes `--nx-*` in Stage 0. `resolveAppearance` / `applyDoc
 - Built API smoke with `UI_V2_ENABLED=false`: `/ui-config.js` returns 200, `Cache-Control: no-store`, `window.__NEXTER_UI_V2_ENABLED__ = false;`.
 - Local build: web bundle `assets/index-s8SCtgLu.js` / CSS `assets/index-JmuK6Bsw.css`; `build`, `typecheck`, `format:check` green; `lint` 0 errors (8 pre-existing warnings only in untracked `design-preview/` local files).
 
+## Stage 1 — Settings + Workspace
+
+Status: implemented and verified locally; production deploy pending owner approval.
+
+- **Scope:** `RootLayout` resolves `ui2Scope` from the route (`isUi2Stage1Path`: `/settings`, `/settings/*`, `/workspace`, `/workspace/*`), the local UI version and the server flag. `data-ui-scope="settings-workspace"` is applied pre-paint by `theme.js` and kept in sync by the RootLayout effect; it is removed on every other route. `Ui2ScopeProvider` exposes the active scope to Workspace header/toolbar/page.
+- **Shared primitives:** marker classes on `Button`, `Card`/`CardTitle`/`InfoHint`, `Input`, `Textarea`, `Select`, `Switch`, `Badge` (`data-tone`), `FilterTabs` (also used by Files group chips), `SegmentedControl`, `Drawer`, `ConfirmDialog`, `PageHeader`, states and `AttachmentsPanel`. Scoped rules in `apps/web/src/ui-v2.css` map them to UI 2.0 tokens: 36px/12px controls, solid primary buttons, 16px cards with 16/600 titles, 24/600 page titles, 32px chips, 10px segmented container with 28px options, 40×24 switch, semantic badges/alerts, table style, popover/select/drawer/confirm surfaces.
+- **Workspace:** `WorkspaceHeader` renders the standard `PageHeader` in UI 2.0; `WorkspaceToolbar` places the view toggle and primary action on the section-tabs row; section tabs use the unified segmented style; `TaskCalendar` days/tasks/legend use semantic tokens; task rows, notes, vault and files cards/chips/icons are aligned; Notes/Task drawers keep borderless 24px titles, 36px regular inputs, date card/quick presets and the attachments panel; ConfirmDialog portal is styled.
+- **Compatibility:** base themes Studio/Financial keep their shell layout presets, while page-level Workspace hero/underline/card overrides are superseded inside the scope; Dark uses the dark `--nx-*` tokens; legacy UI keeps the old classes and layout because every rule requires `data-ui-scope="settings-workspace"`.
+
+Stage 1 verification:
+
+- Web: 445 passed in 95 files (new `ui-v2.test.tsx` provider tests and stage-1 scope resolver tests).
+- Playwright: `ui-v2-stage1.spec.ts` 1 passed (computed styles for Settings/Workspace controls, cards, chips, segmented tabs, calendar, drawer portal; Notes/Files; mobile 390 no horizontal overflow; `/trading` isolation; instant rollback; Dark, Studio and Financial base themes); `ui-v2.spec.ts` 1, `studio-design.spec.ts` 1, `phase5.spec.ts` 1 and `mobile.spec.ts` 1 passed (2.2m combined run).
+- Screenshots reviewed locally: Settings interface light/dark, Workspace tasks/notes, task drawer, dark tokens.
+- No migration; API/accounting behavior unchanged. `format:check`, `lint` (0 errors; 8 pre-existing warnings only in untracked `design-preview/` local files), `typecheck` and `build` pass.
+
 ## Rollout / rollback
 
 - Code-only change; no migration, no accounting/API behavioral change.

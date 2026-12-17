@@ -45,7 +45,7 @@ export function WorkspaceMenu<T extends string>({
   }, [open]);
 
   return (
-    <div ref={rootRef} className={cn('relative', className)}>
+    <div ref={rootRef} className={cn('ui2-menu relative', className)}>
       <button
         type="button"
         aria-haspopup="menu"
@@ -54,7 +54,7 @@ export function WorkspaceMenu<T extends string>({
         title={`${label}: ${current?.label ?? ''}`}
         onClick={() => setOpen((value) => !value)}
         className={cn(
-          'inline-flex h-9 items-center gap-1.5 border border-zinc-200/80 bg-white px-3 text-sm text-zinc-700 shadow-sm transition hover:border-zinc-300 hover:text-zinc-900',
+          'ui2-menu-trigger inline-flex h-9 items-center gap-1.5 border border-zinc-200/80 bg-white px-3 text-sm text-zinc-700 shadow-sm transition hover:border-zinc-300 hover:text-zinc-900',
           studio ? 'rounded-full' : 'rounded-xl',
           open && (studio ? 'border-[#d8d2ff] text-[#5b21b6]' : 'border-zinc-300 text-zinc-900'),
         )}
@@ -70,7 +70,7 @@ export function WorkspaceMenu<T extends string>({
         <div
           role="menu"
           aria-label={label}
-          className="absolute right-0 top-full z-50 mt-2 min-w-48 rounded-xl border border-zinc-200 bg-white p-1 shadow-xl"
+          className="ui2-menu-panel absolute right-0 top-full z-50 mt-2 min-w-48 rounded-xl border border-zinc-200 bg-white p-1 shadow-xl"
         >
           {options.map((option) => {
             const active = option.value === value;
@@ -85,7 +85,7 @@ export function WorkspaceMenu<T extends string>({
                   setOpen(false);
                 }}
                 className={cn(
-                  'flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors',
+                  'ui2-menu-item flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors',
                   active
                     ? studio
                       ? 'bg-[#f1edff] font-medium text-[#5b21b6]'

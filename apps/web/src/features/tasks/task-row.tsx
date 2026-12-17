@@ -47,7 +47,9 @@ export function TaskCompactRow({
   return (
     <Card
       data-task-id={task.id}
-      className={`flex h-full items-center justify-between gap-2.5 overflow-hidden px-2.5 py-1.5 transition-colors ${
+      data-task-status={task.status}
+      data-task-overdue={overdue ? 'true' : undefined}
+      className={`ui2-task-row flex h-full items-center justify-between gap-2.5 overflow-hidden px-2.5 py-1.5 transition-colors ${
         studio ? 'hover:border-[#d8d2ff]' : 'hover:border-emerald-300'
       }`}
     >
@@ -58,7 +60,7 @@ export function TaskCompactRow({
         aria-label={`Открыть задачу ${task.title}`}
       >
         <span
-          className={`flex h-8 w-8 shrink-0 items-center justify-center ${
+          className={`ui2-task-icon flex h-8 w-8 shrink-0 items-center justify-center ${
             studio ? 'rounded-xl' : 'rounded-lg'
           } ${
             done
@@ -75,7 +77,7 @@ export function TaskCompactRow({
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 flex-nowrap items-center gap-2">
             <span
-              className={`truncate text-sm font-semibold ${
+              className={`ui2-task-title truncate text-sm font-semibold ${
                 done ? 'text-zinc-500' : 'text-zinc-900'
               }`}
             >
@@ -90,7 +92,7 @@ export function TaskCompactRow({
               </Badge>
             ) : null}
           </span>
-          <span className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] leading-4 text-zinc-500">
+          <span className="ui2-task-meta mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] leading-4 text-zinc-500">
             <span className="flex items-center gap-1">
               <CalendarIcon className="h-3.5 w-3.5" />
               {formatTaskDue(task.dueAt, task.dueHasTime)}

@@ -1,6 +1,7 @@
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { NavIcon } from '@/components/nav-icon';
 import { useFinancialDesign, useStudioDesign } from '@/lib/design';
+import { useUi2Scope } from '@/lib/ui-v2';
 import { cn } from '@/lib/utils';
 import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -14,6 +15,7 @@ export function WorkspacePage({ tab }: { tab: WorkspaceTab }) {
   const navigate = useNavigate();
   const studio = useStudioDesign();
   const financial = useFinancialDesign();
+  const ui2 = useUi2Scope();
   const [search, setSearch] = useState('');
 
   const sectionTabs = (
@@ -42,8 +44,10 @@ export function WorkspacePage({ tab }: { tab: WorkspaceTab }) {
       }))}
       ariaLabel="Разделы рабочего пространства"
       role="tablist"
-      variant={financial ? 'financial' : studio ? 'underline' : 'default'}
-      className={studio || financial ? undefined : 'border-0 bg-zinc-100'}
+      variant={ui2 ? 'default' : financial ? 'financial' : studio ? 'underline' : 'default'}
+      className={
+        ui2 ? 'ui2-workspace-tabs' : studio || financial ? undefined : 'border-0 bg-zinc-100'
+      }
     />
   );
 

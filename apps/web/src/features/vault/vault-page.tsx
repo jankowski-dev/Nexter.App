@@ -82,7 +82,7 @@ function VaultPasswordInput({
       <Input
         aria-label={label}
         placeholder={placeholder ?? label}
-        className="h-11 rounded-xl border-zinc-200 bg-white pl-9 pr-10 shadow-sm"
+        className="ui2-icon-input h-11 rounded-xl border-zinc-200 bg-white pl-9 pr-10 shadow-sm"
         type={show ? 'text' : 'password'}
         autoComplete={autoComplete}
         autoFocus={autoFocus}
@@ -467,7 +467,7 @@ export function VaultPage({
       ) : null}
 
       {!config ? (
-        <div className="w-full max-w-md space-y-2">
+        <div className="ui2-vault-setup w-full max-w-md space-y-2">
           <VaultPasswordInput
             label="Мастер-пароль"
             placeholder="Мастер-пароль"
@@ -492,7 +492,7 @@ export function VaultPage({
           </Button>
         </div>
       ) : !unlocked ? (
-        <div className="w-full max-w-md">
+        <div className="ui2-vault-unlock w-full max-w-md">
           <div className="flex flex-col gap-2 sm:flex-row">
             <VaultPasswordInput
               label="Мастер-пароль"
@@ -526,7 +526,7 @@ export function VaultPage({
           {sortedItems.map((row) => (
             <Card
               key={row.item.id}
-              className={`group cursor-pointer p-4 transition-colors ${
+              className={`ui2-secret-card group cursor-pointer p-4 transition-colors ${
                 studio ? 'hover:border-[#d8d2ff]' : 'hover:border-emerald-300'
               }`}
               onClick={() => openEdit(row)}
@@ -539,7 +539,7 @@ export function VaultPage({
                 }
               >
                 <span
-                  className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${
+                  className={`ui2-secret-icon inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${
                     studio
                       ? 'border-[#e6e0ff] bg-[#f1edff] text-[#6d4aff]'
                       : 'border-zinc-200 bg-zinc-50 text-zinc-700'
@@ -548,10 +548,10 @@ export function VaultPage({
                   <SafeIcon className="h-5 w-5" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-base font-semibold text-zinc-900">
+                  <div className="ui2-note-title truncate text-base font-semibold text-zinc-900">
                     {row.data.title || 'Без названия'}
                   </div>
-                  <div className="mt-1 truncate text-sm text-zinc-600">
+                  <div className="ui2-task-meta mt-1 truncate text-sm text-zinc-600">
                     {row.data.username || 'Логин не указан'}
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-zinc-500">
@@ -638,7 +638,7 @@ export function VaultPage({
                   onChange={(event) => setPassword(event.target.value)}
                   autoComplete="off"
                   aria-label="Пароль"
-                  className="pr-10 font-mono"
+                  className="ui2-icon-input-right pr-10 font-mono"
                   type={showItemPassword ? 'text' : 'password'}
                   maxLength={500}
                 />

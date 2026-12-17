@@ -19,10 +19,12 @@ import {
   readTheme,
   readUiVersion,
   resolveAppearance,
+  resolveUi2Scope,
   subscribeUiPreference,
   type ThemePreference,
   type UiVersion,
 } from '@/lib/ui-preferences';
+import { Ui2ScopeProvider } from '@/lib/ui-v2';
 import { DesignProvider, useFinancialDesign, useStudioDesign, type DesignSkin } from '@/lib/design';
 import { isLockShortcut } from '@/lib/lock-shortcut';
 import { cn } from '@/lib/utils';
@@ -357,10 +359,22 @@ function RootLayoutContent() {
   });
 
   const serverUiV2Enabled = readServerUiV2Enabled() && runtime.uiV2Enabled;
+  const ui2Scope = resolveUi2Scope(pathname, uiVersion, serverUiV2Enabled);
 
   useEffect(() => {
     applyDocumentAppearance(resolveAppearance(theme, uiVersion, serverUiV2Enabled));
   }, [theme, uiVersion, serverUiV2Enabled]);
+
+  useEffect(() => {
+    if (ui2Scope) {
+      document.documentElement.dataset.uiScope = ui2Scope;
+    } else {
+      delete document.documentElement.dataset.uiScope;
+    }
+    return () => {
+      delete document.documentElement.dataset.uiScope;
+    };
+  }, [ui2Scope]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent): void {
@@ -704,7 +718,9 @@ function RootLayoutContent() {
                 )}
               >
                 <div key={pathname} className="page-enter">
-                  <Outlet />
+                  <Ui2ScopeProvider active={ui2Scope !== null}>
+                    <Outlet />
+                  </Ui2ScopeProvider>
                 </div>
                 <RouteLoadingOverlay />
               </main>

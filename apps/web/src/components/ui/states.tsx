@@ -11,7 +11,7 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <Card className="border-dashed bg-zinc-50 text-center">
+    <Card className="ui-empty-state border-dashed bg-zinc-50 text-center">
       <CardTitle>{title}</CardTitle>
       <CardDescription>{description}</CardDescription>
       {action ? <div className="mt-4">{action}</div> : null}
@@ -21,7 +21,7 @@ export function EmptyState({
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <Card className="border-red-200 bg-red-50">
+    <Card className="ui-error-state border-red-200 bg-red-50">
       <CardTitle className="text-red-700">Ошибка</CardTitle>
       <CardDescription className="text-red-700">{message}</CardDescription>
       {onRetry ? (
@@ -39,7 +39,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 
 export function LoadingRows({ rows = 5 }: { rows?: number }) {
   return (
-    <div className="space-y-2" aria-label="Загрузка">
+    <div className="ui-loading-rows space-y-2" aria-label="Загрузка">
       {Array.from({ length: rows }).map((_, index) => (
         <div key={index} className="h-10 animate-pulse rounded-md bg-zinc-200" />
       ))}

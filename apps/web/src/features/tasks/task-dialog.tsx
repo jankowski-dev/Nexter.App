@@ -386,8 +386,8 @@ export function TaskDialog({
 
   function quickDateClass(active: boolean): string {
     if (active)
-      return `h-7 rounded-full px-2 text-[11px] font-medium ${studio ? 'bg-[#6c4cf1] text-white' : 'bg-emerald-700 text-white'}`;
-    return `h-7 rounded-full px-2 text-[11px] font-medium ${
+      return `ui2-quick-date h-7 rounded-full px-2 text-[11px] font-medium ${studio ? 'bg-[#6c4cf1] text-white' : 'bg-emerald-700 text-white'}`;
+    return `ui2-quick-date h-7 rounded-full px-2 text-[11px] font-medium ${
       studio
         ? 'bg-white text-[#5b21b6] hover:bg-[#f1edff]'
         : 'bg-white text-zinc-600 hover:bg-zinc-100'
@@ -469,13 +469,13 @@ export function TaskDialog({
               onChange={(event) => setTitle(event.target.value)}
               placeholder="Название задачи"
               aria-label="Название"
-              className="border-0 bg-transparent px-0 text-2xl font-semibold tracking-tight shadow-none focus:border-0 focus:ring-0"
+              className="ui2-borderless-input border-0 bg-transparent px-0 text-2xl font-semibold tracking-tight shadow-none focus:border-0 focus:ring-0"
             />
           </div>
 
           <div className="shrink-0 px-6 pt-2">
             <div
-              className={`rounded-2xl border p-2 ${
+              className={`ui2-date-card rounded-2xl border p-2 ${
                 studio ? 'border-[#eceaf3] bg-[#fbfaff]' : 'border-zinc-200 bg-zinc-50/70'
               }`}
             >

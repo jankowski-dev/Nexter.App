@@ -228,7 +228,7 @@ export function FilesPage({
               aria-pressed={active}
               onClick={() => setGroup(item.value)}
               className={cn(
-                'inline-flex h-9 items-center gap-2 rounded-full border px-3 text-sm transition',
+                'ui-filter-tab inline-flex h-9 items-center gap-2 rounded-full border px-3 text-sm transition',
                 active
                   ? studio
                     ? 'border-[#ddd3ff] bg-[#f1edff] font-medium text-[#5b21b6]'
@@ -240,7 +240,7 @@ export function FilesPage({
               {item.label}
               <span
                 className={cn(
-                  'rounded-full px-1.5 text-[10px] tabular-nums',
+                  'ui-filter-count rounded-full px-1.5 text-[10px] tabular-nums',
                   active
                     ? studio
                       ? 'bg-white/80 text-[#5b21b6]'
@@ -291,7 +291,7 @@ export function FilesPage({
                 <div className="flex items-start justify-between gap-1">
                   <span
                     className={cn(
-                      'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl',
+                      'ui2-file-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-xl',
                       studio ? 'bg-[#f1edff] text-[#6c4cf1]' : 'bg-sky-50 text-sky-700',
                     )}
                   >
@@ -318,10 +318,13 @@ export function FilesPage({
                 </div>
               </div>
             ) : (
-              <Card key={file.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
+              <Card
+                key={file.id}
+                className="ui2-file-row flex flex-wrap items-center justify-between gap-3 p-4"
+              >
                 <div className="flex min-w-0 items-center gap-3">
                   <span
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                    className={`ui2-file-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
                       studio ? 'bg-[#f1edff] text-[#6d4aff]' : 'bg-sky-50 text-sky-700'
                     }`}
                   >

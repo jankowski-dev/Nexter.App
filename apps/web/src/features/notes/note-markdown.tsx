@@ -165,7 +165,7 @@ export function NoteEditor({
       onChange={(event) => onChange(event.target.value)}
       onKeyDown={handleKeyDown}
       style={{ tabSize: 4 }}
-      className="drawer-scroll-hidden min-h-[160px] w-full flex-1 resize-none overflow-y-auto border-0 bg-transparent px-0 pb-8 font-sans text-[15px] leading-relaxed shadow-none focus:border-0 focus:ring-0"
+      className="ui2-borderless-textarea drawer-scroll-hidden min-h-[160px] w-full flex-1 resize-none overflow-y-auto border-0 bg-transparent px-0 pb-8 font-sans text-[15px] leading-relaxed shadow-none focus:border-0 focus:ring-0"
     />
   );
 }

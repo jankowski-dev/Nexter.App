@@ -92,7 +92,7 @@ export function SegmentedControl<T extends string>({
     <div
       role={role}
       aria-label={ariaLabel}
-      className={cn('flex flex-wrap gap-1', containerTone, className)}
+      className={cn('ui-segmented flex flex-wrap gap-1', containerTone, className)}
     >
       {options.map((option) => {
         const active = option.value === value;
@@ -108,7 +108,7 @@ export function SegmentedControl<T extends string>({
             title={option.title}
             onClick={() => onChange(option.value)}
             className={cn(
-              'transition-colors',
+              'ui-segmented-option transition-colors',
               buttonShape,
               buttonSize,
               active ? activeClass : inactiveClass,

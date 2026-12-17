@@ -1,5 +1,6 @@
 import { GridIcon, ListIcon } from '@/components/ui/icons';
 import { useFinancialDesign, useStudioDesign } from '@/lib/design';
+import { useUi2Scope } from '@/lib/ui-v2';
 import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
 
@@ -20,7 +21,7 @@ export function WorkspaceViewToggle({
       role="group"
       aria-label="Вид отображения"
       className={cn(
-        'flex items-center gap-1 p-1',
+        'ui2-view-toggle flex items-center gap-1 p-1',
         financial
           ? 'rounded-full bg-[#f6f4fb]'
           : studio
@@ -35,7 +36,7 @@ export function WorkspaceViewToggle({
         title="Список"
         onClick={() => onChange('list')}
         className={cn(
-          'flex h-7 w-7 items-center justify-center transition-colors',
+          'ui2-view-toggle-option flex h-7 w-7 items-center justify-center transition-colors',
           buttonShape,
           value === 'list'
             ? financial
@@ -59,7 +60,7 @@ export function WorkspaceViewToggle({
         title="Плитка"
         onClick={() => onChange('grid')}
         className={cn(
-          'flex h-7 w-7 items-center justify-center transition-colors',
+          'ui2-view-toggle-option flex h-7 w-7 items-center justify-center transition-colors',
           buttonShape,
           value === 'grid'
             ? financial
@@ -93,6 +94,18 @@ export function WorkspaceToolbar({
 }) {
   const studio = useStudioDesign();
   const financial = useFinancialDesign();
+  const ui2 = useUi2Scope();
+  if (ui2) {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-0">{sectionTabs}</div>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {view && onView ? <WorkspaceViewToggle value={view} onChange={onView} /> : null}
+          {action ? <div className="flex flex-wrap items-center gap-2">{action}</div> : null}
+        </div>
+      </div>
+    );
+  }
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">

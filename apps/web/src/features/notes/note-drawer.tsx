@@ -455,7 +455,7 @@ export function NoteDrawer({
               onChange={(event) => setTitle(event.target.value)}
               placeholder="Заголовок заметки"
               aria-label="Заголовок заметки"
-              className="border-0 bg-transparent px-0 text-2xl font-semibold tracking-tight shadow-none focus:border-0 focus:ring-0"
+              className="ui2-borderless-input border-0 bg-transparent px-0 text-2xl font-semibold tracking-tight shadow-none focus:border-0 focus:ring-0"
             />
           </div>
 

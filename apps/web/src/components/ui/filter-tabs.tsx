@@ -33,7 +33,7 @@ export function FilterTabs<T extends string>({
 
   return (
     <div
-      className={cn('flex flex-wrap items-center gap-2', className)}
+      className={cn('ui-filter-tabs flex flex-wrap items-center gap-2', className)}
       role="tablist"
       aria-label={ariaLabel}
     >
@@ -48,7 +48,7 @@ export function FilterTabs<T extends string>({
             data-testid={option.testId}
             onClick={() => onChange(option.value)}
             className={cn(
-              'inline-flex h-9 items-center gap-2 rounded-full border px-3 text-sm transition',
+              'ui-filter-tab inline-flex h-9 items-center gap-2 rounded-full border px-3 text-sm transition',
               active
                 ? studio
                   ? 'border-[#ddd3ff] bg-[#f1edff] font-medium text-[#5b21b6]'
@@ -61,7 +61,7 @@ export function FilterTabs<T extends string>({
             {option.count !== undefined ? (
               <span
                 className={cn(
-                  'rounded-full px-1.5 text-[10px] tabular-nums',
+                  'ui-filter-count rounded-full px-1.5 text-[10px] tabular-nums',
                   active
                     ? studio
                       ? 'bg-white/80 text-[#5b21b6]'

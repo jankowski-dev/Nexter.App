@@ -88,17 +88,19 @@ export function TaskCalendar({
           aria-label="Предыдущий месяц"
           title="Предыдущий месяц"
           onClick={onPrevMonth}
-          className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-900"
+          className="ui-calendar-nav flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-900"
         >
           <ChevronLeftIcon />
         </button>
-        <div className="text-sm font-medium capitalize text-zinc-700">{monthTitle(month)}</div>
+        <div className="ui-calendar-month text-sm font-medium capitalize text-zinc-700">
+          {monthTitle(month)}
+        </div>
         <button
           type="button"
           aria-label="Следующий месяц"
           title="Следующий месяц"
           onClick={onNextMonth}
-          className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-900"
+          className="ui-calendar-nav flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-900"
         >
           <ChevronRightIcon />
         </button>
@@ -111,7 +113,7 @@ export function TaskCalendar({
         {WEEKDAYS.map((day) => (
           <div
             key={day}
-            className="border-b border-r border-zinc-200 bg-zinc-50 px-2 py-1.5 text-center text-xs font-medium text-zinc-500"
+            className="ui-calendar-weekday border-b border-r border-zinc-200 bg-zinc-50 px-2 py-1.5 text-center text-xs font-medium text-zinc-500"
           >
             {day}
           </div>
@@ -128,7 +130,7 @@ export function TaskCalendar({
             <div
               key={index}
               data-date={key ?? undefined}
-              className={`min-h-28 border-b border-r border-zinc-200 p-1.5 align-top ${
+              className={`ui-calendar-day min-h-28 border-b border-r border-zinc-200 p-1.5 align-top ${
                 inMonth ? 'bg-white' : 'bg-zinc-50/60'
               } ${dragOver === key ? 'bg-emerald-50' : ''}`}
               onDragOver={(event) => {
@@ -157,7 +159,7 @@ export function TaskCalendar({
                 <>
                   <div className="flex items-center justify-between gap-1">
                     <span
-                      className={`flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs ${
+                      className={`ui-calendar-daynum flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs ${
                         isToday
                           ? `${studio ? 'bg-[#6c4cf1]' : 'bg-emerald-700'} font-semibold text-white`
                           : 'text-zinc-500'
@@ -168,7 +170,7 @@ export function TaskCalendar({
                     <button
                       type="button"
                       aria-label={`Создать задачу на ${key}`}
-                      className="rounded px-1 text-sm text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
+                      className="ui-calendar-add rounded px-1 text-sm text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
                       onClick={(event) => {
                         event.stopPropagation();
                         onCreate(key);
@@ -187,8 +189,17 @@ export function TaskCalendar({
                           draggable
                           data-task-id={task.id}
                           data-task-status={task.status}
+                          data-task-tone={
+                            done
+                              ? 'done'
+                              : task.status === 'cancelled'
+                                ? 'cancelled'
+                                : isTaskOverdue(task, now)
+                                  ? 'overdue'
+                                  : 'open'
+                          }
                           title={`${task.title}${time ? ` · ${time}` : ''} · Alt/Ctrl + перетаскивание — копия`}
-                          className={`flex min-h-[50px] w-full items-center gap-1.5 rounded-lg border px-1.5 py-1 text-xs ${taskTone(
+                          className={`ui-calendar-task flex min-h-[50px] w-full items-center gap-1.5 rounded-lg border px-1.5 py-1 text-xs ${taskTone(
                             task,
                             now,
                           )} ${draggingId === task.id ? 'opacity-50' : ''} ${

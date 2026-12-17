@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_ACCENT_COLORS,
+  isUi2Stage1Path,
   readAccentColors,
   readServerUiV2Enabled,
   readTheme,
   readUiVersion,
   resolveAppearance,
+  resolveUi2Scope,
   writeAccentColors,
   writeTheme,
   writeUiVersion,
@@ -129,6 +131,26 @@ describe('resolveAppearance', () => {
       ui: null,
       themeColor: '#202329',
     });
+  });
+});
+
+describe('UI 2.0 stage 1 scope', () => {
+  it('matches only Settings and Workspace routes', () => {
+    expect(isUi2Stage1Path('/settings')).toBe(true);
+    expect(isUi2Stage1Path('/settings/interface')).toBe(true);
+    expect(isUi2Stage1Path('/workspace')).toBe(true);
+    expect(isUi2Stage1Path('/workspace/tasks')).toBe(true);
+    expect(isUi2Stage1Path('/trading')).toBe(false);
+    expect(isUi2Stage1Path('/settingsx')).toBe(false);
+    expect(isUi2Stage1Path('/workspacefoo')).toBe(false);
+  });
+
+  it('activates only for v2 with the server flag on a stage 1 route', () => {
+    expect(resolveUi2Scope('/settings/interface', 'v2', true)).toBe('settings-workspace');
+    expect(resolveUi2Scope('/workspace/tasks', 'v2', true)).toBe('settings-workspace');
+    expect(resolveUi2Scope('/workspace/tasks', 'legacy', true)).toBeNull();
+    expect(resolveUi2Scope('/workspace/tasks', 'v2', false)).toBeNull();
+    expect(resolveUi2Scope('/trading', 'v2', true)).toBeNull();
   });
 });
 

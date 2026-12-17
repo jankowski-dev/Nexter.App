@@ -11,6 +11,15 @@
     var uiVersion = localStorage.getItem('nexter-ui-version');
     if (uiVersion === 'v2' && window.__NEXTER_UI_V2_ENABLED__ !== false) {
       document.documentElement.dataset.ui = 'v2';
+      var path = window.location.pathname;
+      if (
+        path === '/settings' ||
+        path.indexOf('/settings/') === 0 ||
+        path === '/workspace' ||
+        path.indexOf('/workspace/') === 0
+      ) {
+        document.documentElement.dataset.uiScope = 'settings-workspace';
+      }
     }
     var theme = localStorage.getItem('nexter-theme');
     var meta = document.querySelector('meta[name="theme-color"]');

@@ -184,7 +184,7 @@ export function NotesPage({
                 className={`flex min-w-0 gap-3 ${view === 'grid' ? 'items-start' : 'items-center'}`}
               >
                 <span
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                  className={`ui2-note-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
                     studio ? 'bg-[#f1edff] text-[#6d4aff]' : 'bg-emerald-50 text-emerald-700'
                   }`}
                 >
@@ -192,13 +192,13 @@ export function NotesPage({
                 </span>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="truncate text-base font-semibold text-zinc-900">
+                    <span className="ui2-note-title truncate text-base font-semibold text-zinc-900">
                       {note.title}
                     </span>
                     {note.pinned ? <Badge tone="info">Закреплена</Badge> : null}
                     {note.attachmentCount > 0 ? (
                       <span
-                        className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-[11px] text-zinc-600"
+                        className="ui2-count-chip inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-[11px] text-zinc-600"
                         title={`Вложений: ${note.attachmentCount}`}
                       >
                         <PaperclipIcon className="h-4 w-4" />
@@ -206,7 +206,7 @@ export function NotesPage({
                       </span>
                     ) : null}
                   </div>
-                  <div className="mt-1 text-xs text-zinc-500">
+                  <div className="ui2-note-meta mt-1 text-xs text-zinc-500">
                     Создана {formatDate(note.createdAt)} · обновлена {formatDate(note.updatedAt)}
                   </div>
                 </div>

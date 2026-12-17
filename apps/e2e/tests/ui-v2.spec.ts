@@ -57,12 +57,13 @@ test('UI 2.0 experiment toggles locally and rolls back immediately', async ({ pa
   await expect(enableButton).toBeVisible();
   await expect(page.getByText('UI 2.0 (эксперимент)')).toBeVisible();
 
-  const legacyStyleBefore = await lightButton.evaluate((element) => {
+  const shellButton = page.locator('aside .ui-button').first();
+  const shellStyleBefore = await shellButton.evaluate((element) => {
     const style = getComputedStyle(element);
     return {
+      height: style.height,
       background: style.backgroundColor,
       color: style.color,
-      font: style.fontSize,
       radius: style.borderRadius,
     };
   });
@@ -94,16 +95,16 @@ test('UI 2.0 experiment toggles locally and rolls back immediately', async ({ pa
     radius: '12px',
   });
 
-  const legacyStyleAfter = await lightButton.evaluate((element) => {
+  const shellStyleAfter = await shellButton.evaluate((element) => {
     const style = getComputedStyle(element);
     return {
+      height: style.height,
       background: style.backgroundColor,
       color: style.color,
-      font: style.fontSize,
       radius: style.borderRadius,
     };
   });
-  expect(legacyStyleAfter).toEqual(legacyStyleBefore);
+  expect(shellStyleAfter).toEqual(shellStyleBefore);
 
   await page.reload();
   await expect(html).toHaveAttribute('data-ui', 'v2');

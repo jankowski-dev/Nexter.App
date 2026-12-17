@@ -158,3 +158,1348 @@ html[data-ui='v2'][data-theme='dark'][data-accent='blue'] {
   --nx-primary-border: rgba(96, 150, 255, 0.34);
   --nx-primary-strong: #b7d0ff;
 }
+
+/* ============================================================
+   UI 2.0 Stage 1 — Settings + Workspace
+   Scoped to data-ui-scope='settings-workspace'; legacy is untouched.
+   ============================================================ */
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main {
+  background-color: var(--nx-bg) !important;
+  color: var(--nx-text);
+  font-family: var(--nx-font-sans);
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .page-enter {
+  color: var(--nx-text);
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .financial-workspace {
+  color: var(--nx-text) !important;
+}
+
+/* Page canvas + typography */
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main h1 {
+  color: var(--nx-text) !important;
+  font-family: var(--nx-font-sans);
+  font-size: var(--nx-fs-h1) !important;
+  font-weight: var(--nx-fw-semibold) !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.025em !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-page-subtitle,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main h1 + p {
+  margin-top: 6px;
+  max-width: 680px;
+  color: var(--nx-text-3) !important;
+  font-size: var(--nx-fs-small) !important;
+  line-height: 1.45;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .text-zinc-900,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .text-zinc-800 {
+  color: var(--nx-text) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .text-zinc-700,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .text-zinc-600 {
+  color: var(--nx-text-2) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .text-zinc-500,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .text-zinc-400,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .text-zinc-300 {
+  color: var(--nx-text-3) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .bg-white {
+  background-color: var(--nx-surface) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .bg-zinc-50,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .bg-zinc-50\/60,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .bg-zinc-50\/70,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .bg-zinc-100 {
+  background-color: var(--nx-surface-2) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .border-zinc-200,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .border-zinc-200\/80,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .border-zinc-300 {
+  border-color: var(--nx-border) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .border-zinc-100 {
+  border-color: var(--nx-border) !important;
+}
+
+/* Semantic utility mapping inside stage-1 scope */
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .text-emerald-600,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .text-emerald-700,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .text-emerald-800,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .text-emerald-900 {
+  color: var(--nx-success-strong) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .text-sky-600,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .text-sky-700 {
+  color: var(--nx-primary-strong) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .text-amber-700,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .text-amber-800,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .text-amber-900 {
+  color: var(--nx-warning-strong) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .text-red-700,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .text-red-800,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .text-rose-600 {
+  color: var(--nx-danger-strong) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .bg-emerald-50,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .bg-emerald-50\/60,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .bg-emerald-50\/70 {
+  background-color: var(--nx-success-soft) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .bg-sky-50,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .bg-sky-50\/70 {
+  background-color: var(--nx-primary-soft) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .bg-amber-50,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .bg-amber-100 {
+  background-color: var(--nx-warning-soft) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .bg-red-50,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .bg-rose-50 {
+  background-color: var(--nx-danger-soft) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .border-emerald-200,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .border-emerald-300 {
+  border-color: var(--nx-success-border) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .border-sky-200 {
+  border-color: var(--nx-primary-border) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .border-amber-200 {
+  border-color: var(--nx-warning-border) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .border-red-200,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .border-rose-200 {
+  border-color: var(--nx-danger-border) !important;
+}
+
+/* Cards */
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-card,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .studio-workspace .ui-card,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .financial-workspace .ui-card {
+  border: 1px solid var(--nx-border) !important;
+  border-radius: var(--nx-radius-lg) !important;
+  background: var(--nx-surface) !important;
+  box-shadow: var(--nx-shadow-card) !important;
+  color: var(--nx-text) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-card:hover {
+  border-color: var(--nx-primary-border) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-card .ui-card-title,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-card h2 {
+  color: var(--nx-text) !important;
+  font-family: var(--nx-font-sans);
+  font-size: var(--nx-fs-h3) !important;
+  font-weight: var(--nx-fw-semibold) !important;
+  line-height: 1.3 !important;
+  letter-spacing: -0.01em;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-empty-state {
+  border-style: dashed !important;
+  background: var(--nx-surface-2) !important;
+  box-shadow: none !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-error-state {
+  border-color: var(--nx-danger-border) !important;
+  background: var(--nx-danger-soft) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-error-state button {
+  border: 1px solid var(--nx-danger-border) !important;
+  border-radius: var(--nx-radius-sm) !important;
+  background: var(--nx-surface) !important;
+  color: var(--nx-danger-strong) !important;
+  font-size: var(--nx-fs-caption) !important;
+  font-weight: var(--nx-fw-medium) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-loading-rows > div {
+  border-radius: var(--nx-radius-sm) !important;
+  background: var(--nx-surface-3) !important;
+}
+
+/* Info hint */
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-hint-icon,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .drawer-panel .ui-hint-icon {
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--nx-border-strong);
+  background: var(--nx-surface-2);
+  color: var(--nx-text-3);
+  font-size: 10px;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-tooltip,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .drawer-panel .ui-tooltip {
+  border-color: #1b1829;
+  border-radius: var(--nx-radius-sm);
+  background: #1b1829;
+  box-shadow: var(--nx-shadow-overlay);
+  color: #ffffff;
+  font-size: var(--nx-fs-micro);
+  line-height: 1.45;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'][data-theme='dark'] #main .ui-tooltip,
+html[data-ui='v2'][data-ui-scope='settings-workspace'][data-theme='dark']
+  .drawer-panel
+  .ui-tooltip {
+  background: #f4f3f8;
+  color: #1b1829;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-hint .ui-tooltip,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .drawer-panel .ui-hint .ui-tooltip {
+  display: none;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-hint:hover .ui-tooltip,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-hint:focus-within .ui-tooltip,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .drawer-panel .ui-hint:hover .ui-tooltip,
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  .drawer-panel
+  .ui-hint:focus-within
+  .ui-tooltip {
+  display: block;
+}
+
+/* Buttons — one Button primitive */
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-button {
+  height: var(--nx-control-md) !important;
+  padding: 0 14px !important;
+  border-radius: var(--nx-radius-md) !important;
+  font-family: var(--nx-font-sans);
+  font-size: var(--nx-fs-small) !important;
+  font-weight: var(--nx-fw-medium) !important;
+  line-height: 1 !important;
+  gap: 7px;
+  box-shadow: none;
+  transition:
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease,
+    transform 0.08s ease;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-button.p-0 {
+  width: var(--nx-control-sm) !important;
+  height: var(--nx-control-sm) !important;
+  padding: 0 !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-button[data-variant='primary'] {
+  border-color: var(--nx-primary) !important;
+  background: var(--nx-primary) !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 22px -16px var(--nx-primary) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-button[data-variant='primary']:hover:not(:disabled) {
+  border-color: var(--nx-primary-hover) !important;
+  background: var(--nx-primary-hover) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-button[data-variant='secondary'] {
+  border-color: var(--nx-border-strong) !important;
+  background: var(--nx-surface) !important;
+  color: var(--nx-text) !important;
+  box-shadow: none !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-button[data-variant='secondary']:hover:not(:disabled) {
+  border-color: var(--nx-border-strong) !important;
+  background: var(--nx-surface-hover) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-button[data-variant='ghost'] {
+  border-color: transparent !important;
+  background: transparent !important;
+  color: var(--nx-text-2) !important;
+  box-shadow: none !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-button[data-variant='ghost']:hover:not(:disabled) {
+  background: var(--nx-surface-3) !important;
+  color: var(--nx-text) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-button[data-variant='danger'] {
+  border-color: var(--nx-danger) !important;
+  background: var(--nx-danger) !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 22px -16px var(--nx-danger) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-button[data-variant='danger']:hover:not(:disabled) {
+  border-color: var(--nx-danger-hover) !important;
+  background: var(--nx-danger-hover) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-button[data-variant='info'] {
+  border-color: var(--nx-primary-border) !important;
+  background: var(--nx-primary-soft) !important;
+  color: var(--nx-primary-strong) !important;
+  box-shadow: none !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-button[data-variant='info']:hover:not(:disabled) {
+  border-color: var(--nx-primary-border) !important;
+  background: var(--nx-primary-soft) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Inputs, textareas and selects */
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-input {
+  height: var(--nx-control-md) !important;
+  padding: 0 12px !important;
+  border: 1px solid var(--nx-border-strong) !important;
+  border-radius: var(--nx-radius-md) !important;
+  background: var(--nx-surface) !important;
+  color: var(--nx-text) !important;
+  font-family: var(--nx-font-sans);
+  font-size: var(--nx-fs-small) !important;
+  font-weight: var(--nx-fw-regular) !important;
+  box-shadow: none !important;
+  outline: none;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-input::placeholder,
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-textarea::placeholder {
+  color: var(--nx-text-3) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-input:hover:not(:disabled),
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-textarea:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--nx-primary) 42%, var(--nx-border-strong)) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-input:focus,
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-textarea:focus {
+  border-color: var(--nx-primary) !important;
+  box-shadow: var(--nx-focus-ring) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-input:disabled,
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-textarea:disabled {
+  background: var(--nx-surface-2) !important;
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-input.ui-workspace-search {
+  width: 320px !important;
+  max-width: 100%;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel)
+  .ui-input.ui2-icon-input {
+  padding-left: 34px !important;
+  padding-right: 36px !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel)
+  .ui-input.ui2-icon-input-right {
+  padding-right: 36px !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-textarea {
+  min-height: 88px !important;
+  height: auto;
+  padding: 10px 12px !important;
+  border: 1px solid var(--nx-border-strong) !important;
+  border-radius: var(--nx-radius-md) !important;
+  background: var(--nx-surface) !important;
+  color: var(--nx-text) !important;
+  font-family: var(--nx-font-sans);
+  font-size: var(--nx-fs-small) !important;
+  line-height: 1.5;
+  box-shadow: none !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel)
+  .ui-input.ui2-borderless-input {
+  height: auto !important;
+  padding: 0 !important;
+  border-color: transparent !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--nx-text) !important;
+  font-size: var(--nx-fs-h1) !important;
+  font-weight: var(--nx-fw-semibold) !important;
+  letter-spacing: -0.025em;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel)
+  .ui-textarea.ui2-borderless-textarea {
+  min-height: 160px !important;
+  padding: 0 0 2rem 0 !important;
+  border-color: transparent !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--nx-text) !important;
+  font-size: 15px !important;
+  line-height: 1.6 !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] :is(#main, .drawer-panel) .ui-select {
+  height: var(--nx-control-md) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel)
+  .ui-select-trigger {
+  padding: 0 12px !important;
+  border: 1px solid var(--nx-border-strong) !important;
+  border-radius: var(--nx-radius-md) !important;
+  background: var(--nx-surface) !important;
+  color: var(--nx-text) !important;
+  font-size: var(--nx-fs-small) !important;
+  box-shadow: none !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel)
+  .ui-select:focus-within
+  .ui-select-trigger {
+  border-color: var(--nx-primary) !important;
+  box-shadow: var(--nx-focus-ring) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .ui-select-menu,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .drawer-panel [role='dialog'] {
+  border: 1px solid var(--nx-border) !important;
+  border-radius: var(--nx-radius-md) !important;
+  background: var(--nx-surface) !important;
+  box-shadow: var(--nx-shadow-overlay) !important;
+  color: var(--nx-text) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .ui-select-menu {
+  padding: 4px !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .ui-select-option {
+  min-height: var(--nx-control-sm);
+  padding: 6px 8px !important;
+  border-radius: var(--nx-radius-sm) !important;
+  color: var(--nx-text-2) !important;
+  font-size: var(--nx-fs-small) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .ui-select-option:hover {
+  background: var(--nx-surface-3) !important;
+  color: var(--nx-text) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .ui-select-option[aria-selected='true'] {
+  background: var(--nx-primary-soft) !important;
+  color: var(--nx-primary-strong) !important;
+  font-weight: var(--nx-fw-medium) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .ui-select-check,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .ui-select-chevron {
+  color: var(--nx-primary-strong) !important;
+}
+
+/* Switch */
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .ui-switch {
+  position: relative;
+  width: 40px !important;
+  height: 24px !important;
+  border: 1px solid var(--nx-border-strong) !important;
+  border-radius: var(--nx-radius-full) !important;
+  background: var(--nx-surface-3) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .ui-switch[aria-checked='true'] {
+  border-color: var(--nx-primary) !important;
+  background: var(--nx-primary) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .ui-switch > .ui-switch-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px !important;
+  height: 16px !important;
+  translate: 0 0 !important;
+  transform: translateX(0) !important;
+  transition: transform 0.16s ease;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  .ui-switch[aria-checked='true']
+  > .ui-switch-knob {
+  transform: translateX(16px) !important;
+}
+
+/* Badge */
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 22px;
+  padding: 1px 8px !important;
+  border: 1px solid var(--nx-border) !important;
+  border-radius: var(--nx-radius-full) !important;
+  background: var(--nx-surface-3) !important;
+  color: var(--nx-text-2) !important;
+  font-family: var(--nx-font-sans);
+  font-size: var(--nx-fs-micro) !important;
+  font-weight: var(--nx-fw-medium) !important;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-badge[data-tone='info'] {
+  border-color: var(--nx-primary-border) !important;
+  background: var(--nx-primary-soft) !important;
+  color: var(--nx-primary-strong) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-badge[data-tone='success'] {
+  border-color: var(--nx-success-border) !important;
+  background: var(--nx-success-soft) !important;
+  color: var(--nx-success-strong) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-badge[data-tone='warning'] {
+  border-color: var(--nx-warning-border) !important;
+  background: var(--nx-warning-soft) !important;
+  color: var(--nx-warning-strong) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-badge[data-tone='danger'] {
+  border-color: var(--nx-danger-border) !important;
+  background: var(--nx-danger-soft) !important;
+  color: var(--nx-danger-strong) !important;
+}
+
+/* Filter chips */
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-filter-tabs,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .files-groups {
+  gap: 7px !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-filter-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--nx-control-sm) !important;
+  padding: 0 11px !important;
+  border: 1px solid var(--nx-border) !important;
+  border-radius: var(--nx-radius-full) !important;
+  background: var(--nx-surface) !important;
+  color: var(--nx-text-2) !important;
+  font-family: var(--nx-font-sans);
+  font-size: var(--nx-fs-small) !important;
+  font-weight: var(--nx-fw-regular) !important;
+  white-space: nowrap;
+  transition:
+    border-color 0.14s ease,
+    background-color 0.14s ease,
+    color 0.14s ease;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-filter-tab:hover {
+  border-color: var(--nx-border-strong) !important;
+  color: var(--nx-text) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-filter-tab[aria-selected='true'],
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-filter-tab[aria-pressed='true'] {
+  border-color: var(--nx-primary-border) !important;
+  background: var(--nx-primary-soft) !important;
+  color: var(--nx-primary-strong) !important;
+  font-weight: var(--nx-fw-medium) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-filter-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px !important;
+  border-radius: var(--nx-radius-full) !important;
+  background: var(--nx-surface-3) !important;
+  color: var(--nx-text-3) !important;
+  font-family: var(--nx-font-mono);
+  font-size: 10px !important;
+  font-weight: var(--nx-fw-medium) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  #main
+  .ui-filter-tab[aria-selected='true']
+  .ui-filter-count,
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  #main
+  .ui-filter-tab[aria-pressed='true']
+  .ui-filter-count {
+  background: var(--nx-surface) !important;
+  color: var(--nx-primary-strong) !important;
+}
+
+/* Segmented control + workspace view toggle */
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-segmented,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui2-view-toggle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px !important;
+  padding: 3px !important;
+  border: 1px solid var(--nx-border) !important;
+  border-radius: 10px !important;
+  background: var(--nx-surface-3) !important;
+  box-shadow: none !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-segmented .ui-segmented-option,
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  #main
+  .ui2-view-toggle
+  .ui2-view-toggle-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px !important;
+  padding: 0 10px !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--nx-radius-sm) !important;
+  background: transparent !important;
+  color: var(--nx-text-2) !important;
+  font-family: var(--nx-font-sans);
+  font-size: var(--nx-fs-caption) !important;
+  font-weight: var(--nx-fw-medium) !important;
+  line-height: 1 !important;
+  white-space: nowrap;
+  box-shadow: none !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  #main
+  .ui2-view-toggle
+  .ui2-view-toggle-option {
+  width: 28px !important;
+  padding: 0 !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  #main
+  .ui-segmented
+  .ui-segmented-option:hover,
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  #main
+  .ui2-view-toggle
+  .ui2-view-toggle-option:hover {
+  color: var(--nx-text) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  #main
+  .ui-segmented
+  .ui-segmented-option[aria-selected='true'],
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  #main
+  .ui-segmented
+  .ui-segmented-option[aria-pressed='true'],
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  #main
+  .ui2-view-toggle
+  .ui2-view-toggle-option[aria-pressed='true'] {
+  border-color: var(--nx-border) !important;
+  background: var(--nx-surface) !important;
+  color: var(--nx-primary-strong) !important;
+  font-weight: var(--nx-fw-semibold) !important;
+  box-shadow: var(--nx-shadow-card) !important;
+}
+
+/* Workspace menu / popover */
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui2-menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--nx-control-md) !important;
+  padding: 0 11px !important;
+  border: 1px solid var(--nx-border-strong) !important;
+  border-radius: var(--nx-radius-md) !important;
+  background: var(--nx-surface) !important;
+  color: var(--nx-text-2) !important;
+  font-family: var(--nx-font-sans);
+  font-size: var(--nx-fs-small) !important;
+  font-weight: var(--nx-fw-medium) !important;
+  box-shadow: none !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui2-menu-trigger:hover {
+  border-color: var(--nx-border-strong) !important;
+  background: var(--nx-surface-hover) !important;
+  color: var(--nx-text) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui2-menu-panel {
+  min-width: 190px;
+  padding: 4px !important;
+  border: 1px solid var(--nx-border) !important;
+  border-radius: var(--nx-radius-md) !important;
+  background: var(--nx-surface) !important;
+  box-shadow: var(--nx-shadow-overlay) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui2-menu-item {
+  min-height: var(--nx-control-sm);
+  padding: 0 8px !important;
+  border-radius: var(--nx-radius-sm) !important;
+  color: var(--nx-text-2) !important;
+  font-size: var(--nx-fs-small) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui2-menu-item:hover {
+  background: var(--nx-surface-3) !important;
+  color: var(--nx-text) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui2-menu-item[aria-checked='true'] {
+  background: var(--nx-primary-soft) !important;
+  color: var(--nx-primary-strong) !important;
+  font-weight: var(--nx-fw-medium) !important;
+}
+
+/* Settings home cards */
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-card.ui2-settings-card {
+  padding: 16px !important;
+  cursor: pointer;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-card.ui2-settings-card:hover {
+  border-color: var(--nx-primary-border) !important;
+  box-shadow: 0 12px 28px -22px rgba(20, 18, 38, 0.32) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui2-settings-icon {
+  width: 36px !important;
+  height: 36px !important;
+  border-color: var(--nx-primary-border) !important;
+  border-radius: 10px !important;
+  background: var(--nx-primary-soft) !important;
+  color: var(--nx-primary-strong) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui2-settings-title {
+  color: var(--nx-text) !important;
+  font-size: var(--nx-fs-body) !important;
+  font-weight: var(--nx-fw-semibold) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui2-settings-desc {
+  color: var(--nx-text-3) !important;
+  font-size: var(--nx-fs-caption) !important;
+  line-height: 1.45 !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui2-settings-open {
+  color: var(--nx-primary-strong) !important;
+  font-size: var(--nx-fs-caption) !important;
+  font-weight: var(--nx-fw-medium) !important;
+}
+
+/* Workspace cards and list rows */
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  #main
+  :is(.studio-workspace, .financial-workspace)
+  .ui-card {
+  padding: 16px !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-card[data-task-id] {
+  padding: 10px 12px !important;
+  border-radius: var(--nx-radius-md) !important;
+  background: var(--nx-surface) !important;
+  box-shadow: none !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-card[data-task-id]:hover {
+  border-color: var(--nx-primary-border) !important;
+  background: var(--nx-surface-hover) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  #main
+  .financial-workspace
+  :is(.notes-collection, .tasks-collection, .secrets-collection, .files-collection)
+  > .ui-card {
+  background: var(--nx-surface) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui2-task-icon {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: var(--nx-radius-sm) !important;
+  background: var(--nx-primary-soft) !important;
+  color: var(--nx-primary-strong) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  #main
+  .ui-card[data-task-status='done']
+  .ui2-task-icon {
+  background: var(--nx-success-soft) !important;
+  color: var(--nx-success-strong) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  #main
+  .ui-card[data-task-overdue='true']
+  .ui2-task-icon {
+  background: var(--nx-danger-soft) !important;
+  color: var(--nx-danger-strong) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui2-task-title {
+  color: var(--nx-text) !important;
+  font-size: var(--nx-fs-small) !important;
+  font-weight: var(--nx-fw-medium) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  #main
+  .ui-card[data-task-status='done']
+  .ui2-task-title {
+  color: var(--nx-text-3) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui2-task-meta {
+  color: var(--nx-text-3) !important;
+  font-size: var(--nx-fs-micro) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui2-note-icon,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui2-secret-icon,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui2-file-icon {
+  width: 36px !important;
+  height: 36px !important;
+  border-color: var(--nx-primary-border) !important;
+  border-radius: 10px !important;
+  background: var(--nx-primary-soft) !important;
+  color: var(--nx-primary-strong) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui2-note-title {
+  color: var(--nx-text) !important;
+  font-size: var(--nx-fs-h3) !important;
+  font-weight: var(--nx-fw-semibold) !important;
+  line-height: 1.3 !important;
+  letter-spacing: -0.01em;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui2-note-meta {
+  color: var(--nx-text-3) !important;
+  font-size: var(--nx-fs-caption) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui2-count-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 22px;
+  padding: 1px 8px !important;
+  border: 1px solid var(--nx-border) !important;
+  border-radius: var(--nx-radius-full) !important;
+  background: var(--nx-surface-3) !important;
+  color: var(--nx-text-2) !important;
+  font-size: var(--nx-fs-micro) !important;
+  font-weight: var(--nx-fw-medium) !important;
+}
+
+/* Task calendar */
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-calendar {
+  padding: 16px !important;
+  border: 1px solid var(--nx-border) !important;
+  border-radius: var(--nx-radius-lg) !important;
+  background: var(--nx-surface) !important;
+  box-shadow: var(--nx-shadow-card) !important;
+  color: var(--nx-text) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-calendar-nav {
+  width: 32px !important;
+  height: 32px !important;
+  border: 1px solid var(--nx-border-strong) !important;
+  border-radius: var(--nx-radius-sm) !important;
+  background: var(--nx-surface) !important;
+  color: var(--nx-text-2) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-calendar-nav:hover {
+  background: var(--nx-surface-hover) !important;
+  color: var(--nx-text) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-calendar-month {
+  color: var(--nx-text) !important;
+  font-size: var(--nx-fs-small) !important;
+  font-weight: var(--nx-fw-semibold) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-calendar-weekday {
+  padding: 6px 8px !important;
+  background: var(--nx-surface-2) !important;
+  color: var(--nx-text-3) !important;
+  font-size: var(--nx-fs-micro) !important;
+  font-weight: var(--nx-fw-medium) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-calendar-day {
+  border-color: var(--nx-border) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-calendar-day.bg-zinc-50\/60 {
+  background: color-mix(in srgb, var(--nx-surface-2) 65%, transparent) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-calendar-day.bg-emerald-50 {
+  background: var(--nx-primary-soft) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-calendar-daynum {
+  color: var(--nx-text-3) !important;
+  font-family: var(--nx-font-mono);
+  font-size: var(--nx-fs-caption) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-calendar-daynum[class*='bg-'] {
+  background: var(--nx-primary) !important;
+  color: #ffffff !important;
+  font-family: var(--nx-font-sans);
+  font-weight: var(--nx-fw-semibold) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-calendar-add {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--nx-radius-sm) !important;
+  color: var(--nx-text-3) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-calendar-add:hover {
+  background: var(--nx-surface-3) !important;
+  color: var(--nx-text) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-calendar-task {
+  min-height: 48px !important;
+  padding: 6px !important;
+  border: 1px solid var(--nx-primary-border) !important;
+  border-radius: var(--nx-radius-sm) !important;
+  background: var(--nx-primary-soft) !important;
+  color: var(--nx-primary-strong) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  #main
+  .ui-calendar-task[data-task-tone='done'] {
+  border-color: var(--nx-success-border) !important;
+  background: var(--nx-success-soft) !important;
+  color: var(--nx-success-strong) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  #main
+  .ui-calendar-task[data-task-tone='overdue'] {
+  border-color: var(--nx-danger-border) !important;
+  background: var(--nx-danger-soft) !important;
+  color: var(--nx-danger-strong) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  #main
+  .ui-calendar-task[data-task-tone='cancelled'] {
+  border-color: var(--nx-border) !important;
+  background: var(--nx-surface-3) !important;
+  color: var(--nx-text-3) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-calendar-task button {
+  font-size: var(--nx-fs-micro) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-task-legend {
+  color: var(--nx-text-3) !important;
+  font-size: var(--nx-fs-micro) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui-task-legend-dot {
+  width: 7px !important;
+  height: 7px !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  #main
+  .ui-task-legend
+  > span:nth-child(1)
+  .ui-task-legend-dot {
+  background: var(--nx-primary) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  #main
+  .ui-task-legend
+  > span:nth-child(2)
+  .ui-task-legend-dot {
+  background: var(--nx-success) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  #main
+  .ui-task-legend
+  > span:nth-child(3)
+  .ui-task-legend-dot {
+  background: var(--nx-danger) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  #main
+  .ui-task-legend
+  > span:nth-child(4)
+  .ui-task-legend-dot {
+  background: var(--nx-text-3) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  #main
+  .ui-calendar-task
+  [data-task-complete] {
+  border-color: currentColor !important;
+  background: var(--nx-surface) !important;
+}
+
+/* Files */
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main [data-file-card] {
+  padding: 12px !important;
+  border: 1px solid var(--nx-border) !important;
+  border-radius: var(--nx-radius-lg) !important;
+  background: var(--nx-surface) !important;
+  box-shadow: var(--nx-shadow-card) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main [data-file-card]:hover {
+  border-color: var(--nx-primary-border) !important;
+}
+
+/* Alerts / error banners inside stage 1 */
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  div[class~='border-red-200'][class~='bg-red-50'],
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  div[class~='border-amber-200'][class~='bg-amber-50'] {
+  padding: 10px 12px !important;
+  border-radius: var(--nx-radius-md) !important;
+  font-size: var(--nx-fs-small) !important;
+  line-height: 1.45 !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  div[class~='border-red-200'][class~='bg-red-50'] {
+  border-color: var(--nx-danger-border) !important;
+  background: var(--nx-danger-soft) !important;
+  color: var(--nx-danger-strong) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  div[class~='border-amber-200'][class~='bg-amber-50'] {
+  border-color: var(--nx-warning-border) !important;
+  background: var(--nx-warning-soft) !important;
+  color: var(--nx-warning-strong) !important;
+}
+
+/* Drawer and confirm overlays (portals under body) */
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .drawer-overlay,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .ui-confirm-overlay {
+  background: rgba(16, 14, 28, 0.44) !important;
+  backdrop-filter: blur(3px);
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .drawer-overlay {
+  padding: 12px !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .drawer-panel,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .drawer-panel.studio-panel {
+  max-height: calc(100dvh - 24px) !important;
+  border: 1px solid var(--nx-border) !important;
+  border-radius: var(--nx-radius-lg) !important;
+  background: var(--nx-surface) !important;
+  box-shadow: var(--nx-shadow-overlay) !important;
+  color: var(--nx-text) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .drawer-header {
+  padding: 16px 20px !important;
+  border-bottom: 1px solid var(--nx-border) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .drawer-header h2 {
+  height: auto !important;
+  color: var(--nx-text) !important;
+  font-family: var(--nx-font-sans);
+  font-size: var(--nx-fs-h2) !important;
+  font-weight: var(--nx-fw-semibold) !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.015em;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .drawer-header p {
+  color: var(--nx-text-3) !important;
+  font-size: var(--nx-fs-caption) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .drawer-close-button {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--nx-radius-sm);
+  color: var(--nx-text-3);
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .drawer-close-button:hover {
+  background: var(--nx-surface-3);
+  color: var(--nx-text);
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .drawer-body {
+  background: var(--nx-surface);
+  color: var(--nx-text);
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .drawer-footer {
+  border-top: 1px solid var(--nx-border) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .ui-confirm-panel,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .ui-confirm-panel.studio-panel {
+  padding: 20px !important;
+  border: 1px solid var(--nx-border) !important;
+  border-radius: var(--nx-radius-lg) !important;
+  background: var(--nx-surface) !important;
+  box-shadow: var(--nx-shadow-overlay) !important;
+  color: var(--nx-text) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .ui-confirm-panel h3 {
+  color: var(--nx-text) !important;
+  font-family: var(--nx-font-sans);
+  font-size: var(--nx-fs-h2) !important;
+  font-weight: var(--nx-fw-semibold) !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.015em;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .ui-confirm-panel p {
+  color: var(--nx-text-2) !important;
+  font-size: var(--nx-fs-small) !important;
+  line-height: 1.45 !important;
+}
+
+/* Drawer form details */
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .drawer-panel .ui2-date-card {
+  border: 1px solid var(--nx-border) !important;
+  border-radius: var(--nx-radius-md) !important;
+  background: var(--nx-surface-2) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .drawer-panel .ui2-quick-date {
+  height: 30px !important;
+  padding: 0 9px !important;
+  border: 1px solid var(--nx-border) !important;
+  border-radius: var(--nx-radius-sm) !important;
+  background: var(--nx-surface) !important;
+  color: var(--nx-text-2) !important;
+  font-size: var(--nx-fs-micro) !important;
+  font-weight: var(--nx-fw-medium) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  .drawer-panel
+  .ui2-quick-date[aria-pressed='true'] {
+  border-color: var(--nx-primary-border) !important;
+  background: var(--nx-primary-soft) !important;
+  color: var(--nx-primary-strong) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  .drawer-panel
+  button[aria-haspopup='dialog'] {
+  height: 32px !important;
+  border: 1px solid var(--nx-border-strong) !important;
+  border-radius: var(--nx-radius-sm) !important;
+  background: var(--nx-surface) !important;
+  color: var(--nx-text-2) !important;
+  font-size: var(--nx-fs-caption) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .drawer-panel [role='dialog'] button {
+  border-radius: var(--nx-radius-sm) !important;
+  color: var(--nx-text-2) !important;
+  font-size: var(--nx-fs-caption) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace']
+  .drawer-panel
+  [role='dialog']
+  button[aria-pressed='true'] {
+  background: var(--nx-primary-soft) !important;
+  color: var(--nx-primary-strong) !important;
+  font-weight: var(--nx-fw-semibold) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] .drawer-panel .ui-attachments {
+  padding: 12px !important;
+  border: 1px dashed var(--nx-border-strong) !important;
+  border-radius: var(--nx-radius-md) !important;
+  background: var(--nx-surface-2) !important;
+}
+
+/* Plain tables on Settings pages (DataTable visual language) */
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--nx-fs-caption) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main thead tr {
+  background: var(--nx-surface-2) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main th {
+  padding: 9px 12px !important;
+  border-bottom: 1px solid var(--nx-border) !important;
+  color: var(--nx-text-3) !important;
+  font-family: var(--nx-font-mono);
+  font-size: 10px !important;
+  font-weight: var(--nx-fw-medium) !important;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main td {
+  padding: 10px 12px !important;
+  border-bottom: 1px solid var(--nx-border) !important;
+  color: var(--nx-text-2) !important;
+  vertical-align: middle;
+}
+
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main tbody tr:hover td {
+  background: var(--nx-surface-hover) !important;
+}
+
+/* Vault unlock/create states */
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui2-vault-setup,
+html[data-ui='v2'][data-ui-scope='settings-workspace'] #main .ui2-vault-unlock {
+  padding: 20px;
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-lg);
+  background: var(--nx-surface);
+  box-shadow: var(--nx-shadow-card);
+}

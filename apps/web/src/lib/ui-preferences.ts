@@ -1,5 +1,6 @@
 export type ThemePreference = 'light' | 'dark' | 'studio' | 'financial';
 export type UiVersion = 'legacy' | 'v2';
+export type Ui2Scope = 'settings-workspace' | null;
 
 export interface DocumentAppearance {
   theme: 'light' | 'dark';
@@ -146,6 +147,26 @@ export function resolveAppearance(
               ? '#e7ebf1'
               : '#f6f7f9',
   };
+}
+
+/** Keep route matching in sync with apps/web/public/theme.js pre-paint scope. */
+export function isUi2Stage1Path(pathname: string): boolean {
+  return (
+    pathname === '/settings' ||
+    pathname.startsWith('/settings/') ||
+    pathname === '/workspace' ||
+    pathname.startsWith('/workspace/')
+  );
+}
+
+export function resolveUi2Scope(
+  pathname: string,
+  uiVersion: UiVersion,
+  serverUiV2Enabled: boolean,
+): Ui2Scope {
+  return uiVersion === 'v2' && serverUiV2Enabled && isUi2Stage1Path(pathname)
+    ? 'settings-workspace'
+    : null;
 }
 
 export function applyDocumentAppearance(appearance: DocumentAppearance): void {
