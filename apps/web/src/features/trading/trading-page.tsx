@@ -3,7 +3,9 @@ import { NavIcon } from '@/components/nav-icon';
 import { SectionTabs } from '@/components/section-tabs';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { LoadingRows } from '@/components/ui/states';
+import { Tabs } from '@/components/ui/tabs';
 import { useFinancialDesign, useStudioDesign } from '@/lib/design';
+import { useUi2Scope } from '@/lib/ui-v2';
 import { JournalPage } from '../journal/journal-page';
 import { OrdersPage } from '../orders/orders-page';
 import { SandboxPage } from '../sandbox/sandbox-page';
@@ -23,6 +25,7 @@ export function TradingPage({ tab }: { tab: TradingTab }) {
   const navigate = useNavigate();
   const studio = useStudioDesign();
   const financial = useFinancialDesign();
+  const ui2 = useUi2Scope();
   const routeByTab: Record<
     TradingTab,
     | '/trading'
@@ -43,14 +46,23 @@ export function TradingPage({ tab }: { tab: TradingTab }) {
   };
   const tabOptions = tradingTabs.map((item) => ({
     value: item.value,
-    label: (
+    label: ui2 ? (
+      item.label
+    ) : (
       <span className="inline-flex items-center gap-1.5">
         <NavIcon name={item.icon} className="h-4 w-4" />
         {item.label}
       </span>
     ),
   }));
-  const sectionTabs = (
+  const sectionTabs = ui2 ? (
+    <Tabs
+      value={tab}
+      options={tabOptions}
+      onChange={(next) => void navigate({ to: routeByTab[next] })}
+      ariaLabel="Разделы трейдинга"
+    />
+  ) : (
     <SegmentedControl
       value={tab}
       options={tabOptions}

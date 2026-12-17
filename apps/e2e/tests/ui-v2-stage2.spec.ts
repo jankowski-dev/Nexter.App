@@ -83,6 +83,31 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
     'font-size': '24px',
     'font-weight': '600',
   });
+  const financeTabs = page.getByRole('tablist', { name: 'Разделы финансов' });
+  expect(
+    await styleOf(financeTabs, ['border-bottom-width', 'border-bottom-color', 'background-color']),
+  ).toMatchObject({
+    'border-bottom-width': '1px',
+    'border-bottom-color': 'rgb(231, 230, 239)',
+    'background-color': 'rgba(0, 0, 0, 0)',
+  });
+  expect(
+    await styleOf(financeTabs.getByRole('tab', { name: 'Обзор' }), [
+      'border-bottom-width',
+      'border-bottom-color',
+      'border-radius',
+      'background-color',
+      'color',
+      'font-weight',
+    ]),
+  ).toMatchObject({
+    'border-bottom-width': '2px',
+    'border-bottom-color': 'rgb(91, 76, 240)',
+    'border-radius': '0px',
+    'background-color': 'rgba(0, 0, 0, 0)',
+    color: 'rgb(27, 24, 41)',
+    'font-weight': '600',
+  });
   expect(
     await styleOf(page.locator('.finance-workspace .card').first(), [
       'border-radius',
@@ -230,6 +255,22 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
   expect(await styleOf(page.locator('#main h1'), ['font-size', 'font-weight'])).toMatchObject({
     'font-size': '24px',
     'font-weight': '600',
+  });
+  const tradingSectionTabs = page.getByRole('tablist', { name: 'Разделы трейдинга' });
+  expect(
+    await styleOf(tradingSectionTabs.getByRole('tab', { name: 'Обзор' }), [
+      'border-bottom-width',
+      'border-bottom-color',
+      'border-radius',
+      'background-color',
+      'color',
+    ]),
+  ).toMatchObject({
+    'border-bottom-width': '2px',
+    'border-bottom-color': 'rgb(91, 76, 240)',
+    'border-radius': '0px',
+    'background-color': 'rgba(0, 0, 0, 0)',
+    color: 'rgb(27, 24, 41)',
   });
   expect(
     await styleOf(page.locator('#main .ui-card').first(), [

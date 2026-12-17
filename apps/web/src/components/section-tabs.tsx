@@ -1,6 +1,8 @@
 import { PageHeader } from '@/components/ui/page-header';
 import { SegmentedControl } from '@/components/ui/segmented-control';
+import { Tabs } from '@/components/ui/tabs';
 import { useFinancialDesign, useStudioDesign } from '@/lib/design';
+import { useUi2Scope } from '@/lib/ui-v2';
 import type { ReactNode } from 'react';
 
 export interface SectionTabOption<T extends string> {
@@ -27,17 +29,22 @@ export function SectionTabs<T extends string>({
 }): ReactNode {
   const studio = useStudioDesign();
   const financial = useFinancialDesign();
+  const ui2 = useUi2Scope();
   return (
     <div className="space-y-2">
       <PageHeader title={title} subtitle={subtitle} actions={actions} />
-      <SegmentedControl
-        value={value}
-        options={tabs}
-        onChange={onChange}
-        ariaLabel={ariaLabel}
-        role="tablist"
-        variant={studio ? 'underline' : financial ? 'financial' : 'default'}
-      />
+      {ui2 ? (
+        <Tabs value={value} options={tabs} onChange={onChange} ariaLabel={ariaLabel} />
+      ) : (
+        <SegmentedControl
+          value={value}
+          options={tabs}
+          onChange={onChange}
+          ariaLabel={ariaLabel}
+          role="tablist"
+          variant={studio ? 'underline' : financial ? 'financial' : 'default'}
+        />
+      )}
     </div>
   );
 }

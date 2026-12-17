@@ -98,7 +98,7 @@ export function WorkspaceToolbar({
   if (ui2) {
     return (
       <div className="flex flex-wrap items-center gap-2">
-        <div className="min-w-0">{sectionTabs}</div>
+        <div className="min-w-0 flex-1">{sectionTabs}</div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {view && onView ? <WorkspaceViewToggle value={view} onChange={onView} /> : null}
           {action ? <div className="flex flex-wrap items-center gap-2">{action}</div> : null}

@@ -10,6 +10,7 @@ import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { TokenIcon } from '@/components/token-icon';
 import { fetchAccounts, fetchAssets, fetchTransactions } from '@/lib/api';
 import { useStudioDesign } from '@/lib/design';
+import { useUi2Scope } from '@/lib/ui-v2';
 import { toRussianError } from '@/lib/error-messages';
 import { formatDateTime, formatTokenAmount, formatUsd } from '@/lib/format';
 import { filterBySearch } from '@/lib/search';
@@ -123,6 +124,7 @@ export function JournalPage({
   sectionTabs?: ReactNode;
 }) {
   const studio = useStudioDesign();
+  const ui2 = useUi2Scope();
   const [tab, setTab] = useState<JournalTab>('swap');
   const [sort, setSort] = useState<JournalSort>('date');
   const [search, setSearch] = useState('');
@@ -202,7 +204,7 @@ export function JournalPage({
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="min-w-0">{sectionTabs}</div>
+        <div className={ui2 ? 'min-w-0 flex-1' : 'min-w-0'}>{sectionTabs}</div>
         <Button className="ml-auto" onClick={() => setManualOpen(true)}>
           Новая операция
         </Button>

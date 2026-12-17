@@ -3,6 +3,7 @@ import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
+import { Tabs } from '@/components/ui/tabs';
 import { SortIcon } from '@/components/ui/icons';
 import { NavIcon } from '@/components/nav-icon';
 import {
@@ -16,6 +17,7 @@ import {
 } from '@/lib/api';
 import { useConfirm } from '@/lib/confirm';
 import { useFinancialDesign, useStudioDesign } from '@/lib/design';
+import { useUi2Scope } from '@/lib/ui-v2';
 import { toRussianError } from '@/lib/error-messages';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
@@ -79,6 +81,7 @@ export function FinancePage({
   const confirm = useConfirm();
   const studio = useStudioDesign();
   const financial = useFinancialDesign();
+  const ui2 = useUi2Scope();
   const [operationDialog, setOperationDialog] = useState<{
     kind?: FinanceOperationKind;
     transaction?: FinanceTransaction;
@@ -215,14 +218,23 @@ export function FinancePage({
 
   const tabOptions = financeTabs.map((item) => ({
     value: item.value,
-    label: (
+    label: ui2 ? (
+      item.label
+    ) : (
       <span className="inline-flex items-center gap-1.5">
         <NavIcon name={item.icon} className="h-4 w-4" />
         {item.label}
       </span>
     ),
   }));
-  const sectionTabs = (
+  const sectionTabs = ui2 ? (
+    <Tabs
+      value={tab}
+      options={tabOptions}
+      onChange={(next) => void navigate({ to: routeByTab[next] })}
+      ariaLabel="Разделы финансов"
+    />
+  ) : (
     <SegmentedControl
       value={tab}
       options={tabOptions}
@@ -268,7 +280,7 @@ export function FinancePage({
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="min-w-0">{sectionTabs}</div>
+        <div className={ui2 ? 'min-w-0 flex-1' : 'min-w-0'}>{sectionTabs}</div>
         <Button className="ml-auto" onClick={() => openNew('expense')}>
           Новая операция
         </Button>

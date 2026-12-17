@@ -7,6 +7,7 @@ import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { Card, CardTitle } from '@/components/ui/card';
 import { fetchAccounts, fetchTradeGroups } from '@/lib/api';
 import { useStudioDesign } from '@/lib/design';
+import { useUi2Scope } from '@/lib/ui-v2';
 import { toRussianError } from '@/lib/error-messages';
 import { filterBySearch } from '@/lib/search';
 import { useQuery } from '@tanstack/react-query';
@@ -102,6 +103,7 @@ export function OrdersPage({
   sectionTabs?: ReactNode;
 }) {
   const studio = useStudioDesign();
+  const ui2 = useUi2Scope();
   const [filter, setFilter] = useState<OrderFilter>('closed');
   const [sort, setSort] = useState<OrderSort>('date');
   const [search, setSearch] = useState('');
@@ -202,7 +204,7 @@ export function OrdersPage({
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="min-w-0">{sectionTabs}</div>
+        <div className={ui2 ? 'min-w-0 flex-1' : 'min-w-0'}>{sectionTabs}</div>
       </div>
 
       {filterTabs}

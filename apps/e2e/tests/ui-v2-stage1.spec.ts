@@ -184,14 +184,19 @@ test('UI 2.0 stage 1 restyles Settings and Workspace, keeps legacy rollback, dar
         'border-color',
         'box-shadow',
       ]),
-      segmented: read(document.querySelector('#main .ui-segmented'), [
-        'border-radius',
+      tabs: read(document.querySelector('#main .ui-tabs'), [
+        'border-bottom-width',
+        'border-bottom-color',
         'background-color',
       ]),
-      activeTab: read(
-        document.querySelector('#main .ui-segmented [role="tab"][aria-selected="true"]'),
-        ['border-radius', 'background-color', 'color', 'font-weight'],
-      ),
+      activeTab: read(document.querySelector('#main .ui-tabs [role="tab"][aria-selected="true"]'), [
+        'border-bottom-width',
+        'border-bottom-color',
+        'border-radius',
+        'background-color',
+        'color',
+        'font-weight',
+      ]),
       search: read(document.querySelector('#main .ui-workspace-search'), [
         'height',
         'border-radius',
@@ -206,14 +211,17 @@ test('UI 2.0 stage 1 restyles Settings and Workspace, keeps legacy rollback, dar
     'border-color': 'rgb(231, 230, 239)',
   });
   expect(tasksPage.calendar?.['box-shadow']).not.toBe('none');
-  expect(tasksPage.segmented).toMatchObject({
-    'border-radius': '10px',
-    'background-color': 'rgb(240, 241, 246)',
+  expect(tasksPage.tabs).toMatchObject({
+    'border-bottom-width': '1px',
+    'border-bottom-color': 'rgb(231, 230, 239)',
+    'background-color': 'rgba(0, 0, 0, 0)',
   });
   expect(tasksPage.activeTab).toMatchObject({
-    'border-radius': '8px',
-    'background-color': 'rgb(255, 255, 255)',
-    color: 'rgb(63, 47, 196)',
+    'border-bottom-width': '2px',
+    'border-bottom-color': 'rgb(91, 76, 240)',
+    'border-radius': '0px',
+    'background-color': 'rgba(0, 0, 0, 0)',
+    color: 'rgb(27, 24, 41)',
     'font-weight': '600',
   });
   expect(tasksPage.search).toMatchObject({

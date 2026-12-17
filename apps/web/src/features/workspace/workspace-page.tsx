@@ -1,4 +1,5 @@
 import { SegmentedControl } from '@/components/ui/segmented-control';
+import { Tabs } from '@/components/ui/tabs';
 import { NavIcon } from '@/components/nav-icon';
 import { useFinancialDesign, useStudioDesign } from '@/lib/design';
 import { useUi2Scope } from '@/lib/ui-v2';
@@ -18,21 +19,28 @@ export function WorkspacePage({ tab }: { tab: WorkspaceTab }) {
   const ui2 = useUi2Scope();
   const [search, setSearch] = useState('');
 
-  const sectionTabs = (
+  const changeTab = (next: WorkspaceTab) =>
+    void navigate({
+      to:
+        next === 'tasks'
+          ? '/workspace/tasks'
+          : next === 'notes'
+            ? '/workspace/notes'
+            : next === 'secrets'
+              ? '/workspace/secrets'
+              : '/workspace/files',
+    });
+  const sectionTabs = ui2 ? (
+    <Tabs
+      value={tab}
+      onChange={changeTab}
+      options={workspaceTabs}
+      ariaLabel="Разделы рабочего пространства"
+    />
+  ) : (
     <SegmentedControl
       value={tab}
-      onChange={(next) =>
-        void navigate({
-          to:
-            next === 'tasks'
-              ? '/workspace/tasks'
-              : next === 'notes'
-                ? '/workspace/notes'
-                : next === 'secrets'
-                  ? '/workspace/secrets'
-                  : '/workspace/files',
-        })
-      }
+      onChange={changeTab}
       options={workspaceTabs.map((tab) => ({
         ...tab,
         label: (
@@ -44,10 +52,8 @@ export function WorkspacePage({ tab }: { tab: WorkspaceTab }) {
       }))}
       ariaLabel="Разделы рабочего пространства"
       role="tablist"
-      variant={ui2 ? 'default' : financial ? 'financial' : studio ? 'underline' : 'default'}
-      className={
-        ui2 ? 'ui2-workspace-tabs' : studio || financial ? undefined : 'border-0 bg-zinc-100'
-      }
+      variant={financial ? 'financial' : studio ? 'underline' : 'default'}
+      className={studio || financial ? undefined : 'border-0 bg-zinc-100'}
     />
   );
 

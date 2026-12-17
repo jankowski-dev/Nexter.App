@@ -1105,6 +1105,64 @@ html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trad
   box-shadow: var(--nx-shadow-card) !important;
 }
 
+/* Section navigation tabs — underline, per UI Kit 2.0 Tabs */
+html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
+  #main
+  .ui-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px !important;
+  border-bottom: 1px solid var(--nx-border) !important;
+}
+
+html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
+  #main
+  .ui-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: -1px !important;
+  padding: 9px 0 10px !important;
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--nx-text-3) !important;
+  font-family: var(--nx-font-sans);
+  font-size: var(--nx-fs-body) !important;
+  font-weight: var(--nx-fw-medium) !important;
+  line-height: 1.35 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition:
+    color 0.14s ease,
+    border-color 0.14s ease;
+}
+
+html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
+  #main
+  .ui-tab:hover {
+  color: var(--nx-text) !important;
+}
+
+html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
+  #main
+  .ui-tab[aria-selected='true'],
+html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
+  #main
+  .ui-tab--active {
+  border-bottom-color: var(--nx-primary) !important;
+  color: var(--nx-text) !important;
+  font-weight: var(--nx-fw-semibold) !important;
+}
+
+html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
+  #main
+  .ui-tab:focus-visible {
+  outline: none;
+  box-shadow: var(--nx-focus-ring) !important;
+}
+
 /* Workspace menu / popover */
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
   #main
