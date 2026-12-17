@@ -32,21 +32,17 @@
   font-family: var(--font);
 }
 
-.finance-workspace * {
-  box-sizing: border-box;
-}
-.finance-workspace button,
-.finance-workspace input,
-.finance-workspace select,
-.finance-workspace textarea {
-  font: inherit;
-  color: inherit;
-}
-.finance-workspace button {
+/* Do not reset typography/colors on shared controls: Button, Input, SegmentedControl,
+   FilterTabs and WorkspaceMenu rely on their own Tailwind classes and must keep the
+   same size as on every other page. Only custom Finance classes get cursor feedback. */
+.finance-workspace .btn,
+.finance-workspace .link-btn,
+.finance-workspace .month-stepper button,
+.finance-workspace .recent-row,
+.finance-workspace .row-action,
+.finance-workspace .account-add-card,
+.finance-workspace .chip[aria-label] {
   cursor: pointer;
-}
-.finance-workspace a {
-  color: inherit;
 }
 .finance-workspace .ic {
   width: 18px;

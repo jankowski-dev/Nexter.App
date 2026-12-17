@@ -270,6 +270,34 @@ test('finance accounts, operations, transfers and overview through the UI', asyn
   expect(mobileJournalOverflow).toBe(0);
   await page.setViewportSize({ width: 1280, height: 720 });
 
+  const controlStyle = async (locator: ReturnType<typeof page.locator>) =>
+    locator.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        fontSize: style.fontSize,
+        height: Math.round(element.getBoundingClientRect().height),
+      };
+    });
+  await page.goto('/finance/journal');
+  const financeControls = {
+    tab: await controlStyle(
+      page.locator('[aria-label="Разделы финансов"]').getByRole('tab', { name: 'Журнал' }),
+    ),
+    newOperation: await controlStyle(page.getByRole('button', { name: 'Новая операция' })),
+    sort: await controlStyle(page.getByRole('button', { name: 'Сортировка: По дате' })),
+    search: await controlStyle(page.getByLabel('Поиск по журналу')),
+  };
+  await page.goto('/trading/journal');
+  const tradingControls = {
+    tab: await controlStyle(
+      page.locator('[aria-label="Разделы трейдинга"]').getByRole('tab', { name: 'Журнал' }),
+    ),
+    newOperation: await controlStyle(page.getByRole('button', { name: 'Новая операция' })),
+    sort: await controlStyle(page.getByRole('button', { name: 'Сортировка: По дате' })),
+    search: await controlStyle(page.getByLabel('Поиск по журналу')),
+  };
+  expect(financeControls).toEqual(tradingControls);
+
   await page.goto('/finance/operations');
   await expect(page).toHaveURL(/\/finance\/journal$/);
   await page.goto('/finance/categories');
