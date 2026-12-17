@@ -1,7 +1,7 @@
 # UI 2.0 rollout — Stage 0 foundation and kill switch
 
 Date: 2026-12-17
-Status: Stage 0 implemented and verified locally; production deployment pending owner approval
+Status: Stage 0 deployed and verified in production (2026-12-17)
 
 ## Goal
 
@@ -54,4 +54,10 @@ No legacy selector consumes `--nx-*` in Stage 0. `resolveAppearance` / `applyDoc
 ## Rollout / rollback
 
 - Code-only change; no migration, no accounting/API behavioral change.
-- Rollback: toggle off in `Настройки → Интерфейс` or set `UI_V2_ENABLED=false` and redeploy/restart; last-resort image rollback uses the previous Railway deployment recorded after approval.
+- Owner approved production deployment on 2026-12-17.
+- Baseline before deploy: commit `ca4879e` / running image `f4366692-9ffa-45ee-92f5-1620d53edfd3` (`6cb38c6`), deployment `@nexter/api` in production Online at `https://nexter.up.railway.app`; `/health` 200, `/ready` 200, `/login` 200 serving `assets/index-BP03Ah_j.js` / `assets/index-h6DsjWPD.css`; `/ui-config.js` 404 (old image). `UI_V2_ENABLED` is unset (new code defaults to `true`); `BACKUP_ENCRYPTION_KEY` present.
+- Pre-deploy encrypted backup: `C:\Users\user\nexter-backups\nexter-2026-12-17T15-18-38-120Z.dump.enc` (40,108,983 bytes; plaintext dump SHA-256 `80f6ab8735729241e3b2f41e68b3a42be793bb03a9b521b990ea79dc32eb7aed`, encrypted SHA-256 `52c1097944594c3e8fc036225c7a21351fb0496c8e59cea5e806c5d3276969b6`; createdAt `2026-12-17T15:19:40.495Z`). Encrypted file SHA-256 rechecked locally.
+- Rollback: toggle off in `Настройки → Интерфейс`, or set `UI_V2_ENABLED=false` (server kill switch, no rebuild needed; restart/redeploy picks it up), or redeploy previous Railway image `f4366692-9ffa-45ee-92f5-1620d53edfd3` (commit `6cb38c6`). No schema/data rollback needed; restore the encrypted dump only if an unrelated database incident occurs.
+- Deployed commit `535f309`; Railway deployment `739030d1-10e2-45be-82b8-9db8767c0397` reached `SUCCESS` at 2026-12-17T15:22:03Z.
+- Production verification after deploy: `/health` 200, `/ready` 200, `/ui-config.js` 200 with `Cache-Control: no-store` and `window.__NEXTER_UI_V2_ENABLED__ = true;`; `/login` and `/settings/interface` 200 with `src="/ui-config.js"` and production bundle `assets/index-C9C2jF8U.js` / CSS `assets/index-BockEdMs.css` (JS contains `UI 2.0 (эксперимент)` and `nexter-ui-version`; CSS contains `--nx-primary`; both assets 200 immutable); unauthenticated `GET /api/v1/settings` returns 401.
+- No migration ran/applied; schema remains 66 migrations.
