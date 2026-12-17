@@ -2015,12 +2015,12 @@ export function TokenTradeDrawer({
 
       {stepUpOpen
         ? createPortal(
-            <div className="dialog-overlay-enter fixed inset-0 z-[70] flex items-center justify-center bg-zinc-900/40 p-4">
+            <div className="om-totp-overlay dialog-overlay-enter fixed inset-0 z-[70] flex items-center justify-center bg-zinc-900/40 p-4">
               <div
                 role="dialog"
                 aria-modal="true"
                 aria-label="Подтвердите TOTP"
-                className="dialog-panel-enter w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xl"
+                className="om-totp-modal dialog-panel-enter w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xl"
               >
                 <h3 className="text-lg font-semibold text-zinc-900">Подтвердите TOTP</h3>
                 <p className="mt-1 text-sm text-zinc-500">

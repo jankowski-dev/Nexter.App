@@ -115,6 +115,17 @@ Status: deployed and verified in production (2026-12-17).
 - Deployed commit `caf8c84`; Railway deployment `9e1acb71-ca8b-4d1e-8339-b3607cd0b192` reached `SUCCESS` at 2026-12-17T18:42:06Z. Production bundle `assets/index-D-PDxClS.js` / `assets/index-DbrdhyPK.css`; `/health`/`/ready` 200, `/ui-config.js` 200 `no-store` `true`, `/login`, `/trading`, `/trading/tokens`, `/finance`, `/finance/journal`, `/workspace/tasks` 200; JS contains `ui-tabs`/`ui-tab--active` and Stage 2 markers, CSS contains `.ui-tabs` rules and `trading-finance` scope; unauthenticated `/api/v1/settings` 401.
 - Rollback: previous Stage 2 image `0aca6243-8a63-40c0-a1ea-a94deb0813f9` (`8a3cebb`), toggle off / legacy theme or `UI_V2_ENABLED=false`; no schema/data changes, no migration.
 
+### Stage 2B — Trade drawers (`.om-modal`) (2026-12-17)
+
+Status: implemented and verified locally; production deploy pending owner deploy approval.
+
+- Scope: only `html[data-ui='v2'][data-ui-scope='trading-finance'] .om-overlay .om-modal` (and `.om-totp-*` portal markers) are restyled; legacy `.om-modal` CSS in `styles.css` is untouched; Dashboard, `/trading/robots`, `/trading/sandbox`, Auth and Stage 3 surfaces remain untouched.
+- Added scoped Stage 2B layer at the end of `apps/web/src/ui-v2.css`: remaps `.om-*` variables to `--nx-*`; semantic tone classes (buy/exchange/adjust primary, sell/withdrawal danger, deposit success); 16px/1px surface + overlay shadow; Inter header 18/600, 12px sub; 20px body padding; 32px icon/close buttons; segmented controls 10px container/32px/8px active; 16px amount cards with primary-soft receive card; 36px mono amount values; currency pills/menu; details strip/summary/position/protection/automation/delayed panels; semantic TP success/SL danger chips; status notices; 40px solid-tone footer buttons (no gradient); manual-order and journal forms 36px/12px controls with a reset journal date trigger (no nested border); quote-refresh spinner; `.om-totp-overlay`/`.om-totp-modal` full UI 2.0 step-up surface including 36px input, primary/ghost buttons, red error paragraph and dark tokens; mobile 14px padding and 30px amounts.
+- `apps/web/src/features/trade/token-trade-drawer.tsx`: added `om-totp-overlay`/`om-totp-modal` markers to the existing step-up TOTP portal (behavior unchanged).
+- Verification: web **449** passed in 96 files; Playwright `ui-v2-stage2b.spec.ts` 1 passed (buy drawer light/dark/rollback, sell-tone variable mapping, currency menu, automation/delayed, manual form, Journal `Новая операция` including deposit tone/error notice/date reset, TOTP surface/controls/error probe light+dark, mobile 390 no overflow, 1440×900 no body scroll); regressions `swap.spec.ts` 1, `manual-flows.spec.ts` 1, `ui-v2-stage2.spec.ts` 1 passed; `ui-v2-stage1.spec.ts` passed standalone (a combined run hit a pre-existing timing flake before its workspace style assertions). `format:check`, `lint` (0 errors; 8 pre-existing warnings only in untracked `design-preview/`), `typecheck`, full `build` green (local web bundle `assets/index-BtjT_Dm3.js` / CSS `assets/index-UFfDEUzA.css`).
+- Local screenshots reviewed: buy drawer light/dark/mobile, automation/delayed, manual mode, Journal `Новая операция`.
+- No migration, API or accounting changes.
+
 ## Rollout / rollback
 
 - Code-only change; no migration, no accounting/API behavioral change.
