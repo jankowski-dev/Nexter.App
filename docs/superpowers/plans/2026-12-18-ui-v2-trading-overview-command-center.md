@@ -105,3 +105,12 @@
 - [x] Push code commit to `main`, monitor Railway deployment, verify routes/bundle/CSS markers and health endpoints.
 - [x] Record rollout/rollback evidence in rollout spec, AGENTS current state and decision log; preserve `design-preview/` as untracked local work.
 - [x] Production result: code commit `fb6cfc8` / Railway deployment `671ebd84-386a-4ac3-9a9f-19afef4ddfcf` (`SUCCESS`), production bundle `assets/index-M_tPh5hE.js` / `assets/index-B_8cFsXn.css`, pre-deploy backup `nexter-2026-12-17T22-32-34-559Z.dump.enc`, rollback image `d06dac23-6256-445f-8545-1cc2bfab6ad1` (`fe75d0c`).
+
+## Follow-up — indent parity with Tokens (2026-12-19)
+
+- [x] Reproduced production report: overview main padding was 14px and heading/content left edge 238px at 1440, while `/trading/tokens` used 24px padding and 248px left edge; Overview title/tabs/content gaps were also tighter.
+- [x] Removed `#main:has(.toc-page)` padding rules and `.toc-page`; switched UI 2.0 Overview to `PageHeader` + section-tabs row + `space-y-4` (24px desktop / 16px mobile padding, 16px title→tabs→content gaps).
+- [x] Added failing geometry regression in `ui-v2-trading-overview.spec.ts` comparing Overview with `/trading/tokens` at 1440 and 390; added inline header assertions for the market filter (1440) and bots link (390).
+- [x] Compacted market header filter and moved 2-column summary breakpoint to 1380px after padding change exposed wrapping/truncation risk in 3-column layout; tightened title/header gaps for mobile bots header.
+- [x] Verified `ui-v2-trading-overview.spec.ts` and `ui-v2-stage2.spec.ts` pass; web typecheck/build, ESLint/Prettier on changed files green; screenshots reviewed.
+- [x] Production: backup `nexter-2026-12-18T22-11-05-703Z.dump.enc`; code `fcee0e9` / deployment `4d5c8bc2-965c-4a46-9359-7c6f26bb3352` (`SUCCESS`); bundle `assets/index-DrIJ4lNU.js` / `assets/index-BXulWo4_.css`; rollback `671ebd84-386a-4ac3-9a9f-19afef4ddfcf` (`fb6cfc8`).
