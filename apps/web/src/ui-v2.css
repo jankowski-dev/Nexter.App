@@ -4364,25 +4364,6 @@ html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-kpi-value--text {
   font-size: 14px;
 }
 
-html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-command-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-html[data-ui='v2'][data-ui-scope='trading-finance']
-  #main
-  .toc-root
-  .toc-command-actions
-  .ui-button.toc-cmd-btn {
-  height: var(--nx-control-lg) !important;
-  padding: 0 14px !important;
-  border-radius: var(--nx-radius-md) !important;
-  font-size: var(--nx-fs-small) !important;
-}
-
 /* Soft danger actions inside the command center */
 html[data-ui='v2'][data-ui-scope='trading-finance']
   #main
