@@ -166,12 +166,17 @@ const UI2_TRADING_PATHS = new Set([
   '/trading/orders',
   '/trading/journal',
   '/trading/statistics',
+  '/trading/robots',
+  '/trading/sandbox',
+  '/dashboard',
+  '/import',
 ]);
 
 export function isUi2TradingFinancePath(pathname: string): boolean {
   const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
   return (
     UI2_TRADING_PATHS.has(normalized) ||
+    normalized.startsWith('/trading/trades/') ||
     normalized === '/finance' ||
     normalized.startsWith('/finance/')
   );

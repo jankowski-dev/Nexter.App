@@ -226,6 +226,12 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   await expect(page.locator('.toc-positions-card')).toContainText('3 открытых ордера');
   await expect(page.locator('.toc-positions-card')).toContainText('2 токена');
   await expect(page.locator('.toc-positions-card')).toContainText('PL / шкала');
+  await expect(page.locator('.toc-summary-card--market')).toContainText('Топ-6 из Избранного');
+  await expect(page.locator('.toc-bot-row')).toHaveCount(0);
+  await expect(page.locator('.toc-command-actions')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Закрыть', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Купить', exact: true })).toHaveCount(0);
+  await expect(page.locator('.toc-positions-card a[href="/trading/journal"]')).toHaveCount(0);
   const marketCard = page.locator('.toc-summary-card--market');
   const marketTitleBox = await marketCard.locator('.toc-card-title').boundingBox();
   const marketFilterBox = await marketCard.locator('.ui-segmented').boundingBox();
@@ -322,21 +328,6 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  // Command strip quick actions (top holding = BASED).
-  await page.getByRole('button', { name: 'Купить', exact: true }).click();
-  const quickBuyDialog = page.getByRole('dialog').last();
-  await expect(quickBuyDialog.getByRole('heading', { name: 'Создание ордера' })).toBeVisible();
-  await expect(quickBuyDialog).toContainText('BASED');
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-
-  await page.getByRole('button', { name: 'Закрыть', exact: true }).click();
-  const quickCloseDialog = page.getByRole('dialog').last();
-  await expect(quickCloseDialog.getByRole('heading', { name: 'Закрытие ордера' })).toBeVisible();
-  await expect(quickCloseDialog).toContainText('BASED');
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-
   // Recent operation opens the journal entry drawer.
   const firstOperation = page.locator('.toc-op-row').first();
   await expect(firstOperation).toContainText('$');
@@ -347,51 +338,93 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  // Page indents and header rhythm must match the Tokens page.
+  // Unified Trading frame: every tab keeps the same page geometry.
   const readPageGeometry = () =>
     page.evaluate(() => {
       const main = document.querySelector('#main') as HTMLElement;
-      const heading = main.querySelector('h1') as HTMLElement;
-      const sectionTabs = main.querySelector('[aria-label="Разделы трейдинга"]') as HTMLElement;
-      const content = main.querySelector(
-        '.toc-command, [aria-label="Группы токенов"]',
-      ) as HTMLElement;
-      const row = main.querySelector('.toc-positions-card, .ui2-token-row') as HTMLElement;
+      const layout = main.querySelector('.trading-section-layout') as HTMLElement;
+      const heading = layout.querySelector('h1') as HTMLElement;
+      const tabsRow = layout.querySelector('[data-trading-tabs-row]') as HTMLElement;
+      const content = layout.querySelector('[data-trading-content]') as HTMLElement;
+      const nextAfterTabs = tabsRow?.nextElementSibling as HTMLElement | null;
       const style = getComputedStyle(main);
       const headingRect = heading.getBoundingClientRect();
-      const tabsRect = sectionTabs.getBoundingClientRect();
+      const tabsRect = tabsRow.getBoundingClientRect();
       const contentRect = content.getBoundingClientRect();
-      const rowRect = row.getBoundingClientRect();
       return {
         paddingLeft: style.paddingLeft,
         paddingRight: style.paddingRight,
         headingLeft: headingRect.left,
         headingBottom: headingRect.bottom + window.scrollY,
+        tabsLeft: tabsRect.left,
         tabsTop: tabsRect.top + window.scrollY,
         tabsBottom: tabsRect.bottom + window.scrollY,
+        nextLeft: nextAfterTabs ? nextAfterTabs.getBoundingClientRect().left : null,
+        nextTop: nextAfterTabs ? nextAfterTabs.getBoundingClientRect().top + window.scrollY : null,
         contentLeft: contentRect.left,
-        contentTop: contentRect.top + window.scrollY,
-        rowLeft: rowRect.left,
       };
     });
 
-  const overviewGeometry = await readPageGeometry();
+  const tradingTabsToCheck = [
+    '/trading',
+    '/trading/tokens',
+    '/trading/orders',
+    '/trading/journal',
+    '/trading/statistics',
+    '/trading/robots',
+    '/trading/sandbox',
+  ];
+  const tradingGeometry: Array<{
+    path: string;
+    geometry: Awaited<ReturnType<typeof readPageGeometry>>;
+  }> = [];
+  for (const path of tradingTabsToCheck) {
+    await page.goto(path);
+    await waitLoaded(page);
+    await expect(page.locator('.trading-section-layout')).toBeVisible();
+    await page.waitForTimeout(120);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    tradingGeometry.push({ path, geometry: await readPageGeometry() });
+  }
+  for (const { path, geometry } of tradingGeometry) {
+    expect(geometry.paddingLeft, `${path} paddingLeft`).toBe(
+      tradingGeometry[0]!.geometry.paddingLeft,
+    );
+    expect(geometry.paddingRight, `${path} paddingRight`).toBe(
+      tradingGeometry[0]!.geometry.paddingRight,
+    );
+    expect(geometry.headingLeft, `${path} headingLeft`).toBeCloseTo(
+      tradingGeometry[0]!.geometry.headingLeft,
+      0,
+    );
+    expect(geometry.tabsLeft, `${path} tabsLeft`).toBeCloseTo(geometry.headingLeft, 0);
+    expect(geometry.contentLeft, `${path} contentLeft`).toBeCloseTo(geometry.headingLeft, 0);
+    expect(geometry.nextTop, `${path} has a block after tabs`).not.toBeNull();
+    expect(geometry.nextLeft, `${path} nextLeft`).toBeCloseTo(geometry.headingLeft, 0);
+    expect(geometry.tabsTop - geometry.headingBottom, `${path} title->tabs gap`).toBeCloseTo(16, 0);
+    expect(geometry.nextTop! - geometry.tabsBottom, `${path} tabs->next gap`).toBeCloseTo(16, 0);
+  }
+
+  // Tokens use the compact plus buy action instead of a text pill.
   await page.goto('/trading/tokens');
   await waitLoaded(page);
-  const tokensGeometry = await readPageGeometry();
-  expect(overviewGeometry.paddingLeft).toBe(tokensGeometry.paddingLeft);
-  expect(overviewGeometry.paddingRight).toBe(tokensGeometry.paddingRight);
-  expect(overviewGeometry.headingLeft).toBeCloseTo(tokensGeometry.headingLeft, 0);
-  expect(overviewGeometry.contentLeft).toBeCloseTo(tokensGeometry.contentLeft, 0);
-  expect(overviewGeometry.rowLeft).toBeCloseTo(overviewGeometry.headingLeft, 0);
-  expect(overviewGeometry.tabsTop - overviewGeometry.headingBottom).toBeCloseTo(
-    tokensGeometry.tabsTop - tokensGeometry.headingBottom,
-    0,
-  );
-  expect(overviewGeometry.contentTop - overviewGeometry.tabsBottom).toBeCloseTo(
-    tokensGeometry.contentTop - tokensGeometry.tabsBottom,
-    0,
-  );
+  const tokenBuy = page.getByTestId('token-block-BASED').getByRole('button', {
+    name: 'Купить BASED',
+  });
+  await expect(tokenBuy).toBeVisible();
+  await expect(tokenBuy).toHaveClass(/ui2-token-buy/);
+  await expect(tokenBuy).toHaveText('');
+  const tokenBuySize = await tokenBuy.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { width: style.width, height: style.height, radius: style.borderRadius };
+  });
+  expect(tokenBuySize).toMatchObject({ width: '28px', height: '28px', radius: '8px' });
+  await tokenBuy.click();
+  await expect(
+    page.getByRole('dialog').last().getByRole('heading', { name: 'Создание ордера' }),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
   // Mobile: indents stay consistent with Tokens and there is no page overflow.
   await page.setViewportSize({ width: 390, height: 844 });

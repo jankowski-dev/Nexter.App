@@ -283,12 +283,14 @@ test('UI 2.0 stage 1 restyles Settings and Workspace, keeps legacy rollback, dar
     await styleOf(drawer.locator('.ui-input.ui2-borderless-input').first(), [
       'border-radius',
       'border-color',
+      'border-top-width',
       'background-color',
       'font-size',
     ]),
   ).toMatchObject({
     'border-radius': '0px',
     'border-color': 'rgba(0, 0, 0, 0)',
+    'border-top-width': '0px',
     'background-color': 'rgba(0, 0, 0, 0)',
     'font-size': '24px',
   });
@@ -338,7 +340,7 @@ test('UI 2.0 stage 1 restyles Settings and Workspace, keeps legacy rollback, dar
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/dashboard');
-  await expect(html).not.toHaveAttribute('data-ui-scope');
+  await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
   await expect(html).toHaveAttribute('data-ui', 'v2');
 
   await page.goto('/settings/interface');
@@ -433,6 +435,7 @@ test('UI 2.0 stage 1 restyles Settings and Workspace, keeps legacy rollback, dar
   expect(studioSettings.primary?.['background-color']).toBe('rgb(91, 76, 240)');
 
   await page.goto('/workspace/tasks');
+  await expect(page.locator('#main .studio-workspace')).toBeVisible();
   const studioWorkspace = await page.evaluate(() => {
     const h1 = getComputedStyle(document.querySelector('#main .studio-workspace h1') as Element);
     const calendar = getComputedStyle(document.querySelector('#main .ui-calendar') as Element);

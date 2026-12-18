@@ -1,0 +1,33 @@
+# Prompt log
+
+Record of owner requests/batches, their interpretation and where outcomes are recorded. Gists preserve intent, not verbatim long prompts. Newest first.
+
+## 2026-12-19 — UI Kit finalization + Context Pool
+
+- **Request gist:** finish the UI Kit 2.0 modernization: all Trading tabs on one shared layout; apply screenshot-requested Overview cleanup (remove abstract quick Buy/Close from command strip and give the space to `В работе`; remove bot rows from «Автоматическая торговля»; remove `Журнал` link from positions header; Market Today top 6 `Топ-6 из Избранного`); make Notes/Tasks fields borderless everywhere (Workspace + Dashboard, including hover/focus); replace Tokens row `Купить` pill with compact plus icon button like Market Today (UI 2.0); produce a clean, usable Journal `Новая операция` modal; finish UI 2.0 for remaining pages (Robots, Sandbox, Dashboard, other excluded routes; Auth scene stays separate); create a structured Context Pool (change log, development log, prompt log, plans index, architecture/current-state/known-issues memory) and update docs/AGENTS; keep legacy untouched; no schema/migrations; don't commit `design-preview/`.
+- **Interpretation & plan:** `docs/superpowers/plans/2026-12-19-ui-kit-finalization-and-context-pool.md`; UI 2.0 scope extended to `/dashboard`, `/import`, `/trading/robots`, `/trading/sandbox`, `/trading/trades/*`; shared `TradingSectionLayout`; Context Pool in `docs/context/`.
+- **Outcome:** implementation verified locally and deployed following pre-deploy backup; see `development-log.md` (2026-12-19), `changelog.md`, `docs/superpowers/specs/2026-12-17-ui-v2-rollout-design.md` finalization section, `AGENTS.md`, `docs/decisions.md`.
+
+## 2026-12-18/19 — Trading Overview follow-ups (screenshots) and ZEC sell failure
+
+- **Request gist:** after the command-center deploy, fix Overview indentation to match Tokens and compact the market header (screenshot review). Separately, owner could not sell part of ZEC; fix first-time ERC-20 swap approval failure.
+- **Outcome:** indent parity deployed `fcee0e9` / `4d5c8bc2…`; ZEC fix deployed `d2ef8d8` / `36bfbed6…` with ADR 0112; see `changelog.md`, `docs/decisions.md`, plans `2026-12-18-ui-v2-trading-overview-command-center.md` and `2026-12-19-swap-first-time-approval-fix.md`.
+
+## 2026-12-18 — UI 2.0 Trading Overview command center
+
+- **Request gist:** build the Trading Overview as the approved concept A command center in UI 2.0 only (command strip, manual/automated/market summary cards, positions/orders, recent operations), using real data and preserving legacy/Studio/Financial views.
+- **Outcome:** deployed `fb6cfc8` / `671ebd84…`; plan `docs/superpowers/plans/2026-12-18-ui-v2-trading-overview-command-center.md`; spec `docs/superpowers/specs/2026-12-17-ui-v2-rollout-design.md`; local mockup `design-preview/trading-overview/` untracked.
+
+## 2026-12-17 — UI 2.0 rollout stages + Finance redesign
+
+- **Request gist:** roll out the optimized UI Kit 2.0 (Stage 0 foundation with kill switch, Stage 1 Settings/Workspace, Stage 2 Trading/Finance, Stage 2B trade drawers), keep legacy one-click rollback, later switch top section navigation to underline tabs and remove accidental Finance control typography resets; Finance redesign with four tabs and statistics before that.
+- **Outcome:** Stage 0 `535f309`, Stage 1 `ab27217`, Stage 2 `8a3cebb`, tabs `caf8c84`, Stage 2B `fe75d0c`; Finance redesign `6c43925`/`6cb38c6`; specs `2026-12-17-ui-v2-rollout-design.md`, `2026-12-17-finance-redesign-design.md`, plans `2026-12-17-ui-v2-stage-*.md`; details in `changelog.md` and `docs/decisions.md`.
+
+## 2026-12-14…16 — Order/Journals modal redesign, statistics cockpit, filter tabs, auth scene
+
+- **Request gist:** unify order/journal modals into an exchange-style drawer; fix modal toggle/token icon/amount display issues; build `/trading/statistics` cockpit; unify filter tabs and closed-only Orders; redesign auth scene with morphing logo; polish statistics typography and app-lock scene.
+- **Outcome:** `61fe043` → `1a5fdc7`, `2c6a736`, `3c83e35`, `c4d3abd`, `9a68813`; specs and plans in `docs/superpowers/`, ADRs 0101–0110, changelog summary.
+
+## Earlier (2026-11 … 2026-12-13)
+
+Historical owner prompts covered phases 1–5, manual finance/import, tasks/notes/files/workspace redesign, templates/financial/Studio experiments, robots UX, Sandbox factory live cleanup (ADR 0098), and AI trading removal (ADR 0090). Outcomes are recorded in `AGENTS.md` history, `docs/decisions.md`, `docs/phase-*-report.md` and `docs/superpowers/`.

@@ -154,17 +154,19 @@ describe('UI 2.0 stage 1 scope', () => {
 });
 
 describe('UI 2.0 stage 2 scope', () => {
-  it('matches Trading screens except robots, sandbox and trade detail', () => {
+  it('matches every Trading screen, Dashboard and Import', () => {
     expect(resolveUi2Scope('/trading', 'v2', true)).toBe('trading-finance');
     expect(resolveUi2Scope('/trading/overview', 'v2', true)).toBe('trading-finance');
     expect(resolveUi2Scope('/trading/tokens', 'v2', true)).toBe('trading-finance');
     expect(resolveUi2Scope('/trading/orders', 'v2', true)).toBe('trading-finance');
     expect(resolveUi2Scope('/trading/journal', 'v2', true)).toBe('trading-finance');
     expect(resolveUi2Scope('/trading/statistics', 'v2', true)).toBe('trading-finance');
-    expect(resolveUi2Scope('/trading/robots', 'v2', true)).toBeNull();
-    expect(resolveUi2Scope('/trading/sandbox', 'v2', true)).toBeNull();
-    expect(resolveUi2Scope('/trading/trades/abc', 'v2', true)).toBeNull();
-    expect(resolveUi2Scope('/dashboard', 'v2', true)).toBeNull();
+    expect(resolveUi2Scope('/trading/robots', 'v2', true)).toBe('trading-finance');
+    expect(resolveUi2Scope('/trading/sandbox', 'v2', true)).toBe('trading-finance');
+    expect(resolveUi2Scope('/trading/trades/abc', 'v2', true)).toBe('trading-finance');
+    expect(resolveUi2Scope('/dashboard', 'v2', true)).toBe('trading-finance');
+    expect(resolveUi2Scope('/import', 'v2', true)).toBe('trading-finance');
+    expect(resolveUi2Scope('/dashboard', 'legacy', true)).toBeNull();
   });
 
   it('matches all Finance routes and respects legacy/server flags', () => {

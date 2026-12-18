@@ -1,0 +1,77 @@
+# Architecture memory
+
+Last reviewed: 2026-12-19.
+
+## 1. System shape
+
+- **SPA** (React 19, TanStack Router/Query, Tailwind 4, Vite) never talks to the DB directly and holds no keys. It is built into `apps/web/dist` and served by the API (`@fastify/static` + SPA fallback).
+- **API** (NestJS 11 on Fastify 5, Drizzle ORM, PostgreSQL) is the only write path: Zod-validated controllers → domain services → Drizzle, with `AuditService` writing `audit_log` (strict mutations roll back if audit fails). Background jobs run in-process under advisory locks (quotes, snapshots, indexer, swap tracker/repair, bots, capital alerts, sandbox replay).
+- **Money**: Postgres `numeric`, decimal strings over API, `decimal.js` in services. Append-only `transactions` + `postings`; FIFO lots global per asset; stablecoins are cash equivalents (no lots); dust write-off creates an audited adjustment.
+- **Swaps**: WalletConnect/Tangem signs only in the wallet; KyberSwap aggregator quotes/builds; API validates allowlists, calldata, receiver, simulation, gas cap, price impact (default 300 bps, max 500), step-up TOTP > $500, per-chain flags and kill switch. `enableGasEstimation: false` in Kyber build so first-time ERC-20 sells return `APPROVAL_REQUIRED` instead of reverting (ADR 0112). Indexer/reconciler services reconcile chain flow.
+- **Robots**: paper-only, strategy registry in `packages/strategies`, `bot_*` tables isolated from ledger, runner under `nexter:bot-runner`; quotes from `market_quotes`.
+- **Sandbox**: `@nexter/sandbox-core` is independent (no imports from `apps/*`, AI trading or trading-bots). Only `Стратегии` + `Прогон`; replays freeze a `strategyKey`, persist gzip candle snapshot, report PDF+JSON; legacy live tables were dropped by `0060` (ADR 0098).
+- **Files**: `files` table (migration `0065`), owner-scoped, 10 MB limit, stored unencrypted by owner choice; note/task attachments and audio/sandbox reports can be saved into Files.
+- **Auth**: custom single-owner auth: Argon2id, TOTP AES-256-GCM encrypted secret, hashed session/CSRF cookies, DB rate limits, recovery codes; app lock is client-side overlay reusing the auth scene.
+
+## 2. API/service map (high level)
+
+Modules under `apps/api/src/modules/`: `auth`, `accounting` (ledger, trade policy, swaps, swaps tracker/reconciler/repair, indexer), `market-data`/`watchlist`/`assets`, `reports`/`statistics`, `finance`, `tasks`, `notes`, `habits`, `vault`, `files`, `import`, `trading-bots`, `sandbox`, `strategies` (presets), `settings`, `notifications`, `audit`, `bot` (Viber-bot integration: upcoming tasks, audio notes), `admin/health`. Contracts are generated in `packages/contracts` (Zod schemas/types); build contracts before API/web typecheck after changing them.
+
+## 3. Frontend architecture and UI 2.0 rules
+
+### 3.1 Appearance & scoping
+
+- `apps/web/src/lib/ui-preferences.ts` resolves `data-theme`, `data-design`, `data-ui` and `data-ui-scope`; `DesignProvider` exposes theme context; `Ui2ScopeProvider` (`useUi2Scope()`) exposes the active scope to components.
+- `apps/web/public/theme.js` sets `data-ui="v2"` and `data-ui-scope` **before paint** from `localStorage['nexter-ui-version']` and `/ui-config.js` (`window.__NEXTER_UI_V2_ENABLED__`, `Cache-Control: no-store`). `RootLayout` keeps `data-ui-scope` in sync on navigation. Server flag `UI_V2_ENABLED=false` forces legacy and disables the toggle while preserving local choice.
+- `resolveUi2Scope(path, version, serverEnabled)`:
+  - `settings-workspace`: `/settings`, `/settings/*`, `/workspace`, `/workspace/*`.
+  - `trading-finance`: `/trading`, `/trading/overview`, `/trading/tokens`, `/trading/orders`, `/trading/journal`, `/trading/statistics`, `/trading/robots`, `/trading/sandbox`, `/trading/trades/*`, `/dashboard`, `/import`, `/finance`, `/finance/*`.
+  - Everything else (Auth/login/setup/2FA/recovery/reset, app lock) stays outside: the Auth scene is separate and must not be scoped.
+- Choosing any legacy theme writes `legacy` immediately (instant rollback). Legacy default users never have `data-ui="v2"` or `data-ui-scope`.
+
+### 3.2 Tokens & CSS layers
+
+- `apps/web/src/ui-v2.css`: all UI 2.0 rules gated by `html[data-ui='v2']` and usually `[data-ui-scope=...]`. Tokens use `--nx-*` (typography 11–32px Sans/Mono, spacing 4pt, radii 8/12/16/999, shadows, controls 32/36/40, semantic primary/success/warning/danger for light/dark). Shared primitives (`.ui-button`, `.ui-input`, `.ui-textarea`, `.ui-card`, `.ui-page-header`, `.ui-tabs`, `.ui-segmented`, `.ui-filter-tab`, `.ui-drawer`, `.ui-confirm-*`, etc.) are styled through marker classes only inside the scopes.
+- `apps/web/src/styles.css`: legacy styles + feature-specific bases. New sub-feature styles may live here but must be additive and not alter legacy selectors unintentionally. The Journal modal base `.om-journal-modal`/`.jop-*` and UI 2.0 refinements are an intentional app-wide redesign.
+- Important marker classes: `.ui2-borderless-input` / `.ui2-borderless-textarea` (Notes/Tasks title/body must have `border: 0`, transparent color, no shadow/outline on default, hover, focus and focus-visible in both `#main` and `.drawer-panel`); `.ui2-token-buy` (28×28 plus button in Tokens rows under UI 2.0; legacy keeps text `Купить` Button); `.om-journal-modal`, `.jop-tabs`, `.jop-wallet`, `.jop-amount-card`, `.jop-meta-grid` for the Journal modal.
+- Studio/Financial legacy themes are superseded only inside a UI 2.0 scope; their shell presets remain.
+
+### 3.3 Trading section frame
+
+- Every Trading tab under UI 2.0 uses `TradingSectionLayout` (`apps/web/src/features/trading/trading-section-layout.tsx`): `PageHeader title="Trading"` with optional `headerActions` → tabs row (`data-trading-tabs-row`, underline `Tabs` + optional `tabActions` on the right) → optional `filters` row (`data-trading-filters`) → content (`data-trading-content`) inside `space-y-4` (16px gaps). Title row min-height is 36px.
+- Pages that render standalone outside a tab (e.g. `/trading/trades/:id` detail, `/import`) may have their own header but still sit inside the UI 2.0 scope and must use `--nx-*` surfaces.
+- Legacy branches (`ui2 === false`) keep `SectionTabs`/segmented styles and must not be moved onto the UI 2.0 frame.
+
+### 3.4 Overview command center (UI 2.0 only)
+
+- `trading-overview.tsx` switches to command-center components: `TradingCommandStrip` (capital, allocation bar, PL ручной/ботов/за сегодня, В работе; **no** quick Buy/Close actions — `В работе` occupies that space), `CommandTradingCard`, `CommandBotsCard` (aggregate bot metrics only, no per-bot rows), `CommandMarketCard` (top 6 gainers/losers, label `Топ-6 из Избранного`), `CommandPositionsCard` (no `Журнал` header link), `CommandOperationsCard`. Model helpers live in `trading-overview-command-model.ts`; `pickQuickTradeTargets` was removed.
+- Legacy/Studio/Financial overview uses `trading-overview-cards.tsx` and also limits `marketTodayRows` to 6.
+- Shared drawers (trade/market/journal/group) are reused, not duplicated.
+
+### 3.5 Journal manual-operation modal
+
+- `ManualOperationDialog` (`apps/web/src/features/operations/manual-operation-dialog.tsx`) renders `Drawer size="lg"` with `om-journal-modal`, header avatar/title/subtitle, 4 equal mode tabs (`Обмен`, `Пополнение`, `Вывод`, `Корректировка`; no separate adjustment button), clean wallet selector, stacked amount cards (receive card highlighted primary-soft), labeled USD/reason fields, date+note grid, footer with `Отмена`/primary `Сохранить` and `StatusNotice` errors. Existing labels/test IDs and Accounting API calls preserved; tone classes `om-modal--<tone>` per mode.
+
+### 3.6 Drawers/dialogs/forms conventions
+
+- Shared `Drawer`/`ConfirmDialog` with reference-counted scroll lock; `.drawer-panel` width 768px for trade/journal modals. Trade drawers use `.om-overlay .om-modal` scoped UI 2.0 rules.
+- Inputs `autoComplete="off"` app-wide. Russian labels with accessible names; Playwright tests rely on roles/labels/testids — preserve them.
+- Token quantity display is price-aware (`formatTokenAmountForTrade`): whole tokens ≤ $0.10, compact decimals otherwise; exact values stay in state/submission.
+- Toast/status feedback: `StatusNotice` in pinned modal footer (`data-testid="modal-status-notice"`).
+
+### 3.7 Remaining pages in scope
+
+- **Dashboard** (`features/dashboard/*`): cards via shared `.ui-card`; `DashboardSectionTitle` icon chips use `data-section-icon` and are violet primary-soft under UI 2.0; `TaskAquarium` uses accent; fixed-height 3-column grid at xl only (`h-[calc(100dvh-6.5rem)]` when nothing expanded).
+- **Robots** (`features/testing/*`): `TestingPage` uses `TradingSectionLayout` under UI 2.0 (search/sort header actions, `Добавить робота` tab action, filter chips row, bot cards, drawers sharing `.om-*`? bot drawers use shared Drawer surfaces).
+- **Sandbox** (`features/sandbox/*`): `SandboxPage` embedded uses `TradingSectionLayout`; internal `Стратегии / Прогон` segmented switch; cards/empty states follow shared primitives.
+- **Trade detail** (`features/trades/trade-detail-page.tsx`) and **Import** (`features/import/import-page.tsx`): in scope; import file inputs styled via `input[type=file]` rules, dashboard link violet.
+- **Finance**: `.finance-workspace` variables remapped to `--nx-*`; separate finance operation/transfer dialogs.
+
+## 4. Data & accounting invariants an agent must preserve
+
+- Never use JS numbers/floats for money in API/DB; web formatting only.
+- Every mutation writes audit; corrections are new transactions, never edits/deletes of ledger rows.
+- Swap gates (simulation, step-up TOTP > $500, allowlists, per-chain flags, kill switch, exact approvals) must never be weakened. Never retry old failed swap orders manually.
+- Do not change factory decision/risk rules, saved report hashes, or introduce real-money code in sandbox/robots.
+- No `any` in the frontend API layer; Zod for I/O; Drizzle direct; no repository abstraction.
+- No new tables/columns without separate owner approval + ADR + migration review + backup.

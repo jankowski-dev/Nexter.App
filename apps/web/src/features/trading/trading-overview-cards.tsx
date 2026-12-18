@@ -336,7 +336,7 @@ export function marketTodayRows(
       const difference = Number(left.change24hPct) - Number(right.change24hPct);
       return side === 'gainers' ? -difference : difference;
     })
-    .slice(0, 7);
+    .slice(0, 6);
 }
 
 export function MarketTodayCard({ onOpen }: { onOpen: (entry: WatchlistEntry) => void }) {

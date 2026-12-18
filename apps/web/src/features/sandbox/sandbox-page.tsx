@@ -13,9 +13,18 @@ import {
   sandboxTabs,
   type SandboxTab,
 } from './sandbox-tabs';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useUi2Scope } from '@/lib/ui-v2';
+import { TradingSectionLayout } from '../trading/trading-section-layout';
 
-export function SandboxPage({ embedded = false }: { embedded?: boolean }) {
+export function SandboxPage({
+  embedded = false,
+  sectionTabs,
+}: {
+  embedded?: boolean;
+  sectionTabs?: ReactNode;
+}) {
+  const ui2 = useUi2Scope();
   const status = useSandboxStatus();
   const enabled = status.data?.enabled === true;
   const [tab, setTab] = useState<SandboxTab>(() =>
@@ -44,41 +53,67 @@ export function SandboxPage({ embedded = false }: { embedded?: boolean }) {
     />
   );
 
-  if (status.isPending) {
-    return (
+  const frame = (content: ReactNode) =>
+    ui2 && embedded ? (
+      <TradingSectionLayout sectionTabs={sectionTabs} headerActions={modeBadge}>
+        {content}
+      </TradingSectionLayout>
+    ) : (
       <div className="space-y-6">
         {header}
-        <LoadingRows rows={4} />
+        {content}
       </div>
     );
+
+  if (status.isPending) {
+    return frame(<LoadingRows rows={4} />);
   }
 
   if (status.isError) {
-    return (
-      <div className="space-y-6">
-        {header}
-        <ErrorState
-          message={toRussianError(status.error, 'Не удалось проверить доступность песочницы')}
-          onRetry={() => void status.refetch()}
-        />
-      </div>
+    return frame(
+      <ErrorState
+        message={toRussianError(status.error, 'Не удалось проверить доступность песочницы')}
+        onRetry={() => void status.refetch()}
+      />,
     );
   }
 
   if (!enabled) {
-    return (
-      <div className="space-y-6">
-        {header}
+    return frame(
+      <>
         <EmptyState
           title="Песочница выключена"
           description="Функция отключена на сервере (SANDBOX_ENABLED=false). Пресеты и прогоны не удаляются: включите флаг, чтобы вернуться."
         />
-        <div>
+        <div className="mt-4">
           <Button variant="secondary" onClick={() => void status.refetch()}>
             Проверить снова
           </Button>
         </div>
-      </div>
+      </>,
+    );
+  }
+
+  const tabs = (
+    <TabGroup
+      value={tab}
+      options={sandboxTabs.map((item) => ({ value: item.value, label: item.label }))}
+      onChange={changeTab}
+      ariaLabel="Разделы песочницы"
+    />
+  );
+  const tabContent = (
+    <>
+      {tab === 'strategies' ? <SandboxStrategiesTab /> : null}
+      {tab === 'replay' ? <SandboxReplayTab /> : null}
+    </>
+  );
+
+  if (ui2 && embedded) {
+    return (
+      <TradingSectionLayout sectionTabs={sectionTabs} headerActions={modeBadge} filters={tabs}>
+        {tabContent}
+      </TradingSectionLayout>
     );
   }
 
@@ -86,16 +121,10 @@ export function SandboxPage({ embedded = false }: { embedded?: boolean }) {
     <div className="space-y-6">
       {header}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <TabGroup
-          value={tab}
-          options={sandboxTabs.map((item) => ({ value: item.value, label: item.label }))}
-          onChange={changeTab}
-          ariaLabel="Разделы песочницы"
-        />
+        {tabs}
         {embedded ? modeBadge : null}
       </div>
-      {tab === 'strategies' ? <SandboxStrategiesTab /> : null}
-      {tab === 'replay' ? <SandboxReplayTab /> : null}
+      {tabContent}
     </div>
   );
 }

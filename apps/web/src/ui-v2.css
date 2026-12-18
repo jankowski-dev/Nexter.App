@@ -757,13 +757,24 @@ html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trad
 
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
   :is(#main, .drawer-panel)
-  .ui-input.ui2-borderless-input {
+  .ui-input.ui2-borderless-input,
+html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
+  :is(#main, .drawer-panel)
+  .ui-input.ui2-borderless-input:hover:not(:disabled),
+html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
+  :is(#main, .drawer-panel)
+  .ui-input.ui2-borderless-input:focus,
+html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
+  :is(#main, .drawer-panel)
+  .ui-input.ui2-borderless-input:focus-visible {
   height: auto !important;
   padding: 0 !important;
+  border: 0 !important;
   border-color: transparent !important;
   border-radius: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
+  outline: none !important;
   color: var(--nx-text) !important;
   font-size: var(--nx-fs-h1) !important;
   font-weight: var(--nx-fw-semibold) !important;
@@ -772,13 +783,24 @@ html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trad
 
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
   :is(#main, .drawer-panel)
-  .ui-textarea.ui2-borderless-textarea {
+  .ui-textarea.ui2-borderless-textarea,
+html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
+  :is(#main, .drawer-panel)
+  .ui-textarea.ui2-borderless-textarea:hover:not(:disabled),
+html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
+  :is(#main, .drawer-panel)
+  .ui-textarea.ui2-borderless-textarea:focus,
+html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
+  :is(#main, .drawer-panel)
+  .ui-textarea.ui2-borderless-textarea:focus-visible {
   min-height: 160px !important;
   padding: 0 0 2rem 0 !important;
+  border: 0 !important;
   border-color: transparent !important;
   border-radius: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
+  outline: none !important;
   color: var(--nx-text) !important;
   font-size: 15px !important;
   line-height: 1.6 !important;
@@ -3963,6 +3985,7 @@ html[data-ui='v2'][data-ui-scope='trading-finance'] .om-overlay .om-modal .om-da
   height: auto !important;
   padding: 0 !important;
   border: 0 !important;
+  border-color: transparent !important;
   border-radius: 0 !important;
   background: transparent !important;
   color: var(--nx-text) !important;
@@ -4166,9 +4189,7 @@ html[data-ui='v2'][data-ui-scope='trading-finance'] #main .ui-card.toc-command {
 
 html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-command-inner {
   display: grid;
-  grid-template-columns:
-    minmax(190px, 1.05fr) minmax(140px, 0.8fr) minmax(0, 2.8fr)
-    auto;
+  grid-template-columns: minmax(190px, 1.05fr) minmax(140px, 0.8fr) minmax(0, 3.4fr);
   align-items: center;
   gap: 14px;
 }
@@ -5538,10 +5559,10 @@ html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-op-date {
 /* ---------- Responsive ---------- */
 @media (max-width: 1400px) {
   html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-command-inner {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
-      'capital alloc actions'
-      'kpis kpis kpis';
+      'capital alloc'
+      'kpis kpis';
     row-gap: 12px;
   }
 
@@ -5555,10 +5576,6 @@ html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-op-date {
 
   html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-kpis {
     grid-area: kpis;
-  }
-
-  html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-command-actions {
-    grid-area: actions;
   }
 }
 
@@ -5626,8 +5643,7 @@ html[data-ui='v2'][data-ui-scope='trading-finance']
     grid-template-areas:
       'capital'
       'alloc'
-      'kpis'
-      'actions';
+      'kpis';
   }
 
   html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-command-capital {
@@ -5635,14 +5651,6 @@ html[data-ui='v2'][data-ui-scope='trading-finance']
     padding-bottom: 10px;
     border-right: 0;
     border-bottom: 1px solid var(--nx-border);
-  }
-
-  html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-command-actions {
-    justify-content: stretch;
-  }
-
-  html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-command-actions .ui-button {
-    flex: 1;
   }
 
   html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-kpis {
@@ -5878,4 +5886,235 @@ html[data-ui='v2'][data-ui-scope='trading-finance']
     width: 100%;
     height: var(--nx-control-md) !important;
   }
+}
+
+/* ============================================================
+   UI 2.0 — unified Trading section frame + token buy action
+   ============================================================ */
+
+html[data-ui='v2'][data-ui-scope='trading-finance'] #main .trading-section-layout .ui-page-header {
+  min-height: 36px;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance'] #main .ui2-token-buy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--nx-primary-border);
+  border-radius: var(--nx-radius-sm);
+  background: var(--nx-primary-soft);
+  color: var(--nx-primary-strong);
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease,
+    border-color 0.12s ease;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance'] #main .ui2-token-buy:hover {
+  border-color: var(--nx-primary);
+  background: var(--nx-primary);
+  color: #ffffff;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance'] #main .ui2-token-buy:focus-visible {
+  outline: none;
+  box-shadow: var(--nx-focus-ring);
+}
+
+/* Journal modal UI 2.0 refinements */
+html[data-ui='v2'][data-ui-scope='trading-finance']
+  .om-overlay
+  .om-modal.om-journal-modal
+  .jop-tabs {
+  display: flex;
+  width: 100%;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance']
+  .om-overlay
+  .om-modal.om-journal-modal
+  .jop-tabs
+  button {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px !important;
+  font-weight: var(--nx-fw-medium) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance']
+  .om-overlay
+  .om-modal.om-journal-modal
+  .jop-tabs
+  button.active {
+  font-weight: var(--nx-fw-semibold) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance']
+  .om-overlay
+  .om-modal.om-journal-modal
+  .jop-wallet {
+  min-height: 54px;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance']
+  .om-overlay
+  .om-modal.om-journal-modal
+  .om-wallet-info
+  > span:first-child {
+  font-size: var(--nx-fs-micro);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance']
+  .om-overlay
+  .om-modal.om-journal-modal
+  .jop-meta-grid {
+  gap: 12px;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance']
+  .om-overlay
+  .om-modal.om-journal-modal
+  .jop-field-label {
+  color: var(--nx-text-3);
+  font-size: var(--nx-fs-micro);
+  font-weight: var(--nx-fw-medium);
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance']
+  .om-overlay
+  .om-modal.om-journal-modal
+  .om-soft-field {
+  height: 40px;
+  border-radius: var(--nx-radius-md) !important;
+  background: var(--nx-surface-2) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance']
+  .om-overlay
+  .om-modal.om-journal-modal
+  .om-line-field {
+  border-radius: var(--nx-radius-md) !important;
+  background: var(--nx-surface-2) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance']
+  .om-overlay
+  .om-modal.om-journal-modal
+  .om-receive-card {
+  border-color: var(--nx-primary-border) !important;
+  background: var(--nx-primary-soft) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance']
+  .om-overlay
+  .om-modal.om-journal-modal
+  .om-receive-card
+  .om-amount-input {
+  color: var(--nx-primary-strong) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance']
+  .om-overlay
+  .om-modal.om-journal-modal
+  .om-footer-actions {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance']
+  .om-overlay
+  .om-modal.om-journal-modal
+  .om-footer-actions
+  .om-btn-ghost {
+  flex: 0 0 auto;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance']
+  .om-overlay
+  .om-modal.om-journal-modal
+  .om-footer-actions
+  .om-btn-primary {
+  flex: 1 1 auto;
+}
+
+@media (max-width: 640px) {
+  html[data-ui='v2'][data-ui-scope='trading-finance']
+    .om-overlay
+    .om-modal.om-journal-modal
+    .jop-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ============================================================
+   UI 2.0 — Dashboard / Import finishing touches
+   ============================================================ */
+
+html[data-ui='v2'][data-ui-scope='trading-finance'] #main [data-section-icon] {
+  border-color: var(--nx-primary-border) !important;
+  background: var(--nx-primary-soft) !important;
+  color: var(--nx-primary-strong) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance'] #main input[type='file'] {
+  height: 40px !important;
+  padding: 4px 8px !important;
+  border: 1px solid var(--nx-border-strong) !important;
+  border-radius: var(--nx-radius-md) !important;
+  background: var(--nx-surface) !important;
+  color: var(--nx-text-2) !important;
+  font-family: var(--nx-font-sans);
+  font-size: var(--nx-fs-small) !important;
+  box-shadow: none !important;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance'] #main input[type='file']:hover {
+  border-color: var(--nx-primary) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance'] #main input[type='file']:focus {
+  border-color: var(--nx-primary) !important;
+  box-shadow: var(--nx-focus-ring) !important;
+  outline: none !important;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance'] #main input[type='file']::file-selector-button {
+  height: 28px;
+  margin-right: 10px;
+  padding: 0 10px;
+  border: 1px solid var(--nx-primary-border);
+  border-radius: var(--nx-radius-sm);
+  background: var(--nx-primary-soft);
+  color: var(--nx-primary-strong);
+  font-family: var(--nx-font-sans);
+  font-size: var(--nx-fs-micro);
+  font-weight: var(--nx-fw-semibold);
+  cursor: pointer;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance']
+  #main
+  input[type='file']::file-selector-button:hover {
+  border-color: var(--nx-primary);
+  background: var(--nx-primary);
+  color: #ffffff;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance'] #main a[href='/dashboard'].text-emerald-700 {
+  color: var(--nx-primary) !important;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance']
+  #main
+  a[href='/dashboard'].text-emerald-700:hover {
+  color: var(--nx-primary-strong) !important;
 }

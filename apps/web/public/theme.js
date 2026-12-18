@@ -21,12 +21,17 @@
       ) {
         document.documentElement.dataset.uiScope = 'settings-workspace';
       } else if (
+        path === '/dashboard' ||
+        path === '/import' ||
         path === '/trading' ||
         path === '/trading/overview' ||
         path === '/trading/tokens' ||
         path === '/trading/orders' ||
         path === '/trading/journal' ||
         path === '/trading/statistics' ||
+        path === '/trading/robots' ||
+        path === '/trading/sandbox' ||
+        path.indexOf('/trading/trades/') === 0 ||
         path === '/finance' ||
         path.indexOf('/finance/') === 0
       ) {

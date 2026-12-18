@@ -5,10 +5,7 @@ import type {
   BotPosition,
   BotSummary,
   PortfolioTokenSummary,
-  Position,
-  TradeGroupSummary,
   Transaction,
-  WatchlistEntry,
 } from '@nexter/contracts';
 
 export type CommandPositionFilter = 'all' | 'losing' | 'profitable';
@@ -170,80 +167,6 @@ export function buildCommandBotsSummary(
     positionAssets,
     bots: [...allBots],
   };
-}
-
-export interface QuickTradeTargets {
-  buy: { asset: Asset; marketPriceUsd: string | null } | null;
-  close: { group: TradeGroupSummary; marketPriceUsd: string | null } | null;
-}
-
-export function pickQuickTradeTargets({
-  summaries,
-  positions,
-  activeGroups,
-  marketEntries,
-  defaultGroupId,
-}: {
-  summaries: readonly PortfolioTokenSummary[];
-  positions: readonly Position[];
-  activeGroups: readonly TradeGroupSummary[];
-  marketEntries: readonly WatchlistEntry[];
-  defaultGroupId: string | null;
-}): QuickTradeTargets {
-  const positionByAsset = new Map(positions.map((position) => [position.asset.id, position]));
-  const topHolding =
-    [...summaries]
-      .filter((item) => item.openOrdersCount > 0)
-      .sort((left, right) => {
-        const byValue = new Decimal(right.currentValueUsd || '0').comparedTo(
-          new Decimal(left.currentValueUsd || '0'),
-        );
-        return byValue !== 0 ? byValue : left.asset.id.localeCompare(right.asset.id);
-      })[0] ?? null;
-  const defaultEntries =
-    defaultGroupId === null
-      ? []
-      : marketEntries.filter(
-          (entry) => entry.groupId === defaultGroupId || entry.groupIds.includes(defaultGroupId),
-        );
-  const fallbackEntry = defaultEntries[0] ?? marketEntries[0] ?? null;
-
-  let buy: QuickTradeTargets['buy'] = null;
-  if (topHolding) {
-    buy = {
-      asset: topHolding.asset,
-      marketPriceUsd:
-        positionByAsset.get(topHolding.asset.id)?.priceUsd ?? topHolding.priceUsd ?? null,
-    };
-  } else if (fallbackEntry) {
-    buy = {
-      asset: fallbackEntry.asset,
-      marketPriceUsd:
-        positionByAsset.get(fallbackEntry.asset.id)?.priceUsd ?? fallbackEntry.priceUsd ?? null,
-    };
-  }
-
-  const closeGroup =
-    (topHolding
-      ? activeGroups.find((group) => group.asset.id === topHolding.asset.id)
-      : undefined) ??
-    activeGroups[0] ??
-    null;
-  let close: QuickTradeTargets['close'] = null;
-  if (closeGroup) {
-    const summaryForAsset = summaries.find((item) => item.asset.id === closeGroup.asset.id);
-    const marketForAsset = marketEntries.find((entry) => entry.asset.id === closeGroup.asset.id);
-    close = {
-      group: closeGroup,
-      marketPriceUsd:
-        positionByAsset.get(closeGroup.asset.id)?.priceUsd ??
-        summaryForAsset?.priceUsd ??
-        marketForAsset?.priceUsd ??
-        null,
-    };
-  }
-
-  return { buy, close };
 }
 
 const TYPE_LABELS: Record<string, string> = {

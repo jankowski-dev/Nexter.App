@@ -5965,3 +5965,111 @@ input[type='range'].om-range:disabled {
     gap: 8px;
   }
 }
+
+/* Journal manual-operation modal: cleaner four-mode workflow */
+.om-journal-modal .jop-content {
+  gap: 12px;
+}
+
+.om-journal-modal .jop-tabs {
+  display: flex;
+  width: 100%;
+  gap: 3px;
+}
+
+.om-journal-modal .jop-tabs button {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px;
+}
+
+.om-journal-modal .jop-tabs button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.om-journal-modal .jop-tabs .om-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.om-journal-modal .jop-wallet {
+  margin-bottom: 0;
+}
+
+.om-journal-modal .jop-exchange {
+  gap: 10px;
+}
+
+.om-journal-modal .jop-single {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.om-journal-modal .jop-card-token {
+  color: var(--om-soft);
+  font-family: var(--om-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.om-journal-modal .jop-amount-card .om-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.om-journal-modal .jop-meta-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 12px;
+  align-items: end;
+}
+
+.om-journal-modal .jop-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.om-journal-modal .jop-field-label {
+  padding-left: 2px;
+  color: var(--om-soft);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.om-journal-modal .jop-field .om-soft-field {
+  width: 100%;
+}
+
+.om-journal-modal .jop-money-field,
+.om-journal-modal .jop-reason-field {
+  padding: 11px 14px;
+}
+
+.om-journal-modal .jop-single .jop-reason-field .om-lf-input input {
+  text-align: right;
+}
+
+.om-journal-modal .jop-swap-btn {
+  right: 22px;
+}
+
+@media (max-width: 640px) {
+  .om-journal-modal .jop-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .om-journal-modal .jop-meta-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

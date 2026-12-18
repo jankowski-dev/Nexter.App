@@ -11,7 +11,6 @@ import {
   buildCommandPortfolioSummary,
   buildRecentOperationRows,
   filterCommandSummaries,
-  pickQuickTradeTargets,
 } from './trading-overview-command-model';
 
 const asset = (overrides: Partial<Asset> = {}): Asset =>
@@ -135,98 +134,6 @@ describe('filterCommandSummaries', () => {
     expect(filterCommandSummaries(rows, 'profitable').map((item) => item.asset.symbol)).toEqual([
       'LINK',
     ]);
-  });
-});
-
-describe('pickQuickTradeTargets', () => {
-  const position = (symbol: string, priceUsd: string | null) => ({
-    asset: asset({ id: `pos-${symbol}`, symbol }),
-    amount: '1',
-    priceUsd,
-    change24hPct: null,
-    change7dPct: null,
-    change30dPct: null,
-    change1yPct: null,
-    priceUpdatedAt: null,
-    priceFetchedAt: null,
-    priceSource: null,
-    valueUsd: '10',
-    avgCostUsd: '1',
-    costBasisUsd: '10',
-    unrealizedPnlUsd: null,
-    isCashEquivalent: false,
-  });
-
-  const group = (id: string, symbol: string, assetId = `pos-${symbol}`) =>
-    ({
-      id,
-      asset: asset({ id: assetId, symbol }),
-      status: 'open',
-    }) as never;
-
-  const marketEntry = (symbol: string, groupIds = ['default']) =>
-    ({
-      id: `entry-${symbol}`,
-      asset: asset({ id: `watch-${symbol}`, symbol }),
-      groupId: groupIds[0] ?? null,
-      groupIds,
-      priceUsd: '3.5',
-    }) as never;
-
-  it('uses the largest open holding and its first active order', () => {
-    const result = pickQuickTradeTargets({
-      summaries: [
-        summary({
-          asset: asset({ id: 'pos-SMALL', symbol: 'SMALL' }),
-          currentValueUsd: '100',
-          openOrdersCount: 1,
-        }),
-        summary({
-          asset: asset({ id: 'pos-BIG', symbol: 'BIG' }),
-          currentValueUsd: '900',
-          openOrdersCount: 2,
-        }),
-      ],
-      positions: [position('SMALL', '2'), position('BIG', '9.5')],
-      activeGroups: [group('g-small', 'SMALL'), group('g-big-1', 'BIG'), group('g-big-2', 'BIG')],
-      marketEntries: [marketEntry('WATCH')],
-      defaultGroupId: 'default',
-    });
-
-    expect(result.buy).toEqual({
-      asset: expect.objectContaining({ symbol: 'BIG' }),
-      marketPriceUsd: '9.5',
-    });
-    expect(result.close?.group.id).toBe('g-big-1');
-    expect(result.close?.marketPriceUsd).toBe('9.5');
-  });
-
-  it('falls back to the first default-group market token when there are no positions', () => {
-    const result = pickQuickTradeTargets({
-      summaries: [],
-      positions: [],
-      activeGroups: [group('g-watch', 'WATCH', 'watch-WATCH')],
-      marketEntries: [marketEntry('OTHER', ['extra']), marketEntry('WATCH')],
-      defaultGroupId: 'default',
-    });
-
-    expect(result.buy).toEqual({
-      asset: expect.objectContaining({ symbol: 'WATCH' }),
-      marketPriceUsd: '3.5',
-    });
-    expect(result.close?.group.id).toBe('g-watch');
-    expect(result.close?.marketPriceUsd).toBe('3.5');
-  });
-
-  it('returns null targets when there are no positions, orders or market entries', () => {
-    const result = pickQuickTradeTargets({
-      summaries: [],
-      positions: [],
-      activeGroups: [],
-      marketEntries: [],
-      defaultGroupId: null,
-    });
-    expect(result).toEqual({ buy: null, close: null });
   });
 });
 

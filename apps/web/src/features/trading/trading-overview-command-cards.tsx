@@ -1,5 +1,4 @@
 import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import {
   CalculatorIcon,
   ChevronRightIcon,
@@ -21,7 +20,6 @@ import {
   formatUsd,
   formatUsdCompact,
   pluralizeRu,
-  pnlTone,
 } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Decimal } from 'decimal.js';
@@ -295,18 +293,6 @@ export function CommandTradingCard({ summary }: { summary: CommandPortfolioSumma
   );
 }
 
-function botStatusLabel(bot: CommandBotsSummary['bots'][number]): string {
-  if (bot.status === 'running') return 'в работе';
-  if (bot.status === 'draft') return 'черновик';
-  return 'остановлен';
-}
-
-function botStatusTone(bot: CommandBotsSummary['bots'][number]): string {
-  if (bot.status === 'running') return 'toc-bot-status--running';
-  if (bot.status === 'draft') return 'toc-bot-status--draft';
-  return 'toc-bot-status--stopped';
-}
-
 export function CommandBotsCard({
   summary,
   loading = false,
@@ -314,17 +300,9 @@ export function CommandBotsCard({
   summary: CommandBotsSummary;
   loading?: boolean;
 }) {
-  const bots = useMemo(
-    () =>
-      [...summary.bots].sort(
-        (left, right) => Number(right.status === 'running') - Number(left.status === 'running'),
-      ),
-    [summary.bots],
-  );
-  const visibleBots = bots.slice(0, 2);
-  const hiddenCount = bots.length - visibleBots.length;
-  const subtitle = `${bots.length} ${pluralizeRu(
-    bots.length,
+  const botCount = summary.bots.length;
+  const subtitle = `${botCount} ${pluralizeRu(
+    botCount,
     'робот',
     'робота',
     'роботов',
@@ -336,7 +314,10 @@ export function CommandBotsCard({
   )}`;
 
   return (
-    <Card className="toc-card toc-summary-card toc-summary-card--bots">
+    <Card
+      className="toc-card toc-summary-card toc-summary-card--bots"
+      aria-busy={loading || undefined}
+    >
       <CommandCardHeader
         icon={<RobotIcon className="h-[18px] w-[18px]" />}
         tone="neutral"
@@ -413,40 +394,6 @@ export function CommandBotsCard({
           },
         ]}
       />
-      <div className="toc-bot-rows" aria-busy={loading || undefined}>
-        {loading ? (
-          <div className="toc-bot-empty">Загружаю…</div>
-        ) : visibleBots.length === 0 ? (
-          <div className="toc-bot-empty">Роботов пока нет</div>
-        ) : (
-          visibleBots.map((bot) => (
-            <div className="toc-bot-row" key={bot.id}>
-              {bot.icon ? (
-                <img src={bot.icon} alt="" className="toc-bot-avatar" />
-              ) : (
-                <span className="toc-bot-avatar toc-bot-avatar--fallback" aria-hidden="true">
-                  <RobotIcon className="h-3.5 w-3.5" />
-                </span>
-              )}
-              <span className="toc-bot-name" title={bot.name}>
-                {bot.name}
-                <small> · {bot.strategy.name}</small>
-              </span>
-              <span
-                className={cn('toc-bot-pl', pnlTone(bot.todayStats.plUsd))}
-                title="PL за сегодня"
-              >
-                {formatSignedUsd(bot.todayStats.plUsd)}
-              </span>
-              <span className={cn('toc-bot-status', botStatusTone(bot))}>
-                <i aria-hidden />
-                {botStatusLabel(bot)}
-              </span>
-            </div>
-          ))
-        )}
-        {hiddenCount > 0 ? <div className="toc-bot-more">+{hiddenCount} ещё</div> : null}
-      </div>
     </Card>
   );
 }
@@ -639,7 +586,7 @@ export function CommandMarketCard({
       />
       <div className="toc-market-list">{body}</div>
       <div className="toc-summary-foot">
-        <span className="toc-muted">Топ-7 из Избранного</span>
+        <span className="toc-muted">Топ-6 из Избранного</span>
         <CardLink href="/trading/tokens">Все токены</CardLink>
       </div>
     </Card>
@@ -649,13 +596,9 @@ export function CommandMarketCard({
 export function TradingCommandStrip({
   summary,
   bots,
-  onBuy,
-  onClose,
 }: {
   summary: CommandPortfolioSummary;
   bots: CommandBotsSummary | null;
-  onBuy?: (() => void) | null;
-  onClose?: (() => void) | null;
 }) {
   const todayTotal = new Decimal(summary.daily).plus(bots?.daily ?? '0').toFixed(2);
   const activeBots = bots?.activeBots ?? 0;
@@ -755,27 +698,6 @@ export function TradingCommandStrip({
               {pluralizeRu(activeBots, 'робот', 'робота', 'роботов')}
             </div>
           </div>
-        </div>
-
-        <div className="toc-command-actions">
-          <Button
-            variant="danger"
-            className="toc-cmd-btn toc-btn-soft-danger"
-            onClick={onClose ?? undefined}
-            disabled={!onClose}
-          >
-            <OmIcon name="arrow-down-left" className="h-4 w-4" />
-            Закрыть
-          </Button>
-          <Button
-            variant="primary"
-            className="toc-cmd-btn"
-            onClick={onBuy ?? undefined}
-            disabled={!onBuy}
-          >
-            <PlusGlyph className="h-4 w-4" />
-            Купить
-          </Button>
         </div>
       </div>
     </Card>

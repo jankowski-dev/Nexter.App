@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "project": "Nexter",
+  "updatedAt": "2026-12-19T02:55:00Z",
+  "owner": "single-owner private finance app",
+  "production": {
+    "url": "https://nexter.up.railway.app",
+    "service": "@nexter/api",
+    "railwayProject": "Nexter System",
+    "migrations": 66,
+    "uiV2EnabledDefault": true
+  },
+  "quickLinks": {
+    "agentContract": "AGENTS.md",
+    "decisions": "docs/decisions.md",
+    "adr": "docs/adr/",
+    "projectDocs": "docs/project/",
+    "specs": "docs/superpowers/specs/",
+    "plans": "docs/superpowers/plans/",
+    "runbooks": "docs/runbooks/",
+    "uiV2Css": "apps/web/src/ui-v2.css",
+    "uiV2Scope": "apps/web/src/lib/ui-preferences.ts",
+    "uiV2PrePaint": "apps/web/public/theme.js",
+    "tradingFrame": "apps/web/src/features/trading/trading-section-layout.tsx",
+    "journalModal": "apps/web/src/features/operations/manual-operation-dialog.tsx"
+  },
+  "currentBatch": {
+    "date": "2026-12-19",
+    "name": "UI Kit 2.0 finalization + Context Pool",
+    "plan": "docs/superpowers/plans/2026-12-19-ui-kit-finalization-and-context-pool.md",
+    "status": "in-flight (deploy verification pending in follow-up docs commit)",
+    "preDeployBackup": "C:\\Users\\user\\nexter-backups\\nexter-2026-12-18T23-46-53-000Z.dump.enc",
+    "backupDumpSha256": "92cc2f7c11c991c3dd37856152f1935ad1033623e118e48ab8a63b250d8cc535",
+    "backupEncryptedSha256": "5ca64a7bf394f891134ae89c7f10f6978bc3fe4ad64ed1c8d8990bf41b72be3c",
+    "rollbackDeployment": "36bfbed6-0b63-45e6-9ec8-aa43f06cbf9f"
+  },
+  "uiV2": {
+    "localStorageKey": "nexter-ui-version",
+    "values": ["legacy", "v2"],
+    "serverFlag": "UI_V2_ENABLED",
+    "scopes": {
+      "settings-workspace": ["/settings", "/settings/*", "/workspace", "/workspace/*"],
+      "trading-finance": [
+        "/trading",
+        "/trading/overview",
+        "/trading/tokens",
+        "/trading/orders",
+        "/trading/journal",
+        "/trading/statistics",
+        "/trading/robots",
+        "/trading/sandbox",
+        "/trading/trades/*",
+        "/dashboard",
+        "/import",
+        "/finance",
+        "/finance/*"
+      ]
+    },
+    "outsideScope": ["/login", "/setup", "/2fa", "/recovery", "/reset-password", "app-lock overlays"]
+  },
+  "entries": [
+    {
+      "id": "readme",
+      "kind": "index",
+      "title": "Context Pool guide",
+      "path": "docs/context/README.md",
+      "summary": "How to use and update the pool; update protocol.",
+      "tags": ["context", "protocol"]
+    },
+    {
+      "id": "project-brief",
+      "kind": "memory",
+      "title": "Project brief",
+      "path": "docs/context/project-brief.md",
+      "summary": "Product scope, hard rules, domains, routes, environments, glossary.",
+      "tags": ["product", "constraints"]
+    },
+    {
+      "id": "architecture",
+      "kind": "memory",
+      "title": "Architecture memory",
+      "path": "docs/context/architecture.md",
+      "summary": "System/API/ledger invariants and UI 2.0 architecture (scopes, tokens, Trading frame, Journal modal, remaining pages).",
+      "tags": ["architecture", "frontend", "ui-v2", "accounting"]
+    },
+    {
+      "id": "current-state",
+      "kind": "memory",
+      "title": "Current state",
+      "path": "docs/context/current-state.md",
+      "summary": "Production deployment, bundle, migrations, latest backup, workspace/test state, UI 2.0 rollout state.",
+      "tags": ["state", "production", "deploy"]
+    },
+    {
+      "id": "known-issues",
+      "kind": "memory",
+      "title": "Known issues",
+      "path": "docs/context/known-issues.md",
+      "summary": "Pre-existing failures, flakes, testing gotchas, product limitations and operational cautions.",
+      "tags": ["issues", "flakes", "limitations"]
+    },
+    {
+      "id": "runbook",
+      "kind": "memory",
+      "title": "Runbook",
+      "path": "docs/context/runbook.md",
+      "summary": "Local dev, Playwright env, encrypted backup, deploy/verify, rollback and Railway CLI commands.",
+      "tags": ["runbook", "commands", "backup", "deploy"]
+    },
+    {
+      "id": "changelog",
+      "kind": "log",
+      "title": "Release / change log",
+      "path": "docs/context/changelog.md",
+      "summary": "Reverse-chronological deployed releases with commits, deployment IDs, bundles, backups and verification.",
+      "tags": ["changelog", "releases", "production"]
+    },
+    {
+      "id": "development-log",
+      "kind": "log",
+      "title": "Development log",
+      "path": "docs/context/development-log.md",
+      "summary": "Engineering journal: changes, root causes, bugs, verification, lessons.",
+      "tags": ["log", "engineering", "verification"]
+    },
+    {
+      "id": "prompt-log",
+      "kind": "log",
+      "title": "Prompt log",
+      "path": "docs/context/prompt-log.md",
+      "summary": "Owner requests/batches, interpretation and outcome links.",
+      "tags": ["log", "owner", "requirements"]
+    },
+    {
+      "id": "plans-index",
+      "kind": "index",
+      "title": "Plans & specs index",
+      "path": "docs/context/plans-index.md",
+      "summary": "Plans/specs by date with status and result.",
+      "tags": ["plans", "specs", "index"]
+    }
+  ]
+}

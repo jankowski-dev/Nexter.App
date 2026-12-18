@@ -79,7 +79,7 @@ describe('CommandPositionsCard', () => {
     expect(html).toContain('Все');
     expect(html).toContain('Убыточные');
     expect(html).toContain('Прибыльные');
-    expect(html).toContain('Журнал');
+    expect(html).not.toContain('href="/trading/journal"');
     expect(html).toContain('PL / шкала');
     expect(html).toContain('Кол-во');
     expect(html).toContain('testid="command-position-BASED"');

@@ -447,13 +447,14 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
   await page.waitForTimeout(200);
   await shot('trading-statistics-light.png');
 
-  // Excluded Trading subpages remain legacy even with UI 2.0 active
-  await page.goto('/trading/robots');
-  await expect(html).toHaveAttribute('data-ui', 'v2');
-  await expect(html).not.toHaveAttribute('data-ui-scope');
-  await page.goto('/trading/sandbox');
-  await expect(html).toHaveAttribute('data-ui', 'v2');
-  await expect(html).not.toHaveAttribute('data-ui-scope');
+  // Remaining Trading pages and Dashboard are part of the unified UI 2.0 scope.
+  for (const path of ['/trading/robots', '/trading/sandbox', '/dashboard']) {
+    await page.goto(path);
+    await expect(html).toHaveAttribute('data-ui', 'v2');
+    await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
+    await waitLoaded(page);
+    await expect(page.locator('#main .ui-card').first()).toBeVisible();
+  }
 
   // Mobile overflow
   await page.setViewportSize({ width: 390, height: 844 });

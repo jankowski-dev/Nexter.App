@@ -189,14 +189,9 @@ const entry = (overrides: Partial<WatchlistEntry> = {}): WatchlistEntry =>
   }) as WatchlistEntry;
 
 describe('TradingCommandStrip', () => {
-  it('renders capital, allocation, four KPIs and quick actions', () => {
+  it('renders capital, allocation and four KPIs without abstract trade actions', () => {
     const html = renderToStaticMarkup(
-      <TradingCommandStrip
-        summary={portfolioSummary()}
-        bots={botsSummary()}
-        onBuy={() => undefined}
-        onClose={() => undefined}
-      />,
+      <TradingCommandStrip summary={portfolioSummary()} bots={botsSummary()} />,
     );
 
     expect(html).toContain('Капитал');
@@ -207,18 +202,20 @@ describe('TradingCommandStrip', () => {
     expect(html).toContain('В работе');
     expect(html).toContain('5 ордеров');
     expect(html).toContain('1 робот');
-    expect(html).toContain('Закрыть');
-    expect(html).toContain('Купить');
+    expect(html).not.toContain('toc-command-actions');
+    expect(html).not.toContain('>Закрыть<');
+    expect(html).not.toContain('>Купить<');
     expect(html).toContain('toc-command');
     expect(html).toContain('toc-alloc-stables');
     expect(html).toContain('toc-alloc-positions');
   });
 
-  it('disables quick actions when no target is available', () => {
+  it('keeps the bot metrics empty-safe when bot data has not loaded', () => {
     const html = renderToStaticMarkup(
       <TradingCommandStrip summary={portfolioSummary()} bots={null} />,
     );
-    expect(html.match(/disabled=""/g)?.length).toBe(2);
+    expect(html).toContain('data-testid="command-pl-bots"');
+    expect(html).toContain('—');
   });
 });
 
@@ -244,16 +241,15 @@ describe('CommandTradingCard', () => {
 });
 
 describe('CommandBotsCard', () => {
-  it('renders bot P&L, six metric blocks, robot rows and running status', () => {
+  it('renders bot P&L and six metric blocks without individual bot rows', () => {
     const html = renderToStaticMarkup(<CommandBotsCard summary={botsSummary()} />);
 
     expect(html).toContain('Автоматическая торговля');
     expect(html).toContain('data-testid="pl-today-bots"');
     expect(html).toContain('Роботов в работе');
-    expect(html).toContain('Momentum');
-    expect(html).toContain('Momentum Breakout');
-    expect(html).toContain('DCA');
-    expect(html).toContain('остановлен');
+    expect(html).toContain('2 робота');
+    expect(html).not.toContain('Momentum Breakout');
+    expect(html).not.toContain('toc-bot-row');
     expect(html.match(/data-metric-block/g)).toHaveLength(6);
   });
 });
@@ -344,7 +340,7 @@ describe('CommandMarketCard', () => {
     );
     expect(html.match(/toc-market-row/g)).toHaveLength(2);
     expect(html.indexOf('POP')).toBeLessThan(html.indexOf('BASED'));
-    expect(html).toContain('Топ-7 из Избранного');
+    expect(html).toContain('Топ-6 из Избранного');
     expect(html).toContain('Все токены');
   });
 });

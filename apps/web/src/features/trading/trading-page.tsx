@@ -2,7 +2,6 @@ import { Suspense, lazy } from 'react';
 import { NavIcon } from '@/components/nav-icon';
 import { SectionTabs } from '@/components/section-tabs';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { PageHeader } from '@/components/ui/page-header';
 import { LoadingRows } from '@/components/ui/states';
 import { Tabs } from '@/components/ui/tabs';
 import { useFinancialDesign, useStudioDesign } from '@/lib/design';
@@ -13,6 +12,7 @@ import { SandboxPage } from '../sandbox/sandbox-page';
 import { TestingPage } from '../testing/testing-page';
 import { WatchlistPage } from '../watchlist/watchlist-page';
 import { TradingOverview } from './trading-overview';
+import { TradingSectionLayout } from './trading-section-layout';
 import { tradingTabs, type TradingTab } from './trading-tabs';
 import { useNavigate } from '@tanstack/react-router';
 
@@ -74,6 +74,34 @@ export function TradingPage({ tab }: { tab: TradingTab }) {
     />
   );
 
+  if (ui2) {
+    if (tab === 'tokens') {
+      return <WatchlistPage embedded sectionTabs={sectionTabs} />;
+    }
+    if (tab === 'orders') {
+      return <OrdersPage embedded sectionTabs={sectionTabs} />;
+    }
+    if (tab === 'journal') {
+      return <JournalPage embedded sectionTabs={sectionTabs} />;
+    }
+    if (tab === 'robots') {
+      return <TestingPage sectionTabs={sectionTabs} />;
+    }
+    if (tab === 'sandbox') {
+      return <SandboxPage embedded sectionTabs={sectionTabs} />;
+    }
+    return (
+      <TradingSectionLayout sectionTabs={sectionTabs}>
+        {tab === 'overview' ? <TradingOverview /> : null}
+        {tab === 'statistics' ? (
+          <Suspense fallback={<LoadingRows rows={8} />}>
+            <CryptoStatisticsPage />
+          </Suspense>
+        ) : null}
+      </TradingSectionLayout>
+    );
+  }
+
   if (tab === 'tokens') {
     return <WatchlistPage embedded sectionTabs={sectionTabs} />;
   }
@@ -88,18 +116,6 @@ export function TradingPage({ tab }: { tab: TradingTab }) {
 
   if (tab === 'robots') {
     return <TestingPage sectionTabs={sectionTabs} />;
-  }
-
-  if (ui2 && tab === 'overview') {
-    return (
-      <div className="space-y-4">
-        <PageHeader title="Trading" />
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="min-w-0 flex-1">{sectionTabs}</div>
-        </div>
-        <TradingOverview />
-      </div>
-    );
   }
 
   return (

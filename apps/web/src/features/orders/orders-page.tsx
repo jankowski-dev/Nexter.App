@@ -16,6 +16,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import type { TradeGroupSummary } from '@nexter/contracts';
 import { TradeGroupBlock } from '../trades/trades-panel';
 import { TradeGroupDrawer } from '../operations/trade-group-drawer';
+import { TradingSectionLayout } from '../trading/trading-section-layout';
 import { WorkspaceMenu } from '../workspace/workspace-menu';
 
 export type OrderFilter = 'closed' | 'losing' | 'profitable';
@@ -174,41 +175,32 @@ export function OrdersPage({
     />
   );
 
-  return (
-    <div className="space-y-4">
-      <PageHeader
-        title={embedded ? 'Trading' : 'Ордера'}
-        actions={
-          <>
-            <WorkspaceMenu
-              label="Сортировка"
-              icon={<SortIcon />}
-              value={sort}
-              options={orderSortOptions}
-              onChange={setSort}
-            />
-            <Input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Введите запрос для поиска"
-              aria-label="Поиск по ордерам"
-              className={
-                studio
-                  ? 'h-9 w-full rounded-full border-zinc-200/70 bg-white px-5 shadow-sm sm:w-[320px] xl:w-[360px]'
-                  : 'h-9 w-full sm:w-[380px]'
-              }
-            />
-          </>
+  const headerActions = (
+    <>
+      <WorkspaceMenu
+        label="Сортировка"
+        icon={<SortIcon />}
+        value={sort}
+        options={orderSortOptions}
+        onChange={setSort}
+      />
+      <Input
+        type="search"
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+        placeholder="Введите запрос для поиска"
+        aria-label="Поиск по ордерам"
+        className={
+          studio
+            ? 'h-9 w-full rounded-full border-zinc-200/70 bg-white px-5 shadow-sm sm:w-[320px] xl:w-[360px]'
+            : 'h-9 w-full sm:w-[380px]'
         }
       />
+    </>
+  );
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className={ui2 ? 'min-w-0 flex-1' : 'min-w-0'}>{sectionTabs}</div>
-      </div>
-
-      {filterTabs}
-
+  const content = (
+    <>
       {groups.isPending ? <LoadingRows rows={6} /> : null}
       {groups.isError ? (
         <ErrorState
@@ -243,6 +235,29 @@ export function OrdersPage({
           )}
         </Card>
       ) : null}
+    </>
+  );
+
+  return (
+    <>
+      {ui2 && embedded ? (
+        <TradingSectionLayout
+          sectionTabs={sectionTabs}
+          headerActions={headerActions}
+          filters={filterTabs}
+        >
+          {content}
+        </TradingSectionLayout>
+      ) : (
+        <div className="space-y-4">
+          <PageHeader title={embedded ? 'Trading' : 'Ордера'} actions={headerActions} />
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="min-w-0">{sectionTabs}</div>
+          </div>
+          {filterTabs}
+          {content}
+        </div>
+      )}
 
       {selectedGroupId ? (
         <TradeGroupDrawer
@@ -251,6 +266,6 @@ export function OrdersPage({
           onClose={() => setSelectedGroupId(null)}
         />
       ) : null}
-    </div>
+    </>
   );
 }

@@ -21,6 +21,7 @@ import type { Transaction, TransactionsListQuery } from '@nexter/contracts';
 import { TradeGroupDrawer } from '../operations/trade-group-drawer';
 import { ManualOperationDialog } from '../operations/manual-operation-dialog';
 import { JournalEntryDrawer } from './journal-entry-drawer';
+import { TradingSectionLayout } from '../trading/trading-section-layout';
 import { WorkspaceMenu } from '../workspace/workspace-menu';
 
 export type JournalTab = 'swap' | 'deposit' | 'buy' | 'withdrawal';
@@ -174,53 +175,51 @@ export function JournalPage({
     void transactions.refetch();
   };
 
-  return (
-    <div className="space-y-4">
-      <PageHeader
-        title={embedded ? 'Trading' : 'Журнал'}
-        actions={
-          <>
-            <WorkspaceMenu
-              label="Сортировка"
-              icon={<SortIcon />}
-              value={sort}
-              options={journalSortOptions}
-              onChange={setSort}
-            />
-            <Input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Введите запрос для поиска"
-              aria-label="Поиск по журналу"
-              className={
-                studio
-                  ? 'h-9 w-full rounded-full border-zinc-200/70 bg-white px-5 shadow-sm sm:w-[320px] xl:w-[360px]'
-                  : 'h-9 w-full sm:w-[380px]'
-              }
-            />
-          </>
+  const headerActions = (
+    <>
+      <WorkspaceMenu
+        label="Сортировка"
+        icon={<SortIcon />}
+        value={sort}
+        options={journalSortOptions}
+        onChange={setSort}
+      />
+      <Input
+        type="search"
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+        placeholder="Введите запрос для поиска"
+        aria-label="Поиск по журналу"
+        className={
+          studio
+            ? 'h-9 w-full rounded-full border-zinc-200/70 bg-white px-5 shadow-sm sm:w-[320px] xl:w-[360px]'
+            : 'h-9 w-full sm:w-[380px]'
         }
       />
+    </>
+  );
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className={ui2 ? 'min-w-0 flex-1' : 'min-w-0'}>{sectionTabs}</div>
-        <Button className="ml-auto" onClick={() => setManualOpen(true)}>
-          Новая операция
-        </Button>
-      </div>
+  const tabActions = (
+    <Button className="ml-auto" onClick={() => setManualOpen(true)}>
+      Новая операция
+    </Button>
+  );
 
-      <FilterTabs
-        value={tab}
-        onChange={setTab}
-        ariaLabel="Фильтр журнала"
-        options={journalTabs.map((item) => ({
-          ...item,
-          icon: <OmIcon name={journalTabIcons[item.value]} className="h-4 w-4" />,
-          testId: `journal-tab-${item.value}`,
-        }))}
-      />
+  const filterTabs = (
+    <FilterTabs
+      value={tab}
+      onChange={setTab}
+      ariaLabel="Фильтр журнала"
+      options={journalTabs.map((item) => ({
+        ...item,
+        icon: <OmIcon name={journalTabIcons[item.value]} className="h-4 w-4" />,
+        testId: `journal-tab-${item.value}`,
+      }))}
+    />
+  );
 
+  const content = (
+    <>
       {transactions.isPending ? <LoadingRows rows={8} /> : null}
       {transactions.isError ? (
         <ErrorState
@@ -321,6 +320,31 @@ export function JournalPage({
           )}
         </Card>
       ) : null}
+    </>
+  );
+
+  return (
+    <>
+      {ui2 && embedded ? (
+        <TradingSectionLayout
+          sectionTabs={sectionTabs}
+          headerActions={headerActions}
+          tabActions={tabActions}
+          filters={filterTabs}
+        >
+          {content}
+        </TradingSectionLayout>
+      ) : (
+        <div className="space-y-4">
+          <PageHeader title={embedded ? 'Trading' : 'Журнал'} actions={headerActions} />
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="min-w-0">{sectionTabs}</div>
+            {tabActions}
+          </div>
+          {filterTabs}
+          {content}
+        </div>
+      )}
 
       {selectedTransaction ? (
         <JournalEntryDrawer
@@ -349,6 +373,6 @@ export function JournalPage({
         onClose={() => setManualOpen(false)}
         onSaved={invalidate}
       />
-    </div>
+    </>
   );
 }

@@ -32,6 +32,8 @@ import {
 import { toRussianError } from '@/lib/error-messages';
 import { formatPrice, formatUsd } from '@/lib/format';
 import { useConfirm } from '@/lib/confirm';
+import { useUi2Scope } from '@/lib/ui-v2';
+import { TradingSectionLayout } from '../trading/trading-section-layout';
 import { useRuntimeSettings } from '../settings/use-settings';
 import { WorkspaceMenu } from '../workspace/workspace-menu';
 import { filterBySearch } from '@/lib/search';
@@ -135,6 +137,7 @@ function compareBots(a: BotSummary, b: BotSummary, sort: Sort): number {
 
 export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
   const runtime = useRuntimeSettings();
+  const ui2 = useUi2Scope();
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const [sort, setSort] = useState<Sort>('pnl');
@@ -556,56 +559,50 @@ export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
     closePositionsMutation.isPending ||
     archiveMutation.isPending;
 
-  return (
-    <div className="space-y-4">
-      <PageHeader
-        title="Trading"
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <WorkspaceMenu
-              label="Сортировка"
-              icon={<SortIcon />}
-              value={sort}
-              options={sortOptions}
-              onChange={setSort}
-            />
-            <Input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Поиск робота по названию"
-              aria-label="Поиск роботов"
-              className="h-9 w-full rounded-full border-zinc-200/70 bg-white px-5 shadow-sm sm:w-[300px] xl:w-[340px]"
-            />
-          </div>
-        }
+  const headerActions = (
+    <div className="flex flex-wrap items-center gap-2">
+      <WorkspaceMenu
+        label="Сортировка"
+        icon={<SortIcon />}
+        value={sort}
+        options={sortOptions}
+        onChange={setSort}
       />
-
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="min-w-0">{sectionTabs}</div>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <Button onClick={openCreateBot}>Добавить робота</Button>
-        </div>
-      </div>
-
-      {actionError ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-          {actionError}
-        </div>
-      ) : null}
-
-      <FilterTabs
-        value={statusFilter}
-        onChange={setStatusFilter}
-        ariaLabel="Фильтр роботов"
-        options={statusFilterOptions.map((item) => ({
-          ...item,
-          icon: statusFilterIcons[item.value],
-          testId: `robots-tab-${item.value}`,
-          count: allBots.filter((bot) => item.value === 'all' || bot.status === item.value).length,
-        }))}
+      <Input
+        type="search"
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+        placeholder="Поиск робота по названию"
+        aria-label="Поиск роботов"
+        className="h-9 w-full rounded-full border-zinc-200/70 bg-white px-5 shadow-sm sm:w-[300px] xl:w-[340px]"
       />
+    </div>
+  );
 
+  const tabActions = <Button onClick={openCreateBot}>Добавить робота</Button>;
+
+  const filters = (
+    <FilterTabs
+      value={statusFilter}
+      onChange={setStatusFilter}
+      ariaLabel="Фильтр роботов"
+      options={statusFilterOptions.map((item) => ({
+        ...item,
+        icon: statusFilterIcons[item.value],
+        testId: `robots-tab-${item.value}`,
+        count: allBots.filter((bot) => item.value === 'all' || bot.status === item.value).length,
+      }))}
+    />
+  );
+
+  const notice = actionError ? (
+    <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+      {actionError}
+    </div>
+  ) : null;
+
+  const listContent = (
+    <>
       {bots.isPending ? (
         <LoadingRows rows={6} />
       ) : bots.isError ? (
@@ -641,6 +638,35 @@ export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
               onStop={() => stopMutation.mutate(bot.id)}
             />
           ))}
+        </div>
+      )}
+    </>
+  );
+
+  return (
+    <>
+      {ui2 ? (
+        <TradingSectionLayout
+          sectionTabs={sectionTabs}
+          headerActions={headerActions}
+          tabActions={tabActions}
+          filters={filters}
+        >
+          <div className="space-y-4">
+            {notice}
+            {listContent}
+          </div>
+        </TradingSectionLayout>
+      ) : (
+        <div className="space-y-4">
+          <PageHeader title="Trading" actions={headerActions} />
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="min-w-0">{sectionTabs}</div>
+            <div className="ml-auto flex flex-wrap items-center gap-2">{tabActions}</div>
+          </div>
+          {notice}
+          {filters}
+          {listContent}
         </div>
       )}
 
@@ -1054,6 +1080,6 @@ export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
           </div>
         ) : null}
       </Drawer>
-    </div>
+    </>
   );
 }

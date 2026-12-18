@@ -1,5 +1,5 @@
 import { ErrorState, LoadingRows } from '@/components/ui/states';
-import { fetchTradeGroups, fetchTradingBot, fetchTradingBots, fetchWatchlist } from '@/lib/api';
+import { fetchTradingBot, fetchTradingBots, fetchWatchlist } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
@@ -19,7 +19,6 @@ import {
 import {
   buildCommandBotsSummary,
   buildCommandPortfolioSummary,
-  pickQuickTradeTargets,
 } from './trading-overview-command-model';
 import { CommandOperationsCard, CommandPositionsCard } from './trading-overview-command-positions';
 
@@ -93,12 +92,6 @@ export function TradingOverviewCommand({
     queryFn: () => fetchWatchlist(false),
     staleTime: 60_000,
   });
-  const activeGroups = useQuery({
-    queryKey: ['trade-groups', 'overview-active'],
-    queryFn: () => fetchTradeGroups({ view: 'active', limit: 100 }),
-    staleTime: 30_000,
-  });
-
   const summary = useMemo(
     () =>
       buildCommandPortfolioSummary({
@@ -114,17 +107,6 @@ export function TradingOverviewCommand({
     [positions],
   );
   const marketEntries = useMemo(() => market.data?.data ?? [], [market.data]);
-  const targets = useMemo(
-    () =>
-      pickQuickTradeTargets({
-        summaries,
-        positions,
-        activeGroups: activeGroups.data?.data ?? [],
-        marketEntries,
-        defaultGroupId,
-      }),
-    [summaries, positions, activeGroups.data, marketEntries, defaultGroupId],
-  );
 
   if (summariesPending) {
     return <LoadingRows rows={10} />;
@@ -139,18 +121,12 @@ export function TradingOverviewCommand({
   }
 
   const marketLoading = market.isPending;
-  const closeQuickTarget = targets.close ? () => onSellOrders([targets.close!.group]) : null;
-  const buyQuickTarget = targets.buy
-    ? () => onBuyTarget(targets.buy!.asset, targets.buy!.marketPriceUsd)
-    : null;
 
   return (
     <div className="toc-root">
       <TradingCommandStrip
         summary={summary}
         bots={botsOverview.loading || botsOverview.error ? null : botsOverview.summary}
-        onBuy={buyQuickTarget}
-        onClose={closeQuickTarget}
       />
 
       <div className="toc-summary-grid">

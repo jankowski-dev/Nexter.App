@@ -1,0 +1,50 @@
+# Development log
+
+Append-only engineering journal (newest first). Each entry: date, batch, what was investigated/changed, verification, lessons/follow-ups.
+
+## 2026-12-19 — UI Kit 2.0 finalization, Journal modal, remaining pages, Context Pool
+
+**Scope:** owner batch after the Trading Overview command center + ZEC approval fix. Plan: `docs/superpowers/plans/2026-12-19-ui-kit-finalization-and-context-pool.md`. No API/schema/accounting changes.
+
+### What changed
+
+1. **Shared Trading frame (`TradingSectionLayout`)** — new `apps/web/src/features/trading/trading-section-layout.tsx`: `PageHeader title="Trading"` → tabs row (`data-trading-tabs-row`, underline `Tabs` + `tabActions`) → optional filters row (`data-trading-filters`) → content (`data-trading-content`), all inside `space-y-4` (16px gaps), title row `min-height: 36px`. Adopted in UI 2.0 branches of `trading-page.tsx` (Overview, Statistics), `watchlist-page.tsx`, `orders-page.tsx`, `journal-page.tsx`, `testing-page.tsx` (Robots), `sandbox-page.tsx`; legacy branches untouched. Unified geometry verified across `/trading`, `/trading/tokens`, `/trading/orders`, `/trading/journal`, `/trading/statistics`, `/trading/robots`, `/trading/sandbox`.
+2. **Overview cleanup** — removed quick `Купить`/`Закрыть` actions from `TradingCommandStrip` (3-column command strip now lets `В работе` occupy the space; removed `toc-command-actions` responsive rules); removed per-bot rows/helpers from `CommandBotsCard` (aggregate metrics only); removed `Журнал` link from `CommandPositionsCard` header; Market Today top 6 / `Топ-6 из Избранного` in command card and legacy `marketTodayRows`; deleted unused `pickQuickTradeTargets`/`QuickTradeTargets` and its tests from `trading-overview-command-model.ts` (+ container handlers/query).
+3. **Tokens plus button** — `token-block.tsx` uses `useUi2Scope()`: under UI 2.0 renders a 28×28 `.ui2-token-buy` plus icon button (accessible name `Купить {symbol}`, stops propagation) in a 44px cell; legacy keeps the text `Купить` Button. Styled with `--nx-primary*` tokens, hover fill, focus ring.
+4. **Borderless Notes/Tasks** — root cause: `.ui-input`/`.ui-textarea` UI 2.0 rules use `border: 1px ... !important` and focus rules set border/shadow, while `.ui2-borderless-*` only zeroed color/shadow. Fix: rules now include default + `:hover:not(:disabled)` + `:focus` + `:focus-visible`, set `border: 0 !important`, `border-color: transparent !important`, `border-radius: 0`, transparent background, no shadow/outline in `#main` and `.drawer-panel`.
+5. **Journal modal redesign** — `ManualOperationDialog` (`apps/web/src/features/operations/manual-operation-dialog.tsx`) rebuilt inside `Drawer` with `om-journal-modal`: header avatar/`Новая операция`/mode subtitle, single 4-tab segmented control (`Обмен`, `Пополнение`, `Вывод`, `Корректировка`; removed the old extra adjustment button), wallet selector card, stacked amount cards with token labels and highlighted receive card, single-mode amount card + labeled USD value / reason fields, date + comment 2-col grid, footer with error `StatusNotice`, `Отмена` and primary Save. Base styles `.om-journal-modal .jop-*` appended to `styles.css`; UI 2.0 refinements appended to `ui-v2.css` (4 equal tabs, uppercase micro wallet label, 40px meta fields, primary-soft receive card, footer button layout, 2-col tabs on mobile).
+6. **Remaining pages in UI 2.0 scope** — `isUi2TradingFinancePath` and `theme.js` prepaint now include `/trading/robots`, `/trading/sandbox`, `/trading/trades/*`, `/dashboard`, `/import`. CSS additions: Trading frame header min-height, token buy button, `[data-section-icon]` violet chip styling on Dashboard, UI 2.0 file inputs and violet `/dashboard` link for Import. Robots/Sandbox/Dashboard/Trade detail/Import visual checks passed (see below). Auth scene remains separate.
+7. **Tests** — updated unit tests (`trading-overview-command-model.test.ts` removed quick-target suite; command cards/positions/cards tests assert no actions/bot rows/journal link and top 6), `ui-preferences.test.ts` new scope routes; `ui-v2-trading-overview.spec.ts` unified geometry across 7 tabs, removed quick-action steps, added no-action/top-6/no-bot-rows/no-journal-link/plus-button assertions; `ui-v2-stage1.spec.ts` border-width assertion + dashboard scope; `ui-v2-stage2.spec.ts` remaining routes in scope; `ui-v2-remaining.spec.ts` new suite covers Dashboard, Notes/Tasks borderless hover+focus computed styles, Robots + create drawer, Sandbox, Import, trade detail, Journal modal 4 tabs/deposit tone/reason field, mobile 390 overflow for new pages, screenshots.
+8. **Context Pool** — created `docs/context/` (README, project-brief, architecture, current-state, known-issues, runbook, changelog, development-log, prompt-log, plans-index, index.json) and referenced it from `AGENTS.md`.
+
+### Bugs / lessons encountered
+
+- **Playwright serves built assets:** after editing layout data attributes, the E2E geometry test failed (`[data-trading-content]` null) until `pnpm --filter @nexter/web build` was rerun. Always rebuild web before running Playwright.
+- **Test nullable gap:** `nextTop` was `null` when the tabs row had no sibling before content; added `data-trading-*` hooks and assert `nextTop` non-null / `nextLeft` aligned / gap 16.
+- **Computed border-color with `border: 0`:** `border-color` computes to `currentColor` (rgb(27,24,41)) even at width 0; stage1 test expected transparent color. Added explicit `border-color: transparent !important` and border-width assertions.
+- **Stage1 timing flake:** `/workspace/tasks` evaluation ran while the page was still loading (screenshot showed spinner). Added explicit `expect(#main .studio-workspace).toBeVisible()` before evaluate; passes standalone.
+- **E2E seed prerequisite:** buying via API requires the asset in the watchlist buy group (`TradePolicyService.assertBuyAssetAllowed`), otherwise `403 TRADE_ASSET_NOT_ALLOWED` / `No buy group is available`. Added watchlist POST before the buy in `ui-v2-remaining.spec.ts`.
+- **`ui2-remaining` screenshots review:** Dashboard icon chips now violet; Import file inputs styled; Journal modal clean; mobile Dashboard has no horizontal overflow (Notes/Habits tall whitespace noted in `known-issues.md`).
+
+### Verification (before deploy)
+
+- Web Vitest: 467 passed / 99 files (reduced from 470 by removed quick-target tests); web typecheck, e2e typecheck green; web build green.
+- Playwright (rebuilt web, local Postgres `nexter_test`): `ui-v2-trading-overview` 1; `ui-v2-stage1` 1 standalone; `ui-v2-stage2` 1; `ui-v2-stage2b` 1; `ui-v2-remaining` 1; `phase5` + `mobile` + `manual-flows` 3; `ui-v2` + `studio-design` + `token-groups` + `dashboard-aquarium` 4.
+- Changed-path ESLint/Prettier clean; root commands only trip on untracked `design-preview/`.
+- Pre-deploy encrypted backup taken and verified (see changelog).
+
+### Follow-ups
+
+- Visual mobile polishing of Dashboard cards (optional, cosmetic).
+- Stage 4 removal of legacy CSS/components only after owner confirms UI 2.0 for 1–2 weeks.
+
+## Earlier entries (condensed from AGENTS.md / docs/decisions.md)
+
+- **2026-12-19 — ZEC first-time ERC-20 approval fix:** root cause Kyber build `enableGasEstimation: true` reverting before `APPROVAL_REQUIRED`; set false + gasUsd fallback; tests and production verification; pre-existing full swap e2e ordering failure left untouched.
+- **2026-12-19 — Overview indent parity:** removed `#main:has(.toc-page)` padding override and `.toc-page`; Overview uses `PageHeader` + tabs + `space-y-4`; geometry regression vs Tokens at 1440/390; compact market header.
+- **2026-12-18 — Overview command center:** ported concept A, command strip/cards/positions/operations, real data, drawers, mobile stacking; deployed `fb6cfc8`.
+- **2026-12-17 — UI 2.0 stages 0/1/2A+2C/2B + underline tabs + Finance redesign:** token layer + switch/kill switch; shared primitives scoped; Finance redesign/stats; `.om-modal` trade drawers; `Tabs` underline; backups/deploys verified.
+- **2026-12-16 — Filter tabs, closed Orders, statistics cockpit, statistics polish/app-lock scene, order/journal modal redesign:** shared FilterTabs, `/trading/statistics` reports API/Recharts, `.om-modal` + `StatusNotice`, compact amounts/TOTP portal fix.
+- **2026-12-15 — Auth scene, unified trade drawer, automatic dust cleanup:** atmospheric auth scene with morphing logo; single control row trade drawer; dust policy `auto-dust:{groupId}` with audited adjustments.
+- **2026-12-14 — Trade drawer redesign, market ranking/logo:** collapsible blocks, onchain/manual toggle, market top-7 ranking, morphing canvas logo.
+- **2026-12-07…13 — Robots UX, calendar, workspace/files, themes:** robot cards/detail/orders merge/stats table, task simplification/copy, files `0065`, Studio/Financial themes, accents.

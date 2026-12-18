@@ -17,7 +17,13 @@ Current product areas:
 
 Removed (ADR 0090): `ИИ-торговля` module/UI/contracts/API/tab and the bot backtest module/UI/API/contracts/`backtestDefault*` settings. Do not reintroduce them. `ai_*` and `bot_backtest_runs` tables and AI-origin bot columns remain dormant; do not drop them without a separate approved destructive migration and backup.
 
+## Agent memory — Context Pool
+
+Structured persistent memory lives in `docs/context/` (start with `docs/context/README.md`; machine manifest `docs/context/index.json`): project brief, architecture and UI 2.0 rules, current state, known issues, runbook (commands/backup/deploy/rollback), changelog, development log, prompt log and plans index. Read it before starting work and update the relevant files after each task/release (protocol in `docs/context/README.md`). Secrets and private keys never go into the pool.
+
 ## Current state (2026-12-19)
+
+- UI Kit 2.0 finalization, shared Trading frame, Journal modal and Context Pool (2026-12-19, no migration/API/accounting changes): pending production verification (see follow-up docs commit; pre-deploy backup `nexter-2026-12-18T23-46-53-000Z.dump.enc`, dump SHA-256 `92cc2f7c11c991c3dd37856152f1935ad1033623e118e48ab8a63b250d8cc535`, encrypted SHA-256 `5ca64a7bf394f891134ae89c7f10f6978bc3fe4ad64ed1c8d8990bf41b72be3c`, `pg_restore --list` 646 lines/631 objects/94 TABLE DATA, round-trip verified; rollback image `36bfbed6-0b63-45e6-9ec8-aa43f06cbf9f` / `d2ef8d8`). Web 467/99 files; Playwright 12/12 (`ui-v2-trading-overview`, `ui-v2-stage1` standalone, `ui-v2-stage2`, `ui-v2-stage2b`, `ui-v2-remaining`, `phase5`, `mobile`, `manual-flows`, `ui-v2`, `studio-design`, `token-groups`, `dashboard-aquarium`); typecheck/build and changed-path lint/Prettier green. See `docs/context/` and `docs/superpowers/specs/2026-12-17-ui-v2-rollout-design.md`.
 
 - First-time ERC-20 swap approval fix (2026-12-19, no migration/UI change) is deployed as `d2ef8d8` / `36bfbed6-0b63-45e6-9ec8-aa43f06cbf9f`: ZEC sells failed at build with `SWAP_PROVIDER_ERROR` / Kyber `estimate gas failed: TransferHelper: TRANSFER_FROM_FAILED` because the wallet had enough ZEC (0.929) but zero router allowance; `enableGasEstimation: true` made Kyber's build-time simulation revert before the API could return `APPROVAL_REQUIRED`. `KyberSwapClient.buildRoute` now sends `enableGasEstimation: false` and relies on the API RPC for balance/allowance/simulation/gas; zero/invalid provider `gasUsd` falls back to quoted order gas while keeping the gas cap; exact approval, allowlists, calldata validation, simulation, step-up and kill switch unchanged. First ZEC sell now asks for exact router approval in the wallet, then `ready` simulates/estimates gas and proceeds to swap signing. Tests: `kyber-swap.client.spec.ts` 12/12, swap unit set 31/31, targeted `swap.e2e.spec.ts` 4/4 (new first-time approval without provider gas, zero gasUsd fallback, gas cap, approval flow); full `swap.e2e.spec.ts` 54/55 with pre-existing unrelated `closeGroupIds` ordering mismatch in `links a swap to selected close groups`; API typecheck/build green, changed-path lint/Prettier clean. Pre-deploy backup `nexter-2026-12-18T22-37-26-266Z.dump.enc` (dump SHA-256 `bca5dc53a7d27039f79912cc8ad88d8f95c8438563e6e23aeae3ae0f405a03b9`, encrypted `27f567ec2b06d28daff436d067b3f680576fc21c6a5273b0797ffc2ddb904cfb`, 646 entries/94 TABLE DATA, round-trip verified). Rollback image `4d5c8bc2-965c-4a46-9359-7c6f26bb3352` (`fcee0e9`); no schema/data rollback. See ADR 0112 and `docs/superpowers/plans/2026-12-19-swap-first-time-approval-fix.md`.
 
@@ -299,6 +305,7 @@ After editing `packages/contracts`, build it before API/web typecheck. DB-backed
 
 ## Documentation map
 
+- `docs/context/README.md` (+ `index.json`) — Context Pool: project brief, architecture/UI rules, current state, known issues, runbook, changelog, development log, prompt log, plans index.
 - `docs/project/architecture.md` — system shape, sandbox/robots flows.
 - `docs/project/api.md` — endpoint reference.
 - `docs/project/trading-bots.md` — paper robots.

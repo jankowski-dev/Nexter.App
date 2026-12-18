@@ -321,7 +321,7 @@ export function ManualOperationDialog({
       onClose={onClose}
       title="Новая операция"
       headerStart={
-        <div className="om-header-info">
+        <div className="om-header-info jop-header-info">
           <span className="om-asset-avatar om-journal-avatar">
             <OmIcon name={modeIcon[mode]} className="om-icon-lg" />
           </span>
@@ -334,10 +334,10 @@ export function ManualOperationDialog({
         </div>
       }
       size="lg"
-      panelClassName={`om-modal om-modal--${tone}`}
+      panelClassName={`om-modal om-journal-modal om-modal--${tone}`}
       headerClassName="om-header"
       overlayClassName="om-overlay"
-      bodyClassName="om-body"
+      bodyClassName="om-body jop-body"
       footerClassName="om-footer"
       footer={
         <div className="om-footer-inner">
@@ -366,48 +366,31 @@ export function ManualOperationDialog({
         </div>
       }
     >
-      <div className="om-content">
-        <div className="om-journal-tabs">
-          <div className="om-seg" role="tablist" aria-label="Тип операции">
-            {(Object.keys(modeLabels) as Mode[])
-              .filter((value) => value !== 'adjustment')
-              .map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => {
-                    setMode(value);
-                    setError(null);
-                  }}
-                  className={mode === value ? 'active' : undefined}
-                  aria-pressed={mode === value}
-                >
-                  <OmIcon name={modeIcon[value]} className="om-icon-sm" />
-                  {modeLabels[value]}
-                </button>
-              ))}
-          </div>
-          <button
-            type="button"
-            className={`om-seg-extra ${mode === 'adjustment' ? 'active' : ''}`}
-            onClick={() => {
-              setMode('adjustment');
-              setError(null);
-            }}
-            aria-pressed={mode === 'adjustment'}
-            aria-label="Корректировка"
-            title="Корректировка"
-          >
-            <OmIcon name="scale" />
-          </button>
+      <div className="om-content jop-content">
+        <div className="om-seg jop-tabs" role="group" aria-label="Тип операции">
+          {(Object.keys(modeLabels) as Mode[]).map((value) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => {
+                setMode(value);
+                setError(null);
+              }}
+              className={mode === value ? 'active' : undefined}
+              aria-pressed={mode === value}
+            >
+              <OmIcon name={modeIcon[value]} className="om-icon-sm" />
+              <span>{modeLabels[value]}</span>
+            </button>
+          ))}
         </div>
 
-        <label className="om-wallet-card">
+        <label className="om-wallet-card jop-wallet">
           <span className="om-wallet-ico">
             <OmIcon name="wallet" />
           </span>
           <span className="om-wallet-info">
-            <span>Кошелёк</span>
+            <span>Кошелёк для проводки</span>
             <span className="om-wallet-select-wrap">
               <select
                 className="om-wallet-select border-0"
@@ -438,10 +421,10 @@ export function ManualOperationDialog({
         </label>
 
         {mode === 'exchange' ? (
-          <div className="om-stack om-stack--swap">
+          <div className="om-stack om-stack--swap jop-exchange">
             <button
               type="button"
-              className="om-swap-btn"
+              className="om-swap-btn jop-swap-btn"
               onClick={swapExchangeAssets}
               title="Поменять активы местами"
               aria-label="Поменять активы местами"
@@ -449,9 +432,10 @@ export function ManualOperationDialog({
             >
               <OmIcon name="swap-h" />
             </button>
-            <div className="om-amount-card om-pay-card">
+            <div className="om-amount-card om-pay-card jop-amount-card">
               <div className="om-card-top">
                 <span className="om-card-label">Отдаёте</span>
+                {selectedIn ? <span className="jop-card-token">{selectedIn.symbol}</span> : null}
               </div>
               <div className="om-amount-row">
                 <input
@@ -483,9 +467,10 @@ export function ManualOperationDialog({
                 ) : null}
               </div>
             </div>
-            <div className="om-amount-card om-pay-card">
+            <div className="om-amount-card om-pay-card om-receive-card jop-amount-card">
               <div className="om-card-top">
                 <span className="om-card-label">Получаете</span>
+                {selectedOut ? <span className="jop-card-token">{selectedOut.symbol}</span> : null}
               </div>
               <div className="om-amount-row">
                 <input
@@ -519,16 +504,19 @@ export function ManualOperationDialog({
             </div>
           </div>
         ) : (
-          <>
-            <div className="om-amount-card om-pay-card">
+          <div className="jop-single">
+            <div className="om-amount-card om-pay-card jop-amount-card">
               <div className="om-card-top">
                 <span className="om-card-label">
                   {mode === 'deposit'
-                    ? 'Зачисляете'
+                    ? 'Зачисляете на кошелёк'
                     : mode === 'withdrawal'
-                      ? 'Списываете'
-                      : 'Количество'}
+                      ? 'Списываете с кошелька'
+                      : 'Количество для корректировки'}
                 </span>
+                {selectedAsset ? (
+                  <span className="jop-card-token">{selectedAsset.symbol}</span>
+                ) : null}
               </div>
               <div className="om-amount-row">
                 <input
@@ -561,7 +549,7 @@ export function ManualOperationDialog({
               </div>
             </div>
 
-            <div className="om-line-field">
+            <div className="om-line-field jop-money-field">
               <span className="om-lf-label">
                 <OmIcon name="dollar" className="om-icon-sm" />
                 <span>
@@ -572,9 +560,9 @@ export function ManualOperationDialog({
                       : 'USD-стоимость'}
                   <small>
                     {mode === 'deposit'
-                      ? 'Цена покупки'
+                      ? 'Цена покупки актива'
                       : mode === 'withdrawal'
-                        ? 'Цена продажи'
+                        ? 'Цена продажи актива'
                         : 'Оценка баланса'}
                   </small>
                 </span>
@@ -603,10 +591,13 @@ export function ManualOperationDialog({
             </div>
 
             {mode === 'adjustment' ? (
-              <div className="om-line-field">
+              <div className="om-line-field jop-reason-field">
                 <span className="om-lf-label">
                   <OmIcon name="pencil" className="om-icon-sm" />
-                  Причина
+                  <span>
+                    Причина
+                    <small>Коротко опишите изменение</small>
+                  </span>
                 </span>
                 <span className="om-lf-input">
                   <input
@@ -614,30 +605,36 @@ export function ManualOperationDialog({
                     aria-label="Причина"
                     value={reason}
                     onChange={(event) => setReason(event.target.value)}
-                    placeholder="Причина изменения"
+                    placeholder="Например, комиссия сети"
                     disabled={save.isPending}
                   />
                 </span>
               </div>
             ) : null}
-          </>
+          </div>
         )}
 
-        <div className="om-meta-row">
-          <div className="om-soft-field om-date-pill">
-            <OmIcon name="calendar" className="om-icon-sm" />
-            <DatePicker label="Дата" value={occurredAt} onChange={setOccurredAt} />
+        <div className="jop-meta-grid">
+          <div className="jop-field">
+            <span className="jop-field-label">Дата операции</span>
+            <div className="om-soft-field om-date-pill">
+              <OmIcon name="calendar" className="om-icon-sm" />
+              <DatePicker label="Дата" value={occurredAt} onChange={setOccurredAt} />
+            </div>
           </div>
-          <div className="om-soft-field">
-            <OmIcon name="note" className="om-icon-sm" />
-            <input
-              className="border-0"
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-              placeholder="Заметка"
-              aria-label="Заметка"
-              disabled={save.isPending}
-            />
+          <div className="jop-field">
+            <span className="jop-field-label">Комментарий</span>
+            <div className="om-soft-field">
+              <OmIcon name="note" className="om-icon-sm" />
+              <input
+                className="border-0"
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+                placeholder="Необязательно"
+                aria-label="Заметка"
+                disabled={save.isPending}
+              />
+            </div>
           </div>
         </div>
       </div>

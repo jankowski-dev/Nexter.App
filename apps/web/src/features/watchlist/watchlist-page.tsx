@@ -15,6 +15,8 @@ import { TokenGroupTabs } from './token-groups';
 import { WorkspaceMenu } from '../workspace/workspace-menu';
 import { WorkspaceToolbar } from '../workspace/workspace-toolbar';
 import { useStudioDesign } from '@/lib/design';
+import { useUi2Scope } from '@/lib/ui-v2';
+import { TradingSectionLayout } from '../trading/trading-section-layout';
 import {
   archiveWatchlist,
   createWatchlistFromContract,
@@ -78,6 +80,7 @@ export function WatchlistPage({
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const studio = useStudioDesign();
+  const ui2 = useUi2Scope();
   const [search, setSearch] = useState('');
   const [sortKey, setSortKey] = useState<TokenSortKey>('default');
   const [sortDirection, setSortDirection] = useState<'desc' | 'asc'>('desc');
@@ -352,80 +355,76 @@ export function WatchlistPage({
   const iconInvalid = !isValidIconValue(logoUrl);
   const metadataInvalid = bscContractInvalid || ethereumContractInvalid || iconInvalid;
 
-  return (
-    <div className="space-y-4">
-      <PageHeader
-        title={embedded ? 'Trading' : 'Токены'}
-        actions={
-          <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap">
-            <WorkspaceMenu
-              label="Сортировка"
-              icon={<SortIcon />}
-              value={sortKey}
-              options={sortOptions}
-              onChange={changeSort}
-            />
-            <Input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Введите запрос для поиска"
-              aria-label="Поиск по базе токенов"
-              className={
-                studio
-                  ? 'h-9 w-full rounded-full border-zinc-200/70 bg-white px-5 shadow-sm sm:w-[300px] xl:w-[340px] 2xl:w-[380px]'
-                  : 'h-9 w-full sm:w-[360px]'
-              }
-            />
-          </div>
+  const headerActions = (
+    <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap">
+      <WorkspaceMenu
+        label="Сортировка"
+        icon={<SortIcon />}
+        value={sortKey}
+        options={sortOptions}
+        onChange={changeSort}
+      />
+      <Input
+        type="search"
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+        placeholder="Введите запрос для поиска"
+        aria-label="Поиск по базе токенов"
+        className={
+          studio
+            ? 'h-9 w-full rounded-full border-zinc-200/70 bg-white px-5 shadow-sm sm:w-[300px] xl:w-[340px] 2xl:w-[380px]'
+            : 'h-9 w-full sm:w-[360px]'
         }
       />
+    </div>
+  );
 
-      <WorkspaceToolbar
-        sectionTabs={sectionTabs}
-        action={
-          <>
-            <Button variant="secondary" onClick={() => setGroupDialogOpen(true)}>
-              Новая группа
-            </Button>
-            <Button onClick={openAddToken}>Новый актив</Button>
-          </>
-        }
+  const tabActions = (
+    <>
+      <Button variant="secondary" onClick={() => setGroupDialogOpen(true)}>
+        Новая группа
+      </Button>
+      <Button onClick={openAddToken}>Новый актив</Button>
+    </>
+  );
+
+  const filterRow = (
+    <>
+      <TokenGroupTabs
+        groups={groupsToRender}
+        value={selectedGroupId}
+        onChange={setSelectedGroupId}
       />
+      {selectedGroupId && selectedGroupId !== defaultGroup?.id ? (
+        <Button
+          variant="ghost"
+          className="h-9 px-3 text-zinc-500 hover:text-red-700"
+          aria-label="Удалить группу"
+          title="Удалить группу"
+          disabled={deleteGroupMutation.isPending}
+          onClick={async () => {
+            const group = groupsToRender.find((item) => item.id === selectedGroupId);
+            if (
+              group &&
+              (await confirm({
+                title: 'Удалить группу?',
+                description: `Группа «${group.name}» будет удалена. Токены останутся в других группах; токены без других групп перейдут в «Избранное».`,
+                confirmLabel: 'Удалить группу',
+                variant: 'danger',
+              }))
+            ) {
+              deleteGroupMutation.mutate(group.id);
+            }
+          }}
+        >
+          <TrashIcon />
+        </Button>
+      ) : null}
+    </>
+  );
 
-      <div className="flex flex-wrap items-center gap-2">
-        <TokenGroupTabs
-          groups={groupsToRender}
-          value={selectedGroupId}
-          onChange={setSelectedGroupId}
-        />
-        {selectedGroupId && selectedGroupId !== defaultGroup?.id ? (
-          <Button
-            variant="ghost"
-            className="h-9 px-3 text-zinc-500 hover:text-red-700"
-            aria-label="Удалить группу"
-            title="Удалить группу"
-            disabled={deleteGroupMutation.isPending}
-            onClick={async () => {
-              const group = groupsToRender.find((item) => item.id === selectedGroupId);
-              if (
-                group &&
-                (await confirm({
-                  title: 'Удалить группу?',
-                  description: `Группа «${group.name}» будет удалена. Токены останутся в других группах; токены без других групп перейдут в «Избранное».`,
-                  confirmLabel: 'Удалить группу',
-                  variant: 'danger',
-                }))
-              ) {
-                deleteGroupMutation.mutate(group.id);
-              }
-            }}
-          >
-            <TrashIcon />
-          </Button>
-        ) : null}
-      </div>
-
+  const content = (
+    <>
       {error && !dialogOpen ? (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
           {error}
@@ -485,6 +484,28 @@ export function WatchlistPage({
           </Button>
         </div>
       ) : null}
+    </>
+  );
+
+  return (
+    <>
+      {ui2 && embedded ? (
+        <TradingSectionLayout
+          sectionTabs={sectionTabs}
+          headerActions={headerActions}
+          tabActions={tabActions}
+          filters={filterRow}
+        >
+          {content}
+        </TradingSectionLayout>
+      ) : (
+        <div className="space-y-4">
+          <PageHeader title={embedded ? 'Trading' : 'Токены'} actions={headerActions} />
+          <WorkspaceToolbar sectionTabs={sectionTabs} action={tabActions} />
+          <div className="flex flex-wrap items-center gap-2">{filterRow}</div>
+          {content}
+        </div>
+      )}
 
       <TokenDrawer
         entry={drawerEntry}
@@ -780,6 +801,6 @@ export function WatchlistPage({
           onCompleted={invalidate}
         />
       ) : null}
-    </div>
+    </>
   );
 }

@@ -521,10 +521,6 @@ export function CommandPositionsCard({
               ariaLabel="Фильтр позиций"
               size="sm"
             />
-            <a className="toc-link" href="/trading/journal">
-              Журнал
-              <ChevronRightIcon className="h-3.5 w-3.5" />
-            </a>
           </div>
         }
       />
