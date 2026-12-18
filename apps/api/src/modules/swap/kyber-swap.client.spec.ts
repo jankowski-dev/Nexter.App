@@ -226,6 +226,7 @@ describe('KyberSwapClient', () => {
     expect(body.sender).toBe('0x1111111111111111111111111111111111111111');
     expect(body.slippageTolerance).toBe(50);
     expect(body.source).toBe('nexter');
+    expect(body.enableGasEstimation).toBe(false);
   });
 
   it('does not retry a 429 and surfaces the rate limit', async () => {

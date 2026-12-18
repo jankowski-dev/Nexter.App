@@ -235,7 +235,12 @@ export class KyberSwapClient {
         slippageTolerance: input.slippageBps,
         deadline: input.deadline,
         source: this.clientId,
-        enableGasEstimation: true,
+        // Do not ask Kyber to simulate the swap during build: for an ERC-20
+        // without an existing router allowance its eth_estimateGas simulation
+        // reverts with TransferHelper: TRANSFER_FROM_FAILED, which blocks the
+        // APPROVAL_REQUIRED flow. The API validates allowance/balance and
+        // estimates/simulates gas with its own RPC instead.
+        enableGasEstimation: false,
       },
       'route/build',
     );

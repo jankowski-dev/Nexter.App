@@ -1273,10 +1273,14 @@ export class SwapService {
       });
     }
 
-    let gasUsd =
-      built.gasUsd && /^\d+(?:\.\d+)?$/.test(built.gasUsd) && built.gasUsd.length <= 32
+    const providerGasUsd =
+      built.gasUsd &&
+      /^\d+(?:\.\d+)?$/.test(built.gasUsd) &&
+      built.gasUsd.length <= 32 &&
+      decimal(built.gasUsd).gt(0)
         ? built.gasUsd
-        : order.gasUsd;
+        : null;
+    let gasUsd = providerGasUsd ?? order.gasUsd;
 
     if (!gasUsd) {
       await fail('gas', 'SWAP_GAS_MISSING', 'Provider did not return a gas cost');
