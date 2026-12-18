@@ -226,6 +226,12 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   await expect(page.locator('.toc-positions-card')).toContainText('3 открытых ордера');
   await expect(page.locator('.toc-positions-card')).toContainText('2 токена');
   await expect(page.locator('.toc-positions-card')).toContainText('PL / шкала');
+  const marketCard = page.locator('.toc-summary-card--market');
+  const marketTitleBox = await marketCard.locator('.toc-card-title').boundingBox();
+  const marketFilterBox = await marketCard.locator('.ui-segmented').boundingBox();
+  expect(marketTitleBox).not.toBeNull();
+  expect(marketFilterBox).not.toBeNull();
+  expect(marketFilterBox!.y).toBeLessThan(marketTitleBox!.y + marketTitleBox!.height);
   await page.waitForTimeout(200);
   await shot('trading-overview-command-light.png');
 
@@ -341,8 +347,66 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  // Mobile: no page-level horizontal overflow.
+  // Page indents and header rhythm must match the Tokens page.
+  const readPageGeometry = () =>
+    page.evaluate(() => {
+      const main = document.querySelector('#main') as HTMLElement;
+      const heading = main.querySelector('h1') as HTMLElement;
+      const sectionTabs = main.querySelector('[aria-label="Разделы трейдинга"]') as HTMLElement;
+      const content = main.querySelector(
+        '.toc-command, [aria-label="Группы токенов"]',
+      ) as HTMLElement;
+      const row = main.querySelector('.toc-positions-card, .ui2-token-row') as HTMLElement;
+      const style = getComputedStyle(main);
+      const headingRect = heading.getBoundingClientRect();
+      const tabsRect = sectionTabs.getBoundingClientRect();
+      const contentRect = content.getBoundingClientRect();
+      const rowRect = row.getBoundingClientRect();
+      return {
+        paddingLeft: style.paddingLeft,
+        paddingRight: style.paddingRight,
+        headingLeft: headingRect.left,
+        headingBottom: headingRect.bottom + window.scrollY,
+        tabsTop: tabsRect.top + window.scrollY,
+        tabsBottom: tabsRect.bottom + window.scrollY,
+        contentLeft: contentRect.left,
+        contentTop: contentRect.top + window.scrollY,
+        rowLeft: rowRect.left,
+      };
+    });
+
+  const overviewGeometry = await readPageGeometry();
+  await page.goto('/trading/tokens');
+  await waitLoaded(page);
+  const tokensGeometry = await readPageGeometry();
+  expect(overviewGeometry.paddingLeft).toBe(tokensGeometry.paddingLeft);
+  expect(overviewGeometry.paddingRight).toBe(tokensGeometry.paddingRight);
+  expect(overviewGeometry.headingLeft).toBeCloseTo(tokensGeometry.headingLeft, 0);
+  expect(overviewGeometry.contentLeft).toBeCloseTo(tokensGeometry.contentLeft, 0);
+  expect(overviewGeometry.rowLeft).toBeCloseTo(overviewGeometry.headingLeft, 0);
+  expect(overviewGeometry.tabsTop - overviewGeometry.headingBottom).toBeCloseTo(
+    tokensGeometry.tabsTop - tokensGeometry.headingBottom,
+    0,
+  );
+  expect(overviewGeometry.contentTop - overviewGeometry.tabsBottom).toBeCloseTo(
+    tokensGeometry.contentTop - tokensGeometry.tabsBottom,
+    0,
+  );
+
+  // Mobile: indents stay consistent with Tokens and there is no page overflow.
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/trading');
+  await waitLoaded(page);
+  await expect(page.locator('.toc-root')).toBeVisible();
+  const overviewMobileGeometry = await readPageGeometry();
+  await page.goto('/trading/tokens');
+  await waitLoaded(page);
+  const tokensMobileGeometry = await readPageGeometry();
+  expect(overviewMobileGeometry.paddingLeft).toBe(tokensMobileGeometry.paddingLeft);
+  expect(overviewMobileGeometry.paddingRight).toBe(tokensMobileGeometry.paddingRight);
+  expect(overviewMobileGeometry.headingLeft).toBeCloseTo(tokensMobileGeometry.headingLeft, 0);
+  expect(overviewMobileGeometry.contentLeft).toBeCloseTo(tokensMobileGeometry.contentLeft, 0);
+
   await page.goto('/trading');
   await waitLoaded(page);
   await expect(page.locator('.toc-root')).toBeVisible();
@@ -360,6 +424,14 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   const mobileBuy = page.getByRole('button', { name: 'Купить BASED', exact: true });
   await mobileBuy.scrollIntoViewIfNeeded();
   await expect(mobileBuy).toBeInViewport();
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  const mobileBotsTitle = await page
+    .locator('.toc-summary-card--bots .toc-card-title')
+    .boundingBox();
+  const mobileBotsLink = await page.locator('.toc-summary-card--bots .toc-link').boundingBox();
+  expect(mobileBotsTitle).not.toBeNull();
+  expect(mobileBotsLink).not.toBeNull();
+  expect(mobileBotsLink!.y).toBeLessThan(mobileBotsTitle!.y + mobileBotsTitle!.height);
   await page.waitForTimeout(200);
   await shot('trading-overview-command-mobile.png');
 });

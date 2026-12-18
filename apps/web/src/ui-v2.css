@@ -4138,11 +4138,6 @@ html[data-ui='v2'][data-ui-scope='trading-finance']
    Scoped to UI 2.0 trading-finance; legacy overview is untouched.
    ============================================================ */
 
-html[data-ui='v2'][data-ui-scope='trading-finance'] #main:has(.toc-page) {
-  padding-left: 14px !important;
-  padding-right: 14px !important;
-}
-
 html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-root {
   display: flex;
   flex-direction: column;
@@ -4150,8 +4145,7 @@ html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-root {
   min-width: 0;
 }
 
-html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-root,
-html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-page {
+html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-root {
   color: var(--nx-text);
   font-family: var(--nx-font-sans);
 }
@@ -4421,14 +4415,14 @@ html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-card-head.ui2-pan
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px 12px;
+  gap: 10px 8px;
   margin-bottom: 14px;
 }
 
 html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-card-title-wrap {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 9px;
   min-width: 0;
 }
 
@@ -5568,7 +5562,34 @@ html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-op-date {
   }
 }
 
-@media (max-width: 1320px) {
+/* Compact the market filter so the header stays on one row in 3-column layout. */
+html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-summary-card--market .toc-card-head {
+  gap: 8px;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance']
+  #main
+  .toc-summary-card--market
+  .toc-card-title-wrap {
+  gap: 9px;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-summary-card--market .ui-segmented {
+  gap: 1px !important;
+  padding: 2px !important;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance']
+  #main
+  .toc-summary-card--market
+  .ui-segmented
+  .ui-segmented-option {
+  height: 26px !important;
+  padding: 0 7px !important;
+  font-size: var(--nx-fs-micro) !important;
+}
+
+@media (max-width: 1380px) {
   html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-summary-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -5580,11 +5601,6 @@ html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-op-date {
 }
 
 @media (max-width: 767px) {
-  html[data-ui='v2'][data-ui-scope='trading-finance'] #main:has(.toc-page) {
-    padding-left: 10px !important;
-    padding-right: 10px !important;
-  }
-
   html[data-ui='v2'][data-ui-scope='trading-finance'] #main .ui-card.toc-card {
     padding: 16px !important;
   }
@@ -5731,10 +5747,6 @@ html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-op-date {
 
   html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-command-capital-value {
     font-size: 29px;
-  }
-
-  html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-card-head .ui-segmented {
-    margin-left: 49px;
   }
 }
 

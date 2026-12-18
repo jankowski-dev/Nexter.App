@@ -2,6 +2,7 @@ import { Suspense, lazy } from 'react';
 import { NavIcon } from '@/components/nav-icon';
 import { SectionTabs } from '@/components/section-tabs';
 import { SegmentedControl } from '@/components/ui/segmented-control';
+import { PageHeader } from '@/components/ui/page-header';
 import { LoadingRows } from '@/components/ui/states';
 import { Tabs } from '@/components/ui/tabs';
 import { useFinancialDesign, useStudioDesign } from '@/lib/design';
@@ -89,8 +90,20 @@ export function TradingPage({ tab }: { tab: TradingTab }) {
     return <TestingPage sectionTabs={sectionTabs} />;
   }
 
+  if (ui2 && tab === 'overview') {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Trading" />
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="min-w-0 flex-1">{sectionTabs}</div>
+        </div>
+        <TradingOverview />
+      </div>
+    );
+  }
+
   return (
-    <div className={ui2 && tab === 'overview' ? 'toc-page space-y-3' : 'space-y-6'}>
+    <div className="space-y-6">
       <SectionTabs
         title="Trading"
         ariaLabel="Разделы трейдинга"
