@@ -6,7 +6,7 @@ Append-only engineering journal (newest first). Each entry: date, batch, what wa
 
 - Owner rejected the custom `.toc-forget-toggle` (26×15 homemade track + amber/brown enabled state) as off-kit. Replaced it with the shared `Switch` primitive (`components/ui/switch.tsx`, `.ui-switch` 40×24, primary violet checked state under UI 2.0) plus visible label text `Забыть`; removed custom `.toc-forget-track`/`.toc-forget-knob`/amber CSS; click/keydown events stopped on a wrapper span so toggling does not expand the row.
 - Added mandatory Context Pool rules in `docs/context/ui-kit-rules.md` (+ README/index/architecture/project-brief/AGENTS): all design changes use shared UI Kit 2.0 primitives and tokens, no one-off controls/sizes/colours.
-- Verified: `ui-v2-trading-overview.spec.ts` (forget/unforget via shared switch), web typecheck/build; deploy recorded in `changelog.md`/`current-state.md`.
+- Verified: `ui-v2-trading-overview.spec.ts` (forget/unforget via shared switch), web typecheck/build. Deployed as `057045b` / `025e27c3-948c-41dc-880c-4a389e656a87` (created `2026-12-19T15:13:39Z`), bundle `assets/index-CBjr54iE.js` / `assets/index-Bg_aIf1a.css`; `/health`/`/ready` 200, unauthenticated settings 401, 67 migrations, JS/CSS markers include `ui-switch`, CSS `toc-forget-track` absent.
 
 ## 2026-12-19 — Owner batch (Trading/Finance cleanup, forget positions, capital accounts, modal redesign)
 
