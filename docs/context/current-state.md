@@ -1,14 +1,15 @@
 # Current state
 
-Updated: 2026-12-19 (owner batch 2 deploying).
+Updated: 2026-12-19 (owner batch 2 deployed and verified).
 
 ## Production
 
 - URL: `https://nexter.up.railway.app` (Railway project `Nexter System`, service `@nexter/api`, region US West).
-- **Current production deployment before owner batch 2 (rollback target):** `e9dcb655-8ab7-4286-a158-2a592d8ae507` (`SUCCESS`, created `2026-12-18T23:58:40Z`), code commit `8f239ca` on top of `1f9c208`; bundle `assets/index-XJA4H3D6.js` / `assets/index-gGHBS8EL.css`.
-- Owner batch 2 deployment: _pending_ (see `changelog.md`).
+- **Current verified deployment (owner batch 2, 2026-12-19):** `e889f6f9-da3f-4ca7-ba4f-68a2a9ca319c` (`SUCCESS`, created `2026-12-19T13:23:55Z`), code commit `873f868`.
+- **Current production web bundle:** `assets/index-qrbbG4Ql.js` (1,871,460 bytes) / `assets/index-NgMzIoA3.css` (442,188 bytes), served 200 `Cache-Control: public, max-age=31536000, immutable`.
+- Previous verified deployment before this batch (rollback target): `e9dcb655-8ab7-4286-a158-2a592d8ae507` (code `8f239ca`), bundle `assets/index-XJA4H3D6.js` / `assets/index-gGHBS8EL.css`.
 - Earlier rollback targets: `36bfbed6-0b63-45e6-9ec8-aa43f06cbf9f` (code `d2ef8d8`), bundle `assets/index-DrIJ4lNU.js` / `assets/index-BXulWo4_.css`; `4d5c8bc2-965c-4a46-9359-7c6f26bb3352` before that.
-- Schema: production currently **66 migrations**; owner batch 2 adds additive migration `0066_owner_ui_finance` → **67 migrations** after deploy (no data rewrite).
+- Schema: **67 migrations** in production (owner batch 2 applied additive `0066_owner_ui_finance`; no data rewrite).
 - Flags: `UI_V2_ENABLED` unset in Railway (code default `true`); `/ui-config.js` returns `200`, `Cache-Control: no-store`, `window.__NEXTER_UI_V2_ENABLED__ = true;`. `SWAP_RECONCILER_ENABLED`/`SWAP_REPAIR_ENABLED` off, `SWAP_RECONCILER_DRY_RUN` on per earlier batch. `/health` and `/ready` 200 (`database: ok`).
 - Latest encrypted backup (pre-deploy for owner batch 2): `C:\Users\user\nexter-backups\nexter-2026-12-19T13-15-30-000Z.dump.enc` (119,697,494 bytes; dump SHA-256 `29add47aa7511a422c6df5d93c9bc1c6982ffda418d9a6b18d0367b0dd7023c3`; encrypted SHA-256 `7bac7414dc9cf67e6197d204992ecb017ea6b10bf05b43e7066e18a160720234`; xz 29,454,100 bytes SHA-256 `9a1420eefd3617cef4972fc55cea77aee72fe183eb26f40f5de36550e521e4b8`; `pg_restore --list` 646 lines/631 objects/94 TABLE DATA; round-trip verified).
 - Previous pre-deploy backup (UI 2.0 finalization): `C:\Users\user\nexter-backups\nexter-2026-12-18T23-46-53-000Z.dump.enc`
@@ -17,7 +18,7 @@ Updated: 2026-12-19 (owner batch 2 deploying).
   - encrypted SHA-256 `5ca64a7bf394f891134ae89c7f10f6978bc3fe4ad64ed1c8d8990bf41b72be3c`;
   - `pg_restore --list`: 646 lines / 631 objects / 94 TABLE DATA; round-trip decrypt verified.
 - Previous rollback target: image `36bfbed6-0b63-45e6-9ec8-aa43f06cbf9f` (code `d2ef8d8`).
-- Production verification for 2026-12-19 UI finalization: `/health`/`/ready` 200 (`database: ok`), `/ui-config.js` 200 `no-store` `true`, 21 checked routes 200, unauthenticated API checks 401, 66 migrations, JS/CSS markers verified and `toc-command-actions` absent from both.
+- Production verification for owner batch 2: `/health`/`/ready` 200 (`database: ok`), `/ui-config.js` 200 `no-store` `true`, 17 checked routes 200, unauthenticated settings/finance/portfolio API 401, 67 migrations (columns `trade_groups.hidden_at`, `finance_accounts.include_in_capital` present), JS/CSS markers verified and removed blocks absent.
 
 ### Railway / backup access
 
@@ -30,7 +31,7 @@ Updated: 2026-12-19 (owner batch 2 deploying).
 - Worktree: `C:\Users\user\.local\share\opencode\worktree\6dd11b\sandbox-live-cleanup`; branch `feature/sandbox-live-cleanup` tracking `origin/main`.
 - HEAD at batch start: `2cef430` (`docs: record first-time ERC-20 swap approval fix`); `origin/main` same commit.
 - Uncommitted local mockups: `design-preview/` is intentionally untracked — never commit it or run root format/lint across it (it produces false failures).
-- Owner batch 2 (2026-12-19, in flight): Overview cleanup + forgotten positions, Finance cleanup + capital accounts, Finance modal Variant A, Journal entry drawer/asset picker, migration 0066 (see `development-log.md`, `changelog.md`, ADR 0113).
+- Owner batch 2 (deployed 2026-12-19): Overview cleanup + forgotten positions, Finance cleanup + capital accounts, Finance modal Variant A, Journal entry drawer/asset picker, migration 0066 (see `development-log.md`, `changelog.md`, ADR 0113).
 
 ## UI 2.0 rollout state
 

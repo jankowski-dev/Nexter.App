@@ -34,6 +34,12 @@ Append-only engineering journal (newest first). Each entry: date, batch, what wa
 - Playwright: finance 1, owner-batch 1, ui-v2-trading-overview 1, manual-flows + phase5 + mobile 3, ui-v2-stage2 1, ui-v2-stage1 standalone 1, ui-v2-stage2b 1, ui-v2-remaining 1.
 - Changed-path ESLint/Prettier clean.
 
+### Deployment and production verification
+
+- Code+docs commit `873f868` pushed to `origin/main`; Railway deployment `e889f6f9-da3f-4ca7-ba4f-68a2a9ca319c` reached `SUCCESS` (created `2026-12-19T13:23:55Z`). Applied additive migration `0066_owner_ui_finance` on boot → production migration count **67**; verified via SQL `trade_groups.hidden_at` exists and `finance_accounts.include_in_capital` is `boolean NOT NULL DEFAULT true`.
+- Production bundle `assets/index-qrbbG4Ql.js` (1,871,460 bytes) / `assets/index-NgMzIoA3.css` (442,188 bytes); `/health` 200, `/ready` 200 (`database: ok`), `/ui-config.js` 200 `no-store` `true`, HTML includes `/ui-config.js`; 17 routes 200; unauthenticated `/api/v1/settings`, `/api/v1/finance/summary`, `/api/v1/portfolio/token-summaries` 401; JS/CSS marker checks passed (`fin-modal`, `fin-amount-hero`, `fin-kind-grid`, `fin-seg-card`, `fin-cat-preview`, `journal-entry-drawer`, `om-asset-popover`, `toc-forget-toggle`, `Забыть позицию`, `Учитывать счёт`, `Топ-6 из Избранного`; removed `toc-command-actions`, `toc-ops-card`, `recent-card` absent); assets 200 immutable.
+- Rollback target: `e9dcb655-8ab7-4286-a158-2a592d8ae507` (`8f239ca`); no destructive schema/data change; columns may remain dormant if rolling back.
+
 ### Follow-ups / notes
 
 - Legacy `FinanceTransactionDialog`/`FinanceTransferDialog` exports remain unused and old-styled; active Finance flows use `FinanceOperationDialog`, `FinanceAccountDialog`, `FinanceCreditDialog`, `FinanceCategoryDialog`.

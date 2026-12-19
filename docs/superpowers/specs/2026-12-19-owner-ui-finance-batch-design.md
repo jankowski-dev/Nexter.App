@@ -1,7 +1,7 @@
 # Owner UI + Finance batch — design
 
 Date: 2026-12-19
-Status: approved by owner (owner delegated all follow-up confirmations while away)
+Status: deployed and verified in production (2026-12-19; owner approved concepts and delegated confirmations)
 
 ## Intent
 
@@ -51,4 +51,4 @@ Second owner batch after UI Kit 2.0 finalization: clean up Trading Overview, mak
 - Approved concepts: owner reviewed local `design-preview/finance-modals/index.html` (two variants per modal type) and approved; Variant A “Воздушный лист” implemented for all active Finance modals.
 - Pre-deploy encrypted backup: `C:\Users\user\nexter-backups\nexter-2026-12-19T13-15-30-000Z.dump.enc` (119,697,494 bytes; plaintext 119,697,459 bytes; dump SHA-256 `29add47aa7511a422c6df5d93c9bc1c6982ffda418d9a6b18d0367b0dd7023c3`, encrypted SHA-256 `7bac7414dc9cf67e6197d204992ecb017ea6b10bf05b43e7066e18a160720234`; xz SHA-256 `9a1420eefd3617cef4972fc55cea77aee72fe183eb26f40f5de36550e521e4b8`; `pg_restore --list` 646 lines / 631 objects / 94 TABLE DATA; round-trip verified).
 - Rollback: previous production deployment `e9dcb655-8ab7-4286-a158-2a592d8ae507` (code `8f239ca`, docs `584b4f9`), bundle `assets/index-XJA4H3D6.js` / `assets/index-gGHBS8EL.css`; migration `0066` is additive (columns may remain dormant on rollback). No schema/data restore required.
-- Deploy outcome: _pending in follow-up docs commit_.
+- Deploy outcome: `873f868` / Railway deployment `e889f6f9-da3f-4ca7-ba4f-68a2a9ca319c` reached `SUCCESS` at `2026-12-19T13:23:55Z`; production bundle `assets/index-qrbbG4Ql.js` / `assets/index-NgMzIoA3.css`; `/health`/`/ready` 200, `/ui-config.js` 200 `no-store` `true`, 17 checked routes 200, unauthenticated settings/finance/portfolio API 401, migration count 67 (columns verified via SQL), markers present and removed blocks absent.
