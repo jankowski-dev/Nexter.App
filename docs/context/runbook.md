@@ -77,7 +77,7 @@ wc -l list.txt; grep -c ' TABLE DATA ' list.txt
 
 - **Instant UI rollback:** in `Настройки → Интерфейс` switch UI 2.0 off or pick any legacy theme (`Светлая`, `Тёмная`, `Студия`, `Финансовый`).
 - **Server kill switch:** set `UI_V2_ENABLED=false` in Railway variables and restart/redeploy; forces legacy for everyone, keeps local choice. No rebuild needed for restart? (flag read at startup, so restart/redeploy required).
-- **Full image rollback:** redeploy the previous Railway deployment ID recorded in `changelog.md` (for this batch: `36bfbed6-0b63-45e6-9ec8-aa43f06cbf9f`, commit `d2ef8d8`). No schema/data rollback required (code-only batch, 66 migrations unchanged).
+- **Full image rollback:** redeploy the previous Railway deployment ID recorded in `changelog.md` (latest batch: `025e27c3-948c-41dc-880c-4a389e656a87`, commit `057045b`; previous `e889f6f9-da3f-4ca7-ba4f-68a2a9ca319c`, commit `873f868`). No schema/data rollback required (code-only batch, 67 migrations unchanged).
 - **Database restore:** only for an unrelated DB incident; follow `docs/runbooks/restore.md` with the latest encrypted dump and `BACKUP_ENCRYPTION_KEY`.
 
 ## 6. Railway CLI quick reference

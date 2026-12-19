@@ -2,6 +2,35 @@
 
 Append-only engineering journal (newest first). Each entry: date, batch, what was investigated/changed, verification, lessons/follow-ups.
 
+## 2026-12-19 — Trading Overview hybrid D (owner-approved)
+
+**Scope:** `Trading → Обзор` under UI 2.0 only. No API/schema/accounting changes; legacy/Studio/Financial overview untouched.
+
+### What changed
+
+- **Market tape on top:** `CommandMarketCard` moved above the summary grid in `trading-overview-command.tsx`; `.toc-market-tape` renders six `.toc-market-tile` cards (token icon/symbol/name, `+` buy button, price/change row, full-width sparkline). Sorting `Растущие/Падающие`, top-6, token drawer and quick buy behavior preserved.
+- **Manual trading card:** removed the wide PL scale and old six metric tiles. Hero now has PL value with an inline `.toc-pl-pill` percent (aligned baseline), today PL box, calm `.toc-stat-strip--3` hairline grid (6 cells) and footer with active token chips plus capital/deposits/allocation inline bar.
+- **Automatic trading card:** simplified to today PL + PF pill, all-time PL line, capital box, compact budget usage bar, `.toc-stat-strip--4` (4 cells) and footer with position token chips + active orders/running robots facts. Added model aggregates `allTime`, `capital`, `budget`, `positionsValue`, `budgetUsedPct`, `profitFactor` (sum gross profit / sum gross loss; null when no losses).
+- **Layout/CSS:** `toc-summary-grid` is 1.75fr manual / 1fr bots with 16px gap; `toc-summary-card` class restored on all three cards. Removed the global `[data-metric-block]` card rule in `ui-v2.css` that was boxing inline facts and forcing 76px min-height strip cells, removed the obsolete market-card `.ui-segmented` 26px `!important` override (shared 28px kit control restored), mapped new inner radii to `--nx-radius-md` (12px), labels to `--nx-fs-micro` (11px), and buy hover to `--nx-text-inverse`; consolidated the duplicate position-grid definition. `PF` uses `formatRatio` and gets positive/negative pill tone. Responsive: market tape 3 columns ≤1360px / 2 columns ≤640px, bots strip 2×2 ≤1400px, market tape 2 columns and both strips 2 columns ≤640px, summary stacks ≤1180px. Bots 4-column labels wrap with reserved two-line label height above 1400px.
+- **Tests:** updated `trading-overview-command-cards.test.tsx` (split 4 strip cells + 2 footer facts, PF formatting/tone) and `trading-overview-command-model.test.ts` (aggregate math, empty bots, budget clamp); added geometry/full-width/PF/1280px assertions to `ui-v2-trading-overview.spec.ts` and aligned `ui-v2-stage2.spec.ts` metric assertion with the new 12px strip + surface-2 cells.
+
+### Review outcome
+
+Independent review found no Critical issues; Important finding fixed: obsolete market `.ui-segmented` shrink override removed (restored shared kit 28px scale). Minors addressed: PF Russian formatting/tone, dead mobile/capital/market selectors, kit radius/font tokens, responsive breakpoints for tape and bots strip, stronger test assertions. Pre-existing nested market-tile button markup was noted and left untouched.
+
+### Verification (before deploy)
+
+- Web Vitest **469 passed / 99 files**; full workspace typecheck green; web build green.
+- Playwright (rebuilt web + API, local test DB): `ui-v2-trading-overview.spec.ts` 1 (including market-above-cards/full-width/one-row tiles, manual-left-of-bots geometry, inline pill `-7,35%`, no manual scale, 6/4-cell strips, budget bar, footer facts, PF `PF —`, 1280px 3-column tape / 2×2 bots strip without truncation, existing filters/forget/orders/mobile), `manual-flows.spec.ts` + `phase5.spec.ts` + `mobile.spec.ts` 3, `ui-v2-stage2.spec.ts` 1, `ui-v2-remaining.spec.ts` 1. One transient stage2 run hit `Cannot GET /finance/journal`; clean rerun passed.
+- Changed-path ESLint/Prettier clean; screenshots reviewed desktop 1440 and mobile 390.
+- Pre-deploy encrypted backup `nexter-2026-12-19T16-43-20-000Z.dump.enc` taken and round-trip verified (dump SHA-256 `b5eeefc829e58271c59fb1d3b71c52104de33887a81120c8053d9bb1051a113e`).
+
+### Deployment and production verification
+
+- Code commit `9a10470` pushed to `origin/main`; Railway deployment `6e7f9504-041e-4484-9853-5e10d00c96e6` reached `SUCCESS` (created `2026-12-19T17:08:27.357Z`).
+- Production bundle `assets/index-m8Dlwg6r.js` (1,872,992 bytes) / `assets/index-CXnYzcjM.css` (440,656 bytes), both 200 immutable. `/health`/`/ready` 200 (`database: ok`), `/ui-config.js` 200 `no-store` `true`, 17 checked routes 200, unauthenticated settings/dashboard/token-summaries 401, migration count 67. JS/CSS markers verified (market tape, stat strips, budget bar, pl pill, kit tokens, breakpoints; market segmented override absent; JS no `toc-scale`).
+- Rollback target `025e27c3-948c-41dc-880c-4a389e656a87` (`057045b`).
+
 ## 2026-12-19 — Follow-up: «Забыть» switch uses shared UI Kit Switch
 
 - Owner rejected the custom `.toc-forget-toggle` (26×15 homemade track + amber/brown enabled state) as off-kit. Replaced it with the shared `Switch` primitive (`components/ui/switch.tsx`, `.ui-switch` 40×24, primary violet checked state under UI 2.0) plus visible label text `Забыть`; removed custom `.toc-forget-track`/`.toc-forget-knob`/amber CSS; click/keydown events stopped on a wrapper span so toggling does not expand the row.

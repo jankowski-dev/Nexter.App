@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "Nexter",
-  "updatedAt": "2026-12-19T15:20:00Z",
+  "updatedAt": "2026-12-19T17:12:00Z",
   "owner": "single-owner private finance app",
   "production": {
     "url": "https://nexter.up.railway.app",
@@ -9,10 +9,10 @@
     "railwayProject": "Nexter System",
     "migrations": 67,
     "uiV2EnabledDefault": true,
-    "deploymentId": "025e27c3-948c-41dc-880c-4a389e656a87",
-    "codeCommit": "057045b",
-    "webBundle": "assets/index-CBjr54iE.js",
-    "webCss": "assets/index-Bg_aIf1a.css"
+    "deploymentId": "6e7f9504-041e-4484-9853-5e10d00c96e6",
+    "codeCommit": "9a10470",
+    "webBundle": "assets/index-m8Dlwg6r.js",
+    "webCss": "assets/index-CXnYzcjM.css"
   },
   "quickLinks": {
     "agentContract": "AGENTS.md",
@@ -30,21 +30,19 @@
   },
   "currentBatch": {
     "date": "2026-12-19",
-    "name": "Owner batch 2 — Overview/Finance cleanup, forget positions, capital accounts, modal Variant A",
-    "plan": "docs/superpowers/plans/2026-12-19-owner-ui-finance-batch.md",
-    "spec": "docs/superpowers/specs/2026-12-19-owner-ui-finance-batch-design.md",
-    "adr": "docs/adr/0113-overview-visibility-and-capital-accounts.md",
-    "status": "deployed and verified in production (2026-12-19; follow-up 057045b UI Kit switch)",
-    "migration": "0066_owner_ui_finance",
-    "preDeployBackup": "C:\\Users\\user\\nexter-backups\\nexter-2026-12-19T13-15-30-000Z.dump.enc",
-    "backupDumpSha256": "29add47aa7511a422c6df5d93c9bc1c6982ffda418d9a6b18d0367b0dd7023c3",
-    "backupEncryptedSha256": "7bac7414dc9cf67e6197d204992ecb017ea6b10bf05b43e7066e18a160720234",
-    "rollbackDeployment": "e9dcb655-8ab7-4286-a158-2a592d8ae507",
-    "codeCommit": "873f868",
-    "deploymentId": "025e27c3-948c-41dc-880c-4a389e656a87",
-    "webBundle": "assets/index-CBjr54iE.js",
-    "webCss": "assets/index-Bg_aIf1a.css",
-    "followUpCommit": "057045b"
+    "name": "Trading Overview hybrid D refinement",
+    "plan": "docs/superpowers/plans/2026-12-19-trading-overview-hybrid-d.md",
+    "spec": "docs/superpowers/specs/2026-12-17-ui-v2-rollout-design.md",
+    "status": "deployed and verified in production (2026-12-19)",
+    "migration": "none (67 migrations remain)",
+    "preDeployBackup": "C:\\Users\\user\\nexter-backups\\nexter-2026-12-19T16-43-20-000Z.dump.enc",
+    "backupDumpSha256": "b5eeefc829e58271c59fb1d3b71c52104de33887a81120c8053d9bb1051a113e",
+    "backupEncryptedSha256": "e40e7db347c2651c41739741ac5c0ae3ee4a4bcdb354a1fcda6a22a49a877cad",
+    "rollbackDeployment": "025e27c3-948c-41dc-880c-4a389e656a87",
+    "codeCommit": "9a10470",
+    "deploymentId": "6e7f9504-041e-4484-9853-5e10d00c96e6",
+    "webBundle": "assets/index-m8Dlwg6r.js",
+    "webCss": "assets/index-CXnYzcjM.css"
   },
   "uiV2": {
     "localStorageKey": "nexter-ui-version",

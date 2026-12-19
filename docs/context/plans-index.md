@@ -6,6 +6,7 @@ Status values: `deployed` (in production and verified), `in-flight` (current bat
 
 | Date | Plan | Status | Result / notes |
 | --- | --- | --- | --- |
+| 2026-12-19 | [`docs/superpowers/plans/2026-12-19-trading-overview-hybrid-d.md`](../superpowers/plans/2026-12-19-trading-overview-hybrid-d.md) | deployed | Owner-approved hybrid D Overview: full-width market tape, refactored manual/bots cards, kit-token CSS, responsive breakpoints, review fixes; code `9a10470`, deployment `6e7f9504-041e-4484-9853-5e10d00c96e6`, bundle `assets/index-m8Dlwg6r.js` / `assets/index-CXnYzcjM.css`; spec [`2026-12-17-ui-v2-rollout-design.md`](../superpowers/specs/2026-12-17-ui-v2-rollout-design.md) Hybrid D section |
 | 2026-12-19 | [`docs/superpowers/plans/2026-12-19-owner-ui-finance-batch.md`](../superpowers/plans/2026-12-19-owner-ui-finance-batch.md) | deployed | Overview cleanup + забыть positions, Finance cleanup + capital accounts, approved Variant A Finance modals, Journal entry drawer/asset picker; spec [`2026-12-19-owner-ui-finance-batch-design.md`](../superpowers/specs/2026-12-19-owner-ui-finance-batch-design.md); migration `0066`; code `873f868`, deployment `e889f6f9-da3f-4ca7-ba4f-68a2a9ca319c`, bundle `assets/index-qrbbG4Ql.js` / `assets/index-NgMzIoA3.css` |
 | 2026-12-19 | [`docs/superpowers/plans/2026-12-19-ui-kit-finalization-and-context-pool.md`](../superpowers/plans/2026-12-19-ui-kit-finalization-and-context-pool.md) | deployed | UI 2.0 finalization, Journal modal, remaining pages, Context Pool; code `1f9c208` + `8f239ca`, deployment `e9dcb655-8ab7-4286-a158-2a592d8ae507`, bundle `assets/index-XJA4H3D6.js` / `assets/index-gGHBS8EL.css` |
 | 2026-12-19 | [`docs/superpowers/plans/2026-12-19-swap-first-time-approval-fix.md`](../superpowers/plans/2026-12-19-swap-first-time-approval-fix.md) | deployed | API fix `d2ef8d8` / `36bfbed6…`, ADR 0112 |
@@ -25,7 +26,7 @@ Status values: `deployed` (in production and verified), `in-flight` (current bat
 
 | Date | Spec | Status | Topic |
 | --- | --- | --- | --- |
-| 2026-12-17 | [`docs/superpowers/specs/2026-12-17-ui-v2-rollout-design.md`](../superpowers/specs/2026-12-17-ui-v2-rollout-design.md) | deployed (finalization 2026-12-19) | UI 2.0 stages 0/1/2/2B, Overview command center, indent follow-up, finalization |
+| 2026-12-17 | [`docs/superpowers/specs/2026-12-17-ui-v2-rollout-design.md`](../superpowers/specs/2026-12-17-ui-v2-rollout-design.md) | deployed (finalization + hybrid D 2026-12-19) | UI 2.0 stages 0/1/2/2B, Overview command center, indent follow-up, finalization, hybrid D |
 | 2026-12-17 | [`docs/superpowers/specs/2026-12-17-finance-redesign-design.md`](../superpowers/specs/2026-12-17-finance-redesign-design.md) | deployed | Finance four tabs, statistics v1 |
 | 2026-12-16 | `2026-12-16-trading-statistics-cockpit-design.md` | deployed | `/trading/statistics` cockpit |
 | 2026-12-16 | `2026-12-16-statistics-polish-and-lock-scene-design.md` | deployed | Statistics typography, app-lock scene |
