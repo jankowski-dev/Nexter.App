@@ -6,7 +6,7 @@ Status values: `deployed` (in production and verified), `in-flight` (current bat
 
 | Date | Plan | Status | Result / notes |
 | --- | --- | --- | --- |
-| 2026-12-19 | [`docs/superpowers/plans/2026-12-19-ui-kit-finalization-and-context-pool.md`](../superpowers/plans/2026-12-19-ui-kit-finalization-and-context-pool.md) | in-flight | UI 2.0 finalization, Journal modal, remaining pages, Context Pool; evidence in `changelog.md` / `development-log.md` |
+| 2026-12-19 | [`docs/superpowers/plans/2026-12-19-ui-kit-finalization-and-context-pool.md`](../superpowers/plans/2026-12-19-ui-kit-finalization-and-context-pool.md) | deployed | UI 2.0 finalization, Journal modal, remaining pages, Context Pool; code `1f9c208` + `8f239ca`, deployment `e9dcb655-8ab7-4286-a158-2a592d8ae507`, bundle `assets/index-XJA4H3D6.js` / `assets/index-gGHBS8EL.css` |
 | 2026-12-19 | [`docs/superpowers/plans/2026-12-19-swap-first-time-approval-fix.md`](../superpowers/plans/2026-12-19-swap-first-time-approval-fix.md) | deployed | API fix `d2ef8d8` / `36bfbed6…`, ADR 0112 |
 | 2026-12-18 | [`docs/superpowers/plans/2026-12-18-ui-v2-trading-overview-command-center.md`](../superpowers/plans/2026-12-18-ui-v2-trading-overview-command-center.md) | deployed + follow-up | `fb6cfc8` / `671ebd84…`; indent follow-up `fcee0e9` / `4d5c8bc2…`; cleanup in 2026-12-19 batch |
 | 2026-12-17 | [`docs/superpowers/plans/2026-12-17-ui-v2-stage-1-settings-workspace.md`](../superpowers/plans/2026-12-17-ui-v2-stage-1-settings-workspace.md) | deployed | `ab27217` / `d9ef8e48…` |
@@ -24,7 +24,7 @@ Status values: `deployed` (in production and verified), `in-flight` (current bat
 
 | Date | Spec | Status | Topic |
 | --- | --- | --- | --- |
-| 2026-12-17 | [`docs/superpowers/specs/2026-12-17-ui-v2-rollout-design.md`](../superpowers/specs/2026-12-17-ui-v2-rollout-design.md) | deployed (finalization 2026-12-19 in-flight) | UI 2.0 stages 0/1/2/2B, Overview command center, indent follow-up, finalization |
+| 2026-12-17 | [`docs/superpowers/specs/2026-12-17-ui-v2-rollout-design.md`](../superpowers/specs/2026-12-17-ui-v2-rollout-design.md) | deployed (finalization 2026-12-19) | UI 2.0 stages 0/1/2/2B, Overview command center, indent follow-up, finalization |
 | 2026-12-17 | [`docs/superpowers/specs/2026-12-17-finance-redesign-design.md`](../superpowers/specs/2026-12-17-finance-redesign-design.md) | deployed | Finance four tabs, statistics v1 |
 | 2026-12-16 | `2026-12-16-trading-statistics-cockpit-design.md` | deployed | `/trading/statistics` cockpit |
 | 2026-12-16 | `2026-12-16-statistics-polish-and-lock-scene-design.md` | deployed | Statistics typography, app-lock scene |

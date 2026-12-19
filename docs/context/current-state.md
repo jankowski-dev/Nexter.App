@@ -1,12 +1,13 @@
 # Current state
 
-Updated: 2026-12-19 (between code commit and production verification — post-deploy evidence is appended below after rollout).
+Updated: 2026-12-19 (production deployed and verified).
 
 ## Production
 
 - URL: `https://nexter.up.railway.app` (Railway project `Nexter System`, service `@nexter/api`, region US West).
-- Last verified deployment before this batch: `36bfbed6-0b63-45e6-9ec8-aa43f06cbf9f` (API fix `d2ef8d8`, docs `2cef430`), `SUCCESS`, `@nexter/api` Online.
-- Production web bundle before this batch: `assets/index-DrIJ4lNU.js` / `assets/index-BXulWo4_.css` (the API-only ZEC fix did not change the web bundle).
+- **Current verified deployment (2026-12-19 UI finalization):** `e9dcb655-8ab7-4286-a158-2a592d8ae507` (`SUCCESS`, created `2026-12-18T23:58:40Z`), code commit `8f239ca` (final CSS cleanup) on top of `1f9c208` (initial build deployment `e55179c4-785d-4be1-99b4-bf99bb1149d4`).
+- **Current production web bundle:** `assets/index-XJA4H3D6.js` (1,866,419 bytes) / `assets/index-gGHBS8EL.css` (393,836 bytes), both served 200 `Cache-Control: public, max-age=31536000, immutable`.
+- Previous verified deployment before this batch (rollback target): `36bfbed6-0b63-45e6-9ec8-aa43f06cbf9f` (API fix `d2ef8d8`, docs `2cef430`), bundle `assets/index-DrIJ4lNU.js` / `assets/index-BXulWo4_.css`.
 - Schema: **66 migrations**; no migration in the current batch.
 - Flags: `UI_V2_ENABLED` unset in Railway (code default `true`); `/ui-config.js` returns `200`, `Cache-Control: no-store`, `window.__NEXTER_UI_V2_ENABLED__ = true;`. `SWAP_RECONCILER_ENABLED`/`SWAP_REPAIR_ENABLED` off, `SWAP_RECONCILER_DRY_RUN` on per earlier batch. `/health` and `/ready` 200 (`database: ok`).
 - Latest encrypted backup (pre-deploy for this batch): `C:\Users\user\nexter-backups\nexter-2026-12-18T23-46-53-000Z.dump.enc`
@@ -15,7 +16,7 @@ Updated: 2026-12-19 (between code commit and production verification — post-de
   - encrypted SHA-256 `5ca64a7bf394f891134ae89c7f10f6978bc3fe4ad64ed1c8d8990bf41b72be3c`;
   - `pg_restore --list`: 646 lines / 631 objects / 94 TABLE DATA; round-trip decrypt verified.
 - Previous rollback target: image `36bfbed6-0b63-45e6-9ec8-aa43f06cbf9f` (code `d2ef8d8`).
-- Production UI bundle/commit/deployment for the 2026-12-19 UI finalization batch: **pending verification** (see `changelog.md` and the follow-up docs commit).
+- Production verification for 2026-12-19 UI finalization: `/health`/`/ready` 200 (`database: ok`), `/ui-config.js` 200 `no-store` `true`, 21 checked routes 200, unauthenticated API checks 401, 66 migrations, JS/CSS markers verified and `toc-command-actions` absent from both.
 
 ### Railway / backup access
 
@@ -28,7 +29,7 @@ Updated: 2026-12-19 (between code commit and production verification — post-de
 - Worktree: `C:\Users\user\.local\share\opencode\worktree\6dd11b\sandbox-live-cleanup`; branch `feature/sandbox-live-cleanup` tracking `origin/main`.
 - HEAD at batch start: `2cef430` (`docs: record first-time ERC-20 swap approval fix`); `origin/main` same commit.
 - Uncommitted local mockups: `design-preview/` is intentionally untracked — never commit it or run root format/lint across it (it produces false failures).
-- Current batch (in flight, see `development-log.md`): UI Kit 2.0 finalization + Context Pool.
+- Current batch (deployed 2026-12-19): UI Kit 2.0 finalization + Context Pool (see `development-log.md`, `changelog.md`).
 
 ## UI 2.0 rollout state
 

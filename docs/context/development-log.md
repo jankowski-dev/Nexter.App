@@ -33,6 +33,13 @@ Append-only engineering journal (newest first). Each entry: date, batch, what wa
 - Changed-path ESLint/Prettier clean; root commands only trip on untracked `design-preview/`.
 - Pre-deploy encrypted backup taken and verified (see changelog).
 
+### Deployment and production verification
+
+- Pushed code+docs commit `1f9c208` to `origin/main`; Railway deployment `e55179c4-785d-4be1-99b4-bf99bb1149d4` reached `SUCCESS` (created `2026-12-18T23:51:45Z`). Verification showed dead `.toc-command-actions`/`.toc-cmd-btn` CSS rules still present in the production CSS even though the markup, model helper and responsive overrides had been removed.
+- Removed the dead rules from `apps/web/src/ui-v2.css` (Prettier-formatted), rebuilt web, reran `ui-v2-trading-overview.spec.ts` (passed), committed `8f239ca` (`chore(web): drop unused overview command action styles`) and pushed to `origin/main`; final deployment `e9dcb655-8ab7-4286-a158-2a592d8ae507` reached `SUCCESS` (created `2026-12-18T23:58:40Z`).
+- Final production verification (2026-12-19T00:00:42Z): bundle `assets/index-XJA4H3D6.js` (1,866,419 bytes) / `assets/index-gGHBS8EL.css` (393,836 bytes); `/health` 200, `/ready` 200 (`database: ok`), `/ui-config.js` 200 `Cache-Control: no-store` `window.__NEXTER_UI_V2_ENABLED__ = true;`, HTML includes `src="/ui-config.js"`; 21 routes 200 (auth, dashboard, all Trading tabs incl. robots/sandbox/statistics, placeholder trade detail, import, finance tabs, workspace, settings interface); unauthenticated `/api/v1/settings`, `/api/v1/dashboard/summary`, `/api/v1/reports/statistics` 401; DB migration count 66; JS/CSS marker checks passed (`trading-section-layout`, `data-trading-tabs-row`, `data-trading-content`, `Топ-6 из Избранного`, `ui2-token-buy`, `om-journal-modal`, `jop-tabs`, `jop-meta-grid`, `data-section-icon`, `trading/trades/`, `ui2-borderless-input`; CSS `border-color:transparent`, `input[type=file]`, `data-ui-scope=trading-finance`, `--nx-primary`; `toc-command-actions` absent from both; `pickQuickTradeTargets` absent from JS); assets 200 `immutable`. Backup round-trip verified and plaintext temp dump deleted.
+- Rollback target remains `36bfbed6-0b63-45e6-9ec8-aa43f06cbf9f` (code `d2ef8d8`); no schema/data rollback needed.
+
 ### Follow-ups
 
 - Visual mobile polishing of Dashboard cards (optional, cosmetic).
