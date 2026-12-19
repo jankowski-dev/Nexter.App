@@ -282,11 +282,11 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
     color: 'rgb(27, 24, 41)',
   });
   expect(
-    await styleOf(page.locator('#main [data-metric-block]').first(), [
-      'border-radius',
-      'background-color',
-    ]),
-  ).toMatchObject({ 'border-radius': '12px', 'background-color': 'rgb(249, 249, 252)' });
+    await styleOf(page.locator('#main .toc-stat-strip').first(), ['border-radius']),
+  ).toMatchObject({ 'border-radius': '12px' });
+  expect(
+    await styleOf(page.locator('#main [data-metric-block]').first(), ['background-color']),
+  ).toMatchObject({ 'background-color': 'rgb(249, 249, 252)' });
 
   // Trading tokens
   await page.goto('/trading/tokens');

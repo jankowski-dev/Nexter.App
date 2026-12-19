@@ -233,10 +233,73 @@ describe('buildCommandBotsSummary', () => {
     expect(result.negative).toBe('50.00');
     expect(result.total).toBe('-30.00');
     expect(result.daily).toBe('10.00');
+    expect(result.allTime).toBe('0.00');
+    expect(result.capital).toBe('2000.00');
+    expect(result.budget).toBe('2000.00');
+    expect(result.positionsValue).toBe('1000.00');
+    expect(result.budgetUsedPct).toBe(50);
+    expect(result.profitFactor).toBeNull();
     expect(result.freeCash).toBe('700.00');
     expect(result.activeBots).toBe(1);
     expect(result.openPositions).toBe(2);
     expect(result.positionAssets.map((item) => item.symbol)).toEqual(['POP', 'ZEC']);
+  });
+
+  it('derives all-time P&L, capital, budget usage and profit factor', () => {
+    const first = bot({
+      stats: {
+        ...bot().stats,
+        totalPnlUsd: '18.60',
+        grossProfitUsd: '42.00',
+        grossLossUsd: '12.00',
+        equityUsd: '1018.60',
+        budgetUsd: '1000',
+        positionsValueUsd: '780',
+      },
+    });
+    const second = bot({
+      id: 'bot-2',
+      stats: {
+        ...bot().stats,
+        totalPnlUsd: '-4.10',
+        grossProfitUsd: '8.00',
+        grossLossUsd: '8.00',
+        equityUsd: '495.90',
+        budgetUsd: '500',
+        positionsValueUsd: '100',
+      },
+    });
+    const result = buildCommandBotsSummary([first, second], []);
+
+    expect(result.allTime).toBe('14.50');
+    expect(result.capital).toBe('1514.50');
+    expect(result.budget).toBe('1500.00');
+    expect(result.positionsValue).toBe('880.00');
+    expect(result.budgetUsedPct).toBeCloseTo(58.6667, 3);
+    expect(result.profitFactor).toBe('2.50');
+  });
+
+  it('handles empty bots and caps budget usage at 100%', () => {
+    const empty = buildCommandBotsSummary([], []);
+    expect(empty.allTime).toBe('0.00');
+    expect(empty.capital).toBe('0.00');
+    expect(empty.budget).toBe('0.00');
+    expect(empty.budgetUsedPct).toBe(0);
+    expect(empty.profitFactor).toBeNull();
+
+    const overBudget = buildCommandBotsSummary(
+      [
+        bot({
+          stats: {
+            ...bot().stats,
+            budgetUsd: '1000',
+            positionsValueUsd: '1500',
+          },
+        }),
+      ],
+      [],
+    );
+    expect(overBudget.budgetUsedPct).toBe(100);
   });
 });
 

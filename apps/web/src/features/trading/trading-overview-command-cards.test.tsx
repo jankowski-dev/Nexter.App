@@ -187,37 +187,68 @@ const entry = (overrides: Partial<WatchlistEntry> = {}): WatchlistEntry =>
     ...overrides,
   }) as WatchlistEntry;
 describe('CommandTradingCard', () => {
-  it('renders manual P&L, six metric blocks, active tokens and the concept A header', () => {
+  it('renders the hybrid manual card with inline P&L pill, metric strip and capital footer', () => {
     const html = renderToStaticMarkup(<CommandTradingCard summary={portfolioSummary()} />);
 
+    expect(html).toContain('toc-summary-card--manual');
     expect(html).toContain('ui2-panel-header');
     expect(html).toContain('Ручная торговля');
+    expect(html).toContain('PL ручной торговли');
+    expect(html).toContain('toc-pl-pill');
     expect(html).toContain('PL за сегодня');
     expect(html).toContain('data-testid="pl-today-manual"');
+    expect(html).toContain('toc-stat-strip--3');
     expect(html).toContain('Капитал');
     expect(html).toContain('% к пополнению');
-    expect(html).toContain('К позициям');
+    expect(html).toContain('Пополнено');
+    expect(html).toContain('toc-alloc-inline');
     expect(html).toContain('Ордера');
+    expect(html).not.toContain('К позициям');
     expect(html.match(/data-metric-block/g)).toHaveLength(6);
     expect(html).toContain('BASED');
     expect(html).toContain('ZEC');
-    for (const icon of ['calculator', 'dollar', 'coins', 'coin-stacks', 'wallet', 'line-chart']) {
-      expect(html).toContain(`data-icon="${icon}"`);
-    }
+    expect(html).toContain('toc-icon-tile--primary');
   });
 });
 
 describe('CommandBotsCard', () => {
-  it('renders bot P&L and six metric blocks without individual bot rows', () => {
+  it('renders the simplified robots card with budget bar, four-metric strip and footer facts', () => {
     const html = renderToStaticMarkup(<CommandBotsCard summary={botsSummary()} />);
 
+    expect(html).toContain('toc-summary-card--bots');
     expect(html).toContain('Автоматическая торговля');
     expect(html).toContain('data-testid="pl-today-bots"');
+    expect(html).toContain('PL всего');
+    expect(html).toContain('PF');
+    expect(html).toContain('В позициях из бюджета');
+    expect(html).toContain('toc-budget-track');
+    expect(html).toContain('toc-stat-strip--4');
     expect(html).toContain('Роботов в работе');
     expect(html).toContain('2 робота');
     expect(html).not.toContain('Momentum Breakout');
     expect(html).not.toContain('toc-bot-row');
-    expect(html.match(/data-metric-block/g)).toHaveLength(6);
+    const [stripPart, factsPart] = html.split('toc-inline-facts');
+    expect(stripPart!.match(/data-metric-block/g)).toHaveLength(4);
+    expect(factsPart!.match(/data-metric-block/g)).toHaveLength(2);
+  });
+
+  it('formats profit factor with Russian decimals and tone states', () => {
+    const positive = renderToStaticMarkup(
+      <CommandBotsCard summary={{ ...botsSummary(), profitFactor: '1.42' }} />,
+    );
+    expect(positive).toContain('toc-pl-pill--positive');
+    expect(positive).toContain('1,42');
+    expect(positive).not.toContain('PF 1.42');
+
+    const negative = renderToStaticMarkup(
+      <CommandBotsCard summary={{ ...botsSummary(), profitFactor: '0.80' }} />,
+    );
+    expect(negative).toContain('toc-pl-pill--negative');
+    expect(negative).toContain('0,80');
+
+    const neutral = renderToStaticMarkup(<CommandBotsCard summary={botsSummary()} />);
+    expect(neutral).not.toContain('toc-pl-pill--positive');
+    expect(neutral).not.toContain('toc-pl-pill--negative');
   });
 });
 

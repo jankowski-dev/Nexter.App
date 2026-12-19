@@ -202,6 +202,37 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   await expect(page.locator('.toc-root')).toBeVisible();
   await expect(page.locator('.toc-summary-card')).toHaveCount(3);
   await expect(page.locator('.toc-market-row')).toHaveCount(6);
+  const marketCardBox = await page.locator('.toc-market-card').boundingBox();
+  const manualCardBox = await page.locator('.toc-summary-card--manual').boundingBox();
+  const botsCardBox = await page.locator('.toc-summary-card--bots').boundingBox();
+  expect(marketCardBox).not.toBeNull();
+  expect(manualCardBox).not.toBeNull();
+  expect(botsCardBox).not.toBeNull();
+  expect(marketCardBox!.y).toBeLessThan(manualCardBox!.y);
+  expect(manualCardBox!.x).toBeLessThan(botsCardBox!.x);
+  expect(Math.abs(manualCardBox!.y - botsCardBox!.y)).toBeLessThanOrEqual(1);
+  const summaryGridBox = await page.locator('.toc-summary-grid').boundingBox();
+  expect(summaryGridBox).not.toBeNull();
+  expect(Math.abs(marketCardBox!.x - summaryGridBox!.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(marketCardBox!.width - summaryGridBox!.width)).toBeLessThanOrEqual(1);
+  const marketTileRows = await page
+    .locator('.toc-market-row')
+    .evaluateAll((elements) =>
+      elements.map((element) => Math.round(element.getBoundingClientRect().top)),
+    );
+  expect(new Set(marketTileRows).size).toBe(1);
+  await expect(page.locator('.toc-summary-card--manual .toc-pl-pill')).toHaveText('-7,35%');
+  await expect(page.locator('.toc-summary-card--bots .toc-pl-pill')).toContainText('PF —');
+  await expect(page.locator('.toc-summary-card--bots .toc-budget-head')).toContainText('/');
+  await expect(page.locator('.toc-summary-card--manual .toc-scale')).toHaveCount(0);
+  await expect(
+    page.locator('.toc-summary-card--manual .toc-stat-strip--3 .toc-stat-cell'),
+  ).toHaveCount(6);
+  await expect(
+    page.locator('.toc-summary-card--bots .toc-stat-strip--4 .toc-stat-cell'),
+  ).toHaveCount(4);
+  await expect(page.locator('.toc-summary-card--bots .toc-budget-track')).toBeVisible();
+  await expect(page.locator('.toc-summary-card--bots .toc-inline-facts > span')).toHaveCount(2);
   await expect(page.getByTestId('command-position-BASED')).toBeVisible();
   await expect(page.getByTestId('command-position-LINK')).toBeVisible();
   await expect(page.locator('.toc-command')).toHaveCount(0);
@@ -445,6 +476,36 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // Narrow desktop: the market tape drops to 3 columns and the bots strip to 2x2 without clipping values.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/trading');
+  await waitLoaded(page);
+  await expect(page.locator('.toc-root')).toBeVisible();
+  await expect(page.locator('.toc-market-row')).toHaveCount(6);
+  const tiles1280 = await page.locator('.toc-market-row').evaluateAll((elements) =>
+    elements.map((element) => ({
+      top: Math.round(element.getBoundingClientRect().top),
+      width: Math.round(element.getBoundingClientRect().width),
+    })),
+  );
+  expect(new Set(tiles1280.map((tile) => tile.width)).size).toBe(1);
+  expect(new Set(tiles1280.map((tile) => tile.top)).size).toBe(2);
+  const botsStrip1280 = await page
+    .locator('.toc-summary-card--bots .toc-stat-strip--4')
+    .evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length);
+  expect(botsStrip1280).toBe(2);
+  const truncated1280 = await page
+    .locator('.toc-market-row .toc-market-symbol, .toc-market-row .toc-market-cap')
+    .evaluateAll((elements) =>
+      elements.some((element) => element.scrollWidth > element.clientWidth + 1),
+    );
+  expect(truncated1280).toBe(false);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
 
   // Mobile: indents stay consistent with Tokens and there is no page overflow.
   await page.setViewportSize({ width: 390, height: 844 });

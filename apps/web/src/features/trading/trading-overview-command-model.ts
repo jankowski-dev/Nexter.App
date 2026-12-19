@@ -109,6 +109,12 @@ export interface CommandBotsSummary {
   total: string;
   totalNumber: number;
   daily: string;
+  allTime: string;
+  capital: string;
+  budget: string;
+  positionsValue: string;
+  budgetUsedPct: number;
+  profitFactor: string | null;
   pnlPercent: number;
   freeCash: string;
   activeBots: number;
@@ -144,6 +150,18 @@ export function buildCommandBotsSummary(
   const daily = allBots
     .reduce((sum, bot) => sum.plus(bot.todayStats.plUsd), new Decimal(0))
     .toFixed(2);
+  const allTime = sumUsd(allBots.map((bot) => bot.stats.totalPnlUsd));
+  const capital = sumUsd(allBots.map((bot) => bot.stats.equityUsd));
+  const budget = sumUsd(allBots.map((bot) => bot.stats.budgetUsd));
+  const positionsValue = sumUsd(allBots.map((bot) => bot.stats.positionsValueUsd));
+  const grossProfit = sumUsd(allBots.map((bot) => bot.stats.grossProfitUsd));
+  const grossLoss = sumUsd(allBots.map((bot) => bot.stats.grossLossUsd));
+  const profitFactor = new Decimal(grossLoss).gt(0)
+    ? new Decimal(grossProfit).div(grossLoss).toFixed(2)
+    : null;
+  const budgetUsedPct = new Decimal(budget).gt(0)
+    ? Decimal.min(100, new Decimal(positionsValue).div(budget).mul(100)).toNumber()
+    : 0;
   const assetIds = new Set<string>();
   const positionAssets: Asset[] = [];
   for (const position of positions) {
@@ -160,6 +178,12 @@ export function buildCommandBotsSummary(
     total,
     totalNumber,
     daily,
+    allTime,
+    capital,
+    budget,
+    positionsValue,
+    budgetUsedPct,
+    profitFactor,
     pnlPercent,
     freeCash,
     activeBots,

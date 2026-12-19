@@ -1,21 +1,12 @@
 import { Card } from '@/components/ui/card';
-import {
-  CalculatorIcon,
-  ChevronRightIcon,
-  CoinStacksIcon,
-  CoinsIcon,
-  DollarIcon,
-  LineChartIcon,
-  ListIcon,
-  RobotIcon,
-  WalletIcon,
-} from '@/components/ui/icons';
+import { CalculatorIcon, ChevronRightIcon, RobotIcon } from '@/components/ui/icons';
 import { OmIcon } from '@/components/ui/om-icons';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { TokenIcon } from '@/components/token-icon';
 import {
   formatPct,
   formatPrice,
+  formatRatio,
   formatSignedUsd,
   formatUsd,
   formatUsdCompact,
@@ -40,76 +31,6 @@ function PlusGlyph({ className }: { className?: string }) {
     <svg viewBox="0 0 24 24" aria-hidden="true" className={cn('h-4 w-4', className)} fill="none">
       <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
     </svg>
-  );
-}
-
-function CommandScale({ percent }: { percent: number }) {
-  const value = Number.isFinite(percent) ? percent : 0;
-  const ratio = Math.min(Math.abs(value), 100) / 100;
-  const halfWidth = ratio * 50;
-  const lossWidth = value < 0 ? halfWidth : 0;
-  const profitWidth = value > 0 ? halfWidth : 0;
-  const rawMarker = value < 0 ? 50 - halfWidth : 50 + halfWidth;
-  const marker = Math.min(97, Math.max(3, rawMarker));
-  const label = `${value > 0 ? '+' : ''}${new Intl.NumberFormat('ru-RU', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value)}%`;
-  const labelTone = value < 0 ? 'text-negative' : value > 0 ? 'text-positive' : 'text-zinc-500';
-  const dividerTone = value < 0 ? 'bg-negative' : value > 0 ? 'bg-positive' : 'bg-zinc-400';
-
-  return (
-    <div className="toc-scale">
-      <div className="toc-scale-track">
-        <span className="toc-scale-fill toc-scale-fill--loss" style={{ width: `${lossWidth}%` }} />
-        <span
-          className="toc-scale-fill toc-scale-fill--profit"
-          style={{ width: `${profitWidth}%` }}
-        />
-        <span aria-hidden className={cn('toc-scale-divider', dividerTone)} />
-        <span className={cn('toc-scale-label', labelTone)} style={{ left: `${marker}%` }}>
-          {label}
-        </span>
-      </div>
-      <div className="toc-scale-legend">
-        <span>Убыток</span>
-        <span>Прибыль</span>
-      </div>
-    </div>
-  );
-}
-
-interface CommandMetric {
-  key: string;
-  label: string;
-  value: ReactNode;
-  iconName: string;
-  icon: ReactNode;
-  hint?: ReactNode;
-}
-
-function CommandMetricBlock({ metric }: { metric: CommandMetric }) {
-  return (
-    <div data-metric-block className="toc-metric">
-      <div className="toc-metric-label">
-        <span data-icon={metric.iconName} className="toc-metric-icon">
-          {metric.icon}
-        </span>
-        <span>{metric.label}</span>
-      </div>
-      <div className="toc-metric-value">{metric.value}</div>
-      {metric.hint ? <div className="toc-metric-hint">{metric.hint}</div> : null}
-    </div>
-  );
-}
-
-function CommandMetricGrid({ metrics }: { metrics: CommandMetric[] }) {
-  return (
-    <div className="toc-metrics">
-      {metrics.map((metric) => (
-        <CommandMetricBlock key={metric.key} metric={metric} />
-      ))}
-    </div>
   );
 }
 
@@ -158,80 +79,6 @@ export function CardLink({ href, children }: { href: string; children: ReactNode
   );
 }
 
-function ManualMetrics({ summary }: { summary: CommandPortfolioSummary }) {
-  const capitalDiffTone =
-    summary.capitalDiff === null
-      ? 'text-zinc-500'
-      : new Decimal(summary.capitalDiff).lt(0)
-        ? 'text-negative'
-        : new Decimal(summary.capitalDiff).gt(0)
-          ? 'text-positive'
-          : 'text-zinc-500';
-
-  return (
-    <CommandMetricGrid
-      metrics={[
-        {
-          key: 'pnl',
-          label: 'Текущий +/−',
-          iconName: 'calculator',
-          icon: <CalculatorIcon className="h-3.5 w-3.5" />,
-          value: (
-            <span className="toc-metric-split">
-              <span className="text-positive">{formatSignedUsd(summary.positive)}</span>
-              <span className="text-negative">
-                {formatSignedUsd(new Decimal(summary.negative).neg().toFixed(2))}
-              </span>
-            </span>
-          ),
-        },
-        {
-          key: 'invested',
-          label: 'Инвестиции',
-          iconName: 'coins',
-          icon: <CoinsIcon className="h-3.5 w-3.5" />,
-          value: formatUsd(summary.invested),
-        },
-        {
-          key: 'value',
-          label: 'Стоимость',
-          iconName: 'line-chart',
-          icon: <LineChartIcon className="h-3.5 w-3.5" />,
-          value: formatUsd(summary.currentValue),
-        },
-        {
-          key: 'cash',
-          label: 'Свободные стейблы',
-          iconName: 'dollar',
-          icon: <DollarIcon className="h-3.5 w-3.5" />,
-          value: formatUsd(summary.cashUsd),
-        },
-        {
-          key: 'deposits',
-          label: 'Общие инвестиции',
-          iconName: 'coin-stacks',
-          icon: <CoinStacksIcon className="h-3.5 w-3.5" />,
-          value: formatUsd(summary.deposits),
-        },
-        {
-          key: 'capital',
-          label: 'Капитал',
-          iconName: 'wallet',
-          icon: <WalletIcon className="h-3.5 w-3.5" />,
-          value: formatUsd(summary.capital),
-          hint: (
-            <span className={capitalDiffTone}>
-              {summary.capitalDiff !== null
-                ? `${formatPct(summary.capitalDiff)} к пополнению`
-                : '—'}
-            </span>
-          ),
-        },
-      ]}
-    />
-  );
-}
-
 export function CommandTradingCard({ summary }: { summary: CommandPortfolioSummary }) {
   const subtitle = `${summary.activeTokenCount} ${pluralizeRu(
     summary.activeTokenCount,
@@ -244,9 +91,19 @@ export function CommandTradingCard({ summary }: { summary: CommandPortfolioSumma
     'ордера',
     'ордеров',
   )}`;
+  const capitalDiffTone =
+    summary.capitalDiff === null
+      ? 'text-zinc-500'
+      : new Decimal(summary.capitalDiff).lt(0)
+        ? 'text-negative'
+        : new Decimal(summary.capitalDiff).gt(0)
+          ? 'text-positive'
+          : 'text-zinc-500';
+  const stablesShare = Math.min(100, Math.max(0, summary.stablesShare));
+  const positionsShare = Math.min(100, Math.max(0, summary.positionsShare));
 
   return (
-    <Card className="toc-card toc-summary-card toc-summary-card--manual">
+    <Card className="toc-card toc-summary-card toc-trading-card toc-summary-card--manual">
       <CommandCardHeader
         icon={<CalculatorIcon className="h-[18px] w-[18px]" />}
         tone="primary"
@@ -254,11 +111,28 @@ export function CommandTradingCard({ summary }: { summary: CommandPortfolioSumma
         subtitle={subtitle}
         action={<CardLink href="/trading/orders">Ордера</CardLink>}
       />
-      <div className="toc-summary-hero">
-        <div className={cn('toc-big-pl', commandTone(summary.total))}>
-          {formatSignedUsd(summary.total)}
+      <div className="toc-panel-hero">
+        <div className="toc-hero-main">
+          <div className="toc-eyebrow">PL ручной торговли</div>
+          <div className="toc-hero-line">
+            <span className={cn('toc-big-pl', commandTone(summary.total))}>
+              {formatSignedUsd(summary.total)}
+            </span>
+            <span
+              className={cn(
+                'toc-pl-pill',
+                summary.pnlPercent < 0
+                  ? 'toc-pl-pill--negative'
+                  : summary.pnlPercent > 0
+                    ? 'toc-pl-pill--positive'
+                    : undefined,
+              )}
+            >
+              {formatPct(summary.pnlPercent.toFixed(2))}
+            </span>
+          </div>
         </div>
-        <div className="toc-today-pl">
+        <div className="toc-today-box">
           <span>PL за сегодня</span>
           <b
             data-testid="pl-today-manual"
@@ -269,9 +143,40 @@ export function CommandTradingCard({ summary }: { summary: CommandPortfolioSumma
           </b>
         </div>
       </div>
-      <CommandScale percent={summary.pnlPercent} />
-      <ManualMetrics summary={summary} />
-      <div className="toc-summary-foot">
+
+      <div className="toc-stat-strip toc-stat-strip--3">
+        <div data-metric-block className="toc-stat-cell">
+          <span>Текущий +/−</span>
+          <b className="toc-stat-split">
+            <span className="text-positive">{formatSignedUsd(summary.positive)}</span>
+            <span className="text-negative">
+              {formatSignedUsd(new Decimal(summary.negative).neg().toFixed(2))}
+            </span>
+          </b>
+        </div>
+        <div data-metric-block className="toc-stat-cell">
+          <span>Инвестиции</span>
+          <b>{formatUsd(summary.invested)}</b>
+        </div>
+        <div data-metric-block className="toc-stat-cell">
+          <span>Стоимость</span>
+          <b>{formatUsd(summary.currentValue)}</b>
+        </div>
+        <div data-metric-block className="toc-stat-cell">
+          <span>Свободные стейблы</span>
+          <b>{formatUsd(summary.cashUsd)}</b>
+        </div>
+        <div data-metric-block className="toc-stat-cell">
+          <span>Общие инвестиции</span>
+          <b>{formatUsd(summary.deposits)}</b>
+        </div>
+        <div data-metric-block className="toc-stat-cell">
+          <span>Активных ордеров</span>
+          <b>{summary.activeOrdersCount}</b>
+        </div>
+      </div>
+
+      <div className="toc-summary-foot toc-card-foot">
         <div className="toc-token-list">
           {summary.activeTokens.length === 0 ? (
             <span className="toc-muted">Нет активных позиций</span>
@@ -284,10 +189,25 @@ export function CommandTradingCard({ summary }: { summary: CommandPortfolioSumma
             <span className="toc-muted">+{summary.activeTokens.length - 8}</span>
           ) : null}
         </div>
-        <a className="toc-link" href="#trading-positions">
-          К позициям
-          <ChevronRightIcon className="h-3.5 w-3.5" />
-        </a>
+        <div className="toc-capital-line">
+          <span>
+            Капитал <b>{formatUsd(summary.capital)}</b>
+          </span>
+          {summary.capitalDiff !== null ? (
+            <span className={capitalDiffTone}>{formatPct(summary.capitalDiff)} к пополнению</span>
+          ) : null}
+          <span>
+            Пополнено <b>{formatUsd(summary.deposits)}</b>
+          </span>
+          <span
+            className="toc-alloc-inline"
+            aria-hidden="true"
+            title={`Стейблы ${formatUsd(summary.cashUsd)} · Позиции ${formatUsd(summary.currentValue)}`}
+          >
+            <i className="toc-alloc-inline-stables" style={{ width: `${stablesShare}%` }} />
+            <i className="toc-alloc-inline-positions" style={{ width: `${positionsShare}%` }} />
+          </span>
+        </div>
       </div>
     </Card>
   );
@@ -312,10 +232,17 @@ export function CommandBotsCard({
     'позиции',
     'позиций',
   )}`;
+  const budgetUsed = Math.min(100, Math.max(0, summary.budgetUsedPct));
+  const profitFactorTone =
+    summary.profitFactor === null
+      ? undefined
+      : new Decimal(summary.profitFactor).gte(1)
+        ? 'toc-pl-pill--positive'
+        : 'toc-pl-pill--negative';
 
   return (
     <Card
-      className="toc-card toc-summary-card toc-summary-card--bots"
+      className="toc-card toc-summary-card toc-bots-card toc-summary-card--bots"
       aria-busy={loading || undefined}
     >
       <CommandCardHeader
@@ -325,75 +252,90 @@ export function CommandBotsCard({
         subtitle={subtitle}
         action={<CardLink href="/trading/robots">Роботы</CardLink>}
       />
-      <div className="toc-summary-hero">
-        <div className={cn('toc-big-pl', commandTone(summary.total))}>
-          {formatSignedUsd(summary.total)}
+      <div className="toc-panel-hero">
+        <div className="toc-hero-main">
+          <div className="toc-eyebrow">PL за сегодня</div>
+          <div className="toc-hero-line">
+            <span
+              data-testid="pl-today-bots"
+              title="Закрытые сделки за сегодня"
+              className={cn('toc-big-pl', commandTone(summary.daily))}
+            >
+              {formatSignedUsd(summary.daily)}
+            </span>
+            <span className={cn('toc-pl-pill', profitFactorTone)}>
+              PF {formatRatio(summary.profitFactor)}
+            </span>
+          </div>
+          <div className="toc-bots-total">
+            PL всего{' '}
+            <b className={commandTone(summary.allTime)}>{formatSignedUsd(summary.allTime)}</b>
+          </div>
         </div>
-        <div className="toc-today-pl">
-          <span>PL за сегодня</span>
-          <b
-            data-testid="pl-today-bots"
-            title="Закрытые сделки за сегодня"
-            className={commandTone(summary.daily)}
-          >
-            {formatSignedUsd(summary.daily)}
-          </b>
+        <div className="toc-today-box">
+          <span>Капитал</span>
+          <b>{formatUsd(summary.capital)}</b>
         </div>
       </div>
-      <CommandScale percent={summary.pnlPercent} />
-      <CommandMetricGrid
-        metrics={[
-          {
-            key: 'pnl',
-            label: 'Текущий +/−',
-            iconName: 'calculator',
-            icon: <CalculatorIcon className="h-3.5 w-3.5" />,
-            value: (
-              <span className="toc-metric-split">
-                <span className="text-positive">{formatSignedUsd(summary.positive)}</span>
-                <span className="text-negative">
-                  {formatSignedUsd(new Decimal(summary.negative).neg().toFixed(2))}
-                </span>
-              </span>
-            ),
-          },
-          {
-            key: 'invested',
-            label: 'Инвестиции',
-            iconName: 'coins',
-            icon: <CoinsIcon className="h-3.5 w-3.5" />,
-            value: formatUsd(summary.invested),
-          },
-          {
-            key: 'value',
-            label: 'Стоимость',
-            iconName: 'line-chart',
-            icon: <LineChartIcon className="h-3.5 w-3.5" />,
-            value: formatUsd(summary.currentValue),
-          },
-          {
-            key: 'cash',
-            label: 'Свободные стейблы',
-            iconName: 'dollar',
-            icon: <DollarIcon className="h-3.5 w-3.5" />,
-            value: formatUsd(summary.freeCash),
-          },
-          {
-            key: 'orders',
-            label: 'Активные ордера',
-            iconName: 'orders',
-            icon: <ListIcon className="h-3.5 w-3.5" />,
-            value: String(summary.openPositions),
-          },
-          {
-            key: 'robots',
-            label: 'Роботов в работе',
-            iconName: 'robot',
-            icon: <RobotIcon className="h-3.5 w-3.5" />,
-            value: String(summary.activeBots),
-          },
-        ]}
-      />
+
+      <div className="toc-budget">
+        <div className="toc-budget-head">
+          <span>В позициях из бюджета</span>
+          <span>
+            {formatUsd(summary.positionsValue)} / {formatUsd(summary.budget)}
+          </span>
+        </div>
+        <div className="toc-budget-track" aria-hidden="true">
+          <i style={{ width: `${budgetUsed}%` }} />
+        </div>
+      </div>
+
+      <div className="toc-stat-strip toc-stat-strip--4">
+        <div data-metric-block className="toc-stat-cell">
+          <span>Текущий +/−</span>
+          <b className="toc-stat-split">
+            <span className="text-positive">{formatSignedUsd(summary.positive)}</span>
+            <span className="text-negative">
+              {formatSignedUsd(new Decimal(summary.negative).neg().toFixed(2))}
+            </span>
+          </b>
+        </div>
+        <div data-metric-block className="toc-stat-cell">
+          <span>Инвестиции</span>
+          <b>{formatUsd(summary.invested)}</b>
+        </div>
+        <div data-metric-block className="toc-stat-cell">
+          <span>Стоимость</span>
+          <b>{formatUsd(summary.currentValue)}</b>
+        </div>
+        <div data-metric-block className="toc-stat-cell">
+          <span>Свободные стейблы</span>
+          <b>{formatUsd(summary.freeCash)}</b>
+        </div>
+      </div>
+
+      <div className="toc-summary-foot toc-card-foot">
+        <div className="toc-token-list">
+          {summary.positionAssets.length === 0 ? (
+            <span className="toc-muted">Нет открытых позиций</span>
+          ) : (
+            summary.positionAssets
+              .slice(0, 8)
+              .map((asset) => <CommandTokenChip key={asset.id} asset={asset} />)
+          )}
+          {summary.positionAssets.length > 8 ? (
+            <span className="toc-muted">+{summary.positionAssets.length - 8}</span>
+          ) : null}
+        </div>
+        <div className="toc-inline-facts">
+          <span data-metric-block>
+            Активных ордеров <b>{summary.openPositions}</b>
+          </span>
+          <span data-metric-block>
+            Роботов в работе <b>{summary.activeBots}</b>
+          </span>
+        </div>
+      </div>
     </Card>
   );
 }
@@ -480,41 +422,52 @@ export function CommandMarketRow({
       tabIndex={0}
       onClick={onOpen}
       onKeyDown={(event) => handleMarketRowKeyDown(event, onOpen)}
-      className="ui2-market-row toc-market-row"
+      className="ui2-market-row toc-market-row toc-market-tile"
     >
-      <div className="toc-market-id">
-        <TokenIcon
-          logoUrl={entry.logoUrl ?? entry.asset.logoUrl}
-          symbol={entry.asset.symbol}
-          className="h-8 w-8 shrink-0 text-[9px]"
-        />
-        <div className="min-w-0">
-          <div className="toc-market-symbol">{entry.asset.symbol}</div>
-          <div className="toc-market-cap">
-            {entry.marketCapUsd ? formatUsdCompact(entry.marketCapUsd) : '—'}
+      <div className="toc-market-tile-top">
+        <div className="toc-market-id">
+          <TokenIcon
+            logoUrl={entry.logoUrl ?? entry.asset.logoUrl}
+            symbol={entry.asset.symbol}
+            className="h-8 w-8 shrink-0 text-[9px]"
+          />
+          <div className="min-w-0">
+            <div className="toc-market-symbol">{entry.asset.symbol}</div>
+            <div
+              className="toc-market-cap"
+              title={
+                entry.marketCapUsd
+                  ? `Капитализация ${formatUsdCompact(entry.marketCapUsd)}`
+                  : undefined
+              }
+            >
+              {entry.asset.name}
+            </div>
           </div>
         </div>
+        <button
+          type="button"
+          aria-label={`Купить ${entry.asset.symbol} на рынке`}
+          title={`Купить ${entry.asset.symbol}`}
+          className="toc-market-buy"
+          onClick={(event) => {
+            event.stopPropagation();
+            onBuy(entry);
+          }}
+          onKeyDown={(event) => event.stopPropagation()}
+        >
+          <PlusGlyph className="h-3.5 w-3.5" />
+        </button>
+      </div>
+      <div className="toc-market-tile-main">
+        <span className="toc-market-price" title={formatPrice(entry.priceUsd)}>
+          {formatPrice(entry.priceUsd)}
+        </span>
+        <span className={cn('toc-market-change', positive ? 'text-positive' : 'text-negative')}>
+          {formatPct(value)}
+        </span>
       </div>
       <MarketSparkline points={entry.sparkline} positive={sparklinePositive} />
-      <div className={cn('toc-market-change', positive ? 'text-positive' : 'text-negative')}>
-        {formatPct(value)}
-      </div>
-      <div className="toc-market-price" title={formatPrice(entry.priceUsd)}>
-        {formatPrice(entry.priceUsd)}
-      </div>
-      <button
-        type="button"
-        aria-label={`Купить ${entry.asset.symbol} на рынке`}
-        title={`Купить ${entry.asset.symbol}`}
-        className="toc-market-buy"
-        onClick={(event) => {
-          event.stopPropagation();
-          onBuy(entry);
-        }}
-        onKeyDown={(event) => event.stopPropagation()}
-      >
-        <PlusGlyph className="h-3.5 w-3.5" />
-      </button>
     </div>
   );
 }
@@ -565,29 +518,36 @@ export function CommandMarketCard({
   }
 
   return (
-    <Card className="toc-card toc-summary-card toc-summary-card--market">
+    <Card className="toc-card toc-summary-card toc-market-card toc-summary-card--market">
       <CommandCardHeader
         icon={<OmIcon name="trending" className="h-[18px] w-[18px]" />}
         tone="success"
         title="Рынок сегодня"
+        subtitle="Топ-6 из Избранного · быстрый вход в ордер по «+»"
         action={
-          <SegmentedControl
-            value={side}
-            onChange={setSide}
-            options={[
-              { value: 'gainers', label: 'Растущие' },
-              { value: 'losers', label: 'Падающие' },
-            ]}
-            ariaLabel="Рынок сегодня"
-            size="sm"
-            tone={side === 'losers' ? 'rose' : 'sky'}
-          />
+          <div className="toc-market-actions">
+            <SegmentedControl
+              value={side}
+              onChange={setSide}
+              options={[
+                { value: 'gainers', label: 'Растущие' },
+                { value: 'losers', label: 'Падающие' },
+              ]}
+              ariaLabel="Рынок сегодня"
+              size="sm"
+              tone={side === 'losers' ? 'rose' : 'sky'}
+            />
+            <CardLink href="/trading/tokens">Все токены</CardLink>
+          </div>
         }
       />
-      <div className="toc-market-list">{body}</div>
-      <div className="toc-summary-foot">
-        <span className="toc-muted">Топ-6 из Избранного</span>
-        <CardLink href="/trading/tokens">Все токены</CardLink>
+      <div
+        className={cn(
+          'toc-market-tape',
+          (isLoading || isError || rows.length === 0) && 'toc-market-tape--state',
+        )}
+      >
+        {body}
       </div>
     </Card>
   );

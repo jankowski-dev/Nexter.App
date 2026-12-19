@@ -125,18 +125,19 @@ export function TradingOverviewCommand({
 
   return (
     <div className="toc-root">
+      <CommandMarketCard
+        entries={marketEntries}
+        defaultGroupId={defaultGroupId}
+        isLoading={marketLoading}
+        isError={market.isError}
+        onRetry={() => void market.refetch()}
+        onOpen={onOpenMarketToken}
+        onBuy={(entry) => onBuyTarget(entry.asset, entry.priceUsd)}
+      />
+
       <div className="toc-summary-grid">
         <CommandTradingCard summary={summary} />
         <CommandBotsCard summary={botsOverview.summary} loading={botsOverview.loading} />
-        <CommandMarketCard
-          entries={marketEntries}
-          defaultGroupId={defaultGroupId}
-          isLoading={marketLoading}
-          isError={market.isError}
-          onRetry={() => void market.refetch()}
-          onOpen={onOpenMarketToken}
-          onBuy={(entry) => onBuyTarget(entry.asset, entry.priceUsd)}
-        />
       </div>
 
       <CommandPositionsCard
