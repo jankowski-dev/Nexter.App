@@ -1,6 +1,6 @@
 import { LineChart } from '@/components/charts/line-chart';
-import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { fetchBotEquity } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
 import {
@@ -11,6 +11,7 @@ import {
   formatUsd,
   pnlTone,
 } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
@@ -58,61 +59,56 @@ export function BotEquityChart({
   const positive = (change ?? 0) >= 0;
 
   return (
-    <Card>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <CardTitle>Капитал</CardTitle>
-          {current !== undefined ? (
-            <div className="mt-1 flex flex-wrap items-baseline gap-2">
-              <span className="font-mono text-2xl font-semibold tabular-nums text-zinc-900">
-                {formatUsd(String(current))}
-              </span>
-              {change !== null ? (
-                <span className={`font-mono text-sm ${pnlTone(String(change))}`}>
-                  {formatSignedUsd(String(change))}
-                  {changePct !== null ? ` · ${formatPct(String(changePct))}` : ''}
-                </span>
-              ) : null}
-              {change !== null ? (
-                <span className="text-[11px] text-zinc-400">изменение за {rangeLabel(days)}</span>
-              ) : null}
-            </div>
-          ) : (
-            <CardDescription>Снимки капитала появятся после первого тика.</CardDescription>
-          )}
+    <Card className="robot-card robot-chart-card">
+      <div className="robot-chart-head">
+        <div className="min-w-0">
+          <h3 className="robot-card-title">Капитал робота</h3>
+          <p className="robot-card-sub">Живой капитал = свободные стейблы + стоимость позиций</p>
         </div>
-        <div className="flex gap-1">
-          {RANGES.map((range) => (
-            <Button
-              key={range}
-              type="button"
-              variant={days === range ? 'primary' : 'secondary'}
-              className="h-7 px-2 text-xs"
-              onClick={() => setDays(range)}
-            >
-              {rangeLabel(range)}
-            </Button>
-          ))}
-        </div>
+        <SegmentedControl
+          value={String(days)}
+          onChange={(value) => setDays(Number(value) as (typeof RANGES)[number])}
+          options={RANGES.map((range) => ({
+            value: String(range),
+            label: rangeLabel(range),
+            testId: `bot-chart-range-${range}`,
+          }))}
+          ariaLabel="Период графика капитала"
+          size="sm"
+          tone="sky"
+        />
       </div>
 
+      {current !== undefined ? (
+        <div className="robot-chart-meta">
+          <span className="robot-chart-value">{formatUsd(String(current))}</span>
+          {change !== null ? (
+            <span className={cn('robot-chart-change', pnlTone(String(change)))}>
+              {formatSignedUsd(String(change))}
+              {changePct !== null ? ` · ${formatPct(String(changePct))}` : ''}
+            </span>
+          ) : null}
+          {change !== null ? (
+            <span className="robot-chart-range">изменение за {rangeLabel(days)}</span>
+          ) : null}
+        </div>
+      ) : null}
+
       {equity.isPending ? (
-        <div className="mt-4 h-56 animate-pulse rounded-lg bg-zinc-100" />
+        <div className="robot-chart-skeleton" />
       ) : equity.isError ? (
-        <p className="mt-4 text-sm text-red-700">
+        <p className="robot-chart-message robot-chart-message--error">
           {toRussianError(equity.error, 'Не удалось загрузить капитал')}
         </p>
       ) : points.length < 2 ? (
-        <p className="mt-4 rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-sm text-zinc-500">
-          Недостаточно снимков капитала за выбранный период.
-        </p>
+        <p className="robot-chart-message">Недостаточно снимков капитала за выбранный период.</p>
       ) : (
-        <div className="mt-3">
+        <div className="robot-chart-canvas">
           <LineChart
             points={points}
-            height={220}
+            height={150}
             color={positive ? 'var(--positive)' : 'var(--negative)'}
-            strokeWidth={2}
+            strokeWidth={2.2}
             formatValue={(value) => formatUsd(String(value))}
           />
         </div>

@@ -626,6 +626,19 @@ html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trad
 
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
   :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-button.ui2-danger-ghost[data-variant='ghost'] {
+  color: var(--nx-danger-strong) !important;
+}
+
+html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
+  :is(#main, .drawer-panel, .ui-confirm-panel)
+  .ui-button.ui2-danger-ghost[data-variant='ghost']:hover:not(:disabled) {
+  background: var(--nx-danger-soft) !important;
+  color: var(--nx-danger-strong) !important;
+}
+
+html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
+  :is(#main, .drawer-panel, .ui-confirm-panel)
   .ui-button[data-variant='danger'] {
   border-color: var(--nx-danger) !important;
   background: var(--nx-danger) !important;
@@ -740,6 +753,12 @@ html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trad
 }
 
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
+  :is(#main, .drawer-panel)
+  .ui-input.ui2-unit-input {
+  padding-right: 46px !important;
+}
+
+html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
   :is(#main, .drawer-panel, .ui-confirm-panel)
   .ui-textarea {
   min-height: 88px !important;
@@ -822,6 +841,13 @@ html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trad
   color: var(--nx-text) !important;
   font-size: var(--nx-fs-small) !important;
   box-shadow: none !important;
+}
+
+html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
+  :is(#main, .drawer-panel)
+  .ui-select.ui2-icon-select
+  .ui-select-trigger {
+  padding-left: 34px !important;
 }
 
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
@@ -968,16 +994,16 @@ html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trad
 
 /* Filter chips */
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
-  #main
+  :is(#main, .drawer-panel)
   .ui-filter-tabs,
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
-  #main
+  :is(#main, .drawer-panel)
   .files-groups {
   gap: 7px !important;
 }
 
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
-  #main
+  :is(#main, .drawer-panel)
   .ui-filter-tab {
   display: inline-flex;
   align-items: center;
@@ -999,17 +1025,17 @@ html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trad
 }
 
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
-  #main
+  :is(#main, .drawer-panel)
   .ui-filter-tab:hover {
   border-color: var(--nx-border-strong) !important;
   color: var(--nx-text) !important;
 }
 
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
-  #main
+  :is(#main, .drawer-panel)
   .ui-filter-tab[aria-selected='true'],
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
-  #main
+  :is(#main, .drawer-panel)
   .ui-filter-tab[aria-pressed='true'] {
   border-color: var(--nx-primary-border) !important;
   background: var(--nx-primary-soft) !important;
@@ -1018,7 +1044,7 @@ html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trad
 }
 
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
-  #main
+  :is(#main, .drawer-panel)
   .ui-filter-count {
   display: inline-grid;
   place-items: center;
@@ -1035,11 +1061,11 @@ html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trad
 }
 
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
-  #main
+  :is(#main, .drawer-panel)
   .ui-filter-tab[aria-selected='true']
   .ui-filter-count,
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
-  #main
+  :is(#main, .drawer-panel)
   .ui-filter-tab[aria-pressed='true']
   .ui-filter-count {
   background: var(--nx-surface) !important;
@@ -1048,10 +1074,10 @@ html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trad
 
 /* Segmented control + workspace view toggle */
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
-  #main
+  :is(#main, .drawer-panel)
   .ui-segmented,
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
-  #main
+  :is(#main, .drawer-panel)
   .ui2-view-toggle {
   display: inline-flex;
   flex-wrap: wrap;
@@ -1064,11 +1090,11 @@ html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trad
 }
 
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
-  #main
+  :is(#main, .drawer-panel)
   .ui-segmented
   .ui-segmented-option,
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
-  #main
+  :is(#main, .drawer-panel)
   .ui2-view-toggle
   .ui2-view-toggle-option {
   display: inline-flex;
@@ -1090,7 +1116,7 @@ html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trad
 }
 
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
-  #main
+  :is(#main, .drawer-panel)
   .ui2-view-toggle
   .ui2-view-toggle-option {
   width: 28px !important;
@@ -1098,26 +1124,26 @@ html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trad
 }
 
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
-  #main
+  :is(#main, .drawer-panel)
   .ui-segmented
   .ui-segmented-option:hover,
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
-  #main
+  :is(#main, .drawer-panel)
   .ui2-view-toggle
   .ui2-view-toggle-option:hover {
   color: var(--nx-text) !important;
 }
 
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
-  #main
+  :is(#main, .drawer-panel)
   .ui-segmented
   .ui-segmented-option[aria-selected='true'],
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
-  #main
+  :is(#main, .drawer-panel)
   .ui-segmented
   .ui-segmented-option[aria-pressed='true'],
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
-  #main
+  :is(#main, .drawer-panel)
   .ui2-view-toggle
   .ui2-view-toggle-option[aria-pressed='true'] {
   border-color: var(--nx-border) !important;
@@ -1129,7 +1155,7 @@ html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trad
 
 /* Section navigation tabs — underline, per UI Kit 2.0 Tabs */
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
-  #main
+  :is(#main, .drawer-panel)
   .ui-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -1138,7 +1164,7 @@ html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trad
 }
 
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
-  #main
+  :is(#main, .drawer-panel)
   .ui-tab {
   display: inline-flex;
   align-items: center;
@@ -1162,16 +1188,16 @@ html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trad
 }
 
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
-  #main
+  :is(#main, .drawer-panel)
   .ui-tab:hover {
   color: var(--nx-text) !important;
 }
 
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
-  #main
+  :is(#main, .drawer-panel)
   .ui-tab[aria-selected='true'],
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
-  #main
+  :is(#main, .drawer-panel)
   .ui-tab--active {
   border-bottom-color: var(--nx-primary) !important;
   color: var(--nx-text) !important;
@@ -1179,7 +1205,7 @@ html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trad
 }
 
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
-  #main
+  :is(#main, .drawer-panel)
   .ui-tab:focus-visible {
   outline: none;
   box-shadow: var(--nx-focus-ring) !important;
@@ -4756,25 +4782,106 @@ html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-muted {
 html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-capital-line {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
+  align-items: stretch;
+  gap: 0;
+  min-width: 0;
+  padding: 3px;
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-md);
+  background: var(--nx-surface-2);
   color: var(--nx-text-2);
-  font-size: 11.5px;
-  line-height: 1.3;
 }
 
-html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-capital-line b {
+html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-capital-fact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 5px 9px;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-capital-fact + .toc-capital-fact {
+  border-left: 1px solid var(--nx-border);
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-capital-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-sm);
+  background: var(--nx-surface);
+  color: var(--nx-text-2);
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-capital-icon--primary {
+  border-color: var(--nx-primary-border);
+  background: var(--nx-primary-soft);
+  color: var(--nx-primary-strong);
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-capital-icon .om-icon {
+  width: 15px;
+  height: 15px;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-capital-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-capital-label {
+  color: var(--nx-text-3);
+  font-size: var(--nx-fs-micro);
+  font-weight: var(--nx-fw-medium);
+  line-height: 1.15;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-capital-value-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-capital-value {
   color: var(--nx-text);
   font-family: var(--nx-font-mono);
+  font-size: var(--nx-fs-small);
   font-weight: var(--nx-fw-semibold);
+  line-height: 1.2;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
-html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-capital-line .text-positive {
+html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-capital-delta {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-full);
+  background: var(--nx-surface);
+  color: var(--nx-text-2);
+  font-size: 10.5px;
+  font-weight: var(--nx-fw-semibold);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-capital-delta.text-positive {
+  border-color: var(--nx-success-border);
+  background: var(--nx-success-soft);
   color: var(--nx-success-strong);
 }
 
-html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-capital-line .text-negative {
+html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-capital-delta.text-negative {
+  border-color: var(--nx-danger-border);
+  background: var(--nx-danger-soft);
   color: var(--nx-danger-strong);
 }
 
@@ -6161,4 +6268,1372 @@ html[data-ui='v2'][data-ui-scope='trading-finance']
   .om-modal
   .om-asset-option.is-selected {
   background: var(--nx-primary-soft) !important;
+}
+
+html:not([data-ui='v2']) .drawer-panel.robot-sheet {
+  --nx-font-sans: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --nx-font-mono: 'JetBrains Mono', 'Cascadia Mono', ui-monospace, Consolas, monospace;
+  --nx-fs-h2: 18px;
+  --nx-fs-small: 13px;
+  --nx-fs-caption: 12px;
+  --nx-fs-micro: 11px;
+  --nx-fw-regular: 400;
+  --nx-fw-medium: 500;
+  --nx-fw-semibold: 600;
+  --nx-radius-sm: 8px;
+  --nx-radius-md: 12px;
+  --nx-radius-lg: 16px;
+  --nx-radius-full: 999px;
+  --nx-shadow-card: 0 1px 2px rgba(20, 18, 38, 0.04), 0 8px 24px -18px rgba(20, 18, 38, 0.22);
+  --nx-shadow-overlay:
+    0 24px 64px -20px rgba(15, 13, 30, 0.38), 0 4px 14px -6px rgba(15, 13, 30, 0.16);
+  --nx-focus-ring: 0 0 0 3px rgba(91, 76, 240, 0.2);
+  --nx-control-sm: 32px;
+  --nx-control-md: 36px;
+  --nx-control-lg: 40px;
+  --nx-bg: #f5f6fa;
+  --nx-surface: #ffffff;
+  --nx-surface-2: #f9f9fc;
+  --nx-surface-3: #f0f1f6;
+  --nx-surface-hover: #f4f4f9;
+  --nx-border: #e7e6ef;
+  --nx-border-strong: #d5d3e1;
+  --nx-text: #1b1829;
+  --nx-text-2: #565168;
+  --nx-text-3: #817c93;
+  --nx-text-inverse: #ffffff;
+  --nx-primary: #5b4cf0;
+  --nx-primary-hover: #4b3de0;
+  --nx-primary-soft: #f1efff;
+  --nx-primary-border: #d8d1ff;
+  --nx-primary-strong: #3f2fc4;
+  --nx-success: #0b9f6e;
+  --nx-success-soft: #e9f9f3;
+  --nx-success-border: #bcebda;
+  --nx-success-strong: #087454;
+  --nx-warning: #b45309;
+  --nx-warning-soft: #fff7ed;
+  --nx-warning-border: #fde1b9;
+  --nx-warning-strong: #8a4307;
+  --nx-danger: #e11d48;
+  --nx-danger-soft: #fff1f4;
+  --nx-danger-border: #ffcfda;
+  --nx-danger-strong: #b3133a;
+}
+
+html:not([data-ui='v2'])[data-theme='dark'] .drawer-panel.robot-sheet {
+  --nx-bg: #111017;
+  --nx-surface: #1a1823;
+  --nx-surface-2: #211f2c;
+  --nx-surface-3: #292635;
+  --nx-surface-hover: #2d2a3a;
+  --nx-border: #2e2b3b;
+  --nx-border-strong: #3e3a52;
+  --nx-text: #f4f3f8;
+  --nx-text-2: #bcb7cc;
+  --nx-text-3: #918ba5;
+  --nx-text-inverse: #15121f;
+  --nx-primary: #7b6cf2;
+  --nx-primary-hover: #8c7ff7;
+  --nx-primary-soft: rgba(123, 108, 242, 0.16);
+  --nx-primary-border: rgba(164, 152, 255, 0.34);
+  --nx-primary-strong: #c9c0ff;
+  --nx-success: #12a87a;
+  --nx-success-soft: rgba(18, 168, 122, 0.14);
+  --nx-success-border: rgba(60, 210, 165, 0.3);
+  --nx-success-strong: #8cebc8;
+  --nx-warning: #d99518;
+  --nx-warning-soft: rgba(217, 149, 24, 0.13);
+  --nx-warning-border: rgba(251, 191, 36, 0.28);
+  --nx-warning-strong: #fbd38d;
+  --nx-danger: #df3058;
+  --nx-danger-soft: rgba(223, 48, 88, 0.14);
+  --nx-danger-border: rgba(251, 113, 133, 0.3);
+  --nx-danger-strong: #ffb1c1;
+  --nx-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --nx-shadow-overlay: 0 24px 70px -16px rgba(0, 0, 0, 0.7), 0 4px 14px -4px rgba(0, 0, 0, 0.4);
+}
+
+/* ============================================================
+   Robot sheets — Variant A «Диспетчерская» (2026-12-20)
+   Owner-approved mockup: design-preview/robot-modals/index.html
+   ============================================================ */
+
+html .drawer-panel.robot-sheet.robot-sheet {
+  width: min(100%, 880px) !important;
+  max-width: 880px !important;
+  background: var(--nx-surface) !important;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-sheet-header {
+  align-items: flex-start !important;
+  padding: 20px 22px 16px !important;
+  border-bottom: 1px solid var(--nx-border) !important;
+}
+
+html .drawer-panel.robot-sheet.robot-detail-sheet .robot-sheet-header {
+  padding-bottom: 0 !important;
+  border-bottom: 0 !important;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-sheet-header > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-sheet-header > div:last-child {
+  height: auto !important;
+  align-items: flex-start !important;
+  padding-top: 2px;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-sheet-body {
+  padding: 18px 22px 22px !important;
+  background: var(--nx-surface-2) !important;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-sheet-footer {
+  padding: 12px 22px 16px !important;
+  background: var(--nx-surface) !important;
+  border-top: 1px solid var(--nx-border) !important;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-sheet-head {
+  min-width: 0;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-sheet-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-bot-avatar {
+  border-color: var(--nx-primary-border) !important;
+  border-radius: var(--nx-radius-md) !important;
+  background: var(--nx-primary-soft) !important;
+  color: var(--nx-primary-strong) !important;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-sheet-title-wrap {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-sheet-title-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 8px;
+  min-width: 0;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-sheet-title {
+  margin: 0;
+  color: var(--nx-text) !important;
+  font-family: var(--nx-font-sans);
+  font-size: var(--nx-fs-h2) !important;
+  font-weight: var(--nx-fw-semibold) !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.02em;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-sheet-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 5px;
+  color: var(--nx-text-3);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-sheet-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-sheet-meta b {
+  color: var(--nx-text-2);
+  font-family: var(--nx-font-mono);
+  font-weight: var(--nx-fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-status-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--nx-success);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-sheet-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  margin-left: auto;
+  padding-top: 7px;
+  color: var(--nx-text-2);
+  font-size: var(--nx-fs-caption);
+  font-weight: var(--nx-fw-medium);
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-sheet-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin-top: 14px;
+  border-bottom: 1px solid var(--nx-border) !important;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-sheet-tabs .ui-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: -1px !important;
+  padding: 8px 0 9px !important;
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--nx-text-3) !important;
+  font-family: var(--nx-font-sans);
+  font-size: var(--nx-fs-caption) !important;
+  font-weight: var(--nx-fw-medium) !important;
+  line-height: 1.35 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition:
+    color 0.14s ease,
+    border-color 0.14s ease;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-sheet-tabs .ui-tab:hover {
+  color: var(--nx-text) !important;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-sheet-tabs .ui-tab[aria-selected='true'],
+html .drawer-panel.robot-sheet.robot-sheet .robot-sheet-tabs .ui-tab--active {
+  border-bottom-color: var(--nx-primary) !important;
+  color: var(--nx-text) !important;
+  font-weight: var(--nx-fw-semibold) !important;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-sheet-tabs .ui-tab:focus-visible {
+  outline: none;
+  box-shadow: var(--nx-focus-ring) !important;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-tab-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--nx-radius-full);
+  background: var(--nx-surface-3);
+  color: var(--nx-text-3);
+  font-family: var(--nx-font-mono);
+  font-size: 10px;
+  font-weight: var(--nx-fw-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .ui-tab[aria-selected='true'] .robot-tab-count {
+  background: var(--nx-primary-soft);
+  color: var(--nx-primary-strong);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-detail-body,
+html .drawer-panel.robot-sheet.robot-sheet .robot-tab-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .text-positive {
+  color: var(--nx-success-strong);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .text-negative {
+  color: var(--nx-danger-strong);
+}
+
+/* Hero metric cards */
+html .drawer-panel.robot-sheet.robot-sheet .robot-hero-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-hero-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-hero-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 88px;
+  padding: 12px 13px;
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-md);
+  background: var(--nx-surface);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-hero-card--primary {
+  border-color: var(--nx-primary-border);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--nx-primary-soft) 72%, var(--nx-surface)),
+    var(--nx-primary-soft)
+  );
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-hero-label {
+  color: var(--nx-text-3);
+  font-size: 10.5px;
+  font-weight: var(--nx-fw-semibold);
+  line-height: 1.25;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-hero-card--primary .robot-hero-label {
+  color: var(--nx-primary-strong);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-hero-value {
+  margin-top: 7px;
+  color: var(--nx-text);
+  font-family: var(--nx-font-mono);
+  font-size: 22px;
+  font-weight: var(--nx-fw-semibold);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-hero-value--sm {
+  font-size: 18px;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-hero-value.text-positive {
+  color: var(--nx-success-strong);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-hero-value.text-negative {
+  color: var(--nx-danger-strong);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-hero-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 5px;
+  margin-top: 4px;
+  color: var(--nx-text-3);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-hero-sub b {
+  color: var(--nx-text);
+  font-family: var(--nx-font-mono);
+  font-weight: var(--nx-fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-hero-sub b.text-positive {
+  color: var(--nx-success-strong);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-hero-sub b.text-negative {
+  color: var(--nx-danger-strong);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--nx-success);
+}
+
+/* Cards */
+html .drawer-panel.robot-sheet.robot-sheet .robot-card {
+  min-width: 0;
+  padding: 16px !important;
+  border: 1px solid var(--nx-border) !important;
+  border-radius: var(--nx-radius-lg) !important;
+  background: var(--nx-surface) !important;
+  box-shadow: var(--nx-shadow-card) !important;
+  color: var(--nx-text) !important;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-card-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-card-title {
+  margin: 0;
+  color: var(--nx-text);
+  font-size: var(--nx-fs-small);
+  font-weight: var(--nx-fw-semibold);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-card-sub {
+  margin: 3px 0 0;
+  color: var(--nx-text-3);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-icon-tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--nx-border);
+  border-radius: 9px;
+  background: var(--nx-surface-2);
+  color: var(--nx-text-2);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-icon-tile--primary {
+  border-color: var(--nx-primary-border);
+  background: var(--nx-primary-soft);
+  color: var(--nx-primary-strong);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-icon-tile--success {
+  border-color: var(--nx-success-border);
+  background: var(--nx-success-soft);
+  color: var(--nx-success-strong);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-icon-tile .om-icon {
+  width: 16px;
+  height: 16px;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-card-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-full);
+  background: var(--nx-surface-2);
+  color: var(--nx-text-2);
+  font-family: var(--nx-font-mono);
+  font-size: var(--nx-fs-micro);
+  font-weight: var(--nx-fw-medium);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-divider {
+  height: 1px;
+  margin: 12px 0;
+  background: var(--nx-border);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-muted {
+  margin: 0;
+  color: var(--nx-text-3);
+  font-size: var(--nx-fs-caption);
+  line-height: 1.4;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-collapse-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--nx-text) !important;
+  font-family: var(--nx-font-sans);
+  font-size: var(--nx-fs-small);
+  font-weight: var(--nx-fw-semibold);
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-collapse-btn svg {
+  width: 15px;
+  height: 15px;
+  color: var(--nx-text-3);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-collapse-btn:focus-visible {
+  outline: none;
+  border-radius: var(--nx-radius-sm);
+  box-shadow: var(--nx-focus-ring);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-link-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-full);
+  background: var(--nx-surface);
+  color: var(--nx-text-2);
+  font-family: var(--nx-font-sans);
+  font-size: 11.5px;
+  font-weight: var(--nx-fw-medium);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 0.14s ease,
+    background-color 0.14s ease,
+    color 0.14s ease;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-link-chip:hover {
+  border-color: var(--nx-primary-border);
+  background: var(--nx-primary-soft);
+  color: var(--nx-primary-strong);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-link-chip:focus-visible {
+  outline: none;
+  box-shadow: var(--nx-focus-ring);
+}
+
+/* Chart */
+html .drawer-panel.robot-sheet.robot-sheet .robot-chart-card {
+  padding: 16px 16px 12px !important;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-chart-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin-top: 10px;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-chart-value {
+  color: var(--nx-text);
+  font-family: var(--nx-font-mono);
+  font-size: 20px;
+  font-weight: var(--nx-fw-semibold);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-chart-change {
+  font-family: var(--nx-font-mono);
+  font-size: var(--nx-fs-caption);
+  font-weight: var(--nx-fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-chart-range {
+  color: var(--nx-text-3);
+  font-size: var(--nx-fs-micro);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-chart-canvas {
+  margin-top: 6px;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-chart-canvas .text-zinc-500 {
+  color: var(--nx-text-3) !important;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-chart-skeleton {
+  height: 150px;
+  margin-top: 12px;
+  border-radius: var(--nx-radius-md);
+  background: var(--nx-surface-3);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-chart-message {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-md);
+  background: var(--nx-surface-2);
+  color: var(--nx-text-3);
+  font-size: var(--nx-fs-caption);
+  line-height: 1.4;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-chart-message--error {
+  border-color: var(--nx-danger-border);
+  background: var(--nx-danger-soft);
+  color: var(--nx-danger-strong);
+}
+
+/* Two-column detail cards, key-values, token chips */
+html .drawer-panel.robot-sheet.robot-sheet .robot-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-token-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-token-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px 0 5px;
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-full);
+  background: var(--nx-surface-2);
+  color: var(--nx-text);
+  font-size: 11.5px;
+  font-weight: var(--nx-fw-semibold);
+  white-space: nowrap;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-token-chain {
+  color: var(--nx-text-3);
+  font-size: 9.5px;
+  font-weight: var(--nx-fw-medium);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-kv-grid--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-kv {
+  min-width: 0;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-kv-label {
+  color: var(--nx-text-3);
+  font-size: 10.5px;
+  line-height: 1.3;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-kv-value {
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--nx-text);
+  font-family: var(--nx-font-mono);
+  font-size: 12.5px;
+  font-weight: var(--nx-fw-semibold);
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Orders table and event list */
+html .drawer-panel.robot-sheet.robot-sheet .robot-table-wrap {
+  overflow-x: auto;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--nx-text-2);
+  font-size: var(--nx-fs-caption);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-table th {
+  padding: 0 10px 8px 0;
+  border-bottom: 1px solid var(--nx-border);
+  color: var(--nx-text-3);
+  font-size: 10.5px;
+  font-weight: var(--nx-fw-semibold);
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-table td {
+  padding: 10px 10px 10px 0;
+  border-bottom: 1px solid var(--nx-border);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-table tr:last-child td {
+  border-bottom: 0;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-table th:last-child,
+html .drawer-panel.robot-sheet.robot-sheet .robot-table td:last-child {
+  padding-right: 0;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-table th.text-right,
+html .drawer-panel.robot-sheet.robot-sheet .robot-table td.text-right {
+  text-align: right;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-table-token {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-table-token .font-semibold {
+  color: var(--nx-text);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-more-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-event-list {
+  display: flex;
+  flex-direction: column;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-event-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--nx-border);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-event-row:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-event-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--nx-border);
+  border-radius: 8px;
+  background: var(--nx-surface-2);
+  color: var(--nx-text-2);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-event-icon .om-icon {
+  width: 14px;
+  height: 14px;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-event-copy {
+  flex: 1;
+  min-width: 0;
+  color: var(--nx-text-3);
+  font-size: var(--nx-fs-caption);
+  line-height: 1.4;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-event-copy b {
+  margin-right: 6px;
+  color: var(--nx-text);
+  font-weight: var(--nx-fw-semibold);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-event-time {
+  flex: none;
+  padding-top: 2px;
+  color: var(--nx-text-3);
+  font-family: var(--nx-font-mono);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+/* Stats panel */
+html .drawer-panel.robot-sheet.robot-sheet .robot-stats-toggle {
+  margin-bottom: 12px;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-stats-scroll {
+  overflow-x: auto;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-stats-head {
+  padding: 0 10px 5px;
+  color: var(--nx-text-3);
+  font-size: 9.5px;
+  font-weight: var(--nx-fw-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-stats-total {
+  padding: 6px 10px;
+  color: var(--nx-text);
+  font-family: var(--nx-font-mono);
+  font-size: 13px;
+  font-weight: var(--nx-fw-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-stats-total-label {
+  color: var(--nx-text-3);
+  font-family: var(--nx-font-sans);
+  font-size: var(--nx-fs-caption);
+  font-weight: var(--nx-fw-regular);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-stats-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-stats-row {
+  padding: 8px 10px;
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-sm);
+  background: var(--nx-surface-2);
+  color: var(--nx-text);
+  font-family: var(--nx-font-mono);
+  font-size: 13px;
+  font-weight: var(--nx-fw-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-stats-symbol {
+  color: var(--nx-text);
+  font-family: var(--nx-font-sans);
+  font-size: var(--nx-fs-small);
+  font-weight: var(--nx-fw-semibold);
+  line-height: 1.25;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-stats-name {
+  color: var(--nx-text-3);
+  font-family: var(--nx-font-sans);
+  font-size: 10.5px;
+  line-height: 1.3;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-stats-note {
+  margin: 0;
+  padding: 0 10px;
+  color: var(--nx-text-3);
+  font-size: var(--nx-fs-caption);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-stats-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 10px;
+  color: var(--nx-danger-strong);
+  font-size: var(--nx-fs-caption);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-inline-retry {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--nx-primary-strong);
+  font-size: var(--nx-fs-caption);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-inline-error {
+  margin: 0;
+  color: var(--nx-danger-strong);
+  font-size: var(--nx-fs-caption);
+  line-height: 1.4;
+}
+
+/* Notices and footer */
+html .drawer-panel.robot-sheet.robot-sheet .robot-notice {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-md);
+  background: var(--nx-surface-2);
+  color: var(--nx-text-2);
+  font-size: var(--nx-fs-caption);
+  line-height: 1.4;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-notice--danger {
+  border-color: var(--nx-danger-border);
+  background: var(--nx-danger-soft);
+  color: var(--nx-danger-strong);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-notice--warning {
+  border-color: var(--nx-warning-border);
+  background: var(--nx-warning-soft);
+  color: var(--nx-warning-strong);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-foot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-foot-hint {
+  margin-right: 4px;
+  color: var(--nx-text-3);
+  font-size: 11.5px;
+  line-height: 1.3;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .ui-button.robot-danger-button[data-variant='ghost'] {
+  color: var(--nx-danger-strong) !important;
+}
+
+/* Edit/create form */
+html .drawer-panel.robot-sheet.robot-sheet .robot-form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-form-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-form-grid {
+  display: grid;
+  gap: 12px;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-form-grid--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-form-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-field--wide {
+  grid-column: 1 / -1;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-field-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--nx-text-3);
+  font-size: 10.5px;
+  font-weight: var(--nx-fw-semibold);
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-field-label small {
+  color: var(--nx-text-3);
+  font-size: 10.5px;
+  font-weight: var(--nx-fw-regular);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-field-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-field-control > .ui-input,
+html .drawer-panel.robot-sheet.robot-sheet .robot-field-control > .ui-select {
+  flex: 1;
+  min-width: 0;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-field-icon {
+  position: absolute;
+  top: 50%;
+  left: 11px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  color: var(--nx-text-3);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-field-icon svg,
+html .drawer-panel.robot-sheet.robot-sheet .robot-field-icon .om-icon {
+  width: 15px;
+  height: 15px;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .ui-input.robot-input-with-icon {
+  padding-left: 34px !important;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .ui-input.robot-input-with-unit {
+  padding-right: 46px !important;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-field-unit {
+  position: absolute;
+  top: 50%;
+  right: 11px;
+  color: var(--nx-text-3);
+  font-size: var(--nx-fs-micro);
+  font-weight: var(--nx-fw-medium);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-select-with-icon .ui-select-trigger {
+  padding-left: 34px !important;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-field-help {
+  color: var(--nx-text-3);
+  font-size: var(--nx-fs-micro);
+  line-height: 1.35;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-switch-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: var(--nx-control-md);
+  padding: 0 10px;
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-md);
+  background: var(--nx-surface-2);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-switch-state {
+  color: var(--nx-text-2);
+  font-size: var(--nx-fs-caption);
+  font-weight: var(--nx-fw-medium);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-token-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-token-search {
+  position: relative;
+  display: block;
+  flex: 1 1 200px;
+  min-width: 170px;
+  margin: 0;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-token-groups {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-token-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-token-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-md);
+  background: var(--nx-surface);
+  color: var(--nx-text);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.14s ease,
+    background-color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-token-option:hover {
+  border-color: var(--nx-primary-border);
+  background: var(--nx-surface-2);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-token-option.is-selected {
+  border-color: var(--nx-primary-border);
+  background: var(--nx-primary-soft);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-token-option:focus-visible {
+  outline: none;
+  box-shadow: var(--nx-focus-ring);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-token-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-token-symbol {
+  overflow: hidden;
+  color: var(--nx-text);
+  font-size: var(--nx-fs-caption);
+  font-weight: var(--nx-fw-semibold);
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-token-name {
+  overflow: hidden;
+  color: var(--nx-text-3);
+  font-size: 10.5px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-token-check {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--nx-border-strong);
+  border-radius: 50%;
+  background: var(--nx-surface);
+  color: transparent;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-token-option.is-selected .robot-token-check {
+  border-color: var(--nx-primary);
+  background: var(--nx-primary);
+  color: #ffffff;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-selected-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 9px 11px;
+  border-radius: var(--nx-radius-md);
+  background: var(--nx-surface-2);
+  color: var(--nx-text-2);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-selected-strip b {
+  color: var(--nx-text);
+  font-family: var(--nx-font-mono);
+  font-weight: var(--nx-fw-semibold);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-projection {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-md);
+  background: var(--nx-surface-2);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-projection-label {
+  color: var(--nx-text-3);
+  font-size: 10px;
+  font-weight: var(--nx-fw-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-projection-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 5px;
+  color: var(--nx-text-2);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-projection-grid b {
+  font-family: var(--nx-font-mono);
+  font-weight: var(--nx-fw-semibold);
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-summary-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--nx-radius-md);
+  background: var(--nx-surface-2);
+  color: var(--nx-text-2);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+html .drawer-panel.robot-sheet.robot-sheet .robot-summary-strip b {
+  color: var(--nx-text);
+  font-family: var(--nx-font-mono);
+  font-weight: var(--nx-fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 720px) {
+  html .drawer-panel.robot-sheet.robot-sheet .robot-sheet-header {
+    padding: 16px 16px 12px !important;
+  }
+
+  html .drawer-panel.robot-sheet.robot-detail-sheet .robot-sheet-header {
+    padding-bottom: 0 !important;
+  }
+
+  html .drawer-panel.robot-sheet.robot-sheet .robot-sheet-body {
+    padding: 14px 16px 18px !important;
+  }
+
+  html .drawer-panel.robot-sheet.robot-sheet .robot-sheet-footer {
+    padding: 12px 16px 14px !important;
+  }
+
+  html .drawer-panel.robot-sheet.robot-sheet .robot-sheet-title {
+    font-size: 17px !important;
+  }
+
+  html .drawer-panel.robot-sheet.robot-sheet .robot-sheet-switch {
+    padding-top: 0;
+  }
+
+  html .drawer-panel.robot-sheet.robot-sheet .robot-hero-grid,
+  html .drawer-panel.robot-sheet.robot-sheet .robot-hero-grid--3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html .drawer-panel.robot-sheet.robot-sheet .robot-two-col,
+  html .drawer-panel.robot-sheet.robot-sheet .robot-form-grid--2,
+  html .drawer-panel.robot-sheet.robot-sheet .robot-form-grid--3,
+  html .drawer-panel.robot-sheet.robot-sheet .robot-token-grid {
+    grid-template-columns: 1fr;
+  }
+
+  html .drawer-panel.robot-sheet.robot-sheet .robot-kv-grid--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html .drawer-panel.robot-sheet.robot-sheet .robot-token-search,
+  html .drawer-panel.robot-sheet.robot-sheet .robot-token-groups {
+    flex-basis: 100%;
+  }
+
+  html .drawer-panel.robot-sheet.robot-sheet .robot-projection-grid {
+    grid-template-columns: 1fr;
+  }
+
+  html .drawer-panel.robot-sheet.robot-sheet .robot-foot-actions {
+    width: 100%;
+    justify-content: flex-start;
+    margin-left: 0;
+  }
+
+  html .drawer-panel.robot-sheet.robot-sheet .robot-foot-hint {
+    width: 100%;
+    margin: 0 0 2px;
+  }
+
+  html .drawer-panel.robot-sheet.robot-sheet .robot-event-time {
+    font-size: 10px;
+  }
 }

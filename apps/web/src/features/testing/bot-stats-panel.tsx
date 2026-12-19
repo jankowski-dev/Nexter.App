@@ -43,32 +43,22 @@ export function BotStatsPanel({
   const averagePf = averageTokenProfitFactor(rows);
 
   return (
-    <div className="rounded-xl bg-zinc-50 p-3.5">
+    <div className="robot-card robot-stats-card">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="flex w-full items-center justify-between gap-3 text-left"
+        className="robot-collapse-btn robot-stats-toggle"
       >
-        <span className="inline-flex items-center gap-2 text-sm font-medium text-zinc-600">
-          Статистика
-          <ChevronDownIcon
-            className={cn(
-              'h-4 w-4 shrink-0 text-zinc-400 transition-transform',
-              open && 'rotate-180',
-            )}
-          />
-        </span>
+        <span>Статистика</span>
+        <ChevronDownIcon
+          className={cn('h-4 w-4 shrink-0 transition-transform', open && 'rotate-180')}
+        />
       </button>
 
-      <div className="mt-3 overflow-x-auto">
+      <div className="robot-stats-scroll">
         <div className="min-w-[620px]">
-          <div
-            className={cn(
-              GRID,
-              'px-2.5 pb-1 text-[9px] font-medium uppercase tracking-wide text-zinc-400',
-            )}
-          >
+          <div className={cn(GRID, 'robot-stats-head')}>
             <span />
             <span className="text-right">PL</span>
             <span className="text-right">Доход</span>
@@ -77,8 +67,8 @@ export function BotStatsPanel({
             <span className="text-right">Сделок</span>
           </div>
 
-          <div className={cn(GRID, 'px-2.5 py-1.5 font-mono text-[13px] font-medium tabular-nums')}>
-            <span className="font-sans text-xs font-normal text-zinc-500">Итого</span>
+          <div className={cn(GRID, 'robot-stats-total')}>
+            <span className="robot-stats-total-label">Итого</span>
             <span className={cn('text-right', pnlTone(stats.realizedPnlUsd))}>
               {formatSignedUsd(stats.realizedPnlUsd)}
             </span>
@@ -89,27 +79,21 @@ export function BotStatsPanel({
           </div>
 
           {open ? (
-            <div className="mt-1 space-y-2">
+            <div className="robot-stats-rows">
               {loading ? (
-                <p className="px-2.5 text-xs text-zinc-400">Загружаю…</p>
+                <p className="robot-stats-note">Загружаю…</p>
               ) : error ? (
-                <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 text-xs text-red-700">
+                <div className="robot-stats-error">
                   <span>{error}</span>
-                  <button type="button" className="text-sky-600 underline" onClick={onRetry}>
+                  <button type="button" className="robot-inline-retry" onClick={onRetry}>
                     Повторить
                   </button>
                 </div>
               ) : rows.length === 0 ? (
-                <p className="px-2.5 text-xs text-zinc-400">Сделок пока нет.</p>
+                <p className="robot-stats-note">Сделок пока нет.</p>
               ) : (
                 rows.map((row) => (
-                  <div
-                    key={row.asset.id}
-                    className={cn(
-                      GRID,
-                      'rounded-lg border border-zinc-200 bg-white px-2.5 py-2 font-mono text-[13px] font-medium tabular-nums',
-                    )}
-                  >
+                  <div key={row.asset.id} className={cn(GRID, 'robot-stats-row')}>
                     <div className="flex min-w-0 items-center gap-2.5">
                       <TokenIcon
                         logoUrl={row.asset.logoUrl}
@@ -117,10 +101,8 @@ export function BotStatsPanel({
                         className="h-8 w-8 text-[10px]"
                       />
                       <div className="min-w-0">
-                        <div className="truncate font-sans text-sm font-semibold text-zinc-900">
-                          {row.asset.symbol}
-                        </div>
-                        <div className="truncate font-sans text-[11px] font-normal text-zinc-500">
+                        <div className="robot-stats-symbol">{row.asset.symbol}</div>
+                        <div className="robot-stats-name">
                           {row.asset.name} · {row.asset.chainCode}
                         </div>
                       </div>

@@ -4,18 +4,9 @@ import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { Drawer } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
 import { FilterTabs } from '@/components/ui/filter-tabs';
-import {
-  CheckIcon,
-  FolderIcon,
-  PencilIcon,
-  PlayIcon,
-  SortIcon,
-  StopIcon,
-} from '@/components/ui/icons';
+import { FolderIcon, PencilIcon, PlayIcon, SortIcon, StopIcon } from '@/components/ui/icons';
 import { PageHeader } from '@/components/ui/page-header';
-import { Select } from '@/components/ui/select';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
-import { TokenIcon } from '@/components/token-icon';
 import {
   deleteTradingBot,
   closeTradingBotPositions,
@@ -30,11 +21,10 @@ import {
   updateTradingBot,
 } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
-import { formatPrice, formatUsd } from '@/lib/format';
 import { useConfirm } from '@/lib/confirm';
 import { useUi2Scope } from '@/lib/ui-v2';
 import { TradingSectionLayout } from '../trading/trading-section-layout';
-import { useRuntimeSettings } from '../settings/use-settings';
+import { useRuntimeSettings, useTokenSettings } from '../settings/use-settings';
 import { WorkspaceMenu } from '../workspace/workspace-menu';
 import { filterBySearch } from '@/lib/search';
 import { useAutoDismissNotice } from '@/lib/use-auto-dismiss-notice';
@@ -48,28 +38,13 @@ import type {
   BotUpdateRequest,
 } from '@nexter/contracts';
 import { BotDetailDrawer } from './bot-detail-drawer';
+import { BotFormDrawer, type BotFormState, type StaticProjection } from './bot-form-drawer';
 import { fetchSandboxPresets } from '../sandbox/sandbox-api';
 import { BotCard } from './bot-card';
-import { TokenGroupTabs } from '../watchlist/token-groups';
 import { StrategyIcon } from './strategy-icon';
-import { StrategyParamInputs } from './strategy-param-inputs';
 import { formatStrategyParamValue, formToParams, paramsToForm } from './strategy-params';
 
 type Sort = 'pnl' | 'equity' | 'profitFactor';
-
-type BotFormState = {
-  name: string;
-  strategyKey: string;
-  strategyParams: Record<string, string>;
-  tokenAssetIds: string[];
-  budgetUsd: string;
-  maxPositions: string;
-  positionSizePct: string;
-  feeBps: string;
-  slippageBps: string;
-  maxDailyLossPct: string;
-  cooldownMinutes: string;
-};
 
 const sortOptions: Array<{ value: Sort; label: string }> = [
   { value: 'pnl', label: 'По PL' },
@@ -137,6 +112,7 @@ function compareBots(a: BotSummary, b: BotSummary, sort: Sort): number {
 
 export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
   const runtime = useRuntimeSettings();
+  const tokenSettings = useTokenSettings();
   const ui2 = useUi2Scope();
   const queryClient = useQueryClient();
   const confirm = useConfirm();
@@ -194,7 +170,16 @@ export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
     ? allTokenEntries.filter((entry) => entry.groupIds.includes(tokenGroupId))
     : [];
   const selectedTemplate = templates.find((template) => template.key === botForm.strategyKey);
-  const staticProjection = (() => {
+  const groupName = groups.find((group) => group.id === tokenGroupId)?.name ?? null;
+  const tokenLoading = watchlistGroups.isPending || watchlist.isPending;
+  const tokenError =
+    watchlistGroups.isError || watchlist.isError
+      ? toRussianError(
+          watchlist.error ?? watchlistGroups.error,
+          'Не удалось загрузить Базу токенов',
+        )
+      : null;
+  const staticProjection: StaticProjection = (() => {
     if (selectedTemplate?.key !== 'static_limit') return null;
     const buy = Number(botForm.strategyParams.buyPriceUsd);
     const stop = Number(botForm.strategyParams.stopPriceUsd);
@@ -254,7 +239,7 @@ export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
       return;
     }
     if (tokenGroupInitialized) return;
-    if (watchlistGroups.isPending || watchlist.isPending) return;
+    if (watchlistGroups.isPending || watchlist.isPending || tokenSettings.isPending) return;
     const currentGroupHasSelected =
       tokenGroupId !== null &&
       allTokenEntries.some(
@@ -268,9 +253,15 @@ export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
     const selectedEntry = botForm.tokenAssetIds
       .map((id) => allTokenEntries.find((entry) => entry.asset.id === id))
       .find((entry) => Boolean(entry));
+    const configuredGroupId = tokenSettings.data?.robotGroupId ?? null;
+    const configuredGroup =
+      configuredGroupId && groups.some((group) => group.id === configuredGroupId)
+        ? configuredGroupId
+        : null;
     const preferred =
       selectedEntry?.groupIds.find((id) => groups.some((group) => group.id === id)) ??
       selectedEntry?.groupId ??
+      configuredGroup ??
       defaultGroup?.id ??
       groups[0]?.id ??
       null;
@@ -281,6 +272,8 @@ export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
     tokenGroupInitialized,
     watchlistGroups.isPending,
     watchlist.isPending,
+    tokenSettings.isPending,
+    tokenSettings.data?.robotGroupId,
     allTokenEntries,
     groups,
     defaultGroup,
@@ -382,7 +375,7 @@ export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
     setEditingBot(null);
     setDuplicateOfBotId(null);
     setTokenGroupInitialized(false);
-    setTokenGroupId(defaultGroup?.id ?? null);
+    setTokenGroupId(tokenSettings.data?.robotGroupId ?? defaultGroup?.id ?? null);
     setBotForm(emptyBotForm(templates[0], runtime));
     setBotError(null);
     setBotDialogOpen(true);
@@ -408,7 +401,7 @@ export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
       strategyKey: detail.strategy.key,
       strategyParams: paramsToForm(detail.strategyParams),
       tokenAssetIds: detail.tokens.map((token) => token.assetId),
-      budgetUsd: detail.bot.budgetUsd,
+      budgetUsd: new Decimal(detail.bot.budgetUsd).toFixed(),
       maxPositions: String(detail.bot.maxPositions),
       positionSizePct: String(detail.bot.positionSizePct),
       feeBps: String(detail.bot.feeBps),
@@ -458,7 +451,7 @@ export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
       strategyKey: detail.strategy.key,
       strategyParams: paramsToForm(detail.strategyParams),
       tokenAssetIds: detail.tokens.map((token) => token.assetId),
-      budgetUsd: detail.bot.budgetUsd,
+      budgetUsd: new Decimal(detail.bot.budgetUsd).toFixed(),
       maxPositions: String(detail.bot.maxPositions),
       positionSizePct: String(detail.bot.positionSizePct),
       feeBps: String(detail.bot.feeBps),
@@ -488,15 +481,6 @@ export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
 
   function openEditBotFromDetail(bot: BotSummary) {
     void openEditBot(bot);
-  }
-
-  function changeStrategy(key: string) {
-    const template = templates.find((item) => item.key === key);
-    setBotForm((current) => ({
-      ...current,
-      strategyKey: key,
-      strategyParams: paramsToForm(template?.defaultParams ?? defaultParams),
-    }));
   }
 
   function submitBot() {
@@ -704,310 +688,41 @@ export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
             archiveMutation.mutate(id);
           }
         }}
+        onShowStrategy={(template) => setStrategyDetail(template)}
         busy={busy}
       />
 
-      <Drawer
+      <BotFormDrawer
         open={botDialogOpen}
+        editingBot={editingBot}
+        form={botForm}
+        setForm={setBotForm}
+        templates={templates}
+        selectedTemplate={selectedTemplate}
+        presetId={presetId}
+        presetOptions={(promotedPresets.data?.presets ?? []).map((preset) => ({
+          id: preset.id,
+          name: preset.name,
+        }))}
+        onPresetChange={applyPreset}
+        groups={groups}
+        groupName={groupName}
+        tokenGroupId={tokenGroupId}
+        onTokenGroupChange={(id) => {
+          setTokenGroupId(id);
+          setTokenGroupInitialized(true);
+        }}
+        tokensInGroup={tokensInGroup}
+        allTokens={allTokenEntries}
+        tokenLoading={tokenLoading}
+        tokenError={tokenError}
+        onShowStrategy={(template) => setStrategyDetail(template)}
+        staticProjection={staticProjection}
+        error={botError}
+        saving={createBotMutation.isPending || updateBotMutation.isPending}
+        onSubmit={submitBot}
         onClose={closeBotDialog}
-        title={editingBot ? 'Настройки робота' : 'Новый робот'}
-        titleIcon={<StrategyIcon icon={selectedTemplate?.icon ?? 'beaker'} className="h-8 w-8" />}
-        size="lg"
-        footer={
-          <>
-            <Button variant="ghost" onClick={closeBotDialog}>
-              Отмена
-            </Button>
-            <Button
-              onClick={submitBot}
-              disabled={
-                createBotMutation.isPending ||
-                updateBotMutation.isPending ||
-                !botForm.name.trim() ||
-                botForm.tokenAssetIds.length === 0
-              }
-            >
-              {editingBot ? 'Сохранить' : 'Создать'}
-            </Button>
-          </>
-        }
-      >
-        <div className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block text-sm text-zinc-600">
-              Название
-              <Input
-                className="mt-1"
-                value={botForm.name}
-                onChange={(event) => setBotForm({ ...botForm, name: event.target.value })}
-                placeholder="Momentum BSC"
-              />
-            </label>
-            {!editingBot ? (
-              <label className="block text-sm text-zinc-600">
-                Пресет из песочницы
-                <Select
-                  className="mt-1"
-                  value={presetId}
-                  onChange={(event) => applyPreset(event.target.value)}
-                >
-                  <option value="">Без пресета</option>
-                  {(promotedPresets.data?.presets ?? []).map((preset) => (
-                    <option key={preset.id} value={preset.id}>
-                      {preset.name}
-                    </option>
-                  ))}
-                </Select>
-                <span className="mt-1 block text-[11px] text-zinc-500">
-                  Заполняет стратегию и параметры; их можно изменить до создания.
-                </span>
-              </label>
-            ) : null}
-            <label className="block text-sm text-zinc-600">
-              Стратегия
-              <Select
-                className="mt-1"
-                value={botForm.strategyKey}
-                onChange={(event) => changeStrategy(event.target.value)}
-              >
-                {templates.map((template) => (
-                  <option key={template.key} value={template.key}>
-                    {template.name}
-                  </option>
-                ))}
-              </Select>
-              {selectedTemplate?.key === 'static_limit' ? (
-                <p className="mt-1 text-[11px] leading-4 text-amber-700">
-                  Для «Статичного лимита» нужен ровно один токен. Цены покупки, стопа и тейка
-                  задаются в USD.
-                </p>
-              ) : null}
-            </label>
-          </div>
-
-          <div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-sm font-medium text-zinc-800">Токены</div>
-              <div className="text-xs text-zinc-500">Выбрано: {botForm.tokenAssetIds.length}</div>
-            </div>
-            <div className="mt-2">
-              <TokenGroupTabs
-                groups={groups}
-                value={tokenGroupId}
-                onChange={(id) => {
-                  setTokenGroupId(id);
-                  setTokenGroupInitialized(true);
-                }}
-                showAll={false}
-              />
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-              {watchlistGroups.isPending || watchlist.isPending ? (
-                <p className="col-span-full text-xs text-zinc-500">Загрузка токенов…</p>
-              ) : watchlistGroups.isError || watchlist.isError ? (
-                <p className="col-span-full text-xs text-red-700">
-                  {toRussianError(
-                    watchlist.error ?? watchlistGroups.error,
-                    'Не удалось загрузить Базу токенов',
-                  )}
-                </p>
-              ) : tokensInGroup.length === 0 ? (
-                <p className="col-span-full text-xs text-zinc-500">В этой группе нет токенов.</p>
-              ) : (
-                tokensInGroup.map((entry) => {
-                  const checked = botForm.tokenAssetIds.includes(entry.asset.id);
-                  return (
-                    <button
-                      key={entry.asset.id}
-                      type="button"
-                      aria-pressed={checked}
-                      onClick={() =>
-                        setBotForm((current) => ({
-                          ...current,
-                          tokenAssetIds: checked
-                            ? current.tokenAssetIds.filter((id) => id !== entry.asset.id)
-                            : [...current.tokenAssetIds, entry.asset.id],
-                        }))
-                      }
-                      className={`flex min-w-0 items-center gap-2 rounded-xl border p-2 text-left transition ${
-                        checked
-                          ? 'border-sky-600 bg-sky-50/70'
-                          : 'border-zinc-200 bg-white hover:border-zinc-300'
-                      }`}
-                    >
-                      {checked ? (
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sky-600 text-white">
-                          <CheckIcon className="h-4 w-4" />
-                        </span>
-                      ) : (
-                        <TokenIcon
-                          logoUrl={entry.logoUrl ?? entry.asset.logoUrl}
-                          symbol={entry.asset.symbol}
-                          className="h-8 w-8 text-[9px]"
-                        />
-                      )}
-                      <div className="min-w-0">
-                        <div className="truncate text-sm font-semibold text-zinc-900">
-                          {entry.asset.symbol}
-                        </div>
-                        <div className="truncate text-[10px] text-zinc-500">{entry.asset.name}</div>
-                      </div>
-                    </button>
-                  );
-                })
-              )}
-            </div>
-          </div>
-
-          {selectedTemplate ? (
-            <div className="rounded-xl border border-zinc-200 bg-zinc-50/60 p-3">
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <div className="text-sm font-medium text-zinc-800">
-                  Параметры стратегии · {selectedTemplate.name}
-                </div>
-                <button
-                  type="button"
-                  className="text-xs text-emerald-700 hover:underline"
-                  onClick={() => setStrategyDetail(selectedTemplate)}
-                >
-                  Что это за стратегия?
-                </button>
-              </div>
-              <StrategyParamInputs
-                template={selectedTemplate}
-                values={botForm.strategyParams}
-                onChange={(key, value) =>
-                  setBotForm((current) => ({
-                    ...current,
-                    strategyParams: { ...current.strategyParams, [key]: value },
-                  }))
-                }
-              />
-              {staticProjection ? (
-                <div className="mt-3 rounded-lg border border-zinc-200 bg-white px-3 py-2">
-                  <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-400">
-                    Расчёт одной позиции
-                  </div>
-                  <div className="mt-1 grid gap-1 text-xs sm:grid-cols-3">
-                    <div className="text-zinc-600">
-                      В позиции:{' '}
-                      <span className="font-medium text-zinc-900">
-                        {formatUsd(staticProjection.allocation.toFixed(2))}
-                      </span>
-                    </div>
-                    <div className="text-red-700">
-                      Стоп: −{formatUsd(staticProjection.loss.toFixed(2))} (−
-                      {staticProjection.lossPct.toFixed(2)}%)
-                    </div>
-                    <div className="text-emerald-700">
-                      Тейк: +{formatUsd(staticProjection.profit.toFixed(2))} (+
-                      {staticProjection.profitPct.toFixed(2)}%)
-                    </div>
-                  </div>
-                  <div className="mt-1 text-[11px] text-zinc-400">
-                    Без комиссии и проскальзывания. Цена покупки —{' '}
-                    {formatPrice(String(Number(botForm.strategyParams.buyPriceUsd)))}.
-                  </div>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-
-          <div className="rounded-xl border border-zinc-200 bg-zinc-50/60 p-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-sm font-medium text-zinc-800">Дополнительные настройки</div>
-              <div className="text-[11px] text-zinc-500">Бюджет, лимиты и исполнение</div>
-            </div>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <label className="block text-sm text-zinc-600">
-                Бюджет, USD
-                <Input
-                  className="mt-1"
-                  type="number"
-                  min={100}
-                  step={100}
-                  value={botForm.budgetUsd}
-                  onChange={(event) => setBotForm({ ...botForm, budgetUsd: event.target.value })}
-                  disabled={Boolean(editingBot)}
-                />
-              </label>
-              <label className="block text-sm text-zinc-600">
-                Макс. позиций
-                <Input
-                  className="mt-1"
-                  type="number"
-                  min={1}
-                  max={20}
-                  value={botForm.maxPositions}
-                  onChange={(event) => setBotForm({ ...botForm, maxPositions: event.target.value })}
-                />
-              </label>
-              <label className="block text-sm text-zinc-600">
-                Размер позиции, %
-                <Input
-                  className="mt-1"
-                  type="number"
-                  min={1}
-                  max={100}
-                  value={botForm.positionSizePct}
-                  onChange={(event) =>
-                    setBotForm({ ...botForm, positionSizePct: event.target.value })
-                  }
-                />
-              </label>
-              <label className="block text-sm text-zinc-600">
-                Пауза после сделки, мин
-                <Input
-                  className="mt-1"
-                  type="number"
-                  min={0}
-                  max={1440}
-                  value={botForm.cooldownMinutes}
-                  onChange={(event) =>
-                    setBotForm({ ...botForm, cooldownMinutes: event.target.value })
-                  }
-                />
-              </label>
-              <label className="block text-sm text-zinc-600">
-                Комиссия, bps
-                <Input
-                  className="mt-1"
-                  type="number"
-                  min={0}
-                  max={500}
-                  value={botForm.feeBps}
-                  onChange={(event) => setBotForm({ ...botForm, feeBps: event.target.value })}
-                />
-              </label>
-              <label className="block text-sm text-zinc-600">
-                Проскальзывание, bps
-                <Input
-                  className="mt-1"
-                  type="number"
-                  min={0}
-                  max={500}
-                  value={botForm.slippageBps}
-                  onChange={(event) => setBotForm({ ...botForm, slippageBps: event.target.value })}
-                />
-              </label>
-              <label className="block text-sm text-zinc-600">
-                Дневной лимит убытка, %
-                <Input
-                  className="mt-1"
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={botForm.maxDailyLossPct}
-                  onChange={(event) =>
-                    setBotForm({ ...botForm, maxDailyLossPct: event.target.value })
-                  }
-                />
-              </label>
-            </div>
-          </div>
-          {botError ? <p className="text-sm text-red-700">{botError}</p> : null}
-        </div>
-      </Drawer>
+      />
 
       <Drawer
         open={Boolean(strategyDetail)}

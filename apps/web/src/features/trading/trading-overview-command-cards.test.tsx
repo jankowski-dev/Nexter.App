@@ -200,6 +200,10 @@ describe('CommandTradingCard', () => {
     expect(html).toContain('Капитал');
     expect(html).toContain('% к пополнению');
     expect(html).toContain('Пополнено');
+    expect(html).toContain('toc-capital-line');
+    expect(html.match(/toc-capital-fact/g)).toHaveLength(2);
+    expect(html).toContain('toc-capital-icon--primary');
+    expect(html).toContain('toc-capital-delta text-negative');
     expect(html).not.toContain('toc-alloc-inline');
     expect(html).toContain('Ордера');
     expect(html).not.toContain('К позициям');

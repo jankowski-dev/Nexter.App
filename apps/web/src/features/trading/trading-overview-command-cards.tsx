@@ -187,16 +187,35 @@ export function CommandTradingCard({ summary }: { summary: CommandPortfolioSumma
             <span className="toc-muted">+{summary.activeTokens.length - 8}</span>
           ) : null}
         </div>
-        <div className="toc-capital-line">
-          <span>
-            Капитал <b>{formatUsd(summary.capital)}</b>
-          </span>
-          {summary.capitalDiff !== null ? (
-            <span className={capitalDiffTone}>{formatPct(summary.capitalDiff)} к пополнению</span>
-          ) : null}
-          <span>
-            Пополнено <b>{formatUsd(summary.deposits)}</b>
-          </span>
+        <div className="toc-capital-line" role="group" aria-label="Капитал и пополнения">
+          <div className="toc-capital-fact">
+            <span className="toc-capital-icon toc-capital-icon--primary" aria-hidden="true">
+              <OmIcon name="wallet" />
+            </span>
+            <span className="toc-capital-copy">
+              <span className="toc-capital-label">Капитал</span>
+              <span className="toc-capital-value-row">
+                <b className="toc-capital-value">{formatUsd(summary.capital)}</b>
+                {summary.capitalDiff !== null ? (
+                  <span
+                    className={cn('toc-capital-delta', capitalDiffTone)}
+                    title="Разница капитала к сумме пополнений"
+                  >
+                    {formatPct(summary.capitalDiff)} к пополнению
+                  </span>
+                ) : null}
+              </span>
+            </span>
+          </div>
+          <div className="toc-capital-fact">
+            <span className="toc-capital-icon" aria-hidden="true">
+              <OmIcon name="deposit" />
+            </span>
+            <span className="toc-capital-copy">
+              <span className="toc-capital-label">Пополнено</span>
+              <b className="toc-capital-value">{formatUsd(summary.deposits)}</b>
+            </span>
+          </div>
         </div>
       </div>
     </Card>
