@@ -2,6 +2,12 @@
 
 Record of owner requests/batches, their interpretation and where outcomes are recorded. Gists preserve intent, not verbatim long prompts. Newest first.
 
+## 2026-12-20 — Robot modals concepts + manual-trading footer
+
+- **Request gist:** build 2–3 local robot detail/edit modal concepts with polished inputs, switches, lists and convenient editing architecture; first present concepts locally, then implement the second item: redesign the crowded manual-trading footer (`Капитал … % к пополнению Пополнено …`) with better layout/separators/icons.
+- **Owner decision:** after reviewing A «Диспетчерская», B «Центр управления», C «Bento-пульт», owner chose Variant A: "Вариант диспетчерская - шикарен, остальные тоже, но уже излишни. Одобряю, внедряй".
+- **Outcome:** implemented approved Variant A detail/edit sheets + grouped capital strip footer, verified, backed up, deployed `73f5e8a` / `bc446939-a61a-4fec-800f-e35901dff9a6` (`SUCCESS`, created `2026-12-19T21:57:25.009Z`), bundle `assets/index-CYB9ygTS.js` / `assets/index-C9iz_4J4.css`, rollback `48cae2d7-c6ab-4751-bad0-b00d51ae113a`; plan `docs/superpowers/plans/2026-12-20-robot-modal-dispatcher.md`; local mockup stays untracked in `design-preview/robot-modals/index.html`.
+
 ## 2026-12-19 — Market tiles: remove scale, top 7
 
 - **Request gist:** owner called the 24h scale in token tile cards nonsense ("полная ерунда") and asked to remove it completely and show top 7 tokens.

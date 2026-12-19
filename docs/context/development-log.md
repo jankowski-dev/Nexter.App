@@ -2,6 +2,37 @@
 
 Append-only engineering journal (newest first). Each entry: date, batch, what was investigated/changed, verification, lessons/follow-ups.
 
+## 2026-12-20 — Robot sheets Variant A + manual-trading footer
+
+**Scope:** owner reviewed three local concepts (`design-preview/robot-modals/index.html`, untracked) and approved Variant A «Диспетчерская»; also requested the cramped manual-trading footer be restructured.
+
+### What changed
+
+- **Robot detail** (`bot-detail-drawer.tsx`) rebuilt as the approved right-side dispatcher sheet: `Drawer size="lg"` with `.robot-sheet.robot-detail-sheet`, header avatar/title/status/strategy/AI badges, relative tick (`formatRelativeTime`) + uptime + PF meta, shared `Switch` for start/stop, underline `Tabs` (`Обзор`, `Ордера`, `Журнал` with counts). Overview has 4 hero KPI cards, restyled `BotEquityChart` (SegmentedControl periods, live value/delta), two-column strategy/tokens cards, collapsible `Настройки`, restyled `BotStatsPanel`, and recent events preview. Orders tab keeps open/closed segmented tabs, tables, badges and pagination; Journal tab renders tokenised event rows with pagination. Footer keeps `Удалить` (blocked while positions > 0), `Закрыть позиции` (only when positions exist), `Телеметрия`, `Дублировать`, `Изменить`.
+- **Robot create/edit** extracted to `bot-form-drawer.tsx` (`BotFormDrawer`, `BotFormState`): sections `Основное`, `Токены` (search, `TokenGroupTabs`, 2-column cards, selected strip), `Стратегия` (description, «Что это?», `StrategyParamInputs variant="sheet"`), `Риск и исполнение` (locked/formatted budget, limits, fees, summary). New robots now default to `token_settings.robotGroupId` via `useTokenSettings` (fixes/keeps `token-settings.spec.ts` behavior). Budget loaded from API is normalized with `Decimal.toFixed()` so disabled edit input shows `1000`, not `1000.00000000`.
+- **Manual footer** (`CommandTradingCard`): replaced inline capital/deposit text with `.toc-capital-line` strip of two `.toc-capital-fact` groups separated by a border, icon tiles (`--nx-primary-soft` for capital), stacked labels/values and `.toc-capital-delta` pill with semantic success/danger tones.
+- **CSS/UI Kit:** extended shared `.ui-tabs`, `.ui-filter-tabs`/`.ui-filter-tab`/`.ui-filter-count`, `.ui-segmented` rules to `.drawer-panel`; added shared `.ui2-unit-input`, `.ui2-icon-select`, `.ui2-danger-ghost` helpers. Added `.robot-*` styles on `.drawer-panel.robot-sheet` with a `:not([data-ui='v2'])` light/dark token fallback block and ≤720px responsive rules. Specificity was raised via repeated `.robot-sheet` class because shared drawer rules use `:is(#main, .drawer-panel)` (ID specificity) and `!important`.
+
+### Lessons / bugs fixed during verification
+
+- Bot detail/edit initially rendered unstyled on legacy tests because `.robot-*` rules were gated to `data-ui=v2`; added legacy token fallback + unscoped sheet selectors so both UI 2.0 and rollback render cleanly.
+- Shared UI 2.0 input padding (`!important`, ID specificity) hid leading icons/units and overlapped placeholder text in UI 2.0; fixed with shared `.ui2-icon-input`, `.ui2-unit-input`, `.ui2-icon-select` helpers and shared `.ui2-danger-ghost`.
+- Edit budget arrived as `1000.00000000`; normalized in `openEditBot`/`openDuplicateBot` with `Decimal.toFixed()`.
+- Token-settings Playwright initially failed because new robot dialog defaulted to `Избранное`; wired `useTokenSettings().robotGroupId` into token-group selection init and waited for `tokenSettings.isPending`.
+
+### Verification
+
+- Web Vitest: **468 passed / 99 files**; root workspace typecheck, web typecheck, e2e typecheck green; web build green; changed-path ESLint/Prettier clean.
+- Playwright (rebuilt web, `nexter_test`): `bots.spec.ts` 1 (legacy + UI 2.0 flows, start/stop switch, tabs, locked budget, duplicate, telemetry, mobile 390 overflow), `ui-v2-remaining.spec.ts` 1, `trading-navigation-performance.spec.ts` 1, `token-settings.spec.ts` 1, `ui-v2-trading-overview.spec.ts` 1.
+- Screenshots reviewed: `robot-create.png`, `robot-detail-overview.png`, `robot-detail-orders.png`, `robot-edit.png`, `robot-duplicate.png`, `robot-detail-mobile.png`, `robot-edit-mobile.png`, `robot-detail-ui2.png`, `robot-detail-ui2-bottom.png`, `robot-edit-ui2.png`, `robot-edit-ui2-risk.png`, `trading-overview-command-light.png` footer crop.
+- Pre-deploy encrypted backup `nexter-2026-12-19T21-51-21-000Z.dump.enc` round-trip verified (dump SHA-256 `e803fd4ab8049a39029513dd2bfafb4fc6bb94715cf2e58aa887f2b84182008a`, encrypted SHA-256 `224e31ac2b5e5b2c4fdc6bff791e3889abcd0e605c6beea8fed08764f6e19f5b`).
+
+### Deployment and production verification
+
+- Code commit `73f5e8a` pushed to `origin/main`; Railway deployment `bc446939-a61a-4fec-800f-e35901dff9a6` reached `SUCCESS` (created `2026-12-19T21:57:25.009Z`).
+- Production bundle `assets/index-CYB9ygTS.js` (1,888,950 bytes) / `assets/index-C9iz_4J4.css` (474,045 bytes), both 200 immutable; `/health`/`/ready` 200 (`database: ok`), `/ui-config.js` 200 `no-store` `true`, 17 routes 200, unauthenticated settings/dashboard/token-summaries/finance-summary 401, migration count 67; JS/CSS markers present (`robot-sheet`, `robot-detail-sheet`, `robot-edit-sheet`, `robot-hero-grid`, `toc-capital-line`, `toc-capital-fact`, `toc-capital-delta`, `к пополнению`, etc.), `toc-alloc-inline`/`toc-command-actions` absent.
+- Rollback target: `48cae2d7-c6ab-4751-bad0-b00d51ae113a` (`c19a299`) or UI 2.0 toggle off / `UI_V2_ENABLED=false`. No schema/data rollback.
+
 ## 2026-12-19 — Market tiles: remove scales, top 7
 
 Owner rejected the 24h scale in market tiles; removed `MarketChangeScale` and CSS, and changed `marketTodayRows` limit 6 -> 7 + `Топ-7 из Избранного` + 7-column grid. Updated unit/e2e seeds (added USDC as 7th watchlist token with quote). Web 468/99 tests; Playwright overview + trading-navigation-performance 2/2; screenshots desktop/mobile (7 tiles fit one row at 1440, 3 columns at 1280, 2 at mobile). Deployed `c19a299` / `48cae2d7-c6ab-4751-bad0-b00d51ae113a` (`SUCCESS`, created `2026-12-19T20:25:47.573Z`), bundle `assets/index-kC2xx0S8.js` / `assets/index-BHPsVjP1.css`, backup `nexter-2026-12-19T20-24-46-000Z.dump.enc` (dump SHA-256 `25fb40d69623ea8bb6ea3021c5926fde55db391a222416e6bc69c12fed68d9d7`), rollback `0a32b0e5-84da-4012-a564-d7e077e766bb` (`2cbf78a`).
