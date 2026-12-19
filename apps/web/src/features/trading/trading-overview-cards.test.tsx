@@ -148,7 +148,7 @@ function mover(id: string, change24hPct: string | null, groupIds: string[] = ['d
 }
 
 describe('marketTodayRows', () => {
-  it('keeps top 6 gainers even when some of them are falling', () => {
+  it('keeps top 7 gainers even when some of them are falling', () => {
     const items = [
       mover('a', '12.5'),
       mover('b', '4'),
@@ -169,10 +169,11 @@ describe('marketTodayRows', () => {
       'b',
       'g',
       'c',
+      'd',
     ]);
   });
 
-  it('keeps bottom 6 losers even when all tokens are rising', () => {
+  it('keeps bottom 7 losers even when all tokens are rising', () => {
     const items = [
       mover('a', '12.5'),
       mover('b', '4'),
@@ -190,6 +191,7 @@ describe('marketTodayRows', () => {
       'b',
       'f',
       'e',
+      'h',
     ]);
   });
 

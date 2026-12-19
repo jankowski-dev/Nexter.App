@@ -95,7 +95,8 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   const pop = bySymbol.get('POP');
   const apr = bySymbol.get('APR');
   const bnb = bySymbol.get('BNB');
-  for (const asset of [usdt, based, link, xny, pop, apr, bnb]) {
+  const usdc = bySymbol.get('USDC');
+  for (const asset of [usdt, based, link, xny, pop, apr, bnb, usdc]) {
     expect(asset).toBeDefined();
   }
   expect(wallet).toBeDefined();
@@ -107,6 +108,7 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
     [bnb!.id, '600', '0.5', '80000000000'],
     [pop!.id, '0.00004', '-1.3', '300000000'],
     [apr!.id, '0.40', '-4.2', '100000000'],
+    [usdc!.id, '1.00', '0.8', '60000000000'],
   ];
   const marketDb = new Client({ connectionString: process.env.DATABASE_URL });
   await marketDb.connect();
@@ -141,7 +143,7 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   });
   expect(depositResponse.status(), await depositResponse.text()).toBe(201);
 
-  for (const asset of [based, link, xny, pop, apr, bnb]) {
+  for (const asset of [based, link, xny, pop, apr, bnb, usdc]) {
     expect((await post('/api/v1/watchlist', { assetId: asset!.id })).status()).toBeLessThan(300);
   }
 
@@ -201,7 +203,7 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   await waitLoaded(page);
   await expect(page.locator('.toc-root')).toBeVisible();
   await expect(page.locator('.toc-summary-card')).toHaveCount(3);
-  await expect(page.locator('.toc-market-row')).toHaveCount(6);
+  await expect(page.locator('.toc-market-row')).toHaveCount(7);
   const marketCardBox = await page.locator('.toc-market-card').boundingBox();
   const manualCardBox = await page.locator('.toc-summary-card--manual').boundingBox();
   const botsCardBox = await page.locator('.toc-summary-card--bots').boundingBox();
@@ -226,10 +228,9 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   await expect(page.locator('.toc-summary-card--bots .toc-budget-head')).toContainText('/');
   await expect(page.locator('.toc-summary-card--manual .toc-scale')).toHaveCount(0);
   await expect(page.locator('.toc-summary-card--manual .toc-alloc-inline')).toHaveCount(0);
-  await expect(page.locator('[data-testid="market-change-scale"]')).toHaveCount(6);
-  await expect(
-    page.locator('.toc-market-row .toc-market-scale-fill--profit').first(),
-  ).toBeVisible();
+  await expect(page.locator('.toc-market-scale, [data-testid="market-change-scale"]')).toHaveCount(
+    0,
+  );
   await expect(
     page.locator('.toc-summary-card--manual .toc-stat-strip--3 .toc-stat-cell'),
   ).toHaveCount(6);
@@ -266,7 +267,7 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   await expect(page.locator('.toc-pos-head')).not.toContainText('Токен');
   await expect(page.locator('.toc-pos-head')).not.toContainText('PL / шкала');
   await expect(page.locator('.toc-pos-head')).toContainText('Курс');
-  await expect(page.locator('.toc-summary-card--market')).toContainText('Топ-6 из Избранного');
+  await expect(page.locator('.toc-summary-card--market')).toContainText('Топ-7 из Избранного');
   await expect(page.locator('.toc-bot-row')).toHaveCount(0);
   await expect(page.locator('.toc-command-actions')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Закрыть', exact: true })).toHaveCount(0);
@@ -512,7 +513,7 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   await page.goto('/trading');
   await waitLoaded(page);
   await expect(page.locator('.toc-root')).toBeVisible();
-  await expect(page.locator('.toc-market-row')).toHaveCount(6);
+  await expect(page.locator('.toc-market-row')).toHaveCount(7);
   const tiles1280 = await page.locator('.toc-market-row').evaluateAll((elements) =>
     elements.map((element) => ({
       top: Math.round(element.getBoundingClientRect().top),
@@ -520,7 +521,7 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
     })),
   );
   expect(new Set(tiles1280.map((tile) => tile.width)).size).toBe(1);
-  expect(new Set(tiles1280.map((tile) => tile.top)).size).toBe(2);
+  expect(new Set(tiles1280.map((tile) => tile.top)).size).toBe(3);
   const botsStrip1280 = await page
     .locator('.toc-summary-card--bots .toc-stat-strip--4')
     .evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length);

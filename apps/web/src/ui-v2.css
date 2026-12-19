@@ -4813,7 +4813,7 @@ html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-market-actions {
 
 html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-market-tape {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -4924,42 +4924,6 @@ html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-market-change {
   text-align: right;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-
-html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-market-scale {
-  position: relative;
-  height: 6px;
-  margin-top: 2px;
-  overflow: hidden;
-  border-radius: var(--nx-radius-full);
-  background: var(--nx-surface-3);
-}
-
-html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-market-scale::after {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: 1px;
-  background: var(--nx-border-strong);
-  content: '';
-}
-
-html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-market-scale-fill {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  border-radius: var(--nx-radius-full);
-}
-
-html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-market-scale-fill--loss {
-  right: 50%;
-  background: var(--nx-danger);
-}
-
-html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-market-scale-fill--profit {
-  left: 50%;
-  background: var(--nx-success);
 }
 
 html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-market-buy {

@@ -16,7 +16,6 @@ import {
   CommandMarketCard,
   CommandMarketRow,
   CommandTradingCard,
-  MarketChangeScale,
 } from './trading-overview-command-cards';
 
 const asset = (overrides: Partial<Asset> = {}): Asset =>
@@ -252,34 +251,16 @@ describe('CommandBotsCard', () => {
   });
 });
 
-describe('MarketChangeScale', () => {
-  it('renders a 24h scale matching the displayed percentage direction and empty state', () => {
-    const positive = renderToStaticMarkup(<MarketChangeScale value="6.71" />);
-    expect(positive).toContain('data-testid="market-change-scale"');
-    expect(positive).toContain('toc-market-scale-fill--profit');
-    expect(positive).toContain('width:33.55%');
-    expect(positive).toContain('+6,71%');
-    expect(positive).not.toContain('toc-market-scale-fill--loss" style="width:1');
-
-    const negative = renderToStaticMarkup(<MarketChangeScale value="-12" />);
-    expect(negative).toContain('toc-market-scale-fill--loss');
-    expect(negative).toContain('width:50%');
-    expect(negative).toContain('Изменение за 24 часа: -12,00%');
-
-    const empty = renderToStaticMarkup(<MarketChangeScale value={null} />);
-    expect(empty).toContain('Изменение за 24 часа: нет данных');
-    expect(empty).not.toContain('width:1');
-  });
-});
-
 describe('CommandMarketRow', () => {
-  it('renders 24h change scale, separate buy button and opens the token separately', () => {
+  it('renders price/change, separate buy button and opens the token separately', () => {
     const html = renderToStaticMarkup(
       <CommandMarketRow entry={entry()} onOpen={() => undefined} onBuy={() => undefined} />,
     );
 
     expect(html).toContain('BASED');
-    expect(html).toContain('data-testid="market-change-scale"');
+    expect(html).toContain('+2,12%');
+    expect(html).not.toContain('market-change-scale');
+    expect(html).not.toContain('toc-market-scale');
     expect(html).toContain('aria-label="Купить BASED на рынке"');
     expect(html).toContain('toc-market-row');
   });
@@ -345,7 +326,7 @@ describe('CommandMarketCard', () => {
     );
     expect(html.match(/toc-market-row/g)).toHaveLength(2);
     expect(html.indexOf('POP')).toBeLessThan(html.indexOf('BASED'));
-    expect(html).toContain('Топ-6 из Избранного');
+    expect(html).toContain('Топ-7 из Избранного');
     expect(html).toContain('Все токены');
   });
 });

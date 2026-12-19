@@ -330,40 +330,6 @@ export function CommandBotsCard({
   );
 }
 
-/**
- * Centered 24-hour change scale for a market tile. The fill and tone match the
- * displayed 24h percentage, avoiding a mismatched longer-term sparkline.
- */
-export function MarketChangeScale({ value }: { value: string | null }) {
-  const number = value === null || value === '' ? null : Number(value);
-  const finite = number !== null && Number.isFinite(number) ? number : null;
-  const halfWidth =
-    finite === null ? 0 : Math.round((Math.min(Math.abs(finite), 10) / 10) * 50 * 100) / 100;
-  const label =
-    finite === null
-      ? 'Изменение за 24 часа: нет данных'
-      : `Изменение за 24 часа: ${formatPct(value)}`;
-
-  return (
-    <div
-      className="toc-market-scale"
-      data-testid="market-change-scale"
-      role="img"
-      aria-label={label}
-      title={label}
-    >
-      <span
-        className="toc-market-scale-fill toc-market-scale-fill--loss"
-        style={{ width: `${finite !== null && finite < 0 ? halfWidth : 0}%` }}
-      />
-      <span
-        className="toc-market-scale-fill toc-market-scale-fill--profit"
-        style={{ width: `${finite !== null && finite > 0 ? halfWidth : 0}%` }}
-      />
-    </div>
-  );
-}
-
 export function CommandMarketRow({
   entry,
   onOpen,
@@ -427,7 +393,6 @@ export function CommandMarketRow({
           {formatPct(value)}
         </span>
       </div>
-      <MarketChangeScale value={entry.change24hPct} />
     </div>
   );
 }
@@ -483,7 +448,7 @@ export function CommandMarketCard({
         icon={<OmIcon name="trending" className="h-[18px] w-[18px]" />}
         tone="success"
         title="Рынок сегодня"
-        subtitle="Топ-6 из Избранного · быстрый вход в ордер по «+»"
+        subtitle="Топ-7 из Избранного · быстрый вход в ордер по «+»"
         action={
           <div className="toc-market-actions">
             <SegmentedControl
