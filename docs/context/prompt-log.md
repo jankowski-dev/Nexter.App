@@ -2,6 +2,11 @@
 
 Record of owner requests/batches, their interpretation and where outcomes are recorded. Gists preserve intent, not verbatim long prompts. Newest first.
 
+## 2026-12-19 — Trading performance (second item after Overview)
+
+- **Request gist:** earlier owner asked to finish the Overview redesign first, then measure and improve app performance, especially switching tabs/sub-tabs in Trading; "второй пункт сделаешь, когда выполнишь целиком первый". First item completed and deployed (`9a10470` / `6e7f9504…`), then profiling started.
+- **Outcome:** removed 1 s overlay minimum, cached `/auth/me` per navigation, removed page wrapper replay, prefetched Trading tab data/chunk on intent, fixed Tokens double fetch and eager reports query, disabled Statistics chart animations, memoized watchlist search/sort. Measured 1243 ms -> ~298 ms median top-level transitions (cached revisits 209–332 ms, 0 API requests). Deployed as `9f40979` / `5cc71ca3-9858-410e-8eaa-d45c2867f04b` (`SUCCESS`, created `2026-12-19T18:04:26.507Z`), bundle `assets/index-PrTWxvTz.js` / `assets/index-CXnYzcjM.css`, rollback target `6e7f9504-041e-4484-9853-5e10d00c96e6`; plan `docs/superpowers/plans/2026-12-19-trading-navigation-performance.md`.
+
 ## 2026-12-19 — Trading Overview hybrid D refinement
 
 - **Request gist:** after reviewing four local Overview concepts, owner chose hybrid D (market tape + manual/auto bento cards + positions table) and rejected two details: the scale above the manual-trading metrics looked ugly relative to the main value, and the automatic-trading card was too cluttered. After the revised local hybrid (inline PL percent pill, hairline metric strip, simplified bots card with budget bar/four metrics/footer facts) owner approved: "супер, давай попробуем интегрировать, этот вариант мне нравится". Performance work remains deferred until Overview integration is fully complete.

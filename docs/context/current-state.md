@@ -1,19 +1,19 @@
 # Current state
 
-Updated: 2026-12-19 (Trading Overview hybrid D deployed and verified).
+Updated: 2026-12-19 (Trading Overview hybrid D + Trading navigation performance deployed and verified).
 
 ## Production
 
 - URL: `https://nexter.up.railway.app` (Railway project `Nexter System`, service `@nexter/api`, region US West).
-- **Current verified deployment (Trading Overview hybrid D, 2026-12-19):** `6e7f9504-041e-4484-9853-5e10d00c96e6` (`SUCCESS`, created `2026-12-19T17:08:27.357Z`), code commit `9a10470`.
-- **Current production web bundle:** `assets/index-m8Dlwg6r.js` (1,872,992 bytes) / `assets/index-CXnYzcjM.css` (440,656 bytes), served 200 `Cache-Control: public, max-age=31536000, immutable`.
-- Rollback targets: `025e27c3-948c-41dc-880c-4a389e656a87` (`057045b`), then `e889f6f9-da3f-4ca7-ba4f-68a2a9ca319c` (`873f868`), then `e9dcb655-8ab7-4286-a158-2a592d8ae507` (`8f239ca`).
+- **Current verified deployment (Trading navigation performance, 2026-12-19):** `5cc71ca3-9858-410e-8eaa-d45c2867f04b` (`SUCCESS`, created `2026-12-19T18:04:26.507Z`), code commit `9f40979`.
+- **Current production web bundle:** `assets/index-PrTWxvTz.js` (1,874,763 bytes) / `assets/index-CXnYzcjM.css` (440,656 bytes), served 200 `Cache-Control: public, max-age=31536000, immutable`.
+- Rollback targets: `6e7f9504-041e-4484-9853-5e10d00c96e6` (`9a10470`, hybrid D), then `025e27c3-948c-41dc-880c-4a389e656a87` (`057045b`), then `e889f6f9-da3f-4ca7-ba4f-68a2a9ca319c` (`873f868`).
 - Earlier rollback targets: `36bfbed6-0b63-45e6-9ec8-aa43f06cbf9f` (code `d2ef8d8`), bundle `assets/index-DrIJ4lNU.js` / `assets/index-BXulWo4_.css`; `4d5c8bc2-965c-4a46-9359-7c6f26bb3352` before that.
 - Schema: **67 migrations** in production (owner batch 2 applied additive `0066_owner_ui_finance`; no data rewrite).
 - Flags: `UI_V2_ENABLED` unset in Railway (code default `true`); `/ui-config.js` returns `200`, `Cache-Control: no-store`, `window.__NEXTER_UI_V2_ENABLED__ = true;`. `SWAP_RECONCILER_ENABLED`/`SWAP_REPAIR_ENABLED` off, `SWAP_RECONCILER_DRY_RUN` on per earlier batch. `/health` and `/ready` 200 (`database: ok`).
-- Latest encrypted backup (pre-deploy for Overview hybrid D): `C:\Users\user\nexter-backups\nexter-2026-12-19T16-43-20-000Z.dump.enc` (119,741,096 bytes; plaintext 119,741,061 bytes; dump SHA-256 `b5eeefc829e58271c59fb1d3b71c52104de33887a81120c8053d9bb1051a113e`; encrypted SHA-256 `e40e7db347c2651c41739741ac5c0ae3ee4a4bcdb354a1fcda6a22a49a877cad`; xz 29,461,540 bytes SHA-256 `338ca12a45211773799c12e58b26293043e467151b2c3360543089b00a7abd95`; createdAt `2026-12-19T16:43:40.324Z`; `pg_restore --list` 646 lines / 631 objects / 94 TABLE DATA; round-trip verified).
-- Previous pre-deploy backup (owner batch 2): `C:\Users\user\nexter-backups\nexter-2026-12-19T13-15-30-000Z.dump.enc` (119,697,494 bytes; dump SHA-256 `29add47aa7511a422c6df5d93c9bc1c6982ffda418d9a6b18d0367b0dd7023c3`; encrypted SHA-256 `7bac7414dc9cf67e6197d204992ecb017ea6b10bf05b43e7066e18a160720234`; xz 29,454,100 bytes SHA-256 `9a1420eefd3617cef4972fc55cea77aee72fe183eb26f40f5de36550e521e4b8`; `pg_restore --list` 646 lines/631 objects/94 TABLE DATA; round-trip verified).
-- Production verification for Overview hybrid D: `/health` 200, `/ready` 200 (`database: ok`), `/ui-config.js` 200 `no-store` `true`, 17 checked routes 200, unauthenticated `/api/v1/settings`, `/api/v1/dashboard/summary`, `/api/v1/portfolio/token-summaries` 401, migration count 67; JS markers (`toc-market-tape`, `toc-market-tile`, `toc-stat-strip`, `toc-stat-strip--4`, `toc-budget-track`, `toc-pl-pill`, `toc-inline-facts`, `PF `; `toc-scale` absent); CSS markers (`toc-market-tape`, `toc-stat-strip`, `toc-budget-track`, `--nx-radius-md`, `--nx-text-inverse`, breakpoints `1360px`/`1400px`/`1180px`/`640px`; market `.ui-segmented` override and `toc-forget-track` absent); assets 200 immutable.
+- Latest encrypted backup (pre-deploy for Trading navigation performance): `C:\Users\user\nexter-backups\nexter-2026-12-19T18-01-11-000Z.dump.enc` (119,658,970 bytes; plaintext 119,658,935 bytes; dump SHA-256 `364df03e67e711aa2bfbb880a2b2a97749fdcfc9df2b95e1001a2cfd6f255c7c`; encrypted SHA-256 `3b18b377fefea677a03c83b5c908ee79c2131de09d31194cf4b8602430344ed4`; xz 29,455,488 bytes SHA-256 `a65b668774c01920c1574425773a5d7ea43562cb9a0dfe96024d9b2ba10fc85d`; createdAt `2026-12-19T18:01:30.812Z`; `pg_restore --list` 646 lines / 94 TABLE DATA; round-trip verified).
+- Previous pre-deploy backup (Overview hybrid D): `C:\Users\user\nexter-backups\nexter-2026-12-19T16-43-20-000Z.dump.enc` (119,741,096 bytes; plaintext 119,741,061 bytes; dump SHA-256 `b5eeefc829e58271c59fb1d3b71c52104de33887a81120c8053d9bb1051a113e`; encrypted SHA-256 `e40e7db347c2651c41739741ac5c0ae3ee4a4bcdb354a1fcda6a22a49a877cad`; xz 29,461,540 bytes SHA-256 `338ca12a45211773799c12e58b26293043e467151b2c3360543089b00a7abd95`; `pg_restore --list` 646 lines / 631 objects / 94 TABLE DATA; round-trip verified).
+- Production verification for Trading navigation performance: `/health` 200, `/ready` 200 (`database: ok`), `/ui-config.js` 200 `no-store` `true`, 17 checked routes 200, unauthenticated `/api/v1/settings`, `/api/v1/dashboard/summary`, `/api/v1/portfolio/token-summaries` 401, migration count 67; JS markers (`toc-market-tape`, `toc-stat-strip`, `toc-budget-track`, `requestIdleCallback`, `prefetchInfiniteQuery`, `crypto-statistics`; `toc-scale` absent); CSS `assets/index-CXnYzcjM.css` unchanged (tokens/tape/strip markers present); assets 200 immutable.
 
 ### Railway / backup access
 
@@ -24,9 +24,10 @@ Updated: 2026-12-19 (Trading Overview hybrid D deployed and verified).
 ## Workspace state
 
 - Worktree: `C:\Users\user\.local\share\opencode\worktree\6dd11b\sandbox-live-cleanup`; branch `feature/sandbox-live-cleanup` tracking `origin/main`.
-- HEAD at batch start: `d9a985e` (`docs: record UI Kit switch follow-up and design rules`); code commit `9a10470` (`feat(web): refine trading overview to approved hybrid D layout`) deployed; docs commit follows.
+- HEAD at batch start: `d9a985e` (`docs: record UI Kit switch follow-up and design rules`); code commits `9a10470` (hybrid D) and `9f40979` (performance) deployed; docs commits `96057eb` and performance docs follow.
 - Uncommitted local mockups: `design-preview/` is intentionally untracked — never commit it or run root format/lint across it (it produces false failures).
 - Trading Overview hybrid D (deployed 2026-12-19): full-width 6-tile market tape above 1.75fr/1fr manual+bots cards, unchanged positions/orders table, kit-token CSS and responsive breakpoints; see `development-log.md`, `changelog.md`, spec Hybrid D section.
+- Trading navigation performance (deployed 2026-12-19): shared cached `['me']` auth query, delayed/immediate route overlay, no pathname wrapper remount, intent prefetch for Trading tabs/sub-tabs, single Tokens fetch, gated TokenDrawer reports query, Statistics animations off; median top-level transition 1243 -> ~298 ms; see `docs/superpowers/plans/2026-12-19-trading-navigation-performance.md`.
 - Owner batch 2 (deployed 2026-12-19): Overview cleanup + forgotten positions, Finance cleanup + capital accounts, Finance modal Variant A, Journal entry drawer/asset picker, migration 0066 (see `development-log.md`, `changelog.md`, ADR 0113).
 
 ## UI 2.0 rollout state
@@ -42,12 +43,12 @@ Updated: 2026-12-19 (Trading Overview hybrid D deployed and verified).
 - Remaining pages: Dashboard icon chips violet (`[data-section-icon]`), robots/sandbox share Trading frame, trade detail and import restyled under `trading-finance` (file inputs, dashboard link).
 - Legacy UI remains default and untouched when UI 2.0 is off; Stage 4 (removing legacy duplicate CSS/components) is not started and needs owner confirmation after 1–2 weeks of UI 2.0 use.
 
-## Verified quality state (current batch — Overview hybrid D)
+## Verified quality state (current batch — Overview hybrid D + navigation performance)
 
-- Web unit tests: **469 passed / 99 files** (manual/bots card structure, split strip/footer facts, PF formatting/tone, bot aggregate math, empty bots, budget clamp).
-- Full workspace typecheck: green. Web production build: green (local Windows hashes differ from production hashes).
-- Playwright (built web + local Postgres `nexter_test`): `ui-v2-trading-overview.spec.ts` 1 (hybrid geometry/full-width/one-row tiles/manual-left-of-bots/pill/no scale/6+4 strips/budget/facts/PF/1280px no truncation + existing flows), `manual-flows.spec.ts` + `phase5.spec.ts` + `mobile.spec.ts` 3, `ui-v2-stage2.spec.ts` 1, `ui-v2-remaining.spec.ts` 1 — all passed.
-- Independent code review: PASS WITH CHANGES; no Critical; Important off-kit market segmented override fixed; minors addressed.
+- Web unit tests: **469 passed / 99 files**; web + e2e typecheck; web build green.
+- Playwright (built web + local Postgres `nexter_test`): new `trading-navigation-performance.spec.ts` + `auth.spec.ts` 2/2 (zero per-tab `/auth/me`, single `/watchlist`, no eager `/reports`, cached revisits < 900 ms with zero API); `ui-v2-trading-overview`/`token-groups`/`auth`/`ui-v2-remaining` 4/4; `phase5`/`mobile`/`manual-flows`/`ui-v2`/`dashboard-aquarium` 5/5; Overview hybrid D previously verified with `ui-v2-overview`/`stage2`/`manual-flows`/`phase5`/`mobile`.
+- Performance (local seeded Playwright): top-level Trading transitions **1098–1585 ms -> 209–714 ms** (median **1243 -> ~298 ms**, ~4.2x); cached revisits 209–332 ms with 0 API requests; Tokens first visit 1431 -> 358 ms; Statistics first visit 1030 -> 714 ms; period switch 618 -> 452 ms.
+- Independent review (hybrid D): PASS WITH CHANGES; no Critical; Important off-kit market segmented override fixed; minors addressed.
 - Changed-path ESLint/Prettier: clean. Root `format:check`/`lint` still trip only on untracked `design-preview/`.
 
 ## Domain state notes

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "Nexter",
-  "updatedAt": "2026-12-19T17:12:00Z",
+  "updatedAt": "2026-12-19T18:06:00Z",
   "owner": "single-owner private finance app",
   "production": {
     "url": "https://nexter.up.railway.app",
@@ -9,9 +9,9 @@
     "railwayProject": "Nexter System",
     "migrations": 67,
     "uiV2EnabledDefault": true,
-    "deploymentId": "6e7f9504-041e-4484-9853-5e10d00c96e6",
-    "codeCommit": "9a10470",
-    "webBundle": "assets/index-m8Dlwg6r.js",
+    "deploymentId": "5cc71ca3-9858-410e-8eaa-d45c2867f04b",
+    "codeCommit": "9f40979",
+    "webBundle": "assets/index-PrTWxvTz.js",
     "webCss": "assets/index-CXnYzcjM.css"
   },
   "quickLinks": {
@@ -30,18 +30,17 @@
   },
   "currentBatch": {
     "date": "2026-12-19",
-    "name": "Trading Overview hybrid D refinement",
-    "plan": "docs/superpowers/plans/2026-12-19-trading-overview-hybrid-d.md",
-    "spec": "docs/superpowers/specs/2026-12-17-ui-v2-rollout-design.md",
+    "name": "Trading navigation performance",
+    "plan": "docs/superpowers/plans/2026-12-19-trading-navigation-performance.md",
     "status": "deployed and verified in production (2026-12-19)",
     "migration": "none (67 migrations remain)",
-    "preDeployBackup": "C:\\Users\\user\\nexter-backups\\nexter-2026-12-19T16-43-20-000Z.dump.enc",
-    "backupDumpSha256": "b5eeefc829e58271c59fb1d3b71c52104de33887a81120c8053d9bb1051a113e",
-    "backupEncryptedSha256": "e40e7db347c2651c41739741ac5c0ae3ee4a4bcdb354a1fcda6a22a49a877cad",
-    "rollbackDeployment": "025e27c3-948c-41dc-880c-4a389e656a87",
-    "codeCommit": "9a10470",
-    "deploymentId": "6e7f9504-041e-4484-9853-5e10d00c96e6",
-    "webBundle": "assets/index-m8Dlwg6r.js",
+    "preDeployBackup": "C:\\Users\\user\\nexter-backups\\nexter-2026-12-19T18-01-11-000Z.dump.enc",
+    "backupDumpSha256": "364df03e67e711aa2bfbb880a2b2a97749fdcfc9df2b95e1001a2cfd6f255c7c",
+    "backupEncryptedSha256": "3b18b377fefea677a03c83b5c908ee79c2131de09d31194cf4b8602430344ed4",
+    "rollbackDeployment": "6e7f9504-041e-4484-9853-5e10d00c96e6",
+    "codeCommit": "9f40979",
+    "deploymentId": "5cc71ca3-9858-410e-8eaa-d45c2867f04b",
+    "webBundle": "assets/index-PrTWxvTz.js",
     "webCss": "assets/index-CXnYzcjM.css"
   },
   "uiV2": {

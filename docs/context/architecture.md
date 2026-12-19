@@ -44,6 +44,14 @@ Modules under `apps/api/src/modules/`: `auth`, `accounting` (ledger, trade polic
 - Pages that render standalone outside a tab (e.g. `/trading/trades/:id` detail, `/import`) may have their own header but still sit inside the UI 2.0 scope and must use `--nx-*` surfaces.
 - Legacy branches (`ui2 === false`) keep `SectionTabs`/segmented styles and must not be moved onto the UI 2.0 frame.
 
+### 3.3b Navigation performance (2026-12-19)
+
+- Shared `QueryClient` (`apps/web/src/lib/query-client.ts`) is used by `main.tsx` and router `beforeLoad`; `['me']` is cached 30 s and reused by RootLayout (`fetchMe`), forced to refetch when cached `me` requires 2FA/setup; logout/401 still clear the cache. Tab switches within 30 s make no `/auth/me` request.
+- `RouteLoadingOverlay` is delayed 150 ms while pending and hides immediately; the page wrapper is not keyed by pathname, so `page-enter` animation runs only on initial app mount.
+- Shared `Tabs`/`FilterTabs` support optional `onIntent` (pointer enter/focus). `TradingPage` prefetches Tokens/Orders/Journal/Statistics queries on intent, Statistics chunk idle-preloads, token group pills and Journal/Statistics sub-tabs prefetch on intent.
+- `WatchlistPage` resolves default group once (`effectiveGroupId`) and memoizes search/sort; `TokenDrawer` reports query only runs when an entry is open. Recharts statistics charts use `isAnimationActive={false}`.
+- Regression guard: `apps/e2e/tests/trading-navigation-performance.spec.ts`.
+
 ### 3.4 Overview — hybrid D (UI 2.0 only)
 
 - **Current layout (owner-approved hybrid D, 2026-12-19):** top full-width `Рынок сегодня` tape (6 market tiles in a row; each tile has token identity, `+` quick buy, price/change line and full-width sparkline; `Растущие/Падающие` switch and `Все токены` link in the header). Below it a two-column summary grid (~1.75fr manual / 1fr bots): `Ручная торговля` (hero PL + inline percent pill, today PL box, calm 3×2 hairline metric strip, footer with active token chips + capital/deposits/allocation inline bar) and `Автоматическая торговля` (today PL + PF pill, all-time PL line, capital box, compact budget usage bar, 4-cell metric strip, footer with position tokens + active orders/running robots facts). Full-width `Позиции и ордера` follows below. No command strip and no recent-operations card.

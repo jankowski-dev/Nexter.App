@@ -2,6 +2,31 @@
 
 Append-only engineering journal (newest first). Each entry: date, batch, what was investigated/changed, verification, lessons/follow-ups.
 
+## 2026-12-19 — Trading navigation performance
+
+**Scope:** second item after Overview hybrid D deployment. Baseline profile with temporary seeded Playwright script (12 top-level tab transitions, CDP Performance metrics, request log).
+
+### Findings
+
+- `RouteLoadingOverlay` kept a blocking spinner for at least 1000 ms after navigation; top-level wall time was 1098–1585 ms while JS task work was 96–286 ms.
+- `appLayoutRoute.beforeLoad` called `/api/v1/auth/me` on every navigation (12/12) even though RootLayout already queries `me`; page wrapper had `key={pathname}` replaying 180 ms `page-enter` fade.
+- Tokens first visit made two `/api/v1/watchlist` calls (initial null group + default group effect) and TokenDrawer queried `/api/v1/reports` with no open entry.
+- Statistics lazy chunk loaded only on first render and Recharts animated for 550 ms; inner tabs fetched only on click.
+
+### Changes
+
+- Shared `QueryClient` (`apps/web/src/lib/query-client.ts`); router `beforeLoad` uses `fetchQuery(['me'], staleTime 30_000)` and forces refetch when cached `me` has `requires2fa`/`requires2faSetup` (so 2FA login is not stuck on stale cache); RootLayout `fetchMe` shares key; logout/unauthorized clear remains.
+- `RouteLoadingOverlay` shows only after 150 ms pending and hides immediately; removed pathname key wrapper so animation only runs on initial mount.
+- `Tabs`/`FilterTabs` gained optional `onIntent`; `TradingPage` prefetches Tokens (groups + default watchlist), Orders, Journal, Statistics chunk/query on hover/focus; idle Statistics chunk preload; Statistics period/Journal tabs/token group pills prefetch on intent; `WatchlistPage` uses single `effectiveGroupId` and memoized search/sort; TokenDrawer reports `enabled: Boolean(entry)`; Recharts animations disabled.
+
+### Verification
+
+- Final local seeded Playwright: top-level transitions 209–714 ms (median ~298 ms vs baseline 1243 ms), cached revisits 209–332 ms with 0 API requests, 0 `/auth/me` on 12 tab clicks; first Tokens 358 ms (was 1431), Statistics 714 (was 1030), Statistics period 452 (was 618), Journal deposit 231, Orders filter 147 (was 179).
+- New `trading-navigation-performance.spec.ts` passed with `auth.spec.ts` (2/2); `ui-v2-trading-overview`/`token-groups`/`auth`/`ui-v2-remaining` 4/4; `phase5`/`mobile`/`manual-flows`/`ui-v2`/`dashboard-aquarium` 5/5.
+- Web Vitest 469/99 files; web + e2e typecheck; web build; changed-path ESLint/Prettier clean.
+- Pre-deploy encrypted backup `nexter-2026-12-19T18-01-11-000Z.dump.enc` round-trip verified (dump SHA-256 `364df03e67e711aa2bfbb880a2b2a97749fdcfc9df2b95e1001a2cfd6f255c7c`).
+- Deployed as `9f40979` / deployment `5cc71ca3-9858-410e-8eaa-d45c2867f04b` (`SUCCESS`, created `2026-12-19T18:04:26.507Z`), bundle `assets/index-PrTWxvTz.js` (1,874,763 bytes) / `assets/index-CXnYzcjM.css` (440,656 bytes), 67 migrations; production `/health`/`/ready` 200, `/ui-config.js` 200 `no-store` `true`, 17 routes 200, unauthenticated settings/dashboard/token-summaries 401, assets 200 immutable, JS markers verified (`requestIdleCallback`, `prefetchInfiniteQuery`, `crypto-statistics`, `toc-market-tape`, `toc-stat-strip`, no `toc-scale`). Rollback target `6e7f9504-041e-4484-9853-5e10d00c96e6` (`9a10470`).
+
 ## 2026-12-19 — Trading Overview hybrid D (owner-approved)
 
 **Scope:** `Trading → Обзор` under UI 2.0 only. No API/schema/accounting changes; legacy/Studio/Financial overview untouched.
