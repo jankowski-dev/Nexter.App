@@ -2,6 +2,12 @@
 
 Append-only engineering journal (newest first). Each entry: date, batch, what was investigated/changed, verification, lessons/follow-ups.
 
+## 2026-12-19 — Follow-up: «Забыть» switch uses shared UI Kit Switch
+
+- Owner rejected the custom `.toc-forget-toggle` (26×15 homemade track + amber/brown enabled state) as off-kit. Replaced it with the shared `Switch` primitive (`components/ui/switch.tsx`, `.ui-switch` 40×24, primary violet checked state under UI 2.0) plus visible label text `Забыть`; removed custom `.toc-forget-track`/`.toc-forget-knob`/amber CSS; click/keydown events stopped on a wrapper span so toggling does not expand the row.
+- Added mandatory Context Pool rules in `docs/context/ui-kit-rules.md` (+ README/index/architecture/project-brief/AGENTS): all design changes use shared UI Kit 2.0 primitives and tokens, no one-off controls/sizes/colours.
+- Verified: `ui-v2-trading-overview.spec.ts` (forget/unforget via shared switch), web typecheck/build; deploy recorded in `changelog.md`/`current-state.md`.
+
 ## 2026-12-19 — Owner batch (Trading/Finance cleanup, forget positions, capital accounts, modal redesign)
 
 **Scope:** second owner batch after UI 2.0 finalization. Spec `docs/superpowers/specs/2026-12-19-owner-ui-finance-batch-design.md`, plan `docs/superpowers/plans/2026-12-19-owner-ui-finance-batch.md`. Owner delegated all follow-up confirmations.

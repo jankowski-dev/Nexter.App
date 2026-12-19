@@ -31,6 +31,8 @@ Modules under `apps/api/src/modules/`: `auth`, `accounting` (ledger, trade polic
 
 ### 3.2 Tokens & CSS layers
 
+- **Mandatory:** read `docs/context/ui-kit-rules.md` before any UI/design change — reuse shared UI Kit 2.0 primitives (`Switch`, `Button`, `Select`, `SegmentedControl`, etc.) and semantic `--nx-*` tokens; no hand-made controls, arbitrary sizes or amber/brown active toggles. Shared `Switch` is 40×24 with primary violet checked state.
+
 - `apps/web/src/ui-v2.css`: all UI 2.0 rules gated by `html[data-ui='v2']` and usually `[data-ui-scope=...]`. Tokens use `--nx-*` (typography 11–32px Sans/Mono, spacing 4pt, radii 8/12/16/999, shadows, controls 32/36/40, semantic primary/success/warning/danger for light/dark). Shared primitives (`.ui-button`, `.ui-input`, `.ui-textarea`, `.ui-card`, `.ui-page-header`, `.ui-tabs`, `.ui-segmented`, `.ui-filter-tab`, `.ui-drawer`, `.ui-confirm-*`, etc.) are styled through marker classes only inside the scopes.
 - `apps/web/src/styles.css`: legacy styles + feature-specific bases. New sub-feature styles may live here but must be additive and not alter legacy selectors unintentionally. The Journal modal base `.om-journal-modal`/`.jop-*` and UI 2.0 refinements are an intentional app-wide redesign.
 - Important marker classes: `.ui2-borderless-input` / `.ui2-borderless-textarea` (Notes/Tasks title/body must have `border: 0`, transparent color, no shadow/outline on default, hover, focus and focus-visible in both `#main` and `.drawer-panel`); `.ui2-token-buy` (28×28 plus button in Tokens rows under UI 2.0; legacy keeps text `Купить` Button); `.om-journal-modal`, `.jop-tabs`, `.jop-wallet`, `.jop-amount-card`, `.jop-meta-grid` for the Journal modal.

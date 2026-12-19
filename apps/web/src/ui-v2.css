@@ -6114,81 +6114,14 @@ html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-pos-row {
 html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-forget-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 2px 3px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--nx-text-3);
+  gap: 7px;
+  padding: 0;
+  color: var(--nx-text-2);
   font-family: var(--nx-font-sans);
-  font-size: 11px;
+  font-size: var(--nx-fs-caption);
   font-weight: var(--nx-fw-medium);
   line-height: 1;
   white-space: nowrap;
-  cursor: pointer;
-  transition:
-    color 0.14s ease,
-    opacity 0.14s ease;
-}
-
-html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-forget-toggle:hover {
-  color: var(--nx-text);
-}
-
-html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-forget-toggle:focus-visible {
-  outline: none;
-  box-shadow: var(--nx-focus-ring);
-}
-
-html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-forget-toggle:disabled {
-  cursor: wait;
-  opacity: 0.55;
-}
-
-html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-forget-track {
-  position: relative;
-  display: inline-block;
-  width: 26px;
-  height: 15px;
-  flex: none;
-  border: 1px solid var(--nx-border-strong);
-  border-radius: var(--nx-radius-full);
-  background: var(--nx-surface-3);
-  transition:
-    background-color 0.16s ease,
-    border-color 0.16s ease;
-}
-
-html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-forget-knob {
-  position: absolute;
-  top: 1px;
-  left: 1px;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: #ffffff;
-  box-shadow: 0 1px 3px rgba(20, 18, 38, 0.28);
-  transition: transform 0.16s ease;
-}
-
-html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-forget-toggle.is-on {
-  color: var(--nx-warning-strong);
-  font-weight: var(--nx-fw-semibold);
-}
-
-html[data-ui='v2'][data-ui-scope='trading-finance']
-  #main
-  .toc-forget-toggle.is-on
-  .toc-forget-track {
-  border-color: var(--nx-warning);
-  background: var(--nx-warning);
-}
-
-html[data-ui='v2'][data-ui-scope='trading-finance']
-  #main
-  .toc-forget-toggle.is-on
-  .toc-forget-knob {
-  transform: translateX(11px);
 }
 
 html[data-ui='v2'][data-ui-scope='trading-finance'] #main .toc-pos-group.is-hidden {

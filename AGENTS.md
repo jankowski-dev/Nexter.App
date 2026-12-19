@@ -300,6 +300,7 @@ After editing `packages/contracts`, build it before API/web typecheck. DB-backed
 - Zod for input/output validation.
 - Drizzle for database access; no repository abstraction beyond existing services.
 - Small, focused changes; one worktree per implementation task.
+- **UI changes strictly follow UI Kit 2.0:** reuse shared primitives (`Switch`, `Button`, `Input`, `Select`, `SegmentedControl`, `Tabs`, `FilterTabs`, `Drawer`, etc.) and semantic `--nx-*` tokens; no hand-made switches/controls, arbitrary sizes or decorative/amber active states. Read `docs/context/ui-kit-rules.md` before touching UI.
 - Update `docs/decisions.md` and the relevant `docs/project/*` page when behavior/architecture changes.
 - Do not use `any` in the frontend API layer.
 - Drawers/dialogs use shared components and reference-counted scroll lock.

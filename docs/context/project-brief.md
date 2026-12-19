@@ -37,6 +37,7 @@
 10. Do not invent financial/tax logic; UI copy Russian, identifiers/comments English.
 11. Legacy UI must stay untouched when UI 2.0 is off (new features gate on `data-ui-scope` / `useUi2Scope`).
 12. No third-party analytics; no schema changes without separate approval.
+13. All UI/design changes follow the shared UI Kit 2.0 (`docs/context/ui-kit-rules.md`): reuse shared primitives and tokens, no one-off controls or arbitrary colours/sizes.
 
 ## Environments
 

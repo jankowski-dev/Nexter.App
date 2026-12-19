@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/card';
 import { CheckIcon, ChevronDownIcon } from '@/components/ui/icons';
 import { OmIcon } from '@/components/ui/om-icons';
 import { SegmentedControl } from '@/components/ui/segmented-control';
+import { Switch } from '@/components/ui/switch';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { TokenIcon } from '@/components/token-icon';
 import { fetchPortfolioAsset, updateTradeGroupVisibility } from '@/lib/api';
@@ -388,29 +389,24 @@ export function CommandPortfolioTokenRow({
 
         <div className="toc-pos-actions">
           {onToggleHidden ? (
-            <button
-              type="button"
-              role="switch"
-              aria-checked={hidden}
-              aria-label={`Забыть позицию ${item.asset.symbol}`}
+            <span
+              className="toc-forget-toggle"
               title={
                 hidden
                   ? 'Позиция забыта и скрыта из активных — нажмите, чтобы вернуть'
                   : 'Скрыть позицию из активных и сводных карточек Обзора'
               }
-              className={cn('toc-forget-toggle', hidden && 'is-on')}
-              disabled={hidePending}
-              onClick={(event) => {
-                event.stopPropagation();
-                onToggleHidden();
-              }}
+              onClick={(event) => event.stopPropagation()}
               onKeyDown={(event) => event.stopPropagation()}
             >
-              <span className="toc-forget-track" aria-hidden="true">
-                <span className="toc-forget-knob" />
-              </span>
+              <Switch
+                checked={hidden}
+                onChange={() => onToggleHidden()}
+                label={`Забыть позицию ${item.asset.symbol}`}
+                disabled={hidePending}
+              />
               <span className="toc-forget-text">Забыть</span>
-            </button>
+            </span>
           ) : null}
           {selectedGroups.length > 0 ? (
             <Button
