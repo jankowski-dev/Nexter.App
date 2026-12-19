@@ -51,6 +51,8 @@ Modules under `apps/api/src/modules/`: `auth`, `accounting` (ledger, trade polic
 - Shared `Tabs`/`FilterTabs` support optional `onIntent` (pointer enter/focus). `TradingPage` prefetches Tokens/Orders/Journal/Statistics queries on intent, Statistics chunk idle-preloads, token group pills and Journal/Statistics sub-tabs prefetch on intent.
 - `WatchlistPage` resolves default group once (`effectiveGroupId`) and memoizes search/sort; `TokenDrawer` reports query only runs when an entry is open. Recharts statistics charts use `isAnimationActive={false}`.
 - Regression guard: `apps/e2e/tests/trading-navigation-performance.spec.ts`.
+- **List rendering/performance (2026-12-19 follow-up):** `TradingPage` idle-prefetches Tokens and Orders; `format.ts` caches `Intl` formatters; `PriceFreshness` uses one shared 30s external store; `TradeGroupBlock` and token rows are memoized with stable callbacks; Orders rows use static values (`live={false}`); long Tokens/Orders/Journal rows use `content-visibility:auto`; list token charts omit non-hovered point circles. Backend `WatchlistService.list` loads cached chart histories via batched `MarketDataService.getCachedPriceHistories`.
+- **Overview/positions polish:** market tiles use `MarketChangeScale` (24h scale matching the displayed percent); manual footer has no allocation bar; positions/orders share compact `--toc-pos-columns` grid with parent/order column alignment and per-order PL scale; header visually labels only Курс/Кол-во/Инвестировано/Капитал.
 
 ### 3.4 Overview — hybrid D (UI 2.0 only)
 

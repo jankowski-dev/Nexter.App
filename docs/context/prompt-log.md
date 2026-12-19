@@ -2,6 +2,11 @@
 
 Record of owner requests/batches, their interpretation and where outcomes are recorded. Gists preserve intent, not verbatim long prompts. Newest first.
 
+## 2026-12-19 — Overview polish feedback + Orders/Tokens still slow
+
+- **Request gist:** owner liked improvements but flagged: Orders/Tokens tabs still not fast; market tile charts look wrong; what does manual `Пополнено` green bar show; `Забыть` switch glued to buy button; remove `Токен`/`PL` column labels in positions header; columns in positions/orders too spread and must align with parent block; return per-order scale from old design.
+- **Outcome:** implemented all UI fixes and further performance work (idle prefetch, backend batch history query, cached Intl formatters, shared freshness clock, memoized rows, content-visibility, lighter charts). Deployed as `2cbf78a` / `0a32b0e5-84da-4012-a564-d7e077e766bb` (`SUCCESS`, created `2026-12-19T20:00:46.658Z`), bundle `assets/index-PNZIbhyy.js` / `assets/index-DooSwnWA.css`, rollback `5cc71ca3-9858-410e-8eaa-d45c2867f04b`; plan `docs/superpowers/plans/2026-12-19-overview-feedback-and-list-perf.md`.
+
 ## 2026-12-19 — Trading performance (second item after Overview)
 
 - **Request gist:** earlier owner asked to finish the Overview redesign first, then measure and improve app performance, especially switching tabs/sub-tabs in Trading; "второй пункт сделаешь, когда выполнишь целиком первый". First item completed and deployed (`9a10470` / `6e7f9504…`), then profiling started.

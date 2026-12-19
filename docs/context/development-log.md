@@ -2,6 +2,14 @@
 
 Append-only engineering journal (newest first). Each entry: date, batch, what was investigated/changed, verification, lessons/follow-ups.
 
+## 2026-12-19 — Owner feedback: Overview polish + Orders/Tokens responsiveness
+
+**Scope:** follow-up owner screenshot review after hybrid D + first performance pass. UI fixes: removed unlabeled manual allocation bar; removed misleading 90-day sparkline from 24h market tiles (now 24h change scale); added forgot-toggle gap; removed Token/PL column labels; compact shared parent/order/header grid with restored per-order PL scale.
+
+**Orders/Tokens performance:** idle prefetch Tokens/Orders after Trading opens; backend `getCachedPriceHistories` batches chart-history lookup for the watchlist; `format.ts` caches all `Intl.NumberFormat`/`Intl.DateTimeFormat` instances (hundreds of constructors per render before); `PriceFreshness` shared 30s store (one interval instead of per-row intervals); memoized TradeGroupBlock and WatchlistTokenRow with stable callbacks; Orders `live=false` skips 2 LiveValue effects per row; `content-visibility:auto` for long rows; compact MiniLineChart omits point circles.
+
+**Verification:** web Vitest 469/99 files; web/API/e2e typecheck; API unit 12/12; Playwright overview + trading-navigation-performance + token-groups + phase5 4/4; screenshots desktop/expanded/mobile. Backup `nexter-2026-12-19T19-59-28-000Z.dump.enc` round-trip verified (dump SHA-256 `9e47a0d6db27b9c843c0cafb04a8e4aae6a1b044884feeae73d5c492f5db115f`). Deployed `2cbf78a` / `0a32b0e5-84da-4012-a564-d7e077e766bb` (`SUCCESS`, created `2026-12-19T20:00:46.658Z`), bundle `assets/index-PNZIbhyy.js` (1,875,032 bytes) / `assets/index-DooSwnWA.css` (440,831 bytes), 67 migrations; rollback `5cc71ca3-9858-410e-8eaa-d45c2867f04b` (`9f40979`).
+
 ## 2026-12-19 — Trading navigation performance
 
 **Scope:** second item after Overview hybrid D deployment. Baseline profile with temporary seeded Playwright script (12 top-level tab transitions, CDP Performance metrics, request log).
