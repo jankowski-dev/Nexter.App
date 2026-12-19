@@ -129,10 +129,8 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
     .locator('select')
     .nth(0)
     .selectOption(wallet?.id ?? '');
-  await dialog
-    .locator('select')
-    .nth(1)
-    .selectOption(usdt?.id ?? '');
+  await dialog.getByRole('button', { name: 'Актив' }).click();
+  await dialog.getByRole('option', { name: /USDT/ }).click();
   await dialog.getByLabel('Количество USDT').fill('5');
   await dialog.getByLabel('USD-стоимость').fill('5');
   await dialog.getByLabel('Причина').fill('Playwright adjustment');
@@ -145,10 +143,8 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
     .locator('select')
     .nth(0)
     .selectOption(wallet?.id ?? '');
-  await dialog
-    .locator('select')
-    .nth(1)
-    .selectOption(usdt?.id ?? '');
+  await dialog.getByRole('button', { name: 'Актив' }).click();
+  await dialog.getByRole('option', { name: /USDT/ }).click();
   await dialog.getByLabel('Количество USDT').fill('50');
   await dialog.getByLabel('Сколько USD потрачено на токены').fill('50');
   await dialog.getByRole('button', { name: 'Сохранить' }).click();
@@ -159,10 +155,8 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
     .locator('select')
     .nth(0)
     .selectOption(wallet?.id ?? '');
-  await dialog
-    .locator('select')
-    .nth(1)
-    .selectOption(usdt?.id ?? '');
+  await dialog.getByRole('button', { name: 'Актив' }).click();
+  await dialog.getByRole('option', { name: /USDT/ }).click();
   await dialog.getByLabel('Количество USDT').fill('10');
   await dialog.getByLabel('Сколько USD получено').fill('10');
   await dialog.getByRole('button', { name: 'Сохранить' }).click();
@@ -234,14 +228,10 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
   await page.goto('/trading/operations');
   await page.getByRole('button', { name: 'Новая операция' }).click();
   const exchangeDialog = page.getByRole('dialog');
-  await exchangeDialog
-    .locator('select')
-    .nth(1)
-    .selectOption(based?.id ?? '');
-  await exchangeDialog
-    .locator('select')
-    .nth(2)
-    .selectOption(usdt?.id ?? '');
+  await exchangeDialog.getByRole('button', { name: 'Отдаю' }).click();
+  await exchangeDialog.getByRole('option', { name: /BASED/ }).click();
+  await exchangeDialog.getByRole('button', { name: 'Получаю' }).click();
+  await exchangeDialog.getByRole('option', { name: /USDT/ }).click();
   await exchangeDialog.getByLabel('Количество BASED').fill('1');
   await exchangeDialog.getByLabel('Количество USDT').fill('2');
   await exchangeDialog.getByRole('button', { name: 'Сохранить' }).click();

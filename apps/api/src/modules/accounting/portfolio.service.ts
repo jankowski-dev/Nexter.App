@@ -14,7 +14,7 @@ import { AssetsService } from './assets.service';
 import { LedgerService } from './ledger.service';
 import { PricingService } from './pricing.service';
 import { ReportingService } from './reporting.service';
-import { aggregateTokenSummaries } from './token-summaries';
+import { splitTokenSummaries } from './token-summaries';
 import { TradeGroupsService } from './trade-groups.service';
 import { GeckoTerminalClient } from '../market-data/geckoterminal.client';
 import { CoinGeckoClient } from '../market-data/coingecko.client';
@@ -33,21 +33,23 @@ export class PortfolioService {
   ) {}
 
   async tokenSummaries(userId: string): Promise<PortfolioTokenSummariesResponse> {
-    const summaries = aggregateTokenSummaries(await this.allTradeGroups(userId));
-    if (summaries.length === 0) return { data: summaries };
+    const { active, hidden } = splitTokenSummaries(await this.allTradeGroups(userId));
+    if (active.length === 0 && hidden.length === 0) return { data: [], hidden: [] };
 
-    const quotes = await this.pricing.latestForAssets(summaries.map((item) => item.asset.id));
-
-    return {
-      data: summaries.map((item) => {
+    const quotes = await this.pricing.latestForAssets([
+      ...new Set([...active, ...hidden].map((item) => item.asset.id)),
+    ]);
+    const withQuotes = (items: typeof active) =>
+      items.map((item) => {
         const quote = quotes.get(item.asset.id);
         return {
           ...item,
           priceUsd: quote?.priceUsd ?? null,
           change24hPct: quote?.change24hPct ?? null,
         };
-      }),
-    };
+      });
+
+    return { data: withQuotes(active), hidden: withQuotes(hidden) };
   }
 
   async assetChart(assetId: string, days: number): Promise<WatchlistChartResponse> {

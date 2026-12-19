@@ -1,23 +1,19 @@
 import { Button } from '@/components/ui/button';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
-import { fetchFinanceJournal, fetchFinanceSummary } from '@/lib/api';
+import { fetchFinanceSummary } from '@/lib/api';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import type {
   FinanceAccountWithBalance,
   FinanceCategory,
-  FinanceFxRate,
   FinanceMonthTotal,
 } from '@nexter/contracts';
-import type { FinanceJournalRow } from './finance-view-model';
 import { currentFinanceMonth, shiftFinanceMonth } from './finance-period';
 import { FinanceIcon, accountKindIcon } from './finance-icons';
 import { FinanceCardHead, FinanceCategoryList, FinanceMonthStepper } from './finance-ui';
 import {
   accountKindLabels,
   buildExpenseBreakdown,
-  financeDayLabel,
-  financeJournalRows,
   financeMoney,
   financeMonthTitle,
   savingsPercent,
@@ -40,25 +36,6 @@ function formatRate(value: string): string {
     minimumFractionDigits: 4,
     maximumFractionDigits: 4,
   }).format(number);
-}
-
-function formatFxNote(
-  accounts: FinanceAccountWithBalance[],
-  fxRates: FinanceFxRate[],
-): string | null {
-  const byCurrency = new Map<string, string>();
-  for (const account of accounts) {
-    if (account.archivedAt || account.currency === 'BYN') continue;
-    if (!byCurrency.has(account.currency)) byCurrency.set(account.currency, account.fxRate);
-  }
-  for (const rate of fxRates) {
-    if (!byCurrency.has(rate.currency)) byCurrency.set(rate.currency, rate.rate);
-  }
-  const entries = [...byCurrency.entries()];
-  if (entries.length === 0) return null;
-  return `Курсы пересчёта счетов: ${entries
-    .map(([currency, rate]) => `${currency} ${formatRate(rate)}`)
-    .join(' · ')}`;
 }
 
 function FlowChart({
@@ -217,25 +194,19 @@ function FlowChart({
 export function FinanceOverview({
   accounts,
   categories,
-  fxRates,
   dashboardAccountIds,
-  onEdit,
   onNewIncome,
   onNewExpense,
   onTransfer,
-  onOpenJournal,
   onManageAccounts,
   onOpenCategories,
 }: {
   accounts: FinanceAccountWithBalance[];
   categories: FinanceCategory[];
-  fxRates: FinanceFxRate[];
   dashboardAccountIds: string[];
-  onEdit: (row: FinanceJournalRow) => void;
   onNewIncome: () => void;
   onNewExpense: () => void;
   onTransfer: () => void;
-  onOpenJournal: () => void;
   onManageAccounts: () => void;
   onOpenCategories: () => void;
 }) {
@@ -245,33 +216,6 @@ export function FinanceOverview({
     queryKey: ['finance-summary', 'overview', month, 8],
     queryFn: () => fetchFinanceSummary({ month, months: 8 }),
   });
-  const recent = useQuery({
-    queryKey: ['finance-journal', 'recent'],
-    queryFn: () => fetchFinanceJournal({ limit: 12 }),
-  });
-
-  const accountById = useMemo(
-    () => new Map(accounts.map((account) => [account.id, account])),
-    [accounts],
-  );
-  const categoryById = useMemo(
-    () => new Map(categories.map((category) => [category.id, category])),
-    [categories],
-  );
-  const recentRows = useMemo(
-    () =>
-      financeJournalRows(
-        recent.data ?? { transactions: [], transfers: [] },
-        accountById,
-        categoryById,
-      )
-        .filter((row) => !row.archived)
-        .sort(
-          (left, right) => right.date.localeCompare(left.date) || right.id.localeCompare(left.id),
-        )
-        .slice(0, 6),
-    [recent.data, accountById, categoryById],
-  );
   const activeAccounts = accounts.filter((account) => !account.archivedAt);
 
   const composition = useMemo(() => {
@@ -279,6 +223,7 @@ export function FinanceOverview({
     let fx = 0;
     let invested = 0;
     for (const account of accounts) {
+      if (!account.includeInCapital) continue;
       const value = Number(account.balanceBase);
       if (!Number.isFinite(value)) continue;
       if (account.kind === 'credit') {
@@ -313,7 +258,6 @@ export function FinanceOverview({
   const breakdown = buildExpenseBreakdown(data.categories, categories, 6);
   const savings = savingsPercent(data.incomeBase, data.netBase);
   const creditRepaid = data.categories.find((item) => item.name === 'Погашение кредита');
-  const fxNote = formatFxNote(accounts, fxRates);
   const selectedMonthData = data.months.find((item) => item.month === month) ?? data.months.at(-1);
 
   return (
@@ -384,7 +328,6 @@ export function FinanceOverview({
               <FinanceIcon name="swap" className="h-4 w-4" /> Перевод
             </button>
           </div>
-          {fxNote ? <div className="fx-note">{fxNote}</div> : null}
         </div>
       </section>
 
@@ -521,94 +464,6 @@ export function FinanceOverview({
                       </small>
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          )}
-          <div className="totals-strip">
-            <div>
-              <span>Активы</span>
-              <b className="pos">{financeMoney(data.assetsBase, 'BYN')}</b>
-            </div>
-            <div>
-              <span>Обязательства</span>
-              <b className="neg">{financeMoney(data.liabilitiesBase, 'BYN')}</b>
-            </div>
-            <div>
-              <span>Итого капитал</span>
-              <b>{financeMoney(data.netWorthBase, 'BYN')}</b>
-            </div>
-          </div>
-        </article>
-
-        <article className="card recent-card">
-          <FinanceCardHead
-            tone="green"
-            icon="list"
-            title="Последние операции"
-            subtitle="Свежие движения по счетам"
-            actions={
-              <button type="button" className="link-btn" onClick={onOpenJournal}>
-                Весь журнал <FinanceIcon name="chevronRight" className="h-3.5 w-3.5" />
-              </button>
-            }
-          />
-          {recent.isPending ? (
-            <div className="empty-state">Загружаю операции…</div>
-          ) : recent.isError ? (
-            <div className="empty-state">
-              <p>Не удалось загрузить операции.</p>
-              <button
-                type="button"
-                className="link-btn"
-                style={{ marginTop: 8 }}
-                onClick={() => void recent.refetch()}
-              >
-                Повторить
-              </button>
-            </div>
-          ) : recentRows.length === 0 ? (
-            <div className="empty-state">Операций пока нет.</div>
-          ) : (
-            <div className="recent-list">
-              {recentRows.map((row) => {
-                const tone =
-                  row.type === 'income' ? 'green' : row.type === 'expense' ? 'rose' : 'violet';
-                const amountClass =
-                  row.type === 'income' ? 'pos' : row.type === 'expense' ? 'neg' : 'violet';
-                const sign = row.type === 'income' ? '+' : row.type === 'expense' ? '−' : '';
-                const iconName =
-                  row.type === 'income' ? 'arrowDown' : row.type === 'expense' ? 'arrowUp' : 'swap';
-                return (
-                  <button
-                    key={row.id}
-                    type="button"
-                    className="recent-row"
-                    onClick={() => onEdit(row)}
-                  >
-                    <span className={`recent-icon ${tone}`}>
-                      <FinanceIcon name={iconName} className="h-4 w-4" />
-                    </span>
-                    <span className="recent-main">
-                      <span className="recent-title">{row.title}</span>
-                      <span className="recent-meta">
-                        {[row.subtitle, financeDayLabel(row.date)].filter(Boolean).join(' · ')}
-                      </span>
-                    </span>
-                    <span className="recent-amount">
-                      <b className={amountClass}>
-                        {sign}
-                        {financeMoney(row.amount, row.currency)}
-                      </b>
-                      <small>
-                        {row.currency === 'BYN'
-                          ? row.type === 'transfer'
-                            ? 'перевод'
-                            : ''
-                          : `≈ ${sign}${financeMoney(row.baseAmount, 'BYN')}`}
-                      </small>
-                    </span>
-                  </button>
                 );
               })}
             </div>

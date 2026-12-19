@@ -120,22 +120,7 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
     'background-color': 'rgb(255, 255, 255)',
     'border-color': 'rgb(231, 230, 239)',
   });
-  const financePrimary = page.getByRole('button', { name: 'Новая операция' }).first();
-  expect(
-    await styleOf(financePrimary, [
-      'height',
-      'border-radius',
-      'background-color',
-      'color',
-      'font-size',
-    ]),
-  ).toMatchObject({
-    height: '36px',
-    'border-radius': '12px',
-    'background-color': 'rgb(91, 76, 240)',
-    color: 'rgb(255, 255, 255)',
-    'font-size': '13px',
-  });
+  await expect(page.getByRole('button', { name: 'Новая операция' })).toHaveCount(0);
   expect(
     await styleOf(page.locator('.finance-workspace .btn.soft-green').first(), [
       'height',
@@ -154,24 +139,29 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
     'font-size': '12px',
   });
 
-  // Finance operation drawer uses the shared UI 2.0 surface
-  await financePrimary.click();
-  const operationDrawer = page.locator('.drawer-panel');
+  // Finance operation drawer uses the approved Variant A modal surface
+  await page.locator('.capital-card .quick-row').getByRole('button', { name: 'Расход' }).click();
+  const operationDrawer = page.locator('.drawer-panel.fin-modal');
   await expect(operationDrawer).toBeVisible();
   expect(
     await styleOf(operationDrawer, ['border-radius', 'background-color', 'border-color']),
   ).toMatchObject({
-    'border-radius': '16px',
+    'border-radius': '24px',
     'background-color': 'rgb(255, 255, 255)',
     'border-color': 'rgb(231, 230, 239)',
   });
   expect(
-    await styleOf(operationDrawer.locator('.ui-input').first(), [
+    await styleOf(operationDrawer.locator('.fin-amount-hero'), ['border-radius']),
+  ).toMatchObject({
+    'border-radius': '18px',
+  });
+  expect(
+    await styleOf(operationDrawer.locator('.fin-field .ui-input').first(), [
       'height',
       'border-radius',
       'font-size',
     ]),
-  ).toMatchObject({ height: '36px', 'border-radius': '12px', 'font-size': '13px' });
+  ).toMatchObject({ height: '44px', 'border-radius': '13px', 'font-size': '14px' });
   await page.keyboard.press('Escape');
   await expect(operationDrawer).toHaveCount(0);
 
@@ -513,7 +503,9 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
     'border-color': 'rgb(46, 43, 59)',
     color: 'rgb(244, 243, 248)',
   });
-  expect(await styleOf(page.locator('.finance-workspace .pos').first(), ['color'])).toMatchObject({
+  expect(
+    await styleOf(page.locator('.finance-workspace .flow-metric.green b').first(), ['color']),
+  ).toMatchObject({
     color: 'rgb(18, 168, 122)',
   });
 

@@ -9,10 +9,11 @@ import { formatPrice, formatUsd } from '@/lib/format';
 import { idempotencyForPayload } from '@/lib/idempotency';
 import { useWallet } from '@/lib/wallet-context';
 import { localDateKey } from '@/lib/tasks';
+import { filterBySearch } from '@/lib/search';
 import { useAssetUsdPrice } from '../portfolio/use-asset-price';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Decimal } from 'decimal.js';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Asset, ManualTransactionRequest } from '@nexter/contracts';
 
 export const MANUAL_OPERATION_INVALIDATION_KEYS = [
@@ -46,6 +47,133 @@ function usdFrom(amount: string, price: string | null, cash: boolean): string | 
   if (cash) return amount;
   if (!price || !positive(price)) return null;
   return new Decimal(amount).mul(price).toFixed(8);
+}
+
+function JournalAssetPicker({
+  value,
+  onChange,
+  selected,
+  assets,
+  ariaLabel,
+  disabled,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  selected: Asset | undefined;
+  assets: readonly Asset[];
+  ariaLabel: string;
+  disabled: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listboxId = useId();
+  const filtered = useMemo(
+    () => filterBySearch(assets, query, (asset) => [asset.symbol, asset.name, asset.chainCode]),
+    [assets, query],
+  );
+
+  useEffect(() => {
+    if (!open) {
+      setQuery('');
+      return;
+    }
+    function onPointerDown(event: MouseEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+      triggerRef.current?.focus();
+    }
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [open]);
+
+  function choose(next: string): void {
+    onChange(next);
+    setOpen(false);
+    triggerRef.current?.focus();
+  }
+
+  return (
+    <div ref={rootRef} className="om-asset-field om-asset-field--custom">
+      <button
+        ref={triggerRef}
+        type="button"
+        className="om-asset-trigger"
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listboxId : undefined}
+        disabled={disabled}
+        onClick={() => setOpen((current) => !current)}
+      >
+        {selected ? (
+          <TokenIcon
+            logoUrl={selected.logoUrl ?? null}
+            symbol={selected.symbol}
+            className="om-token om-token-sm text-[8px]"
+          />
+        ) : (
+          <span className="om-token om-token-sm om-token-placeholder">
+            <OmIcon name="dollar" className="om-icon-xs" />
+          </span>
+        )}
+        <span className="om-asset-symbol">{selected?.symbol ?? 'Актив'}</span>
+        <OmIcon name="chevron-down" className="om-asset-chevron" />
+      </button>
+      {open ? (
+        <div className="om-asset-popover">
+          <div className="om-asset-search">
+            <input
+              autoFocus
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Поиск токена"
+              aria-label={`Поиск актива: ${ariaLabel}`}
+            />
+          </div>
+          <div className="om-asset-list" role="listbox" id={listboxId} aria-label={ariaLabel}>
+            {filtered.map((asset) => {
+              const active = value === asset.id;
+              return (
+                <button
+                  key={asset.id}
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  className={`om-asset-option${active ? ' is-selected' : ''}`}
+                  onClick={() => choose(asset.id)}
+                >
+                  <TokenIcon
+                    logoUrl={asset.logoUrl ?? null}
+                    symbol={asset.symbol}
+                    className="om-token om-token-sm text-[8px]"
+                  />
+                  <span className="om-asset-option-main">
+                    <b>{asset.symbol}</b>
+                    <small>
+                      {asset.name} · {asset.chainCode}
+                    </small>
+                  </span>
+                  {active ? <OmIcon name="check" className="om-asset-option-check" /> : null}
+                </button>
+              );
+            })}
+            {filtered.length === 0 ? <div className="om-asset-empty">Ничего не найдено</div> : null}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 export function ManualOperationDialog({
@@ -283,35 +411,14 @@ export function ManualOperationDialog({
     ariaLabel: string,
   ) {
     return (
-      <span className="om-asset-field">
-        {selected ? (
-          <TokenIcon
-            logoUrl={selected.logoUrl ?? null}
-            symbol={selected.symbol}
-            className="om-token om-token-sm text-[8px]"
-          />
-        ) : (
-          <span className="om-token om-token-sm om-token-placeholder">
-            <OmIcon name="dollar" className="om-icon-xs" />
-          </span>
-        )}
-        <span className="om-asset-symbol">{selected?.symbol ?? 'Актив'}</span>
-        <OmIcon name="chevron-down" className="om-asset-chevron" />
-        <select
-          className="om-asset-native border-0"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          aria-label={ariaLabel}
-          disabled={save.isPending}
-        >
-          <option value="">Выберите актив</option>
-          {chainAssets.map((asset) => (
-            <option key={asset.id} value={asset.id}>
-              {asset.symbol} · {asset.chainCode}
-            </option>
-          ))}
-        </select>
-      </span>
+      <JournalAssetPicker
+        value={value}
+        onChange={onChange}
+        selected={selected}
+        assets={chainAssets}
+        ariaLabel={ariaLabel}
+        disabled={save.isPending}
+      />
     );
   }
 

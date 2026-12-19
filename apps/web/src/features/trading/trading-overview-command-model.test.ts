@@ -127,6 +127,13 @@ describe('filterCommandSummaries', () => {
       'USDT',
     ]);
   });
+  it('returns every active row for the default active filter', () => {
+    expect(filterCommandSummaries(rows, 'active').map((item) => item.asset.symbol)).toEqual([
+      'POP',
+      'LINK',
+      'USDT',
+    ]);
+  });
   it('returns only losing and profitable rows', () => {
     expect(filterCommandSummaries(rows, 'losing').map((item) => item.asset.symbol)).toEqual([
       'POP',

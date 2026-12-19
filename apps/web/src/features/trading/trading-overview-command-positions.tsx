@@ -1,12 +1,12 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { CheckIcon, ChevronDownIcon, ChevronRightIcon } from '@/components/ui/icons';
-import { OmIcon, type OmIconName } from '@/components/ui/om-icons';
+import { CheckIcon, ChevronDownIcon } from '@/components/ui/icons';
+import { OmIcon } from '@/components/ui/om-icons';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { TokenIcon } from '@/components/token-icon';
-import { fetchAccounts, fetchAssets, fetchPortfolioAsset, fetchTransactions } from '@/lib/api';
+import { fetchPortfolioAsset, updateTradeGroupVisibility } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
 import {
   formatDate,
@@ -19,24 +19,14 @@ import {
 } from '@/lib/format';
 import { formatTokenAmountForPrice } from '@/lib/token-amount';
 import { cn } from '@/lib/utils';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Decimal } from 'decimal.js';
 import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
-import type {
-  Account,
-  Asset,
-  PortfolioTokenSummary,
-  TradeGroupSummary,
-  Transaction,
-} from '@nexter/contracts';
-import { JournalEntryDrawer } from '../journal/journal-entry-drawer';
-import { TradeGroupDrawer } from '../operations/trade-group-drawer';
+import type { Asset, PortfolioTokenSummary, TradeGroupSummary } from '@nexter/contracts';
 import { CommandCardHeader } from './trading-overview-command-cards';
 import {
-  buildRecentOperationRows,
   filterCommandSummaries,
   type CommandPositionFilter,
-  type RecentOperationRow,
 } from './trading-overview-command-model';
 
 const statusLabels: Record<string, string> = {
@@ -57,6 +47,7 @@ const statusTones: Record<string, 'success' | 'warning' | 'neutral' | 'info'> = 
 
 const positionFilters: ReadonlyArray<{ value: CommandPositionFilter; label: string }> = [
   { value: 'all', label: 'Все' },
+  { value: 'active', label: 'Активные' },
   { value: 'losing', label: 'Убыточные' },
   { value: 'profitable', label: 'Прибыльные' },
 ];
@@ -207,6 +198,9 @@ export function CommandPortfolioTokenRow({
   item,
   logoFallback,
   marketPriceUsd,
+  hidden = false,
+  onToggleHidden,
+  hidePending = false,
   onBuy,
   onOpenOrder,
   onSellOrders,
@@ -214,6 +208,9 @@ export function CommandPortfolioTokenRow({
   item: PortfolioTokenSummary;
   logoFallback?: string | null;
   marketPriceUsd: string | null;
+  hidden?: boolean;
+  onToggleHidden?: () => void;
+  hidePending?: boolean;
   onBuy: (asset: Asset) => void;
   onOpenOrder: (group: TradeGroupSummary) => void;
   onSellOrders: (groups: TradeGroupSummary[]) => void;
@@ -315,7 +312,8 @@ export function CommandPortfolioTokenRow({
   return (
     <div
       ref={rootRef}
-      className="toc-pos-group"
+      className={cn('toc-pos-group', hidden && 'is-hidden')}
+      data-hidden={hidden || undefined}
       data-testid={`command-position-${item.asset.symbol}`}
     >
       <div
@@ -389,6 +387,31 @@ export function CommandPortfolioTokenRow({
         </div>
 
         <div className="toc-pos-actions">
+          {onToggleHidden ? (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={hidden}
+              aria-label={`Забыть позицию ${item.asset.symbol}`}
+              title={
+                hidden
+                  ? 'Позиция забыта и скрыта из активных — нажмите, чтобы вернуть'
+                  : 'Скрыть позицию из активных и сводных карточек Обзора'
+              }
+              className={cn('toc-forget-toggle', hidden && 'is-on')}
+              disabled={hidePending}
+              onClick={(event) => {
+                event.stopPropagation();
+                onToggleHidden();
+              }}
+              onKeyDown={(event) => event.stopPropagation()}
+            >
+              <span className="toc-forget-track" aria-hidden="true">
+                <span className="toc-forget-knob" />
+              </span>
+              <span className="toc-forget-text">Забыть</span>
+            </button>
+          ) : null}
           {selectedGroups.length > 0 ? (
             <Button
               variant="danger"
@@ -482,6 +505,7 @@ export function CommandPortfolioTokenRow({
 
 export function CommandPositionsCard({
   summaries,
+  hiddenSummaries = [],
   logoByAsset,
   marketPriceByAsset,
   onBuy,
@@ -489,21 +513,57 @@ export function CommandPositionsCard({
   onSellOrders,
 }: {
   summaries: readonly PortfolioTokenSummary[];
+  hiddenSummaries?: readonly PortfolioTokenSummary[];
   logoByAsset?: ReadonlyMap<string, string | null>;
   marketPriceByAsset?: ReadonlyMap<string, string | null>;
   onBuy: (asset: Asset, marketPriceUsd: string | null) => void;
   onOpenOrder: (group: TradeGroupSummary) => void;
   onSellOrders: (groups: TradeGroupSummary[]) => void;
 }) {
-  const [filter, setFilter] = useState<CommandPositionFilter>('all');
-  const visible = useMemo(() => filterCommandSummaries(summaries, filter), [summaries, filter]);
+  const queryClient = useQueryClient();
+  const [filter, setFilter] = useState<CommandPositionFilter>('active');
+  const [pendingAssetId, setPendingAssetId] = useState<string | null>(null);
+  const [visibilityError, setVisibilityError] = useState<string | null>(null);
+  const visibility = useMutation({
+    mutationFn: ({ assetId, hidden }: { assetId: string; hidden: boolean }) =>
+      updateTradeGroupVisibility({ assetId, hidden }),
+    onMutate: ({ assetId }) => {
+      setPendingAssetId(assetId);
+      setVisibilityError(null);
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['portfolio-token-summaries'] });
+      void queryClient.invalidateQueries({ queryKey: ['portfolio-token-orders'] });
+      void queryClient.invalidateQueries({ queryKey: ['trade-group-detail'] });
+    },
+    onError: (error) =>
+      setVisibilityError(toRussianError(error, 'Не удалось изменить видимость позиции')),
+    onSettled: () => setPendingAssetId(null),
+  });
+  const activeVisible = useMemo(
+    () => filterCommandSummaries(summaries, filter),
+    [summaries, filter],
+  );
+  const visible = useMemo(
+    () =>
+      filter === 'all'
+        ? [
+            ...activeVisible.map((item) => ({ item, hidden: false as const })),
+            ...hiddenSummaries.map((item) => ({ item, hidden: true as const })),
+          ]
+        : activeVisible.map((item) => ({ item, hidden: false as const })),
+    [activeVisible, filter, hiddenSummaries],
+  );
   const activeOrdersCount = summaries.reduce((total, item) => total + item.openOrdersCount, 0);
   const subtitle = `${activeOrdersCount} ${pluralizeRu(
     activeOrdersCount,
     'открытый ордер',
     'открытых ордера',
     'открытых ордеров',
-  )} · ${summaries.length} ${pluralizeRu(summaries.length, 'токен', 'токена', 'токенов')}`;
+  )} · ${summaries.length} ${pluralizeRu(summaries.length, 'токен', 'токена', 'токенов')}${
+    hiddenSummaries.length > 0 ? ` · Забытых: ${hiddenSummaries.length}` : ''
+  }`;
+  const hasAny = summaries.length > 0 || hiddenSummaries.length > 0;
 
   return (
     <Card id="trading-positions" className="toc-card toc-positions-card">
@@ -525,6 +585,12 @@ export function CommandPositionsCard({
         }
       />
 
+      {visibilityError ? (
+        <div className="toc-visibility-error" role="alert">
+          {visibilityError}
+        </div>
+      ) : null}
+
       <div className="toc-pos-scroll">
         <div className="toc-pos-table">
           <div className="toc-pos-head" aria-hidden="true">
@@ -537,16 +603,27 @@ export function CommandPositionsCard({
             <span />
           </div>
 
-          {summaries.length === 0 ? (
+          {!hasAny ? (
             <div className="toc-pos-empty">Открытых позиций нет.</div>
           ) : visible.length === 0 ? (
-            <div className="toc-pos-empty">Нет позиций по выбранному фильтру.</div>
+            <div className="toc-pos-empty">
+              {filter === 'active' && hiddenSummaries.length > 0
+                ? 'Нет активных позиций. Забытые позиции доступны во вкладке «Все».'
+                : filter === 'all'
+                  ? 'Открытых позиций нет.'
+                  : 'Нет позиций по выбранному фильтру.'}
+            </div>
           ) : (
             <div className="toc-pos-list">
-              {visible.map((item) => (
+              {visible.map(({ item, hidden }) => (
                 <CommandPortfolioTokenRow
-                  key={item.asset.id}
+                  key={`${hidden ? 'hidden' : 'active'}-${item.asset.id}`}
                   item={item}
+                  hidden={hidden}
+                  hidePending={pendingAssetId === item.asset.id}
+                  onToggleHidden={() =>
+                    visibility.mutate({ assetId: item.asset.id, hidden: !hidden })
+                  }
                   logoFallback={logoByAsset?.get(item.asset.id) ?? null}
                   marketPriceUsd={marketPriceByAsset?.get(item.asset.id) ?? item.priceUsd}
                   onBuy={(asset) => onBuy(asset, marketPriceByAsset?.get(asset.id) ?? null)}
@@ -558,174 +635,6 @@ export function CommandPositionsCard({
           )}
         </div>
       </div>
-    </Card>
-  );
-}
-
-const operationIconByKind: Record<RecentOperationRow['kind'], OmIconName> = {
-  deposit: 'deposit',
-  buy: 'arrow-down',
-  sell: 'arrow-up',
-  withdrawal: 'withdraw',
-  adjustment: 'scale',
-  other: 'swap-h',
-};
-
-const operationToneByKind: Record<RecentOperationRow['kind'], string> = {
-  deposit: 'positive',
-  buy: 'primary',
-  sell: 'positive',
-  withdrawal: 'negative',
-  adjustment: 'neutral',
-  other: 'primary',
-};
-
-function CommandOperationRow({ row, onOpen }: { row: RecentOperationRow; onOpen: () => void }) {
-  return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={onOpen}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          onOpen();
-        }
-      }}
-      className="toc-op-row"
-    >
-      <span className={cn('toc-op-icon', `toc-op-icon--${operationToneByKind[row.kind]}`)}>
-        <OmIcon name={operationIconByKind[row.kind]} className="h-4 w-4" />
-      </span>
-      <div className="toc-op-info">
-        <b>{row.title}</b>
-        <span>{row.subtitle}</span>
-      </div>
-      <span className={cn('toc-op-amount', pnlTone(row.signedUsd))}>
-        {formatSignedUsd(row.signedUsd)}
-      </span>
-      <span className="toc-op-date">{formatDate(row.occurredAt)}</span>
-    </div>
-  );
-}
-
-export function CommandOperationsList({
-  rows,
-  loading,
-  error,
-  onRetry,
-  onOpen,
-}: {
-  rows: readonly RecentOperationRow[];
-  loading: boolean;
-  error: string | null;
-  onRetry: () => void;
-  onOpen: (row: RecentOperationRow) => void;
-}) {
-  if (loading) {
-    return <div className="toc-ops-state">Загружаю…</div>;
-  }
-  if (error) {
-    return (
-      <div className="toc-ops-state toc-ops-state--error">
-        <span>Не удалось загрузить операции</span>
-        <button type="button" className="toc-inline-action" onClick={onRetry}>
-          Повторить
-        </button>
-      </div>
-    );
-  }
-  if (rows.length === 0) {
-    return <div className="toc-ops-state">Операций пока нет.</div>;
-  }
-
-  return (
-    <div className="toc-ops-list">
-      {rows.map((row) => (
-        <CommandOperationRow key={row.id} row={row} onOpen={() => onOpen(row)} />
-      ))}
-    </div>
-  );
-}
-
-export function CommandOperationsCard() {
-  const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
-  const [orderGroupId, setOrderGroupId] = useState<string | null>(null);
-  const transactions = useQuery({
-    queryKey: ['journal', 'overview'],
-    queryFn: () => fetchTransactions({ limit: 5 }),
-    refetchInterval: 30_000,
-  });
-  const accounts = useQuery({ queryKey: ['accounts'], queryFn: fetchAccounts });
-  const assets = useQuery({ queryKey: ['assets'], queryFn: fetchAssets });
-  const accountById = useMemo(
-    () => new Map((accounts.data?.accounts ?? []).map((account) => [account.id, account])),
-    [accounts.data],
-  );
-  const assetById = useMemo(
-    () => new Map((assets.data?.assets ?? []).map((asset) => [asset.id, asset])),
-    [assets.data],
-  );
-  const rows = useMemo(
-    () =>
-      buildRecentOperationRows(transactions.data?.transactions ?? [], assetById, accountById).slice(
-        0,
-        5,
-      ),
-    [transactions.data, assetById, accountById],
-  );
-  const loading = transactions.isPending || accounts.isPending || assets.isPending;
-  const queryError = transactions.error ?? accounts.error ?? assets.error;
-  const error = queryError ? toRussianError(queryError, 'Не удалось загрузить операции') : null;
-  const retry = () => {
-    void transactions.refetch();
-    if (accounts.isError) void accounts.refetch();
-    if (assets.isError) void assets.refetch();
-  };
-
-  return (
-    <Card className="toc-card toc-ops-card">
-      <CommandCardHeader
-        icon={<OmIcon name="swap-h" className="h-[18px] w-[18px]" />}
-        tone="neutral"
-        title="Последние операции"
-        subtitle="Пополнения, покупки, продажи и обмены"
-        action={
-          <a className="toc-link" href="/trading/journal">
-            Журнал
-            <ChevronRightIcon className="h-3.5 w-3.5" />
-          </a>
-        }
-      />
-      <CommandOperationsList
-        rows={rows}
-        loading={loading}
-        error={error}
-        onRetry={retry}
-        onOpen={(row) => {
-          const transaction = transactions.data?.transactions.find((item) => item.id === row.id);
-          if (transaction) setSelectedTransaction(transaction);
-        }}
-      />
-      {selectedTransaction ? (
-        <JournalEntryDrawer
-          transaction={selectedTransaction}
-          accounts={accountById as Map<string, Account>}
-          assets={assetById as Map<string, Asset>}
-          onClose={() => setSelectedTransaction(null)}
-          onOpenOrder={(groupId) => {
-            setSelectedTransaction(null);
-            setOrderGroupId(groupId);
-          }}
-        />
-      ) : null}
-      {orderGroupId ? (
-        <TradeGroupDrawer
-          groupId={orderGroupId}
-          accounts={accountById as Map<string, Account>}
-          onClose={() => setOrderGroupId(null)}
-        />
-      ) : null}
     </Card>
   );
 }

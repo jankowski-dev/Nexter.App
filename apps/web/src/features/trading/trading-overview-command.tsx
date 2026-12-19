@@ -14,13 +14,12 @@ import {
   CommandBotsCard,
   CommandMarketCard,
   CommandTradingCard,
-  TradingCommandStrip,
 } from './trading-overview-command-cards';
 import {
   buildCommandBotsSummary,
   buildCommandPortfolioSummary,
 } from './trading-overview-command-model';
-import { CommandOperationsCard, CommandPositionsCard } from './trading-overview-command-positions';
+import { CommandPositionsCard } from './trading-overview-command-positions';
 
 function useBotsOverview() {
   const bots = useQuery({
@@ -57,6 +56,7 @@ function useBotsOverview() {
 
 export function TradingOverviewCommand({
   summaries,
+  hiddenSummaries,
   summariesPending,
   summariesError,
   onRetrySummaries,
@@ -72,6 +72,7 @@ export function TradingOverviewCommand({
   onOpenOrder,
 }: {
   summaries: PortfolioTokenSummary[];
+  hiddenSummaries: PortfolioTokenSummary[];
   summariesPending: boolean;
   summariesError: unknown | null;
   onRetrySummaries: () => void;
@@ -124,11 +125,6 @@ export function TradingOverviewCommand({
 
   return (
     <div className="toc-root">
-      <TradingCommandStrip
-        summary={summary}
-        bots={botsOverview.loading || botsOverview.error ? null : botsOverview.summary}
-      />
-
       <div className="toc-summary-grid">
         <CommandTradingCard summary={summary} />
         <CommandBotsCard summary={botsOverview.summary} loading={botsOverview.loading} />
@@ -145,14 +141,13 @@ export function TradingOverviewCommand({
 
       <CommandPositionsCard
         summaries={summaries}
+        hiddenSummaries={hiddenSummaries}
         logoByAsset={logoByAsset}
         marketPriceByAsset={positionByAsset}
         onBuy={(asset, marketPriceUsd) => onBuyTarget(asset, marketPriceUsd)}
         onOpenOrder={onOpenOrder}
         onSellOrders={onSellOrders}
       />
-
-      <CommandOperationsCard />
     </div>
   );
 }

@@ -23,6 +23,8 @@ import type {
   TradeGroupNotesRequest,
   TradeGroupSellRequest,
   TradeGroupSummary,
+  TradeGroupVisibilityRequest,
+  TradeGroupVisibilityResponse,
   TradeGroupsResponse,
   Transaction,
   WriteoffTransactionRequest,
@@ -267,6 +269,70 @@ export class TradeGroupsService {
       })),
       audit: auditRows.map((entry) => this.toAuditEntry(entry)),
     };
+  }
+
+  async setAssetVisibility(
+    userId: string,
+    input: TradeGroupVisibilityRequest,
+    meta: LedgerMeta,
+  ): Promise<TradeGroupVisibilityResponse> {
+    const [asset] = await this.db
+      .select({ id: assets.id })
+      .from(assets)
+      .where(eq(assets.id, input.assetId))
+      .limit(1);
+    if (!asset) {
+      throw new NotFoundException({ code: 'NOT_FOUND', message: 'Asset not found' });
+    }
+
+    const groups = await this.db
+      .select({ id: tradeGroups.id, hiddenAt: tradeGroups.hiddenAt })
+      .from(tradeGroups)
+      .where(
+        and(
+          eq(tradeGroups.userId, userId),
+          eq(tradeGroups.assetId, input.assetId),
+          ne(tradeGroups.status, 'closed'),
+        ),
+      );
+    const groupIds = groups.map((group) => group.id);
+    const hiddenAt = input.hidden ? new Date() : null;
+
+    await this.db.transaction(async (tx) => {
+      if (groupIds.length > 0) {
+        await tx
+          .update(tradeGroups)
+          .set({ hiddenAt, updatedAt: new Date() })
+          .where(and(eq(tradeGroups.userId, userId), inArray(tradeGroups.id, groupIds)));
+      }
+
+      await this.audit.log(
+        {
+          userId,
+          action: 'accounting.trade_group_visibility_updated',
+          entityType: 'trade_group_visibility',
+          entityId: input.assetId,
+          before: {
+            assetId: input.assetId,
+            groups: groups.map((group) => ({
+              id: group.id,
+              hiddenAt: group.hiddenAt?.toISOString() ?? null,
+            })),
+          },
+          after: {
+            assetId: input.assetId,
+            hidden: input.hidden,
+            groupIds,
+            hiddenAt: hiddenAt?.toISOString() ?? null,
+          },
+          ip: meta.ip,
+          userAgent: meta.userAgent,
+        },
+        { executor: tx, strict: true },
+      );
+    });
+
+    return { assetId: input.assetId, hidden: input.hidden, groupIds };
   }
 
   async updateNotes(
@@ -816,6 +882,7 @@ export class TradeGroupsService {
       notes: row.group.notes,
       stopLossPct: row.group.stopLossPct,
       takeProfitPct: row.group.takeProfitPct,
+      hiddenAt: row.group.hiddenAt?.toISOString() ?? null,
       quality: {
         assetVerified: row.asset.isVerified,
         chainKnown,

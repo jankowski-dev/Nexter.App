@@ -27,6 +27,7 @@ function financeAccount(
     openingDate: '2026-01-01',
     fxRate: '1',
     creditLimit: null,
+    includeInCapital: true,
     sortOrder: 0,
     archivedAt: null,
     createdAt: '2026-01-01T00:00:00.000Z',

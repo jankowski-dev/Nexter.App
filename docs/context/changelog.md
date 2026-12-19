@@ -2,6 +2,16 @@
 
 Reverse chronological. New entries are prepended. Detailed decisions live in `docs/decisions.md`; per-batch design in `docs/superpowers/{plans,specs}`.
 
+## 2026-12-19 — Owner batch: Overview cleanup, forgotten positions, Finance cleanup, capital accounts, Finance modals
+
+- **Scope:** Trading Overview cleanup + `Забыть` visibility; Journal asset picker + entry drawer redesign; Finance cleanup (buttons/blocks); configurable capital accounts; Finance modal redesign (approved Variant A).
+- **Migration:** additive `0066_owner_ui_finance` — `trade_groups.hidden_at timestamptz NULL`, `finance_accounts.include_in_capital boolean NOT NULL DEFAULT true` (ADR 0113); production target **67 migrations**.
+- **Pre-deploy encrypted backup:** `C:\Users\user\nexter-backups\nexter-2026-12-19T13-15-30-000Z.dump.enc` (119,697,494 bytes; plaintext 119,697,459 bytes; dump SHA-256 `29add47aa7511a422c6df5d93c9bc1c6982ffda418d9a6b18d0367b0dd7023c3`; encrypted SHA-256 `7bac7414dc9cf67e6197d204992ecb017ea6b10bf05b43e7066e18a160720234`; createdAt `2026-12-19T13:21:07.301Z`; `pg_restore --list` 646 lines / 631 objects / 94 TABLE DATA; round-trip verified; xz 29,454,100 bytes SHA-256 `9a1420eefd3617cef4972fc55cea77aee72fe183eb26f40f5de36550e521e4b8`).
+- **Rollback:** previous production deployment `e9dcb655-8ab7-4286-a158-2a592d8ae507` (code `8f239ca`, docs `584b4f9`), bundle `assets/index-XJA4H3D6.js` / `assets/index-gGHBS8EL.css`. Migration `0066` is additive/inert for the previous image; columns can remain dormant if rolled back.
+- **Code commit / deployment / production bundle:** _pending after push_.
+- **Production verification:** _pending_.
+- **Verification before deploy:** web unit **466 passed / 99 files**; contracts 66/66; web + API typecheck green; API build + web build green; Playwright `finance.spec.ts` (capital toggle, cleanup, modal flows), `owner-batch.spec.ts` (new; Finance modal Variant A, capital settings, Journal entry drawer, asset picker, mobile), `ui-v2-trading-overview.spec.ts` (cleanup, active filter, forget/unforget), `manual-flows` + `phase5` + `mobile`, `ui-v2-stage1` standalone, `ui-v2-stage2`, `ui-v2-stage2b`, `ui-v2-remaining` passed; API targeted e2e: `excludes accounts marked includeInCapital=false from capital totals` 1/1, `serves consolidated token summaries over HTTP` 1/1 (visibility/hidden split/audit); API `token-summaries.spec.ts` 2/2.
+
 ## 2026-12-19 — UI Kit 2.0 finalization + Context Pool (deployed and verified)
 
 - **Code commits / deployments:** `1f9c208` (`feat(web): finalize UI 2.0 rollout and add context pool`) built as deployment `e55179c4-785d-4be1-99b4-bf99bb1149d4` (`SUCCESS` 2026-12-18T23:53Z); follow-up `8f239ca` (`chore(web): drop unused overview command action styles`) deployed as `e9dcb655-8ab7-4286-a158-2a592d8ae507` (`SUCCESS`, created `2026-12-18T23:58:40Z`). Final production bundle `assets/index-XJA4H3D6.js` (1,866,419 bytes) / `assets/index-gGHBS8EL.css` (393,836 bytes), both 200 `immutable`. Rollback image remains `36bfbed6-0b63-45e6-9ec8-aa43f06cbf9f` (`d2ef8d8`).

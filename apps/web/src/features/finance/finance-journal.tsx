@@ -1,11 +1,6 @@
 import { FilterTabs } from '@/components/ui/filter-tabs';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
-import {
-  fetchFinanceJournal,
-  fetchFinanceSummary,
-  updateFinanceTransaction,
-  updateFinanceTransfer,
-} from '@/lib/api';
+import { fetchFinanceJournal, updateFinanceTransaction, updateFinanceTransfer } from '@/lib/api';
 import { useConfirm } from '@/lib/confirm';
 import { toRussianError } from '@/lib/error-messages';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -24,12 +19,9 @@ import {
   financeJournalDateLabel,
   financeJournalRows,
   financeMoney,
-  financeMonthTitle,
   formatSignedBase,
-  formatSignedPercent,
   groupJournalRows,
   journalRowsForView,
-  savingsPercent,
   type FinanceJournalFilter,
   type FinanceJournalSort,
 } from './finance-view-model';
@@ -82,11 +74,6 @@ export function FinanceJournal({
         limit: 500,
       }),
   });
-  const summary = useQuery({
-    queryKey: ['finance-summary', 'journal', month],
-    queryFn: () => fetchFinanceSummary({ month, months: 1 }),
-  });
-
   const accountById = useMemo(
     () => new Map(accounts.map((account) => [account.id, account])),
     [accounts],
@@ -175,12 +162,6 @@ export function FinanceJournal({
     }
   }
 
-  const summaryData = summary.data;
-  const savings = summaryData ? savingsPercent(summaryData.incomeBase, summaryData.netBase) : null;
-  const monthTitle = financeMonthTitle(month);
-  const truncated =
-    (journal.data?.transactions.length ?? 0) >= 500 || (journal.data?.transfers.length ?? 0) >= 500;
-
   return (
     <div className="stack">
       <div className="toolbar">
@@ -205,29 +186,6 @@ export function FinanceJournal({
           />
         </div>
       </div>
-
-      {summaryData ? (
-        <div className="summary-strip" aria-label="Итоги месяца">
-          <div className="summary-cell">
-            <span>Доходы за {monthTitle.toLowerCase()}</span>
-            <b className="pos">{financeMoney(summaryData.incomeBase, 'BYN')}</b>
-          </div>
-          <div className="summary-cell">
-            <span>Расходы за {monthTitle.toLowerCase()}</span>
-            <b className="neg">{financeMoney(summaryData.expenseBase, 'BYN')}</b>
-          </div>
-          <div className="summary-cell">
-            <span>Чистый поток</span>
-            <b className={Number(summaryData.netBase) >= 0 ? 'pos' : 'neg'}>
-              {formatSignedBase(summaryData.netBase)}
-            </b>
-          </div>
-          <div className="summary-cell">
-            <span>Норма сбережений</span>
-            <b>{savings === null ? '—' : formatSignedPercent(savings)}</b>
-          </div>
-        </div>
-      ) : null}
 
       {journal.isPending ? <LoadingRows rows={8} /> : null}
       {journal.isError ? (
@@ -288,17 +246,6 @@ export function FinanceJournal({
           )}
         </article>
       ) : null}
-
-      <div className="info-line">
-        <FinanceIcon name="info" className="h-4 w-4" />
-        <span>
-          Отменённые операции не удаляются: они остаются в журнале и участвуют в расчётах только
-          после возврата.
-          {truncated
-            ? ' Показаны первые 500 записей месяца; если операций больше, выберите другой месяц.'
-            : ''}
-        </span>
-      </div>
     </div>
   );
 }

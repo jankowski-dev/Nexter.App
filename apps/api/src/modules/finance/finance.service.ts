@@ -86,6 +86,7 @@ function toAccount(row: FinanceAccount) {
     openingDate: row.openingDate,
     fxRate: row.fxRate,
     creditLimit: row.creditLimit,
+    includeInCapital: row.includeInCapital,
     sortOrder: row.sortOrder,
     archivedAt: row.archivedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
@@ -368,6 +369,9 @@ export class FinanceService {
         ...(input.openingDate !== undefined ? { openingDate: input.openingDate } : {}),
         fxRate: targetFxRate,
         ...(input.creditLimit !== undefined ? { creditLimit: input.creditLimit } : {}),
+        ...(input.includeInCapital !== undefined
+          ? { includeInCapital: input.includeInCapital }
+          : {}),
         ...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),
         ...(input.archived !== undefined ? { archivedAt: input.archived ? new Date() : null } : {}),
         updatedAt: new Date(),
@@ -391,6 +395,7 @@ export class FinanceService {
           openingBalance: existing.openingBalance,
           fxRate: existing.fxRate,
           creditLimit: existing.creditLimit,
+          includeInCapital: existing.includeInCapital,
           archivedAt: existing.archivedAt,
         },
         after: {
@@ -400,6 +405,7 @@ export class FinanceService {
           openingBalance: updated.openingBalance,
           fxRate: updated.fxRate,
           creditLimit: updated.creditLimit,
+          includeInCapital: updated.includeInCapital,
           archivedAt: updated.archivedAt,
         },
         ip: meta.ip,
@@ -1140,6 +1146,7 @@ export class FinanceService {
     let assetsBase = new Decimal(0);
     let liabilitiesBase = new Decimal(0);
     for (const row of balances) {
+      if (!row.account.includeInCapital) continue;
       if (row.account.kind === 'credit') {
         if (row.balanceBase.lt(0)) {
           liabilitiesBase = liabilitiesBase.plus(row.balanceBase.abs());

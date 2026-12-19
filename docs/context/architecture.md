@@ -1,6 +1,6 @@
 # Architecture memory
 
-Last reviewed: 2026-12-19.
+Last reviewed: 2026-12-19 (owner batch 2).
 
 ## 1. System shape
 
@@ -44,15 +44,27 @@ Modules under `apps/api/src/modules/`: `auth`, `accounting` (ledger, trade polic
 
 ### 3.4 Overview command center (UI 2.0 only)
 
+- **Current layout (owner batch 2):** no command strip and no recent-operations card; the page is the three summary cards (`Ручная торговля`, `Автоматическая торговля`, `Рынок сегодня`, top 6) followed by «Позиции и ордера». Filters are `Все / Активные / Убыточные / Прибыльные` with `Активные` default; hidden/forgotten rows (`trade_groups.hidden_at`) are returned separately by `GET /portfolio/token-summaries` (`hidden` array) and shown dimmed only under `Все`, with a `Забыть` switch before Buy/Close. Summary cards and counts use active summaries only; accounting/reporting endpoints remain untouched. Visibility toggle: `PATCH /api/v1/trade-groups/visibility { assetId, hidden }` (strict audit `accounting.trade_group_visibility_updated`).
+
 - `trading-overview.tsx` switches to command-center components: `TradingCommandStrip` (capital, allocation bar, PL ручной/ботов/за сегодня, В работе; **no** quick Buy/Close actions — `В работе` occupies that space), `CommandTradingCard`, `CommandBotsCard` (aggregate bot metrics only, no per-bot rows), `CommandMarketCard` (top 6 gainers/losers, label `Топ-6 из Избранного`), `CommandPositionsCard` (no `Журнал` header link), `CommandOperationsCard`. Model helpers live in `trading-overview-command-model.ts`; `pickQuickTradeTargets` was removed.
 - Legacy/Studio/Financial overview uses `trading-overview-cards.tsx` and also limits `marketTodayRows` to 6.
 - Shared drawers (trade/market/journal/group) are reused, not duplicated.
 
 ### 3.5 Journal manual-operation modal
 
+- **Asset picker (owner batch 2):** native `<select>` replaced by searchable `JournalAssetPicker` popover (token icon/symbol/name/chain, search, listbox/option roles, check mark, Escape closes only the popover). Trigger accessible names: `Отдаю`, `Получаю`, `Актив`.
+
 - `ManualOperationDialog` (`apps/web/src/features/operations/manual-operation-dialog.tsx`) renders `Drawer size="lg"` with `om-journal-modal`, header avatar/title/subtitle, 4 equal mode tabs (`Обмен`, `Пополнение`, `Вывод`, `Корректировка`; no separate adjustment button), clean wallet selector, stacked amount cards (receive card highlighted primary-soft), labeled USD/reason fields, date+note grid, footer with `Отмена`/primary `Сохранить` and `StatusNotice` errors. Existing labels/test IDs and Accounting API calls preserved; tone classes `om-modal--<tone>` per mode.
 
-### 3.6 Drawers/dialogs/forms conventions
+### 3.5b Trading Journal entry drawer (owner batch 2)
+
+- `JournalEntryDrawer` is now a tone-tinted card: header icon/title/source, hero with turnover sum/posting count/fees, posting rail card, info grid, linked trade card (`Открыть ордер`) and swap execution card (pair, metrics grid, route/wallet/tx explorer link). CSS `.je-*` appended to `styles.css`.
+
+### 3.5c Finance pages, capital accounts and modals (owner batch 2)
+
+- **Capital accounts:** `finance_accounts.include_in_capital` (default true, migration `0066`); `Summary` assets/liabilities/netWorth use included accounts only; Settings → Finance has `CapitalAccountsCard` with per-account `Switch` calling `PATCH /finance/accounts/:id { includeInCapital }`; Overview composition also filters `includeInCapital`.
+- **Cleanup:** no `Новая операция` button in Finance header; Overview shows quick `Доход/Расход/Перевод` (FX note removed, vertically centered), no totals strip, no recent-operations card; Journal has no summary strip/bottom info note; Accounts has no top summary block.
+- **Finance modals:** approved Variant A “Воздушный лист” implemented via `.fin-modal`/`.fin-*` classes in `finance.css` and `finance-modal-kit.tsx` (`FinanceModalHead/Error/Footer`) for `FinanceOperationDialog`, `FinanceAccountDialog`, `FinanceCreditDialog`, `FinanceCategoryDialog` (+ restyled `FinanceCategoryPicker`, `CategoryColorPicker`, `FinanceAccountOption`). High-specificity UI 2.0 overrides must target `:is(#main, .drawer-panel).fin-modal` (not `:is(#main, .drawer-panel.fin-modal)`, which leaks into `#main` inputs).
 
 - Shared `Drawer`/`ConfirmDialog` with reference-counted scroll lock; `.drawer-panel` width 768px for trade/journal modals. Trade drawers use `.om-overlay .om-modal` scoped UI 2.0 rules.
 - Inputs `autoComplete="off"` app-wide. Russian labels with accessible names; Playwright tests rely on roles/labels/testids — preserve them.

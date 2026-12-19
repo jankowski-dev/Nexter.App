@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
   "project": "Nexter",
-  "updatedAt": "2026-12-19T00:05:00Z",
+  "updatedAt": "2026-12-19T13:25:00Z",
   "owner": "single-owner private finance app",
   "production": {
     "url": "https://nexter.up.railway.app",
     "service": "@nexter/api",
     "railwayProject": "Nexter System",
-    "migrations": 66,
+    "migrations": 67,
     "uiV2EnabledDefault": true,
-    "deploymentId": "e9dcb655-8ab7-4286-a158-2a592d8ae507",
-    "codeCommit": "8f239ca",
-    "webBundle": "assets/index-XJA4H3D6.js",
-    "webCss": "assets/index-gGHBS8EL.css"
+    "deploymentId": "pending",
+    "codeCommit": "pending",
+    "webBundle": "pending",
+    "webCss": "pending"
   },
   "quickLinks": {
     "agentContract": "AGENTS.md",
@@ -30,19 +30,16 @@
   },
   "currentBatch": {
     "date": "2026-12-19",
-    "name": "UI Kit 2.0 finalization + Context Pool",
-    "plan": "docs/superpowers/plans/2026-12-19-ui-kit-finalization-and-context-pool.md",
-    "status": "deployed and verified in production (2026-12-19)",
-    "preDeployBackup": "C:\\Users\\user\\nexter-backups\\nexter-2026-12-18T23-46-53-000Z.dump.enc",
-    "backupDumpSha256": "92cc2f7c11c991c3dd37856152f1935ad1033623e118e48ab8a63b250d8cc535",
-    "backupEncryptedSha256": "5ca64a7bf394f891134ae89c7f10f6978bc3fe4ad64ed1c8d8990bf41b72be3c",
-    "rollbackDeployment": "36bfbed6-0b63-45e6-9ec8-aa43f06cbf9f",
-    "codeCommits": [
-      "1f9c208",
-      "8f239ca"
-    ],
-    "deploymentId": "e9dcb655-8ab7-4286-a158-2a592d8ae507",
-    "initialDeploymentId": "e55179c4-785d-4be1-99b4-bf99bb1149d4"
+    "name": "Owner batch 2 — Overview/Finance cleanup, forget positions, capital accounts, modal Variant A",
+    "plan": "docs/superpowers/plans/2026-12-19-owner-ui-finance-batch.md",
+    "spec": "docs/superpowers/specs/2026-12-19-owner-ui-finance-batch-design.md",
+    "adr": "docs/adr/0113-overview-visibility-and-capital-accounts.md",
+    "status": "prepared; production deploy pending",
+    "migration": "0066_owner_ui_finance",
+    "preDeployBackup": "C:\\Users\\user\\nexter-backups\\nexter-2026-12-19T13-15-30-000Z.dump.enc",
+    "backupDumpSha256": "29add47aa7511a422c6df5d93c9bc1c6982ffda418d9a6b18d0367b0dd7023c3",
+    "backupEncryptedSha256": "7bac7414dc9cf67e6197d204992ecb017ea6b10bf05b43e7066e18a160720234",
+    "rollbackDeployment": "e9dcb655-8ab7-4286-a158-2a592d8ae507"
   },
   "uiV2": {
     "localStorageKey": "nexter-ui-version",

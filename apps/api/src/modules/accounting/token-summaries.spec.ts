@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Asset, TradeGroupSummary } from '@nexter/contracts';
 import { describe, expect, it } from 'vitest';
-import { aggregateTokenSummaries } from './token-summaries';
+import { aggregateTokenSummaries, splitTokenSummaries } from './token-summaries';
 
 function asset(symbol: string): Asset {
   return {
@@ -140,5 +140,58 @@ describe('aggregateTokenSummaries', () => {
       openOrdersCount: 1,
       ordersCount: 1,
     });
+  });
+
+  it('splits forgotten groups into a separate hidden summary', () => {
+    const pop = asset('POP');
+    const link = asset('LINK');
+
+    const { active, hidden } = splitTokenSummaries([
+      group(pop, {
+        status: 'open',
+        hiddenAt: '2026-12-19T00:00:00.000Z',
+        unrealizedPnlUsd: '-90',
+        remainingAmount: '100',
+        remainingCostBasisUsd: '90',
+        buyUsd: '90',
+      }),
+      group(link, {
+        status: 'open',
+        unrealizedPnlUsd: '10',
+        remainingAmount: '5',
+        remainingCostBasisUsd: '40',
+        buyUsd: '40',
+      }),
+      group(link, {
+        status: 'open',
+        hiddenAt: '2026-12-19T00:00:00.000Z',
+        unrealizedPnlUsd: '2',
+        remainingAmount: '1',
+        remainingCostBasisUsd: '3',
+        buyUsd: '3',
+      }),
+    ]);
+
+    expect(active).toHaveLength(1);
+    expect(active[0]).toMatchObject({
+      asset: link,
+      investedUsd: '40.00000000',
+      unrealizedPnlUsd: '10.00000000',
+      openOrdersCount: 1,
+    });
+    expect(hidden.map((row) => row.asset.symbol).sort()).toEqual(['LINK', 'POP']);
+    expect(hidden.find((row) => row.asset.symbol === 'POP')).toMatchObject({
+      investedUsd: '90.00000000',
+      openOrdersCount: 1,
+    });
+    expect(
+      aggregateTokenSummaries([
+        group(pop, {
+          hiddenAt: '2026-12-19T00:00:00.000Z',
+          remainingAmount: '1',
+          remainingCostBasisUsd: '1',
+        }),
+      ]),
+    ).toEqual([]);
   });
 });

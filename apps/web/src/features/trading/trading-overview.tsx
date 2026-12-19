@@ -154,6 +154,7 @@ export function TradingOverview() {
         <SwapRecoveryPanel />
         <TradingOverviewCommand
           summaries={tokenSummaries.data?.data ?? []}
+          hiddenSummaries={tokenSummaries.data?.hidden ?? []}
           summariesPending={tokenSummaries.isPending}
           summariesError={tokenSummaries.isError ? tokenSummaries.error : null}
           onRetrySummaries={() => void tokenSummaries.refetch()}

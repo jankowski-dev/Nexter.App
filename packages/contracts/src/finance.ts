@@ -37,6 +37,7 @@ export const financeAccountSchema = z.object({
   openingDate: dateOnlySchema,
   fxRate: z.string(),
   creditLimit: z.string().nullable(),
+  includeInCapital: z.boolean().default(true),
   sortOrder: z.number().int(),
   archivedAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),
@@ -138,6 +139,7 @@ export const financeAccountUpdateRequestSchema = z
     openingDate: dateOnlySchema.optional(),
     fxRate: rateSchema.optional(),
     creditLimit: moneySchema.nullable().optional(),
+    includeInCapital: z.boolean().optional(),
     sortOrder: z.number().int().min(0).max(10_000).optional(),
     archived: z.boolean().optional(),
   })

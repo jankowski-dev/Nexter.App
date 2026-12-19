@@ -1,4 +1,3 @@
-import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Drawer } from '@/components/ui/drawer';
 import { ExpressionInput } from '@/components/ui/expression-input';
@@ -23,8 +22,16 @@ import type {
   FinanceTransferKind,
 } from '@nexter/contracts';
 import { useQuery } from '@tanstack/react-query';
+import { Decimal } from 'decimal.js';
 import { useState } from 'react';
 import { FinanceAccountOption } from './finance-account-option';
+import { FinanceIcon } from './finance-icons';
+import {
+  FinanceModalError,
+  FinanceModalFooter,
+  FinanceModalHead,
+  type FinanceModalTone,
+} from './finance-modal-kit';
 import { FinanceCategoryPicker } from './finance-category-picker';
 import {
   accountOptionLabel,
@@ -48,14 +55,6 @@ function today(): string {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
-function financeError(error: string | null) {
-  return error ? (
-    <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-      {error}
-    </div>
-  ) : null;
-}
-
 function OperationTypeSwitch({
   value,
   onChange,
@@ -65,28 +64,29 @@ function OperationTypeSwitch({
   onChange: (value: FinanceOperationKind) => void;
   disabled: boolean;
 }) {
-  const kinds: FinanceOperationKind[] = ['expense', 'income', 'transfer'];
-  const index = Math.max(0, kinds.indexOf(value));
+  const kinds: Array<{
+    value: FinanceOperationKind;
+    icon: 'arrowUp' | 'arrowDown' | 'swap';
+    tone: string;
+  }> = [
+    { value: 'expense', icon: 'arrowUp', tone: 'rose' },
+    { value: 'income', icon: 'arrowDown', tone: 'green' },
+    { value: 'transfer', icon: 'swap', tone: 'primary' },
+  ];
 
   return (
-    <div className="relative grid grid-cols-3 rounded-xl border border-zinc-200 bg-zinc-50 p-1">
-      <span
-        aria-hidden="true"
-        className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-lg bg-white shadow-sm transition-transform duration-200"
-        style={{ transform: `translateX(${index * 100}%)` }}
-      />
-      {kinds.map((kind) => (
+    <div className="fin-type-tabs" role="group" aria-label="Тип операции">
+      {kinds.map((item) => (
         <button
-          key={kind}
+          key={item.value}
           type="button"
           disabled={disabled}
-          aria-pressed={value === kind}
-          onClick={() => onChange(kind)}
-          className={`relative z-10 rounded-lg px-3 py-2 text-sm transition-colors disabled:cursor-not-allowed ${
-            value === kind ? 'font-medium text-zinc-900' : 'text-zinc-500 hover:text-zinc-800'
-          }`}
+          aria-pressed={value === item.value}
+          onClick={() => onChange(item.value)}
+          className={`fin-type-tab${value === item.value ? ` is-active fin-type-tab--${item.tone}` : ''}`}
         >
-          {operationKindLabels[kind]}
+          <FinanceIcon name={item.icon} className="h-4 w-4" />
+          {operationKindLabels[item.value]}
         </button>
       ))}
     </div>
@@ -234,37 +234,67 @@ export function FinanceOperationDialog({
     }
   }
 
+  const tone: FinanceModalTone =
+    kind === 'transfer' ? 'primary' : kind === 'income' ? 'green' : 'rose';
+  const heading = transfer
+    ? 'Изменить перевод'
+    : transaction
+      ? 'Изменить операцию'
+      : 'Новая операция';
+  const subtitle = locked
+    ? 'Тип существующей записи изменить нельзя'
+    : kind === 'transfer'
+      ? 'Перевод между счетами · без изменения капитала'
+      : kind === 'income'
+        ? 'Доход по счёту · ручной учёт'
+        : 'Расход по счёту · ручной учёт';
+  const headingIcon = kind === 'transfer' ? 'swap' : kind === 'income' ? 'arrowDown' : 'arrowUp';
+
+  function bumpAmount(delta: string): void {
+    const current = normalizeAmountInput(amount);
+    const base = current ? new Decimal(current) : new Decimal(0);
+    if (base.isNaN()) return;
+    setAmount(base.plus(delta).toString());
+  }
+
   return (
     <Drawer
       open
       onClose={onClose}
-      title={transfer ? 'Изменить перевод' : transaction ? 'Изменить операцию' : 'Новая операция'}
-      description={
-        locked
-          ? 'Тип операции у существующей записи изменить нельзя.'
-          : 'Расход, доход или перевод. Поля меняются в зависимости от типа.'
+      title={heading}
+      headerStart={
+        <FinanceModalHead icon={headingIcon} tone={tone} title={heading} subtitle={subtitle} />
       }
+      size="lg"
+      panelClassName={`fin-modal fin-modal--operation fin-tone--${tone}`}
+      headerClassName="fin-header"
+      bodyClassName="fin-body"
+      footerClassName="fin-footer"
       footer={
-        <>
-          <Button variant="ghost" onClick={onClose}>
-            Отмена
-          </Button>
-          <Button onClick={() => void save()} disabled={saving}>
-            {saving ? 'Сохраняю…' : 'Сохранить'}
-          </Button>
-        </>
+        <FinanceModalFooter
+          onClose={onClose}
+          onSubmit={() => void save()}
+          saving={saving}
+          submitLabel="Сохранить"
+          note={
+            kind === 'expense'
+              ? 'Расход уменьшит баланс выбранного счёта'
+              : kind === 'income'
+                ? 'Доход увеличит баланс выбранного счёта'
+                : 'Перевод не меняет общий капитал'
+          }
+        />
       }
     >
-      <div className="space-y-4">
+      <div className="fin-content">
         <OperationTypeSwitch value={kind} onChange={changeKind} disabled={locked} />
 
         {kind === 'transfer' ? (
           <>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block text-sm text-zinc-600">
-                Откуда
+            <div className="fin-grid-2">
+              <label className="fin-field">
+                <span className="fin-field-label">Откуда</span>
                 <Select
-                  className="mt-1"
                   value={fromAccountId}
                   onChange={(event) => setFromAccountId(event.target.value)}
                   renderOption={renderAccountOption}
@@ -277,10 +307,9 @@ export function FinanceOperationDialog({
                   ))}
                 </Select>
               </label>
-              <label className="block text-sm text-zinc-600">
-                Куда
+              <label className="fin-field">
+                <span className="fin-field-label">Куда</span>
                 <Select
-                  className="mt-1"
                   value={toAccountId}
                   onChange={(event) => setToAccountId(event.target.value)}
                   renderOption={renderAccountOption}
@@ -294,31 +323,38 @@ export function FinanceOperationDialog({
                 </Select>
               </label>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block text-sm text-zinc-600">
-                Сумма списания
+
+            <div className="fin-grid-2">
+              <label className="fin-field fin-amount-hero fin-amount-hero--pay">
+                <span className="fin-amount-top">
+                  <span className="fin-amount-label">Сумма списания</span>
+                  <span className="fin-currency-badge">{selectedFrom?.currency ?? 'BYN'}</span>
+                </span>
                 <ExpressionInput
-                  className="mt-1"
+                  className="fin-amount-input"
                   value={fromAmount}
                   onChange={changeFromAmount}
                   placeholder="0.00"
                 />
               </label>
-              <label className="block text-sm text-zinc-600">
-                Сумма зачисления
+              <label className="fin-field fin-amount-hero fin-amount-hero--receive">
+                <span className="fin-amount-top">
+                  <span className="fin-amount-label">Сумма зачисления</span>
+                  <span className="fin-currency-badge">{selectedTo?.currency ?? 'BYN'}</span>
+                </span>
                 <ExpressionInput
-                  className="mt-1"
+                  className="fin-amount-input"
                   value={toAmount}
                   onChange={setToAmount}
                   placeholder="0.00"
                 />
               </label>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block text-sm text-zinc-600">
-                Тип перевода
+
+            <div className="fin-grid-2">
+              <label className="fin-field">
+                <span className="fin-field-label">Тип перевода</span>
                 <Select
-                  className="mt-1"
                   value={transferKind}
                   onChange={(event) => setTransferKind(event.target.value as FinanceTransferKind)}
                 >
@@ -329,33 +365,55 @@ export function FinanceOperationDialog({
                   ))}
                 </Select>
               </label>
-              <div className="block text-sm text-zinc-600">
-                Дата
-                <div className="mt-1">
-                  <DatePicker label="Дата" value={occurredOn} onChange={setOccurredOn} />
-                </div>
+              <div className="fin-field">
+                <span className="fin-field-label">Дата</span>
+                <DatePicker label="Дата" value={occurredOn} onChange={setOccurredOn} />
               </div>
             </div>
           </>
         ) : (
           <>
-            <div className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-3">
-              <label className="block text-xs font-medium uppercase tracking-wide text-zinc-500">
-                Сумма
-                <ExpressionInput
-                  className="mt-1 h-12 text-2xl font-semibold"
-                  value={amount}
-                  onChange={setAmount}
-                  placeholder="0.00"
-                />
-              </label>
+            <div className="fin-amount-hero fin-amount-hero--soft">
+              <div className="fin-amount-top">
+                <span className="fin-amount-label">
+                  {kind === 'income' ? 'Сумма дохода' : 'Сумма расхода'}
+                </span>
+                <span className="fin-currency-badge">BYN · Белорусский рубль</span>
+              </div>
+              <ExpressionInput
+                className="fin-amount-input"
+                aria-label="Сумма"
+                value={amount}
+                onChange={setAmount}
+                placeholder="0,00"
+              />
+              <div className="fin-quick-chips">
+                {['10', '25', '50', '100'].map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className="fin-chip"
+                    onClick={() => bumpAmount(value)}
+                  >
+                    + {value}
+                  </button>
+                ))}
+                <span className="fin-quick-spacer" />
+                {amount ? (
+                  <button
+                    type="button"
+                    className="fin-chip fin-chip--ghost"
+                    onClick={() => setAmount('')}
+                  >
+                    Очистить
+                  </button>
+                ) : null}
+              </div>
             </div>
 
-            <div>
-              <div className="text-xs font-medium uppercase tracking-wide text-zinc-500">
-                Быстрый выбор категории
-              </div>
-              <div className="mt-2 flex flex-wrap gap-2">
+            <div className="fin-field">
+              <span className="fin-field-label">Часто используемые категории</span>
+              <div className="fin-quick-cats">
                 {quickCategories.map((category) => (
                   <button
                     key={category.id}
@@ -364,39 +422,32 @@ export function FinanceOperationDialog({
                       setCategoryId(category.id);
                       if (!title.trim()) setTitle(category.name);
                     }}
-                    className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition-colors ${
-                      categoryId === category.id
-                        ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                        : 'border-zinc-200 bg-white text-zinc-600 hover:border-emerald-200'
-                    }`}
+                    className={`fin-chip fin-cat-chip${categoryId === category.id ? ' is-active' : ''}`}
                   >
                     <span
-                      className={`h-2 w-2 rounded-full ${categoryColorClass[category.color ?? 'default'] ?? categoryColorClass.default}`}
+                      className={`fin-dot ${categoryColorClass[category.color ?? 'default'] ?? categoryColorClass.default}`}
                     />
                     {category.name}
                   </button>
                 ))}
                 {quickCategories.length === 0 ? (
-                  <span className="text-xs text-zinc-500">Категорий пока нет.</span>
+                  <span className="fin-muted">Категорий пока нет.</span>
                 ) : null}
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="block text-sm text-zinc-600">
-                Все категории
-                <div className="mt-1">
-                  <FinanceCategoryPicker
-                    categories={availableCategories}
-                    value={categoryId}
-                    onChange={setCategoryId}
-                  />
-                </div>
+            <div className="fin-grid-2">
+              <div className="fin-field">
+                <span className="fin-field-label">Категория</span>
+                <FinanceCategoryPicker
+                  categories={availableCategories}
+                  value={categoryId}
+                  onChange={setCategoryId}
+                />
               </div>
-              <label className="block text-sm text-zinc-600">
-                Счёт
+              <label className="fin-field">
+                <span className="fin-field-label">Счёт списания</span>
                 <Select
-                  className="mt-1"
                   value={accountId}
                   onChange={(event) => setAccountId(event.target.value)}
                   renderOption={renderAccountOption}
@@ -411,34 +462,37 @@ export function FinanceOperationDialog({
               </label>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block text-sm text-zinc-600">
-                Название
+            <div className="fin-grid-2">
+              <label className="fin-field">
+                <span className="fin-field-label">
+                  Название <small>необязательно</small>
+                </span>
                 <Input
-                  className="mt-1"
                   value={title}
                   onChange={(event) => setTitle(event.target.value)}
                   placeholder={selectedCategory?.name ?? 'Например, продукты'}
                 />
               </label>
-              <div className="block text-sm text-zinc-600">
-                Дата
-                <div className="mt-1">
-                  <DatePicker label="Дата" value={occurredOn} onChange={setOccurredOn} />
-                </div>
+              <div className="fin-field">
+                <span className="fin-field-label">Дата</span>
+                <DatePicker label="Дата" value={occurredOn} onChange={setOccurredOn} />
               </div>
             </div>
           </>
         )}
 
-        <Textarea
-          aria-label="Описание"
-          className="min-h-28 resize-none border-0 bg-transparent px-3 leading-relaxed shadow-none focus:border-0 focus:ring-0"
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-          placeholder="Заметка к операции"
-        />
-        {financeError(error)}
+        <label className="fin-field">
+          <span className="fin-field-label">Комментарий</span>
+          <Textarea
+            aria-label="Описание"
+            className="fin-textarea"
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            placeholder="Заметка к операции"
+          />
+        </label>
+
+        <FinanceModalError error={error} />
       </div>
     </Drawer>
   );

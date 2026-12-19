@@ -1,6 +1,7 @@
 import { cn } from '@/lib/utils';
 import { useState } from 'react';
 import {
+  categoryColorHex,
   categoryColorLabel,
   categoryColorOptions,
   type CategoryColorOption,
@@ -25,7 +26,7 @@ export function CategoryColorPicker({
 
   return (
     <div
-      className="relative"
+      className="fin-field fin-color-picker"
       onKeyDown={(event) => {
         if (event.key === 'Escape' && open) {
           event.stopPropagation();
@@ -33,30 +34,29 @@ export function CategoryColorPicker({
         }
       }}
     >
-      <span className="block text-sm text-zinc-600">Цвет</span>
+      <span className="fin-field-label">Цвет</span>
       <button
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`Цвет категории: ${categoryColorLabel(value)}`}
         onClick={() => setOpen((current) => !current)}
-        className="mt-1 flex h-9 w-full items-center justify-between gap-2 rounded-md border border-zinc-200 bg-white px-3 text-left text-sm text-zinc-800 shadow-sm outline-none focus-visible:border-emerald-500 focus-visible:ring-2 focus-visible:ring-emerald-500/20"
+        className="fin-select-trigger"
       >
-        <span className="flex items-center gap-2">
-          <span className={cn('h-3 w-3 rounded-full', selected.dotClassName)} />
+        <span className="fin-picker-value">
+          <span
+            className="fin-swatch-dot"
+            style={{ background: categoryColorHex[value] ?? categoryColorHex.default }}
+          />
           {selected.label}
         </span>
-        <span aria-hidden="true" className="text-xs text-zinc-400">
-          {open ? '▴' : '▾'}
+        <span className="fin-picker-chevron" aria-hidden="true">
+          ▾
         </span>
       </button>
 
       {open ? (
-        <div
-          role="listbox"
-          aria-label="Цвета категорий"
-          className="mt-1 grid w-full grid-cols-2 gap-1 rounded-xl border border-zinc-200 bg-white p-2 shadow-lg"
-        >
+        <div role="listbox" aria-label="Цвета категорий" className="fin-color-menu">
           {categoryColorOptions.map((option) => (
             <button
               key={option.value}
@@ -68,13 +68,13 @@ export function CategoryColorPicker({
                 onChange(option.value);
                 setOpen(false);
               }}
-              className={cn(
-                'flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-zinc-700 hover:bg-zinc-50',
-                option.value === selected.value && 'bg-emerald-50 text-emerald-800',
-              )}
+              className={cn('fin-color-option', option.value === selected.value && 'is-selected')}
             >
-              <span className={cn('h-3.5 w-3.5 rounded-full', option.dotClassName)} />
-              {option.label}
+              <span
+                className="fin-color-swatch"
+                style={{ background: categoryColorHex[option.value] ?? categoryColorHex.default }}
+              />
+              <span>{option.label}</span>
             </button>
           ))}
         </div>

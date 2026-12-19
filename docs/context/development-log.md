@@ -2,6 +2,43 @@
 
 Append-only engineering journal (newest first). Each entry: date, batch, what was investigated/changed, verification, lessons/follow-ups.
 
+## 2026-12-19 — Owner batch (Trading/Finance cleanup, forget positions, capital accounts, modal redesign)
+
+**Scope:** second owner batch after UI 2.0 finalization. Spec `docs/superpowers/specs/2026-12-19-owner-ui-finance-batch-design.md`, plan `docs/superpowers/plans/2026-12-19-owner-ui-finance-batch.md`. Owner delegated all follow-up confirmations.
+
+### What changed
+
+- **Schema/contracts/ADR 0113:** additive migration `0066_owner_ui_finance`: `trade_groups.hidden_at timestamptz NULL`, `finance_accounts.include_in_capital boolean NOT NULL DEFAULT true`. Contracts: `TradeGroupSummary.hiddenAt`, `PortfolioTokenSummariesResponse.hidden`, `tradeGroupVisibilityRequest/Response`, `FinanceAccount.includeInCapital`, account update request `includeInCapital`.
+- **API:** `PATCH /api/v1/trade-groups/visibility` `{ assetId, hidden }` hides/unhides all non-closed groups of the asset with strict audit `accounting.trade_group_visibility_updated` (404 unknown asset, 400 missing hidden). `PortfolioService.tokenSummaries` returns `{ data: active summaries, hidden: forgotten summaries }` via `splitTokenSummaries`; `aggregateTokenSummaries` remains active-only. Finance `updateAccount` persists/audits `includeInCapital`; `summary` computes assets/liabilities/netWorth only from `includeInCapital` accounts while accounts array/journal/statistics stay complete.
+- **Trading Overview cleanup:** removed `TradingCommandStrip` (duplicate capital strip) and `CommandOperationsCard` (recent operations). Tests updated. `TradingCommandStrip` markup/imports removed; old CSS remains harmless.
+- **Forget positions UI:** `CommandPositionsCard` filter order `Все / Активные / Убыточные / Прибыльные`, default `Активные`; `Активные`/`Убыточные`/`Прибыльные` use only active summaries, `Все` merges hidden summaries; hidden rows dimmed/dashed with `data-hidden="true"`; each row has accessible switch `Забыть позицию {symbol}` before Buy/Close calling the visibility mutation and invalidating summaries; subtitle shows `Забытых: N`; error alert. Overview summary cards use active summaries only, so forgotten groups vanish from manual/bots KPIs while Statistics/Orders/Tokens/Journal keep all data.
+- **Journal entry drawer:** `JournalEntryDrawer` rebuilt with tone-tinted header/hero (turnover sum, posting count, fees), posting rail card, info grid, linked-trade card with `Открыть ордер`, and swap execution card (pair hero, metrics grid, route/wallet/tx hash with explorer link). All prior data/actions preserved.
+- **Journal asset picker:** `ManualOperationDialog` replaces native asset `<select>` with `JournalAssetPicker`: pill trigger with token icon/symbol, popover searchable list (role=listbox/option, search input `Поиск актива: {ariaLabel}`, check, empty state, Escape closes popover only, outside click), accessible trigger labels `Отдаю`/`Получаю`/`Актив`; tests updated to click trigger+option.
+- **Finance cleanup:** removed `Новая операция` from Finance header on all tabs (overview uses quick `Доход/Расход/Перевод`); removed FX note and centered quick buttons; removed Overview totals strip and recent operations card; removed Journal summary strip and bottom info note; removed Accounts top summary block. Cleaned unused queries/props/imports.
+- **Capital settings:** added `CapitalAccountsCard` in Settings → Finance with a `Switch` per active account (`Учитывать счёт {name} в капитале`), immediate `PATCH /api/v1/finance/accounts/:id` with invalidation of accounts/summary and error notice; shows included count. Finance Overview composition and summary exclude non-included accounts.
+- **Finance modal redesign (approved Variant A "Воздушный лист"):** added `finance-modal-kit.tsx` (`FinanceModalHead`, `FinanceModalError`, `FinanceModalFooter`) and `.fin-*` styling in `finance.css` with high-specificity UI 2.0 overrides targeting `:is(#main, .drawer-panel).fin-modal` only (avoid leaking into Finance journal search fields). Rewrote `FinanceOperationDialog` (type tabs, amount hero with quick chips, category quick chips, filterable category picker, soft selects, date/title grid, comment), `FinanceAccountDialog` (borderless name, visual kind grid, currency tabs, balance hero, date/rate, credit limit), `FinanceCreditDialog` (existing/new cards, credit summary banner, amount hero, quick destination cards, optional foreign-currency destination amount), `FinanceCategoryDialog` (type tabs, live preview, name, swatch/colour dropdown, icon input, preview row). Restyled picker/account-option components. Existing validation, labels and API calls preserved; date range/currency `Select` keyboard behavior preserved.
+- **Tests:** new `apps/e2e/tests/owner-batch.spec.ts` (UI 2.0 Finance modals, capital settings, journal cleanup, Journal entry drawer, asset picker, mobile modal overflow); updated `finance.spec.ts` (capital toggle UI, removed blocks/button, currency tabs), `ui-v2-trading-overview.spec.ts` (removed strip/ops assertions, active default, forget/unforget round trip), `manual-flows`/`phase5` (custom asset picker), `ui-v2-stage2.spec.ts` (Variant A modal styles, no Finance new-operation button, dark positive colour check), web fixtures include `includeInCapital`; API tests extended.
+
+### Issues found while executing
+
+- Playwright runs against `apps/api/dist` as well as `apps/web/dist`: after adding `includeInCapital` the UI switch initially did nothing until `pnpm --filter @nexter/api build` was rerun. Always rebuild API and web before E2E.
+- Forgetting a row while on `Все` keeps it visible dimmed by design; the test was corrected to switch to `Активные` before asserting disappearance.
+- UI 2.0 shared rules use `:is(#main, .drawer-panel)` with ID specificity, so modal input overrides initially leaked into `#main` inputs (Finance journal search field became 44px). Ruling: target `:is(#main, .drawer-panel).fin-modal` compound (gains ID specificity without matching `#main`), and use `html[data-ui='v2']` specificity overrides in `finance.css`. Also beat shared `.drawer-panel` border-radius/date-button rules for `.drawer-panel.fin-modal`.
+- Amount input hover briefly showed a filled surface due UI 2.0 hover rule; added hover/focus transparent overrides for `.fin-amount-hero`/`.fin-balance-hero` inputs.
+
+### Verification
+
+- Web: 466 passed / 99 files; typecheck green; build green.
+- Contracts: 66 passed / 9 files; API typecheck green; API build green.
+- API targeted: finance capital e2e 1/1, accounting visibility/token summaries e2e 1/1, `token-summaries.spec.ts` 2/2.
+- Playwright: finance 1, owner-batch 1, ui-v2-trading-overview 1, manual-flows + phase5 + mobile 3, ui-v2-stage2 1, ui-v2-stage1 standalone 1, ui-v2-stage2b 1, ui-v2-remaining 1.
+- Changed-path ESLint/Prettier clean.
+
+### Follow-ups / notes
+
+- Legacy `FinanceTransactionDialog`/`FinanceTransferDialog` exports remain unused and old-styled; active Finance flows use `FinanceOperationDialog`, `FinanceAccountDialog`, `FinanceCreditDialog`, `FinanceCategoryDialog`.
+- Date picker trigger in Finance modals shows a subtle border in UI 2.0 despite soft-field rules; cosmetic follow-up if owner wants it fully borderless (screenshot review looked acceptable).
+
 ## 2026-12-19 — UI Kit 2.0 finalization, Journal modal, remaining pages, Context Pool
 
 **Scope:** owner batch after the Trading Overview command center + ZEC approval fix. Plan: `docs/superpowers/plans/2026-12-19-ui-kit-finalization-and-context-pool.md`. No API/schema/accounting changes.

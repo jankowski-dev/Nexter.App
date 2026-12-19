@@ -17,7 +17,6 @@ import {
   CommandMarketRow,
   CommandTradingCard,
   MarketSparkline,
-  TradingCommandStrip,
 } from './trading-overview-command-cards';
 
 const asset = (overrides: Partial<Asset> = {}): Asset =>
@@ -187,38 +186,6 @@ const entry = (overrides: Partial<WatchlistEntry> = {}): WatchlistEntry =>
     priceSource: null,
     ...overrides,
   }) as WatchlistEntry;
-
-describe('TradingCommandStrip', () => {
-  it('renders capital, allocation and four KPIs without abstract trade actions', () => {
-    const html = renderToStaticMarkup(
-      <TradingCommandStrip summary={portfolioSummary()} bots={botsSummary()} />,
-    );
-
-    expect(html).toContain('Капитал');
-    expect(html).toContain('Пополнено');
-    expect(html).toContain('PL ручной');
-    expect(html).toContain('PL ботов');
-    expect(html).toContain('PL за сегодня');
-    expect(html).toContain('В работе');
-    expect(html).toContain('5 ордеров');
-    expect(html).toContain('1 робот');
-    expect(html).not.toContain('toc-command-actions');
-    expect(html).not.toContain('>Закрыть<');
-    expect(html).not.toContain('>Купить<');
-    expect(html).toContain('toc-command');
-    expect(html).toContain('toc-alloc-stables');
-    expect(html).toContain('toc-alloc-positions');
-  });
-
-  it('keeps the bot metrics empty-safe when bot data has not loaded', () => {
-    const html = renderToStaticMarkup(
-      <TradingCommandStrip summary={portfolioSummary()} bots={null} />,
-    );
-    expect(html).toContain('data-testid="command-pl-bots"');
-    expect(html).toContain('—');
-  });
-});
-
 describe('CommandTradingCard', () => {
   it('renders manual P&L, six metric blocks, active tokens and the concept A header', () => {
     const html = renderToStaticMarkup(<CommandTradingCard summary={portfolioSummary()} />);

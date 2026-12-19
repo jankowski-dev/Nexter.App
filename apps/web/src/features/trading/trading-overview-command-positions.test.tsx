@@ -2,8 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { Asset, PortfolioTokenSummary } from '@nexter/contracts';
-import type { RecentOperationRow } from './trading-overview-command-model';
-import { CommandOperationsList, CommandPositionsCard } from './trading-overview-command-positions';
+import { CommandPositionsCard } from './trading-overview-command-positions';
 
 const asset = (overrides: Partial<Asset> = {}): Asset =>
   ({
@@ -77,18 +76,63 @@ describe('CommandPositionsCard', () => {
     expect(html).toContain('2 токена');
     expect(html).toContain('Фильтр позиций');
     expect(html).toContain('Все');
+    expect(html).toContain('Активные');
     expect(html).toContain('Убыточные');
     expect(html).toContain('Прибыльные');
     expect(html).not.toContain('href="/trading/journal"');
     expect(html).toContain('PL / шкала');
     expect(html).toContain('Кол-во');
-    expect(html).toContain('testid="command-position-BASED"');
-    expect(html).toContain('testid="command-position-POP"');
+    expect(html).toContain('command-position-BASED');
+    expect(html).toContain('command-position-POP');
     expect(html).toContain('toc-pos-bar');
     expect(html).toContain('aria-label="Купить BASED"');
     expect(html).toContain('aria-label="Закрыть BASED"');
+    expect(html).toContain('role="switch"');
+    expect(html).toContain('aria-label="Забыть позицию BASED"');
+    expect(html).toContain('Забыть');
     expect(html).toContain('Купить');
     expect(html).toContain('Закрыть');
+  });
+
+  it('hides forgotten summaries from the default Active tab and counts them', () => {
+    const html = renderWithQuery(
+      <CommandPositionsCard
+        summaries={[summary()]}
+        hiddenSummaries={[
+          summary({
+            asset: asset({ id: 'asset-pop', symbol: 'POP', name: 'Popcat' }),
+            openOrdersCount: 1,
+          }),
+        ]}
+        onBuy={() => undefined}
+        onOpenOrder={() => undefined}
+        onSellOrders={() => undefined}
+      />,
+    );
+    expect(html).toContain('command-position-BASED');
+    expect(html).not.toContain('command-position-POP');
+    expect(html).toContain('Забытых: 1');
+    expect(html).toContain('3 открытых ордера');
+  });
+
+  it('shows the forgotten-only empty state on the default Active tab', () => {
+    const html = renderWithQuery(
+      <CommandPositionsCard
+        summaries={[]}
+        hiddenSummaries={[
+          summary({
+            asset: asset({ id: 'asset-pop', symbol: 'POP', name: 'Popcat' }),
+            openOrdersCount: 1,
+          }),
+        ]}
+        onBuy={() => undefined}
+        onOpenOrder={() => undefined}
+        onSellOrders={() => undefined}
+      />,
+    );
+    expect(html).toContain('Нет активных позиций');
+    expect(html).toContain('Забытых: 1');
+    expect(html).not.toContain('command-position-POP');
   });
 
   it('renders an empty state when there are no open positions', () => {
@@ -102,90 +146,5 @@ describe('CommandPositionsCard', () => {
     );
     expect(html).toContain('Открытых позиций нет');
     expect(html).not.toContain('toc-pos-group');
-  });
-});
-
-const operation = (overrides: Partial<RecentOperationRow> = {}): RecentOperationRow => ({
-  id: 'tx-1',
-  title: 'Пополнение USDT',
-  subtitle: 'Tangem BSC',
-  signedUsd: '1000.00',
-  tone: 'positive',
-  occurredAt: '2026-12-14T12:00:00.000Z',
-  symbol: 'USDT',
-  logoUrl: null,
-  kind: 'deposit',
-  ...overrides,
-});
-
-describe('CommandOperationsList', () => {
-  it('renders recent operation rows with icon, subtitle, tone and date', () => {
-    const html = renderToStaticMarkup(
-      <CommandOperationsList
-        rows={[
-          operation(),
-          operation({
-            id: 'tx-2',
-            title: 'Покупка POP',
-            subtitle: 'Tangem BSC',
-            signedUsd: '-729.60',
-            tone: 'negative',
-            occurredAt: '2026-12-12T10:00:00.000Z',
-            kind: 'buy',
-            symbol: 'POP',
-          }),
-        ]}
-        loading={false}
-        error={null}
-        onRetry={() => undefined}
-        onOpen={() => undefined}
-      />,
-    );
-
-    expect(html).toContain('Пополнение USDT');
-    expect(html).toContain('Tangem BSC');
-    expect(html).toContain('Покупка POP');
-    expect(html).toContain('toc-op-row');
-    expect(html).toContain('toc-op-amount');
-    expect(html).toContain('text-positive');
-    expect(html).toContain('text-negative');
-    expect(html).toContain('14.12.2026');
-    expect(html).toContain('12.12.2026');
-  });
-
-  it('renders loading, error and empty states', () => {
-    const loading = renderToStaticMarkup(
-      <CommandOperationsList
-        rows={[]}
-        loading
-        error={null}
-        onRetry={() => undefined}
-        onOpen={() => undefined}
-      />,
-    );
-    expect(loading).toContain('Загружаю');
-
-    const error = renderToStaticMarkup(
-      <CommandOperationsList
-        rows={[]}
-        loading={false}
-        error="Ошибка"
-        onRetry={() => undefined}
-        onOpen={() => undefined}
-      />,
-    );
-    expect(error).toContain('Не удалось загрузить операции');
-    expect(error).toContain('Повторить');
-
-    const empty = renderToStaticMarkup(
-      <CommandOperationsList
-        rows={[]}
-        loading={false}
-        error={null}
-        onRetry={() => undefined}
-        onOpen={() => undefined}
-      />,
-    );
-    expect(empty).toContain('Операций пока нет');
   });
 });

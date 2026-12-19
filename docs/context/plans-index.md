@@ -6,6 +6,7 @@ Status values: `deployed` (in production and verified), `in-flight` (current bat
 
 | Date | Plan | Status | Result / notes |
 | --- | --- | --- | --- |
+| 2026-12-19 | [`docs/superpowers/plans/2026-12-19-owner-ui-finance-batch.md`](../superpowers/plans/2026-12-19-owner-ui-finance-batch.md) | in-flight | Overview cleanup + забыть positions, Finance cleanup + capital accounts, approved Variant A Finance modals, Journal entry drawer/asset picker; spec [`2026-12-19-owner-ui-finance-batch-design.md`](../superpowers/specs/2026-12-19-owner-ui-finance-batch-design.md); migration `0066` |
 | 2026-12-19 | [`docs/superpowers/plans/2026-12-19-ui-kit-finalization-and-context-pool.md`](../superpowers/plans/2026-12-19-ui-kit-finalization-and-context-pool.md) | deployed | UI 2.0 finalization, Journal modal, remaining pages, Context Pool; code `1f9c208` + `8f239ca`, deployment `e9dcb655-8ab7-4286-a158-2a592d8ae507`, bundle `assets/index-XJA4H3D6.js` / `assets/index-gGHBS8EL.css` |
 | 2026-12-19 | [`docs/superpowers/plans/2026-12-19-swap-first-time-approval-fix.md`](../superpowers/plans/2026-12-19-swap-first-time-approval-fix.md) | deployed | API fix `d2ef8d8` / `36bfbed6…`, ADR 0112 |
 | 2026-12-18 | [`docs/superpowers/plans/2026-12-18-ui-v2-trading-overview-command-center.md`](../superpowers/plans/2026-12-18-ui-v2-trading-overview-command-center.md) | deployed + follow-up | `fb6cfc8` / `671ebd84…`; indent follow-up `fcee0e9` / `4d5c8bc2…`; cleanup in 2026-12-19 batch |

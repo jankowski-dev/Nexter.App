@@ -204,8 +204,9 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   await expect(page.locator('.toc-market-row')).toHaveCount(6);
   await expect(page.getByTestId('command-position-BASED')).toBeVisible();
   await expect(page.getByTestId('command-position-LINK')).toBeVisible();
-  await expect(page.locator('.toc-op-row').first()).toBeVisible();
-  await expect(page.locator('.toc-op-row')).not.toHaveCount(0);
+  await expect(page.locator('.toc-command')).toHaveCount(0);
+  await expect(page.locator('.toc-ops-card')).toHaveCount(0);
+  await expect(page.locator('.toc-op-row')).toHaveCount(0);
   const truncatedMarketText = await page
     .locator('.toc-market-row .toc-market-symbol, .toc-market-row .toc-market-cap')
     .evaluateAll((elements) =>
@@ -213,12 +214,13 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
     );
   expect(truncatedMarketText).toBe(false);
 
-  // Summary data and legacy compatibility markers.
-  await expect(page.getByTestId('command-capital')).toContainText('1');
-  await expect(page.getByTestId('command-pl-manual')).toContainText('-25,00');
-  await expect(page.getByTestId('command-pl-manual')).toContainText('$');
-  await expect(page.getByTestId('command-in-work')).toContainText('3 ордера');
+  // Summary cards; the duplicate command strip and recent operations are gone.
   await expect(page.locator('.toc-summary-card--manual')).toContainText('Ручная торговля');
+  await expect(page.locator('.toc-summary-card--manual')).toContainText('-25,00');
+  await expect(page.locator('.toc-summary-card--manual')).toContainText('3 ордера');
+  await expect(page.getByTestId('command-capital')).toHaveCount(0);
+  await expect(page.getByTestId('command-pl-manual')).toHaveCount(0);
+  await expect(page.getByTestId('command-in-work')).toHaveCount(0);
   await expect(page.getByTestId('pl-today-manual')).toBeVisible();
   await expect(page.getByTestId('pl-today-bots')).toBeVisible();
   await expect(page.locator('.toc-summary-card--manual [data-metric-block]')).toHaveCount(6);
@@ -265,7 +267,13 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  // Position filters.
+  // Position filters: Active is the default, forgotten rows hide/unhide.
+  await expect(page.getByRole('button', { name: 'Активные', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByTestId('command-position-BASED')).toBeVisible();
+  await expect(page.getByTestId('command-position-LINK')).toBeVisible();
   await page.getByRole('button', { name: 'Убыточные', exact: true }).click();
   await expect(page.getByTestId('command-position-BASED')).toBeVisible();
   await expect(page.getByTestId('command-position-LINK')).toHaveCount(0);
@@ -274,6 +282,28 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   await expect(page.getByTestId('command-position-LINK')).toBeVisible();
   await page.getByRole('button', { name: 'Все', exact: true }).click();
   await expect(page.getByTestId('command-position-BASED')).toBeVisible();
+  await expect(page.getByTestId('command-position-LINK')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Активные', exact: true }).click();
+  const linkForget = page.getByRole('switch', { name: 'Забыть позицию LINK' });
+  await expect(linkForget).toHaveAttribute('aria-checked', 'false');
+  await linkForget.click();
+  await expect(page.getByTestId('command-position-LINK')).toHaveCount(0);
+  await expect(page.locator('.toc-positions-card')).toContainText('Забытых: 1');
+  await expect(page.getByTestId('command-position-BASED')).toBeVisible();
+  await page.getByRole('button', { name: 'Все', exact: true }).click();
+  const hiddenLink = page.getByTestId('command-position-LINK');
+  await expect(hiddenLink).toBeVisible();
+  await expect(hiddenLink).toHaveAttribute('data-hidden', 'true');
+  const linkReturn = hiddenLink.getByRole('switch', { name: 'Забыть позицию LINK' });
+  await expect(linkReturn).toHaveAttribute('aria-checked', 'true');
+  await linkReturn.click();
+  await expect(hiddenLink).not.toHaveAttribute('data-hidden', 'true');
+  await expect(hiddenLink.getByRole('switch', { name: 'Забыть позицию LINK' })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  );
+  await page.getByRole('button', { name: 'Активные', exact: true }).click();
   await expect(page.getByTestId('command-position-LINK')).toBeVisible();
 
   // Expand BASED orders, verify order metrics and multi-close selection.
@@ -325,16 +355,6 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   await expect(
     page.getByRole('dialog').last().getByRole('heading', { name: 'Создание ордера' }),
   ).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-
-  // Recent operation opens the journal entry drawer.
-  const firstOperation = page.locator('.toc-op-row').first();
-  await expect(firstOperation).toContainText('$');
-  await firstOperation.click();
-  const operationDialog = page.getByRole('dialog').last();
-  await expect(operationDialog).toBeVisible();
-  await expect(operationDialog).toContainText('Проводки');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
@@ -443,7 +463,7 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   await page.goto('/trading');
   await waitLoaded(page);
   await expect(page.locator('.toc-root')).toBeVisible();
-  await expect(page.getByTestId('command-capital')).toBeVisible();
+  await expect(page.locator('.toc-summary-card--manual')).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

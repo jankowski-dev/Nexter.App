@@ -1073,4 +1073,79 @@ describe.runIf(canRun)('Finance API', () => {
     expect(audit.body.data.length).toBeGreaterThanOrEqual(2);
     expect(audit.body.data[0].after.accountIds).toEqual([cash.body.id]);
   }, 60_000);
+
+  it('excludes accounts marked includeInCapital=false from capital totals', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const post = (url: string, body: Record<string, unknown>) =>
+      agent.post(url).set('x-csrf-token', owner.csrf).send(body);
+    const patch = (url: string, body: Record<string, unknown>) =>
+      agent.patch(url).set('x-csrf-token', owner.csrf).send(body);
+
+    const card = await post('/api/v1/finance/accounts', {
+      name: 'Capital card',
+      kind: 'card',
+      currency: 'BYN',
+      openingBalance: '100',
+      openingDate: '2026-05-27',
+      fxRate: '1',
+    }).expect(201);
+    const investment = await post('/api/v1/finance/accounts', {
+      name: 'Capital investment',
+      kind: 'investment',
+      currency: 'BYN',
+      openingBalance: '900',
+      openingDate: '2026-05-27',
+      fxRate: '1',
+    }).expect(201);
+    const credit = await post('/api/v1/finance/accounts', {
+      name: 'Capital credit',
+      kind: 'credit',
+      currency: 'BYN',
+      openingBalance: '-200',
+      openingDate: '2026-05-27',
+      fxRate: '1',
+    }).expect(201);
+    expect(card.body.includeInCapital).toBe(true);
+    expect(investment.body.includeInCapital).toBe(true);
+    expect(credit.body.includeInCapital).toBe(true);
+
+    const initial = await agent.get('/api/v1/finance/summary?month=2026-05').expect(200);
+    expect(initial.body).toMatchObject({
+      assetsBase: '1000.00',
+      liabilitiesBase: '200.00',
+      netWorthBase: '800.00',
+    });
+
+    const updated = await patch(`/api/v1/finance/accounts/${investment.body.id}`, {
+      includeInCapital: false,
+    }).expect(200);
+    expect(updated.body.includeInCapital).toBe(false);
+
+    const after = await agent.get('/api/v1/finance/summary?month=2026-05').expect(200);
+    expect(after.body).toMatchObject({
+      assetsBase: '100.00',
+      liabilitiesBase: '200.00',
+      netWorthBase: '-100.00',
+    });
+    expect(Array.isArray(after.body.accounts)).toBe(true);
+    expect(after.body.accounts).toHaveLength(3);
+
+    const listed = await agent.get('/api/v1/finance/accounts').expect(200);
+    expect(
+      listed.body.accounts.find((account: { id: string }) => account.id === investment.body.id),
+    ).toMatchObject({ includeInCapital: false });
+
+    await patch(`/api/v1/finance/accounts/${investment.body.id}`, {
+      includeInCapital: 'no',
+    }).expect(400);
+
+    const audit = await agent.get('/api/v1/audit-log?action=finance.account_updated').expect(200);
+    const entry = audit.body.data.find(
+      (item: { entityId: string; after: { includeInCapital?: boolean } }) =>
+        item.entityId === investment.body.id && item.after.includeInCapital === false,
+    );
+    expect(entry).toBeDefined();
+    expect(entry.before.includeInCapital).toBe(true);
+  }, 60_000);
 });

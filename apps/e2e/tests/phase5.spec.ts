@@ -549,10 +549,8 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
     .locator('select')
     .nth(0)
     .selectOption(wallet?.id ?? '');
-  await manualDialog
-    .locator('select')
-    .nth(1)
-    .selectOption(usdt?.id ?? '');
+  await manualDialog.getByRole('button', { name: 'Актив' }).click();
+  await manualDialog.getByRole('option', { name: /USDT/ }).click();
   await manualDialog.getByLabel('Количество USDT').fill('5');
   await manualDialog.getByLabel('Сколько USD потрачено на токены').fill('5');
   await manualDialog.getByRole('button', { name: 'Сохранить' }).click();

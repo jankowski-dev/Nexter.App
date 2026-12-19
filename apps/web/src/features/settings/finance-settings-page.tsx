@@ -2,12 +2,14 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
+import { Switch } from '@/components/ui/switch';
 import {
   fetchFinanceAccounts,
   fetchFinanceDashboardAccounts,
   fetchFinanceFxRates,
   refreshFinanceFxRates,
   resetFinanceFxRate,
+  updateFinanceAccount,
   updateFinanceDashboardAccounts,
   updateFinanceFxRate,
 } from '@/lib/api';
@@ -199,6 +201,7 @@ export function FinanceSettingsPage() {
         )}
       </SettingsCard>
       <DashboardAccountsCard />
+      <CapitalAccountsCard />
     </SettingsPageShell>
   );
 }
@@ -288,6 +291,89 @@ function DashboardAccountsCard() {
             error={save.isError ? toRussianError(save.error, 'Не удалось сохранить счета') : null}
             onSave={() => save.mutate(selected)}
           />
+        </div>
+      )}
+    </SettingsCard>
+  );
+}
+
+function CapitalAccountsCard() {
+  const queryClient = useQueryClient();
+  const accounts = useQuery({ queryKey: ['finance-accounts'], queryFn: fetchFinanceAccounts });
+  const update = useMutation({
+    mutationFn: ({ id, includeInCapital }: { id: string; includeInCapital: boolean }) =>
+      updateFinanceAccount(id, { includeInCapital }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['finance-accounts'] });
+      void queryClient.invalidateQueries({ queryKey: ['finance-summary'] });
+    },
+  });
+  const activeAccounts = (accounts.data?.accounts ?? []).filter((account) => !account.archivedAt);
+  const includedCount = activeAccounts.filter((account) => account.includeInCapital).length;
+
+  return (
+    <SettingsCard
+      title="Капитал"
+      description="Выберите счета, которые формируют активы, обязательства и чистый капитал. Остальные счета остаются в операциях, журнале и статистике."
+    >
+      {accounts.isPending ? (
+        <LoadingRows rows={3} />
+      ) : accounts.isError ? (
+        <ErrorState
+          message={toRussianError(accounts.error, 'Не удалось загрузить счета для капитала')}
+          onRetry={() => void accounts.refetch()}
+        />
+      ) : activeAccounts.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-zinc-200 p-4 text-sm text-zinc-500">
+          Добавьте финансовый счёт, чтобы выбрать его для расчёта капитала.
+        </p>
+      ) : (
+        <div className="space-y-2">
+          <p className="px-1 text-xs text-zinc-500">
+            Учитываются в капитале: {includedCount} из {activeAccounts.length}
+          </p>
+          {activeAccounts.map((account: FinanceAccountWithBalance) => {
+            const pending = update.isPending && update.variables?.id === account.id;
+            return (
+              <div
+                key={account.id}
+                className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50/60 px-3 py-2.5"
+              >
+                <span className="flex min-w-0 items-center gap-3">
+                  <Switch
+                    checked={account.includeInCapital}
+                    disabled={update.isPending}
+                    label={`Учитывать счёт ${account.name} в капитале`}
+                    onChange={(checked) => {
+                      if (checked === account.includeInCapital) return;
+                      update.mutate({ id: account.id, includeInCapital: checked });
+                    }}
+                  />
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium text-zinc-900">
+                      {account.name}
+                      {pending ? (
+                        <span className="ml-2 text-[11px] font-normal text-zinc-400">
+                          сохраняю…
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="text-xs text-zinc-500">
+                      {financeDashboardAccountKindLabels[account.kind]} · {account.currency}
+                    </span>
+                  </span>
+                </span>
+                <span className="font-mono text-sm tabular-nums text-zinc-700">
+                  {account.balance} {account.currency}
+                </span>
+              </div>
+            );
+          })}
+          {update.isError ? (
+            <p role="alert" className="text-xs text-rose-600">
+              {toRussianError(update.error, 'Не удалось сохранить настройку капитала')}
+            </p>
+          ) : null}
         </div>
       )}
     </SettingsCard>

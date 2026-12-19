@@ -1,4 +1,3 @@
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { SegmentedControl } from '@/components/ui/segmented-control';
@@ -280,10 +279,7 @@ export function FinancePage({
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className={ui2 ? 'min-w-0 flex-1' : 'min-w-0'}>{sectionTabs}</div>
-        <Button className="ml-auto" onClick={() => openNew('expense')}>
-          Новая операция
-        </Button>
+        <div className="min-w-0 flex-1">{sectionTabs}</div>
       </div>
 
       {corePending ? <LoadingRows rows={8} /> : null}
@@ -303,13 +299,10 @@ export function FinancePage({
             <FinanceOverview
               accounts={accountRows}
               categories={categoryRows}
-              fxRates={rateRows}
               dashboardAccountIds={dashboardAccountIds}
-              onEdit={editRow}
               onNewIncome={() => openNew('income')}
               onNewExpense={() => openNew('expense')}
               onTransfer={() => openNew('transfer')}
-              onOpenJournal={() => void navigate({ to: '/finance/journal' })}
               onManageAccounts={() => void navigate({ to: '/finance/accounts' })}
               onOpenCategories={() =>
                 void navigate({

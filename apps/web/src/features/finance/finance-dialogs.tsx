@@ -32,6 +32,9 @@ import type {
   FinanceTransferKind,
 } from '@nexter/contracts';
 import { CategoryColorPicker } from './category-color-picker';
+import { categoryColorHex } from './category-colors';
+import { FinanceIcon, accountKindIcon } from './finance-icons';
+import { FinanceModalError, FinanceModalFooter, FinanceModalHead } from './finance-modal-kit';
 import { rateInputValue } from './finance-view-model';
 
 const accountKindLabels: Record<FinanceAccountKind, string> = {
@@ -426,6 +429,14 @@ export function FinanceAccountDialog({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const selectedRate = fxRates.find((rate) => rate.currency === currency);
+  const heading = account ? 'Изменить счёт' : 'Новый счёт';
+  const kindEntries = Object.entries(accountKindLabels) as Array<[FinanceAccountKind, string]>;
+
+  function chooseCurrency(next: FinanceCurrency): void {
+    const nextRate = fxRates.find((rate) => rate.currency === next);
+    setCurrency(next);
+    setFxRate(next === 'BYN' ? '1' : rateInputValue(nextRate?.rate));
+  }
 
   async function save(): Promise<void> {
     if (!name.trim()) {
@@ -470,98 +481,138 @@ export function FinanceAccountDialog({
     <Drawer
       open
       onClose={onClose}
-      title={account ? 'Изменить счёт' : 'Новый счёт'}
-      description="Начальный остаток — это баланс на дату начала учёта."
+      title={heading}
+      headerStart={
+        <FinanceModalHead
+          icon="wallet"
+          tone="primary"
+          title={heading}
+          subtitle="Начальный остаток — это баланс на дату начала учёта"
+        />
+      }
+      size="lg"
+      panelClassName="fin-modal fin-modal--account"
+      headerClassName="fin-header"
+      bodyClassName="fin-body"
+      footerClassName="fin-footer"
       footer={
-        <>
-          <Button variant="ghost" onClick={onClose}>
-            Отмена
-          </Button>
-          <Button onClick={() => void save()} disabled={saving}>
-            {saving ? 'Сохраняю…' : 'Сохранить'}
-          </Button>
-        </>
+        <FinanceModalFooter
+          onClose={onClose}
+          onSubmit={() => void save()}
+          saving={saving}
+          submitLabel="Сохранить"
+          note="Счёт можно включить или исключить из капитала в настройках"
+        />
       }
     >
-      <div className="space-y-3">
-        <label className="block text-sm text-zinc-600">
-          Название
-          <Input className="mt-1" value={name} onChange={(event) => setName(event.target.value)} />
+      <div className="fin-content">
+        <label className="fin-field fin-name-field">
+          <span className="fin-field-label">Название</span>
+          <input
+            className="fin-name-input"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="Например, Карта"
+            autoComplete="off"
+          />
         </label>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block text-sm text-zinc-600">
-            Тип
-            <Select
-              className="mt-1"
-              value={kind}
-              onChange={(event) => setKind(event.target.value as FinanceAccountKind)}
-            >
-              {Object.entries(accountKindLabels).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </Select>
-          </label>
-          <label className="block text-sm text-zinc-600">
-            Валюта
-            <Select
-              className="mt-1"
-              value={currency}
-              onChange={(event) => {
-                const next = event.target.value as FinanceCurrency;
-                const nextRate = fxRates.find((rate) => rate.currency === next);
-                setCurrency(next);
-                setFxRate(next === 'BYN' ? '1' : rateInputValue(nextRate?.rate));
-              }}
-            >
-              <option value="BYN">BYN</option>
-              <option value="USD">USD</option>
-              <option value="EUR">EUR</option>
-              <option value="CNY">CNY</option>
-            </Select>
-          </label>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block text-sm text-zinc-600">
-            Начальный остаток
-            <ExpressionInput className="mt-1" value={openingBalance} onChange={setOpeningBalance} />
-          </label>
-          <div className="block text-sm text-zinc-600">
-            Дата начала
-            <div className="mt-1">
-              <DatePicker label="Дата начала" value={openingDate} onChange={setOpeningDate} />
-            </div>
+
+        <div className="fin-field">
+          <span className="fin-field-label">Тип счёта</span>
+          <div className="fin-kind-grid">
+            {kindEntries.map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={kind === value}
+                className={`fin-kind-card${kind === value ? ' is-active' : ''}`}
+                onClick={() => setKind(value)}
+              >
+                <span className="fin-kind-icon">
+                  <FinanceIcon name={accountKindIcon[value] ?? 'wallet'} className="h-4 w-4" />
+                </span>
+                {label}
+              </button>
+            ))}
           </div>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block text-sm text-zinc-600">
-            Курс к BYN
+
+        <div className="fin-grid-2">
+          <div className="fin-field">
+            <span className="fin-field-label">Валюта</span>
+            <div className="fin-currency-tabs" role="group" aria-label="Валюта">
+              {(['BYN', 'USD', 'EUR', 'CNY'] as const).map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  aria-pressed={currency === code}
+                  className={`fin-currency-tab${currency === code ? ' is-active' : ''}`}
+                  onClick={() => chooseCurrency(code)}
+                >
+                  {code}
+                </button>
+              ))}
+            </div>
+            <span className="fin-hint">
+              {currency === 'BYN' ? (
+                <>
+                  Для BYN курс всегда <b>1,0000</b>
+                </>
+              ) : selectedRate ? (
+                selectedRate.source === 'manual' ? (
+                  'Ручной курс'
+                ) : (
+                  `Курс НБРБ на ${selectedRate.rateDate}`
+                )
+              ) : (
+                'Укажите курс вручную'
+              )}
+            </span>
+          </div>
+
+          <label className="fin-field">
+            <span className="fin-field-label">Начальный остаток</span>
+            <div className="fin-balance-hero">
+              <ExpressionInput
+                aria-label="Начальный остаток"
+                className="fin-balance-input"
+                value={openingBalance}
+                onChange={setOpeningBalance}
+              />
+              <span>{currency}</span>
+            </div>
+          </label>
+        </div>
+
+        <div className="fin-grid-2">
+          <div className="fin-field">
+            <span className="fin-field-label">Дата начала учёта</span>
+            <DatePicker label="Дата начала" value={openingDate} onChange={setOpeningDate} />
+          </div>
+          <label className="fin-field">
+            <span className="fin-field-label">Курс к BYN</span>
             <ExpressionInput
-              className="mt-1"
+              className="fin-soft-input"
               value={currency === 'BYN' ? '1' : fxRate}
               disabled={currency === 'BYN'}
               onChange={setFxRate}
             />
-            {currency !== 'BYN' && selectedRate ? (
-              <span className="mt-1 block text-[11px] text-zinc-500">
-                {selectedRate.source === 'manual'
-                  ? 'Ручной курс'
-                  : `Курс НБРБ на ${selectedRate.rateDate}`}
-              </span>
-            ) : null}
-          </label>
-          <label className="block text-sm text-zinc-600">
-            Кредитный лимит
-            <ExpressionInput
-              className="mt-1"
-              value={creditLimit}
-              onChange={setCreditLimit}
-              placeholder="Необязательно"
-            />
           </label>
         </div>
-        <DialogError error={error} />
+
+        <label className="fin-field">
+          <span className="fin-field-label">
+            Кредитный лимит <small>необязательно</small>
+          </span>
+          <ExpressionInput
+            className="fin-soft-input"
+            value={creditLimit}
+            onChange={setCreditLimit}
+            placeholder="Необязательно"
+          />
+        </label>
+
+        <FinanceModalError error={error} />
       </div>
     </Drawer>
   );
@@ -584,6 +635,9 @@ export function FinanceCategoryDialog({
   const [icon, setIcon] = useState(category?.icon ?? '');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const heading = category ? 'Изменить категорию' : 'Новая категория';
+  const previewColor = categoryColorHex[color] ?? categoryColorHex.default;
+  const previewName = name.trim() || 'Название категории';
 
   async function save(): Promise<void> {
     if (!name.trim()) {
@@ -622,49 +676,105 @@ export function FinanceCategoryDialog({
     <Drawer
       open
       onClose={onClose}
-      title={category ? 'Изменить категорию' : 'Новая категория'}
+      title={heading}
+      headerStart={
+        <FinanceModalHead
+          icon="folder"
+          tone="primary"
+          title={heading}
+          subtitle="Как категория выглядит в журнале и статистике"
+        />
+      }
+      size="lg"
+      panelClassName="fin-modal fin-modal--category"
+      headerClassName="fin-header"
+      bodyClassName="fin-body"
+      footerClassName="fin-footer"
       footer={
-        <>
-          <Button variant="ghost" onClick={onClose}>
-            Отмена
-          </Button>
-          <Button onClick={() => void save()} disabled={saving}>
-            {saving ? 'Сохраняю…' : 'Сохранить'}
-          </Button>
-        </>
+        <FinanceModalFooter
+          onClose={onClose}
+          onSubmit={() => void save()}
+          saving={saving}
+          submitLabel="Сохранить"
+          note="Категорию можно архивировать без удаления истории"
+        />
       }
     >
-      <div className="space-y-3">
-        <label className="block text-sm text-zinc-600">
-          Название
-          <Input className="mt-1" value={name} onChange={(event) => setName(event.target.value)} />
-        </label>
+      <div className="fin-content">
         {!category ? (
-          <label className="block text-sm text-zinc-600">
-            Тип
-            <Select
-              className="mt-1"
-              value={kind}
-              onChange={(event) => setKind(event.target.value as FinanceCategoryKind)}
+          <div className="fin-type-tabs fin-type-tabs--2" role="group" aria-label="Тип категории">
+            <button
+              type="button"
+              aria-pressed={kind === 'expense'}
+              className={`fin-type-tab${kind === 'expense' ? ' is-active fin-type-tab--rose' : ''}`}
+              onClick={() => setKind('expense')}
             >
-              <option value="expense">Расход</option>
-              <option value="income">Доход</option>
-            </Select>
-          </label>
+              <FinanceIcon name="arrowUp" className="h-4 w-4" />
+              Расход
+            </button>
+            <button
+              type="button"
+              aria-pressed={kind === 'income'}
+              className={`fin-type-tab${kind === 'income' ? ' is-active fin-type-tab--green' : ''}`}
+              onClick={() => setKind('income')}
+            >
+              <FinanceIcon name="arrowDown" className="h-4 w-4" />
+              Доход
+            </button>
+          </div>
         ) : null}
-        <div className="grid gap-3 sm:grid-cols-2">
+
+        <div className="fin-cat-preview">
+          <span className="fin-cat-preview-icon" style={{ color: previewColor }}>
+            <FinanceIcon name="folder" className="h-5 w-5" />
+          </span>
+          <div>
+            <b>{previewName}</b>
+            <small>
+              {kind === 'income' ? 'Категория дохода' : 'Категория расхода'} · будет доступна в
+              операциях
+            </small>
+          </div>
+        </div>
+
+        <label className="fin-field fin-name-field">
+          <span className="fin-field-label">Название</span>
+          <input
+            className="fin-name-input"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="Например, продукты"
+            autoComplete="off"
+          />
+        </label>
+
+        <div className="fin-grid-2">
           <CategoryColorPicker value={color} onChange={setColor} />
-          <label className="block text-sm text-zinc-600">
-            Иконка
+          <label className="fin-field">
+            <span className="fin-field-label">Иконка</span>
             <Input
-              className="mt-1"
+              className="fin-soft-input"
               value={icon}
               onChange={(event) => setIcon(event.target.value)}
               placeholder="emoji или имя"
             />
           </label>
         </div>
-        <DialogError error={error} />
+
+        <div className="fin-preview-row">
+          <span className="fin-cat-preview-icon" style={{ color: previewColor }}>
+            <FinanceIcon name="folder" className="h-4 w-4" />
+          </span>
+          <div className="fin-preview-main">
+            <b>{previewName}</b>
+            <small>Предпросмотр в журнале операций</small>
+          </div>
+          <span className={kind === 'income' ? 'fin-preview-amount pos' : 'fin-preview-amount'}>
+            {kind === 'income' ? '+' : '−'}25,00 BYN
+          </span>
+        </div>
+
+        <FinanceModalError error={error} />
       </div>
     </Drawer>
   );

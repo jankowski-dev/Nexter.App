@@ -8,7 +8,7 @@ import type {
   Transaction,
 } from '@nexter/contracts';
 
-export type CommandPositionFilter = 'all' | 'losing' | 'profitable';
+export type CommandPositionFilter = 'all' | 'active' | 'losing' | 'profitable';
 
 export interface CommandPortfolioSummary {
   invested: string;
@@ -94,7 +94,7 @@ export function filterCommandSummaries(
   summaries: readonly PortfolioTokenSummary[],
   filter: CommandPositionFilter,
 ): PortfolioTokenSummary[] {
-  if (filter === 'all') return [...summaries];
+  if (filter === 'all' || filter === 'active') return [...summaries];
   return summaries.filter((item) => {
     const value = new Decimal(item.totalPnlUsd || '0');
     return filter === 'losing' ? value.lt(0) : value.gt(0);

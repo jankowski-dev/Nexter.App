@@ -78,15 +78,6 @@ export function FinanceAccounts({
   const visibleCategories = categories.filter((category) => category.kind !== 'transfer');
   const expenseCategories = visibleCategories.filter((category) => category.kind === 'expense');
   const incomeCategories = visibleCategories.filter((category) => category.kind === 'income');
-  const assetsBase = usage.data?.assetsBase;
-  const liabilitiesBase = usage.data?.liabilitiesBase;
-  const netWorthBase = usage.data?.netWorthBase;
-  const currencyAccountsBase = accounts
-    .filter(
-      (account) => !account.archivedAt && account.kind !== 'credit' && account.currency !== 'BYN',
-    )
-    .reduce((sum, account) => sum + Math.max(0, Number(account.balanceBase)), 0);
-
   return (
     <div className="stack">
       <div className="toolbar">
@@ -232,29 +223,6 @@ export function FinanceAccounts({
         </div>
       ) : (
         <>
-          <section className="card accounts-summary" aria-label="Итоги по счетам">
-            <div className="sum-item">
-              <span>Активы</span>
-              <b className="pos">
-                {assetsBase === undefined ? '—' : financeMoney(assetsBase, 'BYN')}
-              </b>
-            </div>
-            <div className="sum-item">
-              <span>Обязательства</span>
-              <b className="neg">
-                {liabilitiesBase === undefined ? '—' : financeMoney(liabilitiesBase, 'BYN')}
-              </b>
-            </div>
-            <div className="sum-item">
-              <span>Чистый капитал</span>
-              <b>{netWorthBase === undefined ? '—' : financeMoney(netWorthBase, 'BYN')}</b>
-            </div>
-            <div className="sum-item">
-              <span>Валютные счета</span>
-              <b>{financeMoney(currencyAccountsBase, 'BYN')}</b>
-            </div>
-          </section>
-
           <div className="account-cards-grid">
             {accounts.map((account) => {
               const isDash = dashboardAccountIds.includes(account.id);
@@ -373,7 +341,7 @@ export function FinanceAccounts({
             {fxRates.length > 0
               ? ' Курсы НБРБ и ручные курсы настраиваются в Настройках → Финансы и курсы.'
               : ''}
-            {usage.data ? ` Активы и капитал показаны в BYN.` : ''}
+            {usage.data ? ` Суммы показаны в BYN.` : ''}
           </FinanceInfoLine>
         </>
       )}

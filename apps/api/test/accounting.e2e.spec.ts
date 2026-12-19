@@ -2050,6 +2050,55 @@ describe.runIf(canRun)('Accounting e2e', () => {
       ordersCount: 1,
       remainingAmount: '6.000000000000000000',
     });
+    expect(response.body.hidden).toEqual([]);
+
+    const hidden = await agent
+      .patch('/api/v1/trade-groups/visibility')
+      .set('x-csrf-token', owner.csrf)
+      .send({ assetId: link?.id, hidden: true })
+      .expect(200);
+    expect(hidden.body).toMatchObject({
+      assetId: link?.id,
+      hidden: true,
+    });
+    expect(hidden.body.groupIds).toHaveLength(1);
+
+    const afterHide = await agent.get('/api/v1/portfolio/token-summaries').expect(200);
+    expect(afterHide.body.data).toEqual([]);
+    expect(afterHide.body.hidden).toHaveLength(1);
+    expect(afterHide.body.hidden[0]).toMatchObject({
+      asset: expect.objectContaining({ symbol: 'LINK' }),
+      investedUsd: '60.00000000',
+      currentValueUsd: '90.00000000',
+      openOrdersCount: 1,
+    });
+
+    const returned = await agent
+      .patch('/api/v1/trade-groups/visibility')
+      .set('x-csrf-token', owner.csrf)
+      .send({ assetId: link?.id, hidden: false })
+      .expect(200);
+    expect(returned.body.hidden).toBe(false);
+    const afterReturn = await agent.get('/api/v1/portfolio/token-summaries').expect(200);
+    expect(afterReturn.body.data).toHaveLength(1);
+    expect(afterReturn.body.hidden).toEqual([]);
+
+    const audit = await agent
+      .get('/api/v1/audit-log?action=accounting.trade_group_visibility_updated')
+      .expect(200);
+    expect(audit.body.data.length).toBeGreaterThanOrEqual(2);
+    expect(audit.body.data[0].after).toMatchObject({ assetId: link?.id, hidden: false });
+
+    await agent
+      .patch('/api/v1/trade-groups/visibility')
+      .set('x-csrf-token', owner.csrf)
+      .send({ assetId: '00000000-0000-4000-8000-000000000000', hidden: true })
+      .expect(404);
+    await agent
+      .patch('/api/v1/trade-groups/visibility')
+      .set('x-csrf-token', owner.csrf)
+      .send({ assetId: link?.id })
+      .expect(400);
   }, 60_000);
 
   it('deduplicates a concurrent manual buy and keeps the first write', async () => {

@@ -83,6 +83,7 @@ import {
   tokenSettingsSchema,
   tradeGroupDetailSchema,
   tradeGroupsResponseSchema,
+  tradeGroupVisibilityResponseSchema,
   transactionsPageResponseSchema,
   vaultConfigSchema,
   vaultItemSchema,
@@ -219,6 +220,8 @@ import {
   type TradeGroupProtectionRequest,
   type TradeGroupSellRequest,
   type TradeGroupsResponse,
+  type TradeGroupVisibilityRequest,
+  type TradeGroupVisibilityResponse,
   type TransactionsListQuery,
   type TransactionsPageResponse,
   type UpdateFinanceDashboardAccountsRequest,
@@ -265,6 +268,7 @@ export type {
   SwapOrderDetail,
   TradeGroupDetail,
   TradeGroupsResponse,
+  TradeGroupVisibilityResponse,
   TransactionsPageResponse,
   WatchlistEntry,
   WatchlistFromContractRequest,
@@ -560,6 +564,12 @@ export async function fetchTradeGroup(id: string): Promise<TradeGroupDetail> {
 }
 
 /** Close a sub-cent dust remainder with an audited zero-proceeds write-off. */
+export async function updateTradeGroupVisibility(
+  body: TradeGroupVisibilityRequest,
+): Promise<TradeGroupVisibilityResponse> {
+  return apiPatch('/api/v1/trade-groups/visibility', body, tradeGroupVisibilityResponseSchema);
+}
+
 export async function writeOffTradeGroupDust(id: string): Promise<TradeGroupDetail> {
   return apiPost(`/api/v1/trade-groups/${id}/write-off-dust`, {}, tradeGroupDetailSchema);
 }

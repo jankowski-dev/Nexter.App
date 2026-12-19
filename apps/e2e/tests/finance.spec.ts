@@ -134,6 +134,25 @@ test('finance accounts, operations, transfers and overview through the UI', asyn
   await flowChart.locator('rect[fill="transparent"]').first().hover();
   await expect(page.getByTestId('finance-month-tooltip')).toBeVisible();
   await expect(page.locator('.donut-wrap')).toHaveCount(0);
+  await expect(page.locator('.totals-strip')).toHaveCount(0);
+  await expect(page.locator('.recent-card')).toHaveCount(0);
+  await expect(page.locator('.capital-card')).toContainText('850,00');
+
+  // Capital accounts: a toggle in Settings excludes an account from capital.
+  await page.goto('/settings/finance');
+  const capitalSwitch = page.getByRole('switch', { name: 'Учитывать счёт Карта в капитале' });
+  await expect(capitalSwitch).toBeVisible();
+  await capitalSwitch.click();
+  await expect(capitalSwitch).toHaveAttribute('aria-checked', 'false');
+  await page.goto('/finance');
+  await expect(page.locator('.capital-card')).toContainText('100,00');
+  await page.goto('/settings/finance');
+  await page.getByRole('switch', { name: 'Учитывать счёт Карта в капитале' }).click();
+  await expect(
+    page.getByRole('switch', { name: 'Учитывать счёт Карта в капитале' }),
+  ).toHaveAttribute('aria-checked', 'true');
+  await page.goto('/finance');
+  await expect(page.locator('.capital-card')).toContainText('850,00');
 
   await page.getByRole('button', { name: 'Предыдущий месяц' }).click();
   await expect(page.getByText(previousMonthLabel()).first()).toBeVisible();
@@ -171,8 +190,10 @@ test('finance accounts, operations, transfers and overview through the UI', asyn
     .getByRole('tab', { name: 'Журнал' })
     .click();
   await expect(page).toHaveURL(/\/finance\/journal$/);
-  await expect(page.getByRole('button', { name: 'Новая операция' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Новая операция' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Сортировка: По дате' })).toBeVisible();
+  await expect(page.locator('.summary-strip')).toHaveCount(0);
+  await expect(page.locator('.info-line')).toHaveCount(0);
   await expect(page.getByLabel('Поиск по журналу')).toBeVisible();
   await expect(page.getByTestId('finance-journal-tab-all')).toHaveAttribute(
     'aria-selected',
@@ -206,13 +227,16 @@ test('finance accounts, operations, transfers and overview through the UI', asyn
 
   await page.locator('[aria-label="Разделы финансов"]').getByRole('tab', { name: 'Счета' }).click();
   await expect(page.getByTestId('finance-accounts-tab')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('button', { name: 'Новая операция' })).toHaveCount(0);
+  await expect(page.locator('.accounts-summary')).toHaveCount(0);
+  await expect(page.locator('.totals-strip')).toHaveCount(0);
   await expect(page.getByText('950,00 BYN').first()).toBeVisible();
   await expect(page.getByText('100,00 BYN').first()).toBeVisible();
 
   await page.getByRole('button', { name: 'Новый счёт' }).click();
   const accountDialog = page.getByRole('dialog');
   await accountDialog.getByLabel('Название').fill('Доллары');
-  await accountDialog.getByLabel('Валюта').selectOption('USD');
+  await accountDialog.getByRole('button', { name: 'USD', exact: true }).click();
   await expect(accountDialog.getByLabel('Курс к BYN')).toHaveValue('2.965');
   await accountDialog.getByLabel('Курс к BYN').fill('');
   await accountDialog.getByRole('button', { name: /^Дата начала/ }).click();
@@ -279,11 +303,11 @@ test('finance accounts, operations, transfers and overview through the UI', asyn
       };
     });
   await page.goto('/finance/journal');
+  await expect(page.getByRole('button', { name: 'Новая операция' })).toHaveCount(0);
   const financeControls = {
     tab: await controlStyle(
       page.locator('[aria-label="Разделы финансов"]').getByRole('tab', { name: 'Журнал' }),
     ),
-    newOperation: await controlStyle(page.getByRole('button', { name: 'Новая операция' })),
     sort: await controlStyle(page.getByRole('button', { name: 'Сортировка: По дате' })),
     search: await controlStyle(page.getByLabel('Поиск по журналу')),
   };
@@ -292,7 +316,6 @@ test('finance accounts, operations, transfers and overview through the UI', asyn
     tab: await controlStyle(
       page.locator('[aria-label="Разделы трейдинга"]').getByRole('tab', { name: 'Журнал' }),
     ),
-    newOperation: await controlStyle(page.getByRole('button', { name: 'Новая операция' })),
     sort: await controlStyle(page.getByRole('button', { name: 'Сортировка: По дате' })),
     search: await controlStyle(page.getByLabel('Поиск по журналу')),
   };
