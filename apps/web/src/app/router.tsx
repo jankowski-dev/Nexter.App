@@ -33,8 +33,8 @@ import { SecuritySettingsPage } from '@/features/settings/security-settings-page
 import { SettingsPage } from '@/features/settings/settings-page';
 import { SystemStatusPage } from '@/features/settings/system-status-page';
 import { Button } from '@/components/ui/button';
-import { ApiError, apiFetch } from '@/lib/api';
-import { authMeResponseSchema } from '@nexter/contracts';
+import { ApiError, fetchMe } from '@/lib/api';
+import { queryClient } from '@/lib/query-client';
 import {
   createRootRoute,
   createRoute,
@@ -140,7 +140,17 @@ const appLayoutRoute = createRoute({
   id: 'app',
   beforeLoad: async () => {
     try {
-      const me = await apiFetch('/api/v1/auth/me', {}, authMeResponseSchema);
+      const cachedMe = queryClient.getQueryData<{
+        requires2fa?: boolean;
+        requires2faSetup?: boolean;
+      }>(['me']);
+      const pendingSecondFactor = Boolean(cachedMe?.requires2fa || cachedMe?.requires2faSetup);
+      const me = await queryClient.fetchQuery({
+        queryKey: ['me'],
+        queryFn: fetchMe,
+        staleTime: pendingSecondFactor ? 0 : 30_000,
+        retry: false,
+      });
 
       if (me.requires2faSetup) {
         throw redirect({ to: '/setup-2fa' });

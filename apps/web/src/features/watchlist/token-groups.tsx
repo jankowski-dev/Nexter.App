@@ -30,11 +30,13 @@ export function TokenGroupTabs({
   groups,
   value,
   onChange,
+  onIntent,
   showAll = true,
 }: {
   groups: WatchlistGroup[];
   value: string | null;
   onChange: (value: string | null) => void;
+  onIntent?: (value: string | null) => void;
   showAll?: boolean;
 }) {
   const studio = useStudioDesign();
@@ -46,6 +48,8 @@ export function TokenGroupTabs({
           type="button"
           role="tab"
           aria-selected={value === null}
+          onPointerEnter={() => onIntent?.(null)}
+          onFocus={() => onIntent?.(null)}
           onClick={() => onChange(null)}
           className={groupClass(value === null, studio)}
         >
@@ -61,6 +65,8 @@ export function TokenGroupTabs({
             type="button"
             role="tab"
             aria-selected={active}
+            onPointerEnter={() => onIntent?.(group.id)}
+            onFocus={() => onIntent?.(group.id)}
             onClick={() => onChange(group.id)}
             className={groupClass(active, studio)}
           >

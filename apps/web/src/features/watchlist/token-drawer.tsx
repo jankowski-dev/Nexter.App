@@ -301,6 +301,7 @@ export function TokenDrawer({
     queryKey: ['reports', 'all-time'],
     queryFn: () => fetchReports(),
     staleTime: 60_000,
+    enabled: Boolean(entry),
   });
 
   if (!entry) return null;

@@ -33,7 +33,7 @@ import { filterBySearch } from '@/lib/search';
 import { compressTokenIcon } from '@/lib/image';
 import { useConfirm } from '@/lib/confirm';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Asset, WatchlistEntry, WatchlistTokenSearchResult } from '@nexter/contracts';
 import { TokenDrawer } from './token-drawer';
 import { TokenTradeDrawer } from '../trade/token-trade-drawer';
@@ -84,8 +84,7 @@ export function WatchlistPage({
   const [search, setSearch] = useState('');
   const [sortKey, setSortKey] = useState<TokenSortKey>('default');
   const [sortDirection, setSortDirection] = useState<'desc' | 'asc'>('desc');
-  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
-  const defaultGroupApplied = useRef(false);
+  const [selectedGroupId, setSelectedGroupId] = useState<string | null | undefined>(undefined);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<WatchlistEntry | null>(null);
   const [bscContractAddress, setBscContractAddress] = useState('');
@@ -114,38 +113,51 @@ export function WatchlistPage({
 
   const groups = useQuery({ queryKey: ['watchlist-groups'], queryFn: fetchWatchlistGroups });
   const defaultGroup = groups.data?.groups.find((group) => group.isDefault);
+  const effectiveGroupId =
+    selectedGroupId === undefined ? (defaultGroup?.id ?? null) : selectedGroupId;
   const effectiveSearchGroupIds =
     searchGroupIds.length > 0 ? searchGroupIds : defaultGroup ? [defaultGroup.id] : [];
 
   const watchlist = useInfiniteQuery({
-    queryKey: ['watchlist', selectedGroupId],
+    queryKey: ['watchlist', effectiveGroupId],
     queryFn: ({ pageParam }) =>
-      fetchWatchlist(false, pageParam ?? undefined, selectedGroupId ?? undefined),
+      fetchWatchlist(false, pageParam ?? undefined, effectiveGroupId ?? undefined),
+    enabled: groups.isSuccess || groups.isError,
     initialPageParam: null as string | null,
     getNextPageParam: (last) => (last.page.hasMore ? last.page.nextCursor : undefined),
     refetchInterval: runtime.watchlistPollSeconds * 1000,
   });
-  const entries = watchlist.data?.pages.flatMap((page) => page.data) ?? [];
-  const searchEntries = filterBySearch(entries, search, (entry) => [
-    entry.asset.symbol,
-    entry.asset.name,
-    entry.asset.contractAddress,
-    entry.asset.chainCode,
-    entry.bscContractAddress,
-    entry.ethereumContractAddress,
-    entry.thesis,
-  ]);
-  const sortedEntries =
-    sortKey === 'default'
-      ? searchEntries
-      : [...searchEntries].sort((left, right) => {
-          const a = sortValue(left, sortKey);
-          const b = sortValue(right, sortKey);
-          if (a === null && b === null) return 0;
-          if (a === null) return 1;
-          if (b === null) return -1;
-          return sortDirection === 'desc' ? b - a : a - b;
-        });
+  const entries = useMemo(
+    () => watchlist.data?.pages.flatMap((page) => page.data) ?? [],
+    [watchlist.data],
+  );
+  const searchEntries = useMemo(
+    () =>
+      filterBySearch(entries, search, (entry) => [
+        entry.asset.symbol,
+        entry.asset.name,
+        entry.asset.contractAddress,
+        entry.asset.chainCode,
+        entry.bscContractAddress,
+        entry.ethereumContractAddress,
+        entry.thesis,
+      ]),
+    [entries, search],
+  );
+  const sortedEntries = useMemo(
+    () =>
+      sortKey === 'default'
+        ? searchEntries
+        : [...searchEntries].sort((left, right) => {
+            const a = sortValue(left, sortKey);
+            const b = sortValue(right, sortKey);
+            if (a === null && b === null) return 0;
+            if (a === null) return 1;
+            if (b === null) return -1;
+            return sortDirection === 'desc' ? b - a : a - b;
+          }),
+    [searchEntries, sortKey, sortDirection],
+  );
 
   function changeSort(next: TokenSortKey): void {
     if (next === 'default') {
@@ -168,12 +180,6 @@ export function WatchlistPage({
         ? `${TOKEN_SORT_LABELS[key]} ${sortDirection === 'desc' ? '↓' : '↑'}`
         : TOKEN_SORT_LABELS[key],
   }));
-
-  useEffect(() => {
-    if (!defaultGroup || defaultGroupApplied.current) return;
-    defaultGroupApplied.current = true;
-    setSelectedGroupId(defaultGroup.id);
-  }, [defaultGroup]);
 
   const invalidate = () => {
     for (const key of [
@@ -282,7 +288,7 @@ export function WatchlistPage({
   const deleteGroupMutation = useMutation({
     mutationFn: (id: string) => deleteWatchlistGroup(id),
     onSuccess: (_data, id) => {
-      if (selectedGroupId === id) setSelectedGroupId(null);
+      if (effectiveGroupId === id) setSelectedGroupId(null);
       void queryClient.invalidateQueries({ queryKey: ['watchlist-groups'] });
       void queryClient.invalidateQueries({ queryKey: ['watchlist'] });
     },
@@ -388,14 +394,26 @@ export function WatchlistPage({
     </>
   );
 
+  function prefetchGroup(groupId: string | null) {
+    if (groupId === effectiveGroupId) return;
+    void queryClient.prefetchInfiniteQuery({
+      queryKey: ['watchlist', groupId],
+      queryFn: ({ pageParam }) =>
+        fetchWatchlist(false, pageParam ?? undefined, groupId ?? undefined),
+      initialPageParam: null as string | null,
+      staleTime: 30_000,
+    });
+  }
+
   const filterRow = (
     <>
       <TokenGroupTabs
         groups={groupsToRender}
-        value={selectedGroupId}
-        onChange={setSelectedGroupId}
+        value={effectiveGroupId}
+        onChange={(value) => setSelectedGroupId(value)}
+        onIntent={prefetchGroup}
       />
-      {selectedGroupId && selectedGroupId !== defaultGroup?.id ? (
+      {effectiveGroupId && effectiveGroupId !== defaultGroup?.id ? (
         <Button
           variant="ghost"
           className="h-9 px-3 text-zinc-500 hover:text-red-700"
@@ -403,7 +421,7 @@ export function WatchlistPage({
           title="Удалить группу"
           disabled={deleteGroupMutation.isPending}
           onClick={async () => {
-            const group = groupsToRender.find((item) => item.id === selectedGroupId);
+            const group = groupsToRender.find((item) => item.id === effectiveGroupId);
             if (
               group &&
               (await confirm({

@@ -14,7 +14,7 @@ import { useUi2Scope } from '@/lib/ui-v2';
 import { toRussianError } from '@/lib/error-messages';
 import { formatDateTime, formatTokenAmount, formatUsd } from '@/lib/format';
 import { filterBySearch } from '@/lib/search';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Decimal } from 'decimal.js';
 import { useMemo, useState, type ReactNode } from 'react';
 import type { Transaction, TransactionsListQuery } from '@nexter/contracts';
@@ -75,7 +75,7 @@ function journalQueryForTab(tab: JournalTab): Partial<TransactionsListQuery> {
   return { type: 'withdrawal' };
 }
 
-async function fetchAllJournalTransactions(tab: JournalTab): Promise<Transaction[]> {
+export async function fetchAllJournalTransactions(tab: JournalTab): Promise<Transaction[]> {
   const filters = journalQueryForTab(tab);
   const all: Transaction[] = [];
   let cursor: string | undefined;
@@ -126,6 +126,7 @@ export function JournalPage({
 }) {
   const studio = useStudioDesign();
   const ui2 = useUi2Scope();
+  const queryClient = useQueryClient();
   const [tab, setTab] = useState<JournalTab>('swap');
   const [sort, setSort] = useState<JournalSort>('date');
   const [search, setSearch] = useState('');
@@ -214,6 +215,13 @@ export function JournalPage({
         ...item,
         icon: <OmIcon name={journalTabIcons[item.value]} className="h-4 w-4" />,
         testId: `journal-tab-${item.value}`,
+        onIntent: () => {
+          void queryClient.prefetchQuery({
+            queryKey: ['journal', item.value],
+            queryFn: () => fetchAllJournalTransactions(item.value),
+            staleTime: 30_000,
+          });
+        },
       }))}
     />
   );

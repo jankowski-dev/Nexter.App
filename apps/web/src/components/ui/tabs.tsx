@@ -6,6 +6,8 @@ export interface TabOption<T extends string> {
   label: ReactNode;
   disabled?: boolean;
   testId?: string;
+  /** Optional hover/focus prefetch hook (route chunks or page data). */
+  onIntent?: () => void;
 }
 
 /**
@@ -37,6 +39,8 @@ export function Tabs<T extends string>({
             aria-selected={active}
             data-testid={option.testId}
             disabled={option.disabled}
+            onPointerEnter={option.onIntent}
+            onFocus={option.onIntent}
             onClick={() => onChange(option.value)}
             className={cn('ui-tab', active && 'ui-tab--active')}
           >

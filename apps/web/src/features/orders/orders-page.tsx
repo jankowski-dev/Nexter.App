@@ -41,7 +41,7 @@ const viewTitles: Record<OrderFilter, string> = {
   profitable: 'Прибыльные ордера',
 };
 
-async function fetchAllClosedGroups(): Promise<TradeGroupSummary[]> {
+export async function fetchAllClosedGroups(): Promise<TradeGroupSummary[]> {
   const all: TradeGroupSummary[] = [];
   let cursor: string | undefined;
   for (let page = 0; page < 50; page += 1) {

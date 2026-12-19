@@ -9,6 +9,8 @@ export interface FilterTabOption<T extends string> {
   count?: number;
   icon?: ReactNode;
   testId?: string;
+  /** Optional hover/focus prefetch hook. */
+  onIntent?: () => void;
 }
 
 /**
@@ -46,6 +48,8 @@ export function FilterTabs<T extends string>({
             role="tab"
             aria-selected={active}
             data-testid={option.testId}
+            onPointerEnter={option.onIntent}
+            onFocus={option.onIntent}
             onClick={() => onChange(option.value)}
             className={cn(
               'ui-filter-tab inline-flex h-9 items-center gap-2 rounded-full border px-3 text-sm transition',

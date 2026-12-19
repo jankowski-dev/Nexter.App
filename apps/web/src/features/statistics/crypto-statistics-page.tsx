@@ -7,7 +7,7 @@ import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { fetchCryptoStatistics } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
 import { formatCount, formatRatio, formatSignedUsd, formatUsd, pluralizeRu } from '@/lib/format';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { StatisticsComparison, StatisticsPreset, StatisticsSummary } from '@nexter/contracts';
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { useRuntimeSettings } from '../settings/use-settings';
@@ -288,6 +288,7 @@ function formatSignedSummary(value: string): string {
 
 export function CryptoStatisticsPage() {
   const runtime = useRuntimeSettings();
+  const queryClient = useQueryClient();
   const [preset, setPreset] = useState<StatisticsPreset>('all');
   const [equityMode, setEquityMode] = useState<'equity' | 'pnl'>('equity');
   const stats = useQuery({
@@ -361,6 +362,13 @@ export function CryptoStatisticsPage() {
     label: period.label,
     icon: <CalendarIcon className="h-4 w-4" />,
     testId: `statistics-period-${period.value}`,
+    onIntent: () => {
+      void queryClient.prefetchQuery({
+        queryKey: ['crypto-statistics', period.value],
+        queryFn: () => fetchCryptoStatistics(period.value),
+        staleTime: 30_000,
+      });
+    },
   }));
   const equityModeOptions: ReadonlyArray<{
     value: 'equity' | 'pnl';

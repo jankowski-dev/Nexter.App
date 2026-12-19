@@ -1,4 +1,12 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  fetchAccounts,
+  fetchAssets,
+  fetchCryptoStatistics,
+  fetchWatchlist,
+  fetchWatchlistGroups,
+} from '@/lib/api';
 import { NavIcon } from '@/components/nav-icon';
 import { SectionTabs } from '@/components/section-tabs';
 import { SegmentedControl } from '@/components/ui/segmented-control';
@@ -6,8 +14,8 @@ import { LoadingRows } from '@/components/ui/states';
 import { Tabs } from '@/components/ui/tabs';
 import { useFinancialDesign, useStudioDesign } from '@/lib/design';
 import { useUi2Scope } from '@/lib/ui-v2';
-import { JournalPage } from '../journal/journal-page';
-import { OrdersPage } from '../orders/orders-page';
+import { JournalPage, fetchAllJournalTransactions } from '../journal/journal-page';
+import { OrdersPage, fetchAllClosedGroups } from '../orders/orders-page';
 import { SandboxPage } from '../sandbox/sandbox-page';
 import { TestingPage } from '../testing/testing-page';
 import { WatchlistPage } from '../watchlist/watchlist-page';
@@ -16,14 +24,91 @@ import { TradingSectionLayout } from './trading-section-layout';
 import { tradingTabs, type TradingTab } from './trading-tabs';
 import { useNavigate } from '@tanstack/react-router';
 
+let statisticsPageImport: Promise<typeof import('../statistics/crypto-statistics-page')> | null =
+  null;
+
+let statisticsPreloadScheduled = false;
+
+function preloadStatisticsPage() {
+  statisticsPageImport ??= import('../statistics/crypto-statistics-page');
+  return statisticsPageImport;
+}
+
+function scheduleStatisticsPreload() {
+  if (statisticsPreloadScheduled) return;
+  statisticsPreloadScheduled = true;
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(() => void preloadStatisticsPage(), { timeout: 2500 });
+  } else {
+    window.setTimeout(() => void preloadStatisticsPage(), 1500);
+  }
+}
+
 const CryptoStatisticsPage = lazy(() =>
-  import('../statistics/crypto-statistics-page').then((module) => ({
+  preloadStatisticsPage().then((module) => ({
     default: module.CryptoStatisticsPage,
   })),
 );
 
 export function TradingPage({ tab }: { tab: TradingTab }) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    scheduleStatisticsPreload();
+  }, []);
+  function prefetchStatisticsTab() {
+    void preloadStatisticsPage();
+    void queryClient.prefetchQuery({
+      queryKey: ['crypto-statistics', 'all'],
+      queryFn: () => fetchCryptoStatistics('all'),
+      staleTime: 30_000,
+    });
+  }
+  async function prefetchTokensTab() {
+    try {
+      const groups = await queryClient.ensureQueryData({
+        queryKey: ['watchlist-groups'],
+        queryFn: fetchWatchlistGroups,
+        staleTime: 60_000,
+      });
+      const groupId = groups.groups.find((group) => group.isDefault)?.id ?? null;
+      await queryClient.prefetchInfiniteQuery({
+        queryKey: ['watchlist', groupId],
+        queryFn: ({ pageParam }) =>
+          fetchWatchlist(false, pageParam ?? undefined, groupId ?? undefined),
+        initialPageParam: null as string | null,
+        staleTime: 30_000,
+      });
+    } catch {
+      // Prefetch is best-effort; the page handles its own errors on mount.
+    }
+  }
+  function prefetchTab(next: TradingTab) {
+    if (next === 'statistics') {
+      prefetchStatisticsTab();
+      return;
+    }
+    if (next === 'orders') {
+      void queryClient.prefetchQuery({
+        queryKey: ['orders', 'closed'],
+        queryFn: fetchAllClosedGroups,
+        staleTime: 30_000,
+      });
+      void queryClient.prefetchQuery({ queryKey: ['accounts'], queryFn: fetchAccounts });
+      return;
+    }
+    if (next === 'journal') {
+      void queryClient.prefetchQuery({
+        queryKey: ['journal', 'swap'],
+        queryFn: () => fetchAllJournalTransactions('swap'),
+        staleTime: 30_000,
+      });
+      void queryClient.prefetchQuery({ queryKey: ['assets'], queryFn: fetchAssets });
+      void queryClient.prefetchQuery({ queryKey: ['accounts'], queryFn: fetchAccounts });
+      return;
+    }
+    if (next === 'tokens') void prefetchTokensTab();
+  }
   const studio = useStudioDesign();
   const financial = useFinancialDesign();
   const ui2 = useUi2Scope();
@@ -55,6 +140,7 @@ export function TradingPage({ tab }: { tab: TradingTab }) {
         {item.label}
       </span>
     ),
+    onIntent: () => prefetchTab(item.value),
   }));
   const sectionTabs = ui2 ? (
     <Tabs

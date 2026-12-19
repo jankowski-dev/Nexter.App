@@ -5,7 +5,7 @@ import { NexterLogo } from '@/components/nexter-logo';
 import { useLiveRefreshing } from '@/components/live-refresh-indicator';
 import { useRuntimeSettings } from '@/features/settings/use-settings';
 import { Button } from '@/components/ui/button';
-import { apiFetch, apiPost, fetchNotificationUnreadCount } from '@/lib/api';
+import { apiPost, fetchMe, fetchNotificationUnreadCount } from '@/lib/api';
 import { UNAUTHORIZED_EVENT } from '@/lib/auth-events';
 import { NotificationBell } from '@/features/notifications/notification-bell';
 import { NotificationsPanelProvider } from '@/features/notifications/notifications-panel-context';
@@ -28,10 +28,9 @@ import { Ui2ScopeProvider } from '@/lib/ui-v2';
 import { DesignProvider, useFinancialDesign, useStudioDesign, type DesignSkin } from '@/lib/design';
 import { isLockShortcut } from '@/lib/lock-shortcut';
 import { cn } from '@/lib/utils';
-import { authMeResponseSchema } from '@nexter/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 function isSectionActive(pathname: string, to: string): boolean {
   return pathname === to || pathname.startsWith(`${to}/`);
@@ -302,20 +301,17 @@ function RouteLoadingOverlay() {
     select: (state) => state.status === 'pending' || state.isLoading,
   });
   const [visible, setVisible] = useState(false);
-  const shownAt = useRef(0);
 
   useEffect(() => {
-    if (active) {
-      shownAt.current = Date.now();
-      setVisible(true);
+    if (!active) {
+      setVisible(false);
       return;
     }
 
-    if (!visible) return;
-    const remaining = Math.max(0, 1000 - (Date.now() - shownAt.current));
-    const timer = window.setTimeout(() => setVisible(false), remaining);
+    // Avoid flashing a blocking spinner for fast client-side transitions.
+    const timer = window.setTimeout(() => setVisible(true), 150);
     return () => window.clearTimeout(timer);
-  }, [active, visible]);
+  }, [active]);
 
   if (!visible) return null;
 
@@ -354,7 +350,7 @@ function RootLayoutContent() {
   const unreadCount = unreadNotifications.data?.count ?? 0;
   const me = useQuery({
     queryKey: ['me'],
-    queryFn: () => apiFetch('/api/v1/auth/me', {}, authMeResponseSchema),
+    queryFn: fetchMe,
     retry: false,
   });
 
@@ -717,7 +713,7 @@ function RootLayoutContent() {
                       : 'p-4 md:p-6',
                 )}
               >
-                <div key={pathname} className="page-enter">
+                <div className="page-enter">
                   <Ui2ScopeProvider active={ui2Scope !== null}>
                     <Outlet />
                   </Ui2ScopeProvider>

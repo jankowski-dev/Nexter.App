@@ -160,8 +160,7 @@ export function StatisticsBarChart({
             <Bar
               dataKey="realized"
               maxBarSize={48}
-              isAnimationActive
-              animationDuration={550}
+              isAnimationActive={false}
               shape={(props: BarShapeProps) => <RoundedBar {...props} />}
             >
               {data.map((entry) => (
@@ -275,8 +274,7 @@ export function StatisticsLineChart({
             stroke={chartPalette.equity}
             strokeWidth={2.2}
             fill={`url(#cs-area-${gradientId})`}
-            isAnimationActive
-            animationDuration={550}
+            isAnimationActive={false}
             dot={
               data.length === 1
                 ? { r: 4, fill: '#fff', stroke: chartPalette.equity, strokeWidth: 2.4 }
