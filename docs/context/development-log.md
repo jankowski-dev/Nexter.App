@@ -2,6 +2,10 @@
 
 Append-only engineering journal (newest first). Each entry: date, batch, what was investigated/changed, verification, lessons/follow-ups.
 
+## 2026-12-19 — Market tiles: remove scales, top 7
+
+Owner rejected the 24h scale in market tiles; removed `MarketChangeScale` and CSS, and changed `marketTodayRows` limit 6 -> 7 + `Топ-7 из Избранного` + 7-column grid. Updated unit/e2e seeds (added USDC as 7th watchlist token with quote). Web 468/99 tests; Playwright overview + trading-navigation-performance 2/2; screenshots desktop/mobile (7 tiles fit one row at 1440, 3 columns at 1280, 2 at mobile). Deployed `c19a299` / `48cae2d7-c6ab-4751-bad0-b00d51ae113a` (`SUCCESS`, created `2026-12-19T20:25:47.573Z`), bundle `assets/index-kC2xx0S8.js` / `assets/index-BHPsVjP1.css`, backup `nexter-2026-12-19T20-24-46-000Z.dump.enc` (dump SHA-256 `25fb40d69623ea8bb6ea3021c5926fde55db391a222416e6bc69c12fed68d9d7`), rollback `0a32b0e5-84da-4012-a564-d7e077e766bb` (`2cbf78a`).
+
 ## 2026-12-19 — Owner feedback: Overview polish + Orders/Tokens responsiveness
 
 **Scope:** follow-up owner screenshot review after hybrid D + first performance pass. UI fixes: removed unlabeled manual allocation bar; removed misleading 90-day sparkline from 24h market tiles (now 24h change scale); added forgot-toggle gap; removed Token/PL column labels; compact shared parent/order/header grid with restored per-order PL scale.

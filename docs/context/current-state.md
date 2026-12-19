@@ -1,19 +1,19 @@
 # Current state
 
-Updated: 2026-12-19 (Overview feedback polish + Orders/Tokens responsiveness deployed and verified).
+Updated: 2026-12-19 (top-7 market tape without scales deployed and verified).
 
 ## Production
 
 - URL: `https://nexter.up.railway.app` (Railway project `Nexter System`, service `@nexter/api`, region US West).
-- **Current verified deployment (Overview feedback + Orders/Tokens responsiveness, 2026-12-19):** `0a32b0e5-84da-4012-a564-d7e077e766bb` (`SUCCESS`, created `2026-12-19T20:00:46.658Z`), code commit `2cbf78a`.
-- **Current production web bundle:** `assets/index-PNZIbhyy.js` (1,875,032 bytes) / `assets/index-DooSwnWA.css` (440,831 bytes), served 200 `Cache-Control: public, max-age=31536000, immutable`.
-- Rollback targets: `5cc71ca3-9858-410e-8eaa-d45c2867f04b` (`9f40979`), then `6e7f9504-041e-4484-9853-5e10d00c96e6` (`9a10470`, hybrid D), then `025e27c3-948c-41dc-880c-4a389e656a87` (`057045b`).
+- **Current verified deployment (top-7 market tape without scales, 2026-12-19):** `48cae2d7-c6ab-4751-bad0-b00d51ae113a` (`SUCCESS`, created `2026-12-19T20:25:47.573Z`), code commit `c19a299`.
+- **Current production web bundle:** `assets/index-kC2xx0S8.js` (1,874,347 bytes) / `assets/index-BHPsVjP1.css` (440,066 bytes), served 200 `Cache-Control: public, max-age=31536000, immutable`.
+- Rollback targets: `0a32b0e5-84da-4012-a564-d7e077e766bb` (`2cbf78a`), then `5cc71ca3-9858-410e-8eaa-d45c2867f04b` (`9f40979`), then `6e7f9504-041e-4484-9853-5e10d00c96e6` (`9a10470`).
 - Earlier rollback targets: `36bfbed6-0b63-45e6-9ec8-aa43f06cbf9f` (code `d2ef8d8`), bundle `assets/index-DrIJ4lNU.js` / `assets/index-BXulWo4_.css`; `4d5c8bc2-965c-4a46-9359-7c6f26bb3352` before that.
 - Schema: **67 migrations** in production (owner batch 2 applied additive `0066_owner_ui_finance`; no data rewrite).
 - Flags: `UI_V2_ENABLED` unset in Railway (code default `true`); `/ui-config.js` returns `200`, `Cache-Control: no-store`, `window.__NEXTER_UI_V2_ENABLED__ = true;`. `SWAP_RECONCILER_ENABLED`/`SWAP_REPAIR_ENABLED` off, `SWAP_RECONCILER_DRY_RUN` on per earlier batch. `/health` and `/ready` 200 (`database: ok`).
-- Latest encrypted backup (pre-deploy for Overview feedback + list responsiveness): `C:\Users\user\nexter-backups\nexter-2026-12-19T19-59-28-000Z.dump.enc` (119,671,401 bytes; plaintext 119,671,366 bytes; dump SHA-256 `9e47a0d6db27b9c843c0cafb04a8e4aae6a1b044884feeae73d5c492f5db115f`; encrypted SHA-256 `02e20d709e21e1a3c701e30602e10e159f3b9e7ec1c8fb5af7ba0ce9789090e4`; xz 29,456,516 bytes SHA-256 `345e2c86abb0908c9ba860e4e1a11e19a071406dc751ed18a33e6bc154976819`; createdAt `2026-12-19T19:59:50.475Z`; `pg_restore --list` 646 lines / 94 TABLE DATA; round-trip verified).
-- Previous pre-deploy backup (Trading navigation performance): `C:\Users\user\nexter-backups\nexter-2026-12-19T18-01-11-000Z.dump.enc` (119,658,970 bytes; dump SHA-256 `364df03e67e711aa2bfbb880a2b2a97749fdcfc9df2b95e1001a2cfd6f255c7c`; encrypted SHA-256 `3b18b377fefea677a03c83b5c908ee79c2131de09d31194cf4b8602430344ed4`; xz 29,455,488 bytes SHA-256 `a65b668774c01920c1574425773a5d7ea43562cb9a0dfe96024d9b2ba10fc85d`; `pg_restore --list` 646 lines / 94 TABLE DATA; round-trip verified).
-- Production verification for Overview feedback + list responsiveness: `/health` 200, `/ready` 200 (`database: ok`), `/ui-config.js` 200 `no-store` `true`, 17 checked routes 200, unauthenticated `/api/v1/settings`, `/api/v1/dashboard/summary`, `/api/v1/portfolio/token-summaries` 401, migration count 67; JS markers (`market-change-scale`, `toc-market-scale`, `toc-order-pl`, `requestIdleCallback`, `prefetchInfiniteQuery`; `toc-spark`/`MarketSparkline` absent); CSS markers (`toc-market-scale`, `toc-pos-columns`, `toc-order-pl`, `content-visibility`; `toc-spark`/`toc-alloc-inline` absent); assets 200 immutable.
+- Latest encrypted backup (pre-deploy for top-7 market tape): `C:\Users\user\nexter-backups\nexter-2026-12-19T20-24-46-000Z.dump.enc` (119,674,646 bytes; plaintext 119,674,611 bytes; dump SHA-256 `25fb40d69623ea8bb6ea3021c5926fde55db391a222416e6bc69c12fed68d9d7`; encrypted SHA-256 `3b2d38b617afbecda986624fd33fca7cd0b830e0abe18edae0172f916827db61`; xz 29,455,408 bytes SHA-256 `7b58ae50ca6ce4a558321d3390dfcf898c3c2edc5b75f50a468ba041788f6390`; createdAt `2026-12-19T20:25:04.581Z`; `pg_restore --list` 646 lines / 94 TABLE DATA; round-trip verified).
+- Previous pre-deploy backup (Overview feedback + list responsiveness): `C:\Users\user\nexter-backups\nexter-2026-12-19T19-59-28-000Z.dump.enc` (119,671,401 bytes; plaintext 119,671,366 bytes; dump SHA-256 `9e47a0d6db27b9c843c0cafb04a8e4aae6a1b044884feeae73d5c492f5db115f`; encrypted SHA-256 `02e20d709e21e1a3c701e30602e10e159f3b9e7ec1c8fb5af7ba0ce9789090e4`; xz 29,456,516 bytes SHA-256 `345e2c86abb0908c9ba860e4e1a11e19a071406dc751ed18a33e6bc154976819`; createdAt `2026-12-19T19:59:50.475Z`; `pg_restore --list` 646 lines / 94 TABLE DATA; round-trip verified).
+- Production verification for top-7 market tape: `/health` 200, `/ready` 200 (`database: ok`), `/ui-config.js` 200 `no-store` `true`, 17 routes 200, unauthenticated `/api/v1/settings`, `/api/v1/dashboard/summary`, `/api/v1/portfolio/token-summaries` 401, migration count 67; JS contains `Топ-7 из Избранного` and no `market-change-scale`/`toc-market-scale`/`toc-spark`/`MarketSparkline`; CSS contains `repeat(7,minmax(0,1fr))` and kept `toc-pos-columns`/`content-visibility`, no `toc-market-scale`/`toc-spark`/`toc-alloc-inline`; assets 200 immutable.
 
 ### Railway / backup access
 
@@ -29,6 +29,7 @@ Updated: 2026-12-19 (Overview feedback polish + Orders/Tokens responsiveness dep
 - Trading Overview hybrid D (2026-12-19): full-width market tape, manual/bots cards, positions/orders table; polished after owner screenshots: 24h change scales in tiles, no allocation bar, compact aligned positions/order columns, per-order PL scales, fixed switch spacing.
 - Trading navigation performance (2026-12-19): cached auth query, delayed route overlay, no pathname key, intent/idle prefetch, single Tokens fetch, gated TokenDrawer reports, Statistics animations off.
 - Orders/Tokens responsiveness (2026-12-19): idle prefetch Tokens/Orders, batched watchlist chart history, cached Intl formatters, shared PriceFreshness clock, memoized rows, content-visibility, compact chart circles; see `docs/superpowers/plans/2026-12-19-overview-feedback-and-list-perf.md`.
+- Market tape follow-up (2026-12-19): removed market tile scale entirely; top 7 tokens (`Топ-7 из Избранного`, 7-column desktop grid) via `c19a299` / `48cae2d7-c6ab-4751-bad0-b00d51ae113a`; docs follow.
 - Owner batch 2 (deployed 2026-12-19): Overview cleanup + forgotten positions, Finance cleanup + capital accounts, Finance modal Variant A, Journal entry drawer/asset picker, migration 0066 (see `development-log.md`, `changelog.md`, ADR 0113).
 
 ## UI 2.0 rollout state
@@ -44,11 +45,11 @@ Updated: 2026-12-19 (Overview feedback polish + Orders/Tokens responsiveness dep
 - Remaining pages: Dashboard icon chips violet (`[data-section-icon]`), robots/sandbox share Trading frame, trade detail and import restyled under `trading-finance` (file inputs, dashboard link).
 - Legacy UI remains default and untouched when UI 2.0 is off; Stage 4 (removing legacy duplicate CSS/components) is not started and needs owner confirmation after 1–2 weeks of UI 2.0 use.
 
-## Verified quality state (current batch — Overview feedback + list responsiveness)
+## Verified quality state (current batch — top-7 market tape)
 
-- Web unit tests: **469 passed / 99 files**; web/API/e2e typecheck; API build; web build green; API unit `market-data.service.spec.ts` + `chart-metrics.spec.ts` 12/12.
-- Playwright (built web/API + local Postgres `nexter_test`): `ui-v2-trading-overview` (aligned order columns, per-order scales, no removed labels/bar, switch gap, 24h scales), `trading-navigation-performance` (idle/intent prefetch, zero `/auth/me`, cached revisits), `token-groups`, `phase5` 4/4; screenshots desktop/expanded/mobile reviewed.
-- Earlier same day: hybrid D + navigation performance metrics (top-level transitions 1098–1585 ms -> 209–714 ms, median 1243 -> ~298 ms); current follow-up adds idle prefetch, batched history and render optimizations for Orders/Tokens.
+- Web unit tests: **468 passed / 99 files** (removed scale test); web + e2e typecheck; web build green.
+- Playwright: `ui-v2-trading-overview` 1 (7 market tiles, 7 columns at 1440, 3 rows at 1280, no market scales, aligned order columns/scale, all flows) + `trading-navigation-performance` 1; screenshots desktop/mobile reviewed.
+- Earlier same day: hybrid D; navigation performance (median 1243 -> ~298 ms); feedback batch (batched history, cached Intl, shared clock, idle prefetch, aligned order columns + per-order scale).
 - Changed-path ESLint/Prettier clean. Root `format:check`/`lint` still trip only on untracked `design-preview/`.
 
 ## Domain state notes

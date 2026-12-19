@@ -2,6 +2,11 @@
 
 Record of owner requests/batches, their interpretation and where outcomes are recorded. Gists preserve intent, not verbatim long prompts. Newest first.
 
+## 2026-12-19 — Market tiles: remove scale, top 7
+
+- **Request gist:** owner called the 24h scale in token tile cards nonsense ("полная ерунда") and asked to remove it completely and show top 7 tokens.
+- **Outcome:** scale component/CSS/tests removed; market today now top 7 (`Топ-7 из Избранного`) with 7-column desktop grid; deployed `c19a299` / `48cae2d7-c6ab-4751-bad0-b00d51ae113a` (`SUCCESS`, created `2026-12-19T20:25:47.573Z`), bundle `assets/index-kC2xx0S8.js` / `assets/index-BHPsVjP1.css`, rollback `0a32b0e5-84da-4012-a564-d7e077e766bb`; plan `docs/superpowers/plans/2026-12-19-trading-overview-top7.md`.
+
 ## 2026-12-19 — Overview polish feedback + Orders/Tokens still slow
 
 - **Request gist:** owner liked improvements but flagged: Orders/Tokens tabs still not fast; market tile charts look wrong; what does manual `Пополнено` green bar show; `Забыть` switch glued to buy button; remove `Токен`/`PL` column labels in positions header; columns in positions/orders too spread and must align with parent block; return per-order scale from old design.
