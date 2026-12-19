@@ -19,7 +19,7 @@ import {
 } from '@/lib/format';
 import { Decimal } from 'decimal.js';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import type { TradeGroupSummary, TradeGroupView } from '@nexter/contracts';
 
 const viewLabels: Record<TradeGroupView, string> = {
@@ -54,18 +54,20 @@ function TradeMetric({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function TradeGroupBlock({
+function TradeGroupBlockComponent({
   group,
   logos,
   onOpen,
   showStatus = false,
   showClosedDate = false,
+  live = true,
 }: {
   group: TradeGroupSummary;
   logos: Map<string, string | null>;
   onOpen: (group: TradeGroupSummary) => void;
   showStatus?: boolean;
   showClosedDate?: boolean;
+  live?: boolean;
 }) {
   const remaining = new Decimal(group.remainingAmount);
   const initial = new Decimal(group.initialAmount);
@@ -76,6 +78,7 @@ export function TradeGroupBlock({
       : '—';
   const investedUsd = group.status === 'closed' ? group.buyUsd : group.remainingCostBasisUsd;
   const returnDisplay = group.returnPct ? formatPct(group.returnPct) : '—';
+  const pnlDisplay = formatSignedUsd(group.totalPnlUsd);
 
   return (
     <button
@@ -121,9 +124,7 @@ export function TradeGroupBlock({
               group.totalPnlUsd,
             )}`}
           >
-            <LiveValue value={formatSignedUsd(group.totalPnlUsd)}>
-              {formatSignedUsd(group.totalPnlUsd)}
-            </LiveValue>
+            {live ? <LiveValue value={pnlDisplay}>{pnlDisplay}</LiveValue> : pnlDisplay}
           </div>
         </div>
 
@@ -137,7 +138,7 @@ export function TradeGroupBlock({
         <div className="min-w-[95px]">
           <div className="text-[10px] text-zinc-500">Доходность</div>
           <div className={`mt-0.5 font-mono text-sm font-semibold ${pnlTone(group.returnPct)}`}>
-            <LiveValue value={returnDisplay}>{returnDisplay}</LiveValue>
+            {live ? <LiveValue value={returnDisplay}>{returnDisplay}</LiveValue> : returnDisplay}
           </div>
         </div>
 
@@ -169,6 +170,8 @@ export function TradeGroupBlock({
     </button>
   );
 }
+
+export const TradeGroupBlock = memo(TradeGroupBlockComponent);
 
 export function TradesPanel({
   onOpenGroup,

@@ -33,7 +33,7 @@ import { filterBySearch } from '@/lib/search';
 import { compressTokenIcon } from '@/lib/image';
 import { useConfirm } from '@/lib/confirm';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Asset, WatchlistEntry, WatchlistTokenSearchResult } from '@nexter/contracts';
 import { TokenDrawer } from './token-drawer';
 import { TokenTradeDrawer } from '../trade/token-trade-drawer';
@@ -69,6 +69,26 @@ function sortValue(entry: WatchlistEntry, key: Exclude<TokenSortKey, 'default'>)
   const value = Number(raw);
   return Number.isFinite(value) ? value : null;
 }
+
+const WatchlistTokenRow = memo(function WatchlistTokenRow({
+  entry,
+  canBuy,
+  onOpen,
+  onBuy,
+}: {
+  entry: WatchlistEntry;
+  canBuy: boolean;
+  onOpen: (entry: WatchlistEntry) => void;
+  onBuy: (asset: Asset, marketPriceUsd: string | null) => void;
+}) {
+  return (
+    <TokenBlock
+      entry={entry}
+      onOpen={() => onOpen(entry)}
+      onBuy={canBuy ? (asset, marketPriceUsd) => onBuy(asset, marketPriceUsd) : undefined}
+    />
+  );
+});
 
 export function WatchlistPage({
   embedded = false,
@@ -314,10 +334,13 @@ export function WatchlistPage({
     setAddTokenOpen(true);
   }
 
-  function openDrawer(entry: WatchlistEntry) {
+  const openDrawer = useCallback((entry: WatchlistEntry) => {
     setDrawerEntryId(entry.id);
     setDrawerSnapshot((current) => (current?.id === entry.id ? current : entry));
-  }
+  }, []);
+  const buyEntry = useCallback((asset: Asset, marketPriceUsd: string | null) => {
+    setBuyTarget({ asset, marketPriceUsd });
+  }, []);
 
   function closeDrawer() {
     setDrawerEntryId(null);
@@ -474,15 +497,12 @@ export function WatchlistPage({
             <div className="space-y-2">
               {sortedEntries.map((entry) => {
                 return (
-                  <TokenBlock
+                  <WatchlistTokenRow
                     key={entry.id}
                     entry={entry}
-                    onOpen={() => openDrawer(entry)}
-                    onBuy={
-                      !entry.groupId || entry.groupId === defaultGroup?.id
-                        ? (asset, marketPriceUsd) => setBuyTarget({ asset, marketPriceUsd })
-                        : undefined
-                    }
+                    canBuy={!entry.groupId || entry.groupId === defaultGroup?.id}
+                    onOpen={openDrawer}
+                    onBuy={buyEntry}
                   />
                 );
               })}

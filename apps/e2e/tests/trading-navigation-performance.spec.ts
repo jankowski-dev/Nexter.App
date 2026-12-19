@@ -110,9 +110,9 @@ test('Trading tab switches stay fast, reuse auth and avoid duplicate page fetche
   };
   page.on('request', onRequest);
 
-  // First visit to Tokens fetches the default group once and does not eagerly load token reports.
+  // First visit to Tokens reuses idle/intent prefetch (at most one default-group fetch) and does not load token reports.
   const tokens = await clickTab(page, 'tokens');
-  expect(tokens.paths.filter((path) => path === '/api/v1/watchlist')).toHaveLength(1);
+  expect(tokens.paths.filter((path) => path === '/api/v1/watchlist').length).toBeLessThanOrEqual(1);
   expect(tokens.paths).not.toContain('/api/v1/reports');
   expect(tokens.paths).not.toContain('/api/v1/auth/me');
 

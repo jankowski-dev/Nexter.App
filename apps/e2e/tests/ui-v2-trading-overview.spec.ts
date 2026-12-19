@@ -225,6 +225,11 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   await expect(page.locator('.toc-summary-card--bots .toc-pl-pill')).toContainText('PF —');
   await expect(page.locator('.toc-summary-card--bots .toc-budget-head')).toContainText('/');
   await expect(page.locator('.toc-summary-card--manual .toc-scale')).toHaveCount(0);
+  await expect(page.locator('.toc-summary-card--manual .toc-alloc-inline')).toHaveCount(0);
+  await expect(page.locator('[data-testid="market-change-scale"]')).toHaveCount(6);
+  await expect(
+    page.locator('.toc-market-row .toc-market-scale-fill--profit').first(),
+  ).toBeVisible();
   await expect(
     page.locator('.toc-summary-card--manual .toc-stat-strip--3 .toc-stat-cell'),
   ).toHaveCount(6);
@@ -258,7 +263,9 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   await expect(page.locator('.toc-summary-card--bots [data-metric-block]')).toHaveCount(6);
   await expect(page.locator('.toc-positions-card')).toContainText('3 открытых ордера');
   await expect(page.locator('.toc-positions-card')).toContainText('2 токена');
-  await expect(page.locator('.toc-positions-card')).toContainText('PL / шкала');
+  await expect(page.locator('.toc-pos-head')).not.toContainText('Токен');
+  await expect(page.locator('.toc-pos-head')).not.toContainText('PL / шкала');
+  await expect(page.locator('.toc-pos-head')).toContainText('Курс');
   await expect(page.locator('.toc-summary-card--market')).toContainText('Топ-6 из Избранного');
   await expect(page.locator('.toc-bot-row')).toHaveCount(0);
   await expect(page.locator('.toc-command-actions')).toHaveCount(0);
@@ -345,9 +352,32 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   await expect(firstOrder).toBeVisible();
   await expect(secondOrder).toBeVisible();
   await expect(firstOrder.getByText('Средняя')).toBeVisible();
+  await expect(firstOrder.getByText('Кол-во')).toBeVisible();
   await expect(firstOrder.getByText('Инвестировано')).toBeVisible();
   await expect(firstOrder.getByText('Сейчас')).toBeVisible();
-  await expect(firstOrder.getByText('PL', { exact: true })).toBeVisible();
+  await expect(firstOrder.locator('.toc-pos-bar')).toBeVisible();
+  const parentPriceBox = await basedRow.locator('.toc-pos-row .toc-pos-price').boundingBox();
+  const parentInvestedBox = await basedRow
+    .locator('.toc-pos-row .toc-pos-cell')
+    .nth(2)
+    .boundingBox();
+  const orderCells = firstOrder.locator('.toc-order-cell');
+  const orderAverageBox = await orderCells.nth(0).boundingBox();
+  const orderInvestedBox = await orderCells.nth(2).boundingBox();
+  expect(parentPriceBox).not.toBeNull();
+  expect(orderAverageBox).not.toBeNull();
+  expect(parentInvestedBox).not.toBeNull();
+  expect(orderInvestedBox).not.toBeNull();
+  expect(Math.abs(orderAverageBox!.x - parentPriceBox!.x)).toBeLessThanOrEqual(2);
+  expect(Math.abs(orderInvestedBox!.x - parentInvestedBox!.x)).toBeLessThanOrEqual(2);
+  const forgetToggleBox = await basedRow.locator('.toc-forget-toggle').boundingBox();
+  const buyButtonBox = await basedRow
+    .getByRole('button', { name: 'Купить BASED', exact: true })
+    .boundingBox();
+  expect(forgetToggleBox).not.toBeNull();
+  expect(buyButtonBox).not.toBeNull();
+  expect(buyButtonBox!.x - (forgetToggleBox!.x + forgetToggleBox!.width)).toBeGreaterThanOrEqual(8);
+  await shot('trading-overview-orders-expanded.png');
 
   await firstOrder.click();
   await expect(page.getByRole('button', { name: 'Продать · 1', exact: true })).toBeVisible();

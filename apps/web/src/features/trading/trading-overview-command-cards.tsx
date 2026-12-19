@@ -99,8 +99,6 @@ export function CommandTradingCard({ summary }: { summary: CommandPortfolioSumma
         : new Decimal(summary.capitalDiff).gt(0)
           ? 'text-positive'
           : 'text-zinc-500';
-  const stablesShare = Math.min(100, Math.max(0, summary.stablesShare));
-  const positionsShare = Math.min(100, Math.max(0, summary.positionsShare));
 
   return (
     <Card className="toc-card toc-summary-card toc-trading-card toc-summary-card--manual">
@@ -198,14 +196,6 @@ export function CommandTradingCard({ summary }: { summary: CommandPortfolioSumma
           ) : null}
           <span>
             Пополнено <b>{formatUsd(summary.deposits)}</b>
-          </span>
-          <span
-            className="toc-alloc-inline"
-            aria-hidden="true"
-            title={`Стейблы ${formatUsd(summary.cashUsd)} · Позиции ${formatUsd(summary.currentValue)}`}
-          >
-            <i className="toc-alloc-inline-stables" style={{ width: `${stablesShare}%` }} />
-            <i className="toc-alloc-inline-positions" style={{ width: `${positionsShare}%` }} />
           </span>
         </div>
       </div>
@@ -340,61 +330,37 @@ export function CommandBotsCard({
   );
 }
 
-export function MarketSparkline({
-  points,
-  positive,
-}: {
-  points: readonly WatchlistEntry['sparkline'][number][];
-  positive: boolean;
-}) {
-  const parsed = points
-    .map((point) => Number(point.priceUsd))
-    .filter((value) => Number.isFinite(value));
-
-  if (parsed.length < 2) {
-    return (
-      <span
-        className="toc-spark toc-spark--empty"
-        data-testid="market-sparkline"
-        data-empty="true"
-        aria-hidden="true"
-      />
-    );
-  }
-
-  const width = 60;
-  const height = 26;
-  const padding = 2.5;
-  const min = Math.min(...parsed);
-  const max = Math.max(...parsed);
-  const span = max - min || 1;
-  const step = (width - padding * 2) / (parsed.length - 1);
-  const coordinates = parsed.map((value, index) => {
-    const x = padding + index * step;
-    const y =
-      max === min ? height / 2 : height - padding - ((value - min) / span) * (height - padding * 2);
-    return `${x.toFixed(2)},${y.toFixed(2)}`;
-  });
-  const toneClass = positive ? 'toc-spark--positive' : 'toc-spark--negative';
+/**
+ * Centered 24-hour change scale for a market tile. The fill and tone match the
+ * displayed 24h percentage, avoiding a mismatched longer-term sparkline.
+ */
+export function MarketChangeScale({ value }: { value: string | null }) {
+  const number = value === null || value === '' ? null : Number(value);
+  const finite = number !== null && Number.isFinite(number) ? number : null;
+  const halfWidth =
+    finite === null ? 0 : Math.round((Math.min(Math.abs(finite), 10) / 10) * 50 * 100) / 100;
+  const label =
+    finite === null
+      ? 'Изменение за 24 часа: нет данных'
+      : `Изменение за 24 часа: ${formatPct(value)}`;
 
   return (
-    <span
-      className={cn('toc-spark', toneClass)}
-      data-testid="market-sparkline"
-      data-empty="false"
-      aria-hidden="true"
+    <div
+      className="toc-market-scale"
+      data-testid="market-change-scale"
+      role="img"
+      aria-label={label}
+      title={label}
     >
-      <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none">
-        <polyline
-          points={coordinates.join(' ')}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    </span>
+      <span
+        className="toc-market-scale-fill toc-market-scale-fill--loss"
+        style={{ width: `${finite !== null && finite < 0 ? halfWidth : 0}%` }}
+      />
+      <span
+        className="toc-market-scale-fill toc-market-scale-fill--profit"
+        style={{ width: `${finite !== null && finite > 0 ? halfWidth : 0}%` }}
+      />
+    </div>
   );
 }
 
@@ -409,12 +375,6 @@ export function CommandMarketRow({
 }) {
   const value = entry.change24hPct;
   const positive = value !== null && new Decimal(value).gte(0);
-  const sparklinePositive =
-    entry.sparkline.length > 1
-      ? new Decimal(entry.sparkline.at(-1)?.priceUsd ?? '0').gte(
-          new Decimal(entry.sparkline[0]?.priceUsd ?? '0'),
-        )
-      : positive;
 
   return (
     <div
@@ -467,7 +427,7 @@ export function CommandMarketRow({
           {formatPct(value)}
         </span>
       </div>
-      <MarketSparkline points={entry.sparkline} positive={sparklinePositive} />
+      <MarketChangeScale value={entry.change24hPct} />
     </div>
   );
 }

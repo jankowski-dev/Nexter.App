@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import {
   fetchAccounts,
   fetchAssets,
@@ -44,6 +44,61 @@ function scheduleStatisticsPreload() {
   }
 }
 
+async function prefetchTokensData(queryClient: QueryClient) {
+  try {
+    const groups = await queryClient.ensureQueryData({
+      queryKey: ['watchlist-groups'],
+      queryFn: fetchWatchlistGroups,
+      staleTime: 60_000,
+    });
+    const groupId = groups.groups.find((group) => group.isDefault)?.id ?? null;
+    await queryClient.prefetchInfiniteQuery({
+      queryKey: ['watchlist', groupId],
+      queryFn: ({ pageParam }) =>
+        fetchWatchlist(false, pageParam ?? undefined, groupId ?? undefined),
+      initialPageParam: null as string | null,
+      staleTime: 30_000,
+    });
+  } catch {
+    // Prefetch is best-effort; the page handles its own errors on mount.
+  }
+}
+
+function prefetchOrdersData(queryClient: QueryClient) {
+  void queryClient.prefetchQuery({
+    queryKey: ['orders', 'closed'],
+    queryFn: fetchAllClosedGroups,
+    staleTime: 30_000,
+  });
+  void queryClient.prefetchQuery({ queryKey: ['accounts'], queryFn: fetchAccounts });
+}
+
+function prefetchJournalData(queryClient: QueryClient) {
+  void queryClient.prefetchQuery({
+    queryKey: ['journal', 'swap'],
+    queryFn: () => fetchAllJournalTransactions('swap'),
+    staleTime: 30_000,
+  });
+  void queryClient.prefetchQuery({ queryKey: ['assets'], queryFn: fetchAssets });
+  void queryClient.prefetchQuery({ queryKey: ['accounts'], queryFn: fetchAccounts });
+}
+
+let secondaryPrefetchScheduled = false;
+
+function scheduleTradingDataPrefetch(queryClient: QueryClient) {
+  if (secondaryPrefetchScheduled) return;
+  secondaryPrefetchScheduled = true;
+  const run = () => {
+    void prefetchTokensData(queryClient);
+    prefetchOrdersData(queryClient);
+  };
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(run, { timeout: 2500 });
+  } else {
+    window.setTimeout(run, 1200);
+  }
+}
+
 const CryptoStatisticsPage = lazy(() =>
   preloadStatisticsPage().then((module) => ({
     default: module.CryptoStatisticsPage,
@@ -55,7 +110,8 @@ export function TradingPage({ tab }: { tab: TradingTab }) {
   const queryClient = useQueryClient();
   useEffect(() => {
     scheduleStatisticsPreload();
-  }, []);
+    scheduleTradingDataPrefetch(queryClient);
+  }, [queryClient]);
   function prefetchStatisticsTab() {
     void preloadStatisticsPage();
     void queryClient.prefetchQuery({
@@ -64,50 +120,20 @@ export function TradingPage({ tab }: { tab: TradingTab }) {
       staleTime: 30_000,
     });
   }
-  async function prefetchTokensTab() {
-    try {
-      const groups = await queryClient.ensureQueryData({
-        queryKey: ['watchlist-groups'],
-        queryFn: fetchWatchlistGroups,
-        staleTime: 60_000,
-      });
-      const groupId = groups.groups.find((group) => group.isDefault)?.id ?? null;
-      await queryClient.prefetchInfiniteQuery({
-        queryKey: ['watchlist', groupId],
-        queryFn: ({ pageParam }) =>
-          fetchWatchlist(false, pageParam ?? undefined, groupId ?? undefined),
-        initialPageParam: null as string | null,
-        staleTime: 30_000,
-      });
-    } catch {
-      // Prefetch is best-effort; the page handles its own errors on mount.
-    }
-  }
   function prefetchTab(next: TradingTab) {
     if (next === 'statistics') {
       prefetchStatisticsTab();
       return;
     }
     if (next === 'orders') {
-      void queryClient.prefetchQuery({
-        queryKey: ['orders', 'closed'],
-        queryFn: fetchAllClosedGroups,
-        staleTime: 30_000,
-      });
-      void queryClient.prefetchQuery({ queryKey: ['accounts'], queryFn: fetchAccounts });
+      prefetchOrdersData(queryClient);
       return;
     }
     if (next === 'journal') {
-      void queryClient.prefetchQuery({
-        queryKey: ['journal', 'swap'],
-        queryFn: () => fetchAllJournalTransactions('swap'),
-        staleTime: 30_000,
-      });
-      void queryClient.prefetchQuery({ queryKey: ['assets'], queryFn: fetchAssets });
-      void queryClient.prefetchQuery({ queryKey: ['accounts'], queryFn: fetchAccounts });
+      prefetchJournalData(queryClient);
       return;
     }
-    if (next === 'tokens') void prefetchTokensTab();
+    if (next === 'tokens') void prefetchTokensData(queryClient);
   }
   const studio = useStudioDesign();
   const financial = useFinancialDesign();

@@ -108,6 +108,9 @@ function CommandOrderRow({
           ? 'text-negative'
           : undefined
       : undefined;
+  const returnPct = capital && invested.gt(0) ? capital.div(invested).minus(1).mul(100) : null;
+  const returnTone =
+    returnPct === null ? undefined : returnPct.gte(0) ? 'text-positive' : 'text-negative';
 
   return (
     <div
@@ -154,16 +157,25 @@ function CommandOrderRow({
           </div>
         </div>
       </div>
-      <div className="toc-order-cell">
-        <span>Кол-во</span>
-        <b title={`${formatTokenAmountForPrice(group.remainingAmount, price)} ${symbol}`}>
-          {formatTokenAmountForPrice(group.remainingAmount, price)} {symbol}
-        </b>
+      <div className="toc-pos-pl toc-order-pl">
+        <div className="toc-pos-pl-top">
+          <span className={pnlTone(group.totalPnlUsd)}>{formatSignedUsd(group.totalPnlUsd)}</span>
+          {returnPct !== null ? (
+            <small className={returnTone}>{formatPct(returnPct.toFixed(2))}</small>
+          ) : null}
+        </div>
+        <CompactPnlBar percent={returnPct?.toNumber() ?? null} />
       </div>
       <div className="toc-order-cell">
         <span>Средняя</span>
         <b className={purchaseTone}>
           {purchasePrice ? formatPrice(purchasePrice.toFixed(18)) : '—'}
+        </b>
+      </div>
+      <div className="toc-order-cell">
+        <span>Кол-во</span>
+        <b title={`${formatTokenAmountForPrice(group.remainingAmount, price)} ${symbol}`}>
+          {formatTokenAmountForPrice(group.remainingAmount, price)} {symbol}
         </b>
       </div>
       <div className="toc-order-cell">
@@ -173,10 +185,6 @@ function CommandOrderRow({
       <div className="toc-order-cell">
         <span>Сейчас</span>
         <b>{capital ? formatUsd(capital.toFixed(2)) : '—'}</b>
-      </div>
-      <div className="toc-order-cell">
-        <span>PL</span>
-        <b className={pnlTone(group.totalPnlUsd)}>{formatSignedUsd(group.totalPnlUsd)}</b>
       </div>
       <div className="toc-order-actions">
         <Button
@@ -346,7 +354,7 @@ export function CommandPortfolioTokenRow({
           </div>
         </div>
 
-        <div className="toc-pos-pl" data-label="PL / шкала">
+        <div className="toc-pos-pl">
           <div className="toc-pos-pl-top">
             <span className={pnlTone(item.totalPnlUsd)}>{formatSignedUsd(item.totalPnlUsd)}</span>
             {percent !== null ? (
@@ -590,8 +598,8 @@ export function CommandPositionsCard({
       <div className="toc-pos-scroll">
         <div className="toc-pos-table">
           <div className="toc-pos-head" aria-hidden="true">
-            <span>Токен</span>
-            <span>PL / шкала</span>
+            <span />
+            <span />
             <span>Курс</span>
             <span>Кол-во</span>
             <span>Инвестировано</span>

@@ -16,7 +16,7 @@ import {
   CommandMarketCard,
   CommandMarketRow,
   CommandTradingCard,
-  MarketSparkline,
+  MarketChangeScale,
 } from './trading-overview-command-cards';
 
 const asset = (overrides: Partial<Asset> = {}): Asset =>
@@ -201,7 +201,7 @@ describe('CommandTradingCard', () => {
     expect(html).toContain('Капитал');
     expect(html).toContain('% к пополнению');
     expect(html).toContain('Пополнено');
-    expect(html).toContain('toc-alloc-inline');
+    expect(html).not.toContain('toc-alloc-inline');
     expect(html).toContain('Ордера');
     expect(html).not.toContain('К позициям');
     expect(html.match(/data-metric-block/g)).toHaveLength(6);
@@ -252,27 +252,34 @@ describe('CommandBotsCard', () => {
   });
 });
 
-describe('MarketSparkline', () => {
-  it('renders an svg polyline for recent price points and a placeholder for missing data', () => {
-    const html = renderToStaticMarkup(<MarketSparkline points={entry().sparkline} positive />);
-    expect(html).toContain('<svg');
-    expect(html).toContain('<polyline');
-    expect(html).toContain('data-testid="market-sparkline"');
+describe('MarketChangeScale', () => {
+  it('renders a 24h scale matching the displayed percentage direction and empty state', () => {
+    const positive = renderToStaticMarkup(<MarketChangeScale value="6.71" />);
+    expect(positive).toContain('data-testid="market-change-scale"');
+    expect(positive).toContain('toc-market-scale-fill--profit');
+    expect(positive).toContain('width:33.55%');
+    expect(positive).toContain('+6,71%');
+    expect(positive).not.toContain('toc-market-scale-fill--loss" style="width:1');
 
-    const empty = renderToStaticMarkup(<MarketSparkline points={[]} positive={false} />);
-    expect(empty).not.toContain('<polyline');
-    expect(empty).toContain('data-empty="true"');
+    const negative = renderToStaticMarkup(<MarketChangeScale value="-12" />);
+    expect(negative).toContain('toc-market-scale-fill--loss');
+    expect(negative).toContain('width:50%');
+    expect(negative).toContain('Изменение за 24 часа: -12,00%');
+
+    const empty = renderToStaticMarkup(<MarketChangeScale value={null} />);
+    expect(empty).toContain('Изменение за 24 часа: нет данных');
+    expect(empty).not.toContain('width:1');
   });
 });
 
 describe('CommandMarketRow', () => {
-  it('renders sparkline, separate buy button and opens the token separately', () => {
+  it('renders 24h change scale, separate buy button and opens the token separately', () => {
     const html = renderToStaticMarkup(
       <CommandMarketRow entry={entry()} onOpen={() => undefined} onBuy={() => undefined} />,
     );
 
     expect(html).toContain('BASED');
-    expect(html).toContain('data-testid="market-sparkline"');
+    expect(html).toContain('data-testid="market-change-scale"');
     expect(html).toContain('aria-label="Купить BASED на рынке"');
     expect(html).toContain('toc-market-row');
   });

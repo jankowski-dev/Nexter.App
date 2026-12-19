@@ -10,10 +10,12 @@ export function MiniLineChart({
   points,
   height = 80,
   color = 'var(--positive)',
+  compact = false,
 }: {
   points: MiniLinePoint[];
   height?: number;
   color?: string;
+  compact?: boolean;
 }) {
   const [hovered, setHovered] = useState<number | null>(null);
   const gradientId = useId().replace(/:/g, '');
@@ -99,15 +101,18 @@ export function MiniLineChart({
             strokeDasharray="3 3"
           />
         ) : null}
-        {coordinates.map((point, index) => (
-          <circle
-            key={points[index]?.label ?? index}
-            cx={point.x}
-            cy={point.y}
-            r={hovered === index ? 4 : 2}
-            fill={color}
-          />
-        ))}
+        {coordinates.map((point, index) => {
+          if (compact && hovered !== index) return null;
+          return (
+            <circle
+              key={points[index]?.label ?? index}
+              cx={point.x}
+              cy={point.y}
+              r={hovered === index ? 4 : 2}
+              fill={color}
+            />
+          );
+        })}
       </svg>
       {hovered !== null && points[hovered] && hoveredPoint ? (
         <div

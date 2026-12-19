@@ -13,6 +13,59 @@ const compactUsdFormatter = new Intl.NumberFormat('ru-RU', {
 });
 
 const countFormatter = new Intl.NumberFormat('ru-RU');
+const decimalFormatter = new Intl.NumberFormat('ru-RU', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+const dateFormatter = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short' });
+const dateTimeFormatter = new Intl.DateTimeFormat('ru-RU', {
+  dateStyle: 'short',
+  timeStyle: 'short',
+});
+const bynFormatter = new Intl.NumberFormat('ru-RU', {
+  style: 'currency',
+  currency: 'BYN',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+const usdDigitsFormatters = new Map<number, Intl.NumberFormat>();
+const tokenFormatters = new Map<number, Intl.NumberFormat>();
+const priceFormatters = new Map<number, Intl.NumberFormat>();
+
+function usdDigitsFormatter(digits: number): Intl.NumberFormat {
+  let formatter = usdDigitsFormatters.get(digits);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat('ru-RU', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    });
+    usdDigitsFormatters.set(digits, formatter);
+  }
+  return formatter;
+}
+
+function tokenFormatter(maxDigits: number): Intl.NumberFormat {
+  let formatter = tokenFormatters.get(maxDigits);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: maxDigits });
+    tokenFormatters.set(maxDigits, formatter);
+  }
+  return formatter;
+}
+
+function priceFormatter(maxDigits: number): Intl.NumberFormat {
+  let formatter = priceFormatters.get(maxDigits);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat('ru-RU', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: maxDigits,
+    });
+    priceFormatters.set(maxDigits, formatter);
+  }
+  return formatter;
+}
 
 export function formatUsd(value: string | null | undefined, digits = 2): string {
   if (value === null || value === undefined || value === '') return '—';
@@ -20,12 +73,7 @@ export function formatUsd(value: string | null | undefined, digits = 2): string 
   if (!Number.isFinite(number)) return '—';
   if (digits === 2) return usdFormatter.format(number);
 
-  return new Intl.NumberFormat('ru-RU', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  }).format(number);
+  return usdDigitsFormatter(digits).format(number);
 }
 
 const usdTightFormatter = new Intl.NumberFormat('ru-RU', {
@@ -79,10 +127,7 @@ export function formatPct(value: string | null | undefined): string {
   const number = Number(value);
   if (!Number.isFinite(number)) return '—';
 
-  return `${number > 0 ? '+' : ''}${new Intl.NumberFormat('ru-RU', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(number)}%`;
+  return `${number > 0 ? '+' : ''}${decimalFormatter.format(number)}%`;
 }
 
 export function formatCount(value: number): string {
@@ -93,10 +138,7 @@ export function formatRatio(value: string | null | undefined): string {
   if (!value) return '—';
   const number = Number(value);
   if (!Number.isFinite(number)) return '—';
-  return new Intl.NumberFormat('ru-RU', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(number);
+  return decimalFormatter.format(number);
 }
 
 export function pluralizeRu(count: number, one: string, few: string, many: string): string {
@@ -112,9 +154,7 @@ export function formatTokenAmount(value: string, maxDigits = 6): string {
   const number = Number(value);
   if (!Number.isFinite(number)) return value;
 
-  return new Intl.NumberFormat('ru-RU', {
-    maximumFractionDigits: maxDigits,
-  }).format(number);
+  return tokenFormatter(maxDigits).format(number);
 }
 
 /** Token quantities in narrow cards: 2/4/8 fraction digits by magnitude. */
@@ -130,9 +170,7 @@ export function formatTokenAmountCompact(value: string, maxDigits = 8): string {
         ? Math.min(4, maxDigits)
         : Math.min(8, maxDigits);
 
-  return new Intl.NumberFormat('ru-RU', {
-    maximumFractionDigits: digits,
-  }).format(number);
+  return tokenFormatter(digits).format(number);
 }
 
 export function normalizeDecimalInput(value: string, maxDigits = 18): string {
@@ -143,15 +181,12 @@ export function normalizeDecimalInput(value: string, maxDigits = 18): string {
 
 export function formatDate(value: string | null | undefined): string {
   if (!value) return '—';
-  return new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short' }).format(new Date(value));
+  return dateFormatter.format(new Date(value));
 }
 
 export function formatDateTime(value: string | null | undefined): string {
   if (!value) return '—';
-  return new Intl.DateTimeFormat('ru-RU', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  }).format(new Date(value));
+  return dateTimeFormatter.format(new Date(value));
 }
 
 export function formatRelativeTime(value: string | Date | null | undefined): string {
@@ -188,20 +223,12 @@ export function formatPrice(value: string | number | null | undefined): string {
         ? 3
         : Math.min(12, Math.max(8, Math.ceil(-Math.log10(absolute)) + 2));
 
-  return new Intl.NumberFormat('ru-RU', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits,
-  }).format(number);
+  return priceFormatter(maximumFractionDigits).format(number);
 }
 
 export function formatByn(value: string | number | null | undefined): string {
   if (value === null || value === undefined || value === '') return '—';
   const number = typeof value === 'number' ? value : Number(value);
   if (!Number.isFinite(number)) return '—';
-  return new Intl.NumberFormat('ru-RU', {
-    style: 'currency',
-    currency: 'BYN',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(number);
+  return bynFormatter.format(number);
 }

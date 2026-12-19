@@ -12,7 +12,7 @@ import { toRussianError } from '@/lib/error-messages';
 import { filterBySearch } from '@/lib/search';
 import { useQuery } from '@tanstack/react-query';
 import { Decimal } from 'decimal.js';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import type { TradeGroupSummary } from '@nexter/contracts';
 import { TradeGroupBlock } from '../trades/trades-panel';
 import { TradeGroupDrawer } from '../operations/trade-group-drawer';
@@ -140,9 +140,9 @@ export function OrdersPage({
   );
   const accountById = new Map((accounts.data?.accounts ?? []).map((item) => [item.id, item]));
 
-  function openGroup(group: TradeGroupSummary): void {
+  const openGroup = useCallback((group: TradeGroupSummary): void => {
     setSelectedGroupId(group.id);
-  }
+  }, []);
 
   const filterTabs = (
     <FilterTabs
@@ -229,6 +229,7 @@ export function OrdersPage({
                   onOpen={openGroup}
                   showStatus
                   showClosedDate
+                  live={false}
                 />
               ))}
             </div>
