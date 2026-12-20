@@ -2,6 +2,11 @@
 
 Record of owner requests/batches, their interpretation and where outcomes are recorded. Gists preserve intent, not verbatim long prompts. Newest first.
 
+## 2026-12-20 — Sandbox V2 report feedback round 2: compact hero + wide metrics board + UI polish
+
+- **Request gist (with screenshot marks):** (1) section 1 tabs — good, likes it; (2) section 2 — chart and info on the left take too much space, make more compact; (3) section 3 — metric cards are oversized/redundant, make one wide block with parameters; overall add a bit of UI because it feels flat and poor.
+- **Outcome:** compact hero (narrower left column, 27px return, 100px chart, layered gradient + accent line, three hero fact tiles), single wide `Показатели прогона` board with 8 compact icon cells in a hairline grid (8-in-a-row at ≥1400px, 4 below, 2 on mobile), glyph icon tiles in «По токенам» / «По стратегии» / «Заметка и вердикт», equal-height cards retained. Verified locally: web 500/105 tests, web typecheck/build, Playwright `sandbox-v2` 1/1, ESLint/Prettier. Preview `design-preview/sandbox-lab/shots/report-followup/index.html` (untracked). Not pushed/deployed — awaiting owner review.
+
 ## 2026-12-20 — Sandbox V2 report feedback: header tabs + equal-height cards
 
 - **Request gist:** owner sent a screenshot of the deployed Sandbox report with three marks: (1) section 1 — run name and breadcrumb «Журнал» are out of place and must be replaced by section-switching tabs (currently the left sidebar, section 2); (2) remove the sidebar menu; (3) section 3 — the two side-by-side blocks must not have different heights. Implement locally first, review, then deploy.

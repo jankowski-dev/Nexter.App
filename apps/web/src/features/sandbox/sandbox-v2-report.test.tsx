@@ -247,6 +247,12 @@ describe('sandbox v2 report', () => {
     expect(html).not.toContain('sandbox-v2-report-layout');
     expect(html).not.toContain('sandbox-v2-back-btn');
     expect(html).not.toContain('sandbox-v2-report-title');
+    // Overview: compact hero facts + one wide metrics board with eight stat cells.
+    expect(html).toContain('sandbox-v2-hero-facts');
+    expect(html).toContain('sandbox-v2-stats-board');
+    expect(html.match(/sandbox-v2-stat-cell/g)).toHaveLength(8);
+    expect(html).not.toContain('sandbox-v2-metric-card');
+    expect(html).toContain('sandbox-v2-panel-glyph');
   });
 
   it('renders the action chart section with token legend and selected action hint', () => {

@@ -22,3 +22,13 @@
 ## Local preview
 
 `design-preview/sandbox-lab/shots/report-followup/index.html` (untracked) with desktop overview, chart tab and mobile report screenshots.
+
+## Second owner feedback — compact hero + one wide metrics board + richer UI (local, not deployed)
+
+Owner screenshot feedback after the tabs/equal-height pass: (1) tabs are good; (2) hero chart + left summary take too much space — make more compact; (3) the eight metric cards are oversized/redundant — make one wide block with parameters; overall add a bit more UI because the overview feels flat and poor.
+
+- **Compact hero:** grid columns changed to `minmax(220px, 0.62fr) minmax(0, 1.38fr)` (tighter left column, wider chart), padding 11/14/10, return 27px, chart panel padding 6/9/5 and chart height 100px (was 156), tighter chart head/axis, badges margin 6. Added a subtle layered radial+linear gradient, 3px token gradient accent line (`::before`, primary → primary/success mix), and three compact `.sandbox-v2-hero-facts` tiles (`Капитал`, `PL` semantic tone, `Старт`) replacing the loose inline line.
+- **One wide metrics board:** replaced the 8 `MetricCard`s (`sandbox-v2-metrics-grid`/`metric-card`) with one `section.sandbox-v2-stats-board`: slim header (icon glyph + «Показатели прогона» + subtitle + `90 дней · 1h` pill) and a hairline-divided `.sandbox-v2-stats-grid` of 8 `StatCell`s (`OmIcon` tone icon tile + label + 16px mono value + 11px sub). 8 columns in a single row at ≥1400px (compact ribbon at 1440), 4 columns below 1400, 2 columns ≤1020/mobile; removed old metric CSS.
+- **Richer panels:** added compact glyph icon tiles to «По токенам» (`portfolio`, primary), «По стратегии» (`testing`, success) and «Заметка и вердикт» (`notes`, primary) via `.sandbox-v2-panel-title-row` / `.sandbox-v2-panel-glyph`; cards remain equal height (`align-items: stretch`).
+- **Tests:** `sandbox-v2-report.test.tsx` additionally asserts `sandbox-v2-hero-facts`, `sandbox-v2-stats-board`, exactly 8 `sandbox-v2-stat-cell`, absence of old `metric-card`, and panel glyphs. E2E unchanged and green.
+- **Verification:** `@nexter/web` typecheck + build green; full web Vitest **500 passed / 105 files**; Playwright `sandbox-v2.spec.ts` 1/1 green; ESLint/Prettier clean; screenshots refreshed (`10-report-overview.png`, `15-mobile-report.png`) and reviewed at 1440/390. No API/schema/accounting changes; 67 migrations unchanged. Local only — not pushed/deployed, awaiting owner review.

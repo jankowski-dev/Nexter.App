@@ -2,6 +2,22 @@
 
 Append-only engineering journal (newest first). Each entry: date, batch, what was investigated/changed, verification, lessons/follow-ups.
 
+## 2026-12-20 — Sandbox V2 report feedback round 2: compact hero, wide metrics board, UI polish (local, not deployed)
+
+**Trigger:** owner approved the header tabs, then asked to compact the hero (section 2: chart + left info take too much space), replace the eight oversized metric cards (section 3) with one wide block with parameters, and add a little UI because the overview felt flat/poor.
+
+### What changed
+
+- `sandbox-v2-report.tsx`: added `StatCell` (replacing `MetricCard`) with `OmIcon` tone tile; hero left now renders three compact `.sandbox-v2-hero-facts` tiles (`Капитал`, `PL` with tonal class, `Старт`); eight metrics now live in one `section.sandbox-v2-stats-board` with header glyph/title/subtitle/period pill and `.sandbox-v2-stats-grid`; report panels («По токенам», «По стратегии», «Заметка и вердикт») got glyph icon tiles via `.sandbox-v2-panel-title-row`.
+- `sandbox-v2.css`: hero columns `minmax(220px, 0.62fr) minmax(0, 1.38fr)`, padding 11/14/10, return 27px, chart height 100px (was 156), chart panel padding 6/9/5; layered radial+linear gradient background and 3px `::before` primary→success accent line; compact hero fact tiles; new stats board/header/glyph/cell/icon-tone CSS with hairline 1px grid (`gap:1px; background: var(--nx-border)`); `@media (min-width:1400px)` switches stats grid to 8 columns (single compact row), ≤1020px to 2 columns; old metrics-grid/metric-card CSS removed; panel glyph CSS added. All colors are `--nx-*` tokens or token `color-mix`; no hex/rgb.
+- `sandbox-v2-report.test.tsx`: overview test asserts hero facts, one stats board, 8 stat cells, no old metric cards, panel glyphs.
+
+### Verification
+
+- `@nexter/web` typecheck + build green; full web Vitest **500 passed / 105 files**; sandbox report tests 7/7; Playwright `sandbox-v2.spec.ts` 1/1; ESLint/Prettier clean.
+- Screenshots refreshed and reviewed: desktop 1440 compact hero (~180px, was ~240px) + one-row 8-cell metrics board (~113px, was ~190px of 8 cards) + equal-height glyph-headed panels; mobile 390 2-column stats grid with no horizontal overflow.
+- Local only; not pushed/deployed. Production remains `141be0c3-90cd-4fa2-8b64-3cf29b221137`.
+
 ## 2026-12-20 — Sandbox V2 report feedback: header tabs + equal-height cards (local, not deployed)
 
 **Trigger:** owner reviewed the deployed report screenshot and asked (1) to replace the breadcrumb/run-name header (section 1) with the section switcher from the left sidebar (section 2) and remove the sidebar, (2) to make the two side-by-side overview cards («По токенам» / «По стратегии», section 3) equal height; implement locally first, deploy after approval.
