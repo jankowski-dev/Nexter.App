@@ -2,6 +2,11 @@
 
 Record of owner requests/batches, their interpretation and where outcomes are recorded. Gists preserve intent, not verbatim long prompts. Newest first.
 
+## 2026-12-20 — Owner instruction: journals on every iteration (Context Pool discipline)
+
+- **Request gist:** "не забывай об этом, пометь себе, что при каждой итерации изменений нужно вносить записи в журналы, чтобы при сжатии контекста или смене агента он знал об этом всем и мне не приходилось заново ему рассказывать."
+- **Outcome:** made explicit and mandatory in `AGENTS.md` (Context Pool section) and `docs/context/README.md` ("Iteration closeout — mandatory" 9-point checklist); added "How to continue right now (fresh-agent handoff)" block to `docs/context/current-state.md` with local commits, preview path, deploy-next steps and rollback target; recorded the instruction in `development-log.md`/`decisions.md`; verified `index.json` (`currentBatch`/`localFollowUp`) and stale context entries were already synced in `5010e95`. Docs-only local commit; no production changes.
+
 ## 2026-12-20 — Sandbox V2 report feedback round 3: no blue stripe, clean UI-kit hero, tidy metrics panel
 
 - **Request gist:** (1) why is there some blue stripe; (2) hero UI is bad; (3) metrics are a chaotic enumeration of parameters — make more compact and beautiful; why are screenshots in the old design style when we work under the new UI Kit?

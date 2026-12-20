@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "Nexter",
-  "updatedAt": "2026-12-20T16:40:00Z",
+  "updatedAt": "2026-12-20T16:50:00Z",
   "owner": "single-owner private finance app",
   "production": {
     "url": "https://nexter.up.railway.app",
@@ -90,7 +90,7 @@
       "kind": "index",
       "title": "Context Pool guide",
       "path": "docs/context/README.md",
-      "summary": "How to use and update the pool; update protocol.",
+      "summary": "How to use and update the pool; update protocol; mandatory iteration closeout checklist for every change (including local-only loops).",
       "tags": ["context", "protocol"]
     },
     {

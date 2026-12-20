@@ -2,6 +2,22 @@
 
 Append-only engineering journal (newest first). Each entry: date, batch, what was investigated/changed, verification, lessons/follow-ups.
 
+## 2026-12-20 — Context Pool closeout rule made mandatory on every iteration
+
+**Trigger:** owner asked to remember and explicitly note that every iteration of changes must write to the journals so that after context compression or an agent switch the next agent knows everything without the owner re-explaining.
+
+### What changed
+
+- `AGENTS.md` → Context Pool section: added **MANDATORY — closeout on EVERY iteration** block requiring journal updates before replying, including local-only design feedback loops and undepoyed commits; points to the full checklist.
+- `docs/context/README.md`: added **"Iteration closeout — mandatory"** section with a 9-point checklist (development-log, prompt-log, plans-index + plan doc, current-state, decisions, index.json, AGENTS current state, relevant architecture/known-issues/ui-kit-rules/runbook, commit docs with code).
+- `docs/context/current-state.md`: added **"How to continue right now (fresh-agent handoff)"** at the top of Workspace state — current local report commits `34ab9af`/`ae92c43`/`f61847e`, docs `5010e95`, preview path, exact next steps if deploy is approved (backup → push → Railway monitor → production verification → docs), rollback target, verification summary.
+- `docs/context/index.json`: `currentBatch`/`localFollowUp` were already synced in `5010e95`; bumped `updatedAt` and README entry summary.
+- This entry + `prompt-log.md` + `decisions.md` record the owner instruction itself.
+
+### Verification
+
+- Docs-only change; Prettier check on edited context/AGENTS files; no code/API/schema changes, production unchanged (`141be0c3-90cd-4fa2-8b64-3cf29b221137`). Local commit only (not pushed/deployed).
+
 ## 2026-12-20 — Sandbox V2 report feedback round 3: clean UI-kit hero, two-tier metrics panel, Studio + UI 2.0 screenshots (local, not deployed)
 
 **Trigger:** owner rejected the round-2 blue hero accent line, called the hero UI bad, called the 8-cell metrics ribbon a chaotic enumeration of parameters, and asked why screenshots look like the old design instead of the new UI Kit.
