@@ -70,14 +70,14 @@ wc -l list.txt; grep -c ' TABLE DATA ' list.txt
    - Parse served bundle names from `GET /login` HTML (`assets/index-*.js` / `assets/index-*.css`), fetch both assets (200, immutable) and grep for new markers (e.g. `trading-section-layout`/`data-trading-content`, `ui2-token-buy`, `om-journal-modal`, `jop-tabs`, `ui2-remaining` markers, scope path tokens; CSS contains `--nx-primary`, `trading-finance`, `border-color:transparent`/`.ui2-token-buy`).
    - Check deep links return 200 with the SPA shell: `/login`, `/dashboard`, `/trading`, `/trading/tokens`, `/trading/orders`, `/trading/journal`, `/trading/statistics`, `/trading/robots`, `/trading/sandbox`, `/import`, `/finance`, `/workspace/tasks`, `/settings/interface`.
    - Unauthenticated `GET /api/v1/settings` and `/api/v1/dashboard/summary` return 401.
-   - Migration count remains 66 (via API/DB check; no migration in this batch).
+   - Migration count remains unchanged (67 at 2026-12-20; verify via API/DB when a migration batch is involved).
 4. Record deployment ID, commit, served bundle names, backup evidence and verification in docs (`changelog`, `current-state`, `decisions`, spec, `AGENTS.md`) and push a docs-only commit (Railway build usually `SKIPPED`).
 
 ## 5. Rollback
 
 - **Instant UI rollback:** in `Настройки → Интерфейс` switch UI 2.0 off or pick any legacy theme (`Светлая`, `Тёмная`, `Студия`, `Финансовый`).
 - **Server kill switch:** set `UI_V2_ENABLED=false` in Railway variables and restart/redeploy; forces legacy for everyone, keeps local choice. No rebuild needed for restart? (flag read at startup, so restart/redeploy required).
-- **Full image rollback:** redeploy the previous Railway deployment ID recorded in `changelog.md` (latest batch: `48cae2d7-c6ab-4751-bad0-b00d51ae113a`, commit `c19a299`; previous `0a32b0e5-84da-4012-a564-d7e077e766bb`, commit `2cbf78a`). No schema/data rollback required (code-only batch, 67 migrations unchanged).
+- **Full image rollback:** redeploy the previous Railway deployment ID recorded in `changelog.md` (current deployment 2026-12-20: `141be0c3-90cd-4fa2-8b64-3cf29b221137`, commit `09f1f22`; previous: `bc446939-a61a-4fec-800f-e35901dff9a6`, commit `73f5e8a`; earlier `48cae2d7-c6ab-4751-bad0-b00d51ae113a`, commit `c19a299`). No schema/data rollback required (code-only batch, 67 migrations unchanged).
 - **Database restore:** only for an unrelated DB incident; follow `docs/runbooks/restore.md` with the latest encrypted dump and `BACKUP_ENCRYPTION_KEY`.
 
 ## 6. Railway CLI quick reference

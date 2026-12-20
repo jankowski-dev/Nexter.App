@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "Nexter",
-  "updatedAt": "2026-12-20T16:25:00Z",
+  "updatedAt": "2026-12-20T16:40:00Z",
   "owner": "single-owner private finance app",
   "production": {
     "url": "https://nexter.up.railway.app",
@@ -30,18 +30,28 @@
   },
   "currentBatch": {
     "date": "2026-12-20",
-    "name": "Robot Modal Variant A «Диспетчерская» + manual-trading footer",
-    "plan": "docs/superpowers/plans/2026-12-20-robot-modal-dispatcher.md",
-    "status": "deployed and verified in production (2026-12-20)",
+    "name": "Sandbox UI 2.0 Variant B «Эксперимент»",
+    "plan": "docs/superpowers/plans/2026-12-20-sandbox-experiment-v2.md",
+    "status": "deployed and verified in production (2026-12-20); report follow-up commits 34ab9af/ae92c43/f61847e are local only (not pushed/deployed), awaiting owner review",
     "migration": "none (67 migrations remain)",
-    "preDeployBackup": "C:\\Users\\user\\nexter-backups\\nexter-2026-12-19T21-51-21-000Z.dump.enc",
-    "backupDumpSha256": "e803fd4ab8049a39029513dd2bfafb4fc6bb94715cf2e58aa887f2b84182008a",
-    "backupEncryptedSha256": "224e31ac2b5e5b2c4fdc6bff791e3889abcd0e605c6beea8fed08764f6e19f5b",
-    "rollbackDeployment": "48cae2d7-c6ab-4751-bad0-b00d51ae113a",
-    "codeCommit": "73f5e8a",
-    "deploymentId": "bc446939-a61a-4fec-800f-e35901dff9a6",
-    "webBundle": "assets/index-CYB9ygTS.js",
-    "webCss": "assets/index-C9iz_4J4.css"
+    "preDeployBackup": "C:\\Users\\user\\nexter-backups\\nexter-2026-12-20T06-24-05-000Z.dump.enc",
+    "backupDumpSha256": "0009a66b0f0e549cd1c95f89ed9fbf9d1db625fdd407205409d32fdc086f7e4e",
+    "backupEncryptedSha256": "16556b748f1f3ac73f8925c57b013ca5912c7e48c0d24a9946f8ccd1ab614053",
+    "rollbackDeployment": "bc446939-a61a-4fec-800f-e35901dff9a6",
+    "codeCommit": "09f1f22",
+    "deploymentId": "141be0c3-90cd-4fa2-8b64-3cf29b221137",
+    "webBundle": "assets/index-DJa7X_aT.js",
+    "webCss": "assets/index-CY0Ri7WC.css"
+  },
+  "localFollowUp": {
+    "date": "2026-12-20",
+    "name": "Sandbox V2 report polish (tabs, equal-height cards, clean UI-kit hero, two-tier metrics panel)",
+    "plan": "docs/superpowers/plans/2026-12-20-sandbox-v2-report-tabs.md",
+    "status": "local only — not pushed/deployed; awaiting owner review",
+    "commits": ["34ab9af", "ae92c43", "f61847e"],
+    "preview": "design-preview/sandbox-lab/shots/report-followup/index.html (untracked)",
+    "screenshots": "Studio + UI 2.0 at 1920x1080 desktop, 390px mobile",
+    "productionUnchanged": "141be0c3-90cd-4fa2-8b64-3cf29b221137"
   },
   "uiV2": {
     "localStorageKey": "nexter-ui-version",
@@ -96,7 +106,7 @@
       "kind": "memory",
       "title": "UI Kit rules (mandatory)",
       "path": "docs/context/ui-kit-rules.md",
-      "summary": "All design changes must use shared UI Kit 2.0 primitives/tokens; no one-off switches, sizes or colours. Incident log: forget toggle fixed with shared Switch.",
+      "summary": "All design changes must use shared UI Kit 2.0 primitives/tokens; no one-off switches, sizes or colours; clean kit surfaces over decoration; screenshots in Studio + UI 2.0 (1920x1080) + mobile 390. Incident log: forget toggle, blue hero stripe, 8-cell metrics ribbon.",
       "tags": ["ui-kit", "design-rules", "mandatory", "ui-v2"]
     },
     {

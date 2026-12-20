@@ -1,6 +1,6 @@
 # Current state
 
-Updated: 2026-12-20 (Sandbox UI 2.0 Variant B deployed; local report follow-up — header tabs/equal-height cards — pending owner review and deploy).
+Updated: 2026-12-20 (Sandbox UI 2.0 Variant B deployed; local report follow-up after three owner feedback passes — header tabs, equal-height cards, clean UI-kit hero, two-tier metrics panel — committed locally as `34ab9af`, `ae92c43`, `f61847e`, pending owner review and deploy).
 
 ## Production
 
