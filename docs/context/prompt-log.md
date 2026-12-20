@@ -2,6 +2,11 @@
 
 Record of owner requests/batches, their interpretation and where outcomes are recorded. Gists preserve intent, not verbatim long prompts. Newest first.
 
+## 2026-12-20 — Sandbox V2 report feedback: header tabs + equal-height cards
+
+- **Request gist:** owner sent a screenshot of the deployed Sandbox report with three marks: (1) section 1 — run name and breadcrumb «Журнал» are out of place and must be replaced by section-switching tabs (currently the left sidebar, section 2); (2) remove the sidebar menu; (3) section 3 — the two side-by-side blocks must not have different heights. Implement locally first, review, then deploy.
+- **Outcome:** completed report header now uses shared UI Kit `Tabs` with section icons/counts and unchanged right-side actions; sidebar removed; content full-width; non-completed states keep compact header with back/name; `.sandbox-v2-two-col` stretches both cards to equal height. Local verification: web typecheck/build, sandbox suite 21 files / 125 tests, Playwright `sandbox-v2` 1/1, ESLint/Prettier, e2e typecheck. Plan `docs/superpowers/plans/2026-12-20-sandbox-v2-report-tabs.md`; preview `design-preview/sandbox-lab/shots/report-followup/index.html` (untracked). Not pushed/deployed — awaiting owner approval.
+
 ## 2026-12-20 — Sandbox concepts → Variant B integration; Dashboard concepts undecided
 
 - **Request gist:** phase 1 — build local UI concepts for the Sandbox (`Песочница`) under UI Kit 2.0, present them locally, and after the owner picks one, integrate it into the product per UI Kit 2.0. Phase 2 (separate) — design 3–4 local-only Dashboard concepts and present for decision, no product changes until the owner chooses.

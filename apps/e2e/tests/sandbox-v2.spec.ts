@@ -1100,7 +1100,13 @@ test('Sandbox UI 2.0 Variant B: journal, library, tokens, wizard, report and mob
 
   // 4. Completed report
   await page.getByTestId(`sandbox-v2-run-${COMPLETED_ID}`).click();
-  await expect(page.getByRole('heading', { name: 'Импульс BTC · 90д' })).toBeVisible();
+  await expect(page.getByRole('tablist', { name: 'Разделы отчёта' })).toBeVisible();
+  await expect(page.getByTestId('sandbox-v2-report-section-overview')).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.locator('.sandbox-v2-report-bar .sandbox-v2-back-btn')).toHaveCount(0);
+  await expect(page.locator('.sandbox-v2-report-bar h2')).toHaveCount(0);
   await expect(page.getByText('+12,50%').first()).toBeVisible();
   await expect(page.getByText('Сверка пройдена')).toBeVisible();
   await expect(page.getByText('Пробой хорошо отработал на трендовых участках BTC.')).toBeVisible();
@@ -1169,7 +1175,10 @@ test('Sandbox UI 2.0 Variant B: journal, library, tokens, wizard, report and mob
   ).toBeLessThanOrEqual(0);
   await shot('14-mobile-journal.png');
   await page.getByTestId(`sandbox-v2-run-${COMPLETED_ID}`).click();
-  await expect(page.getByRole('heading', { name: 'Импульс BTC · 90д' })).toBeVisible();
+  await expect(page.getByTestId('sandbox-v2-report-section-overview')).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

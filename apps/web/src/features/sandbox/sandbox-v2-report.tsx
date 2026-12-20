@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/icons';
 import { Input } from '@/components/ui/input';
 import { SegmentedControl } from '@/components/ui/segmented-control';
+import { Tabs } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { Switch } from '@/components/ui/switch';
@@ -1117,7 +1118,7 @@ export function SandboxV2Report({
   if (replay.isError || !replay.data) {
     return (
       <div className="sandbox-v2 sandbox-v2--report">
-        <div className="sandbox-v2-report-head">
+        <div className="sandbox-v2-report-bar">
           <Button variant="ghost" className="sandbox-v2-back-btn" onClick={onBack}>
             <ChevronLeftIcon className="h-4 w-4" />
             Журнал
@@ -1300,98 +1301,125 @@ export function SandboxV2Report({
     );
   }
 
+  const reportActions = (
+    <div className="sandbox-v2-report-actions">
+      <Button
+        variant="ghost"
+        className={`sandbox-v2-star-btn p-0 ${data.favorite ? 'is-active' : ''}`}
+        aria-label={data.favorite ? 'Убрать из избранного' : 'В избранное'}
+        aria-pressed={data.favorite}
+        title={data.favorite ? 'Убрать из избранного' : 'В избранное'}
+        onClick={toggleFavorite}
+        disabled={updateReplay.isPending}
+      >
+        <BookmarkIcon filled={data.favorite} className="h-4 w-4" />
+      </Button>
+      <Button variant="secondary" onClick={() => setNoteOpen(true)}>
+        <NotebookIcon className="h-4 w-4" />
+        Заметка
+      </Button>
+      {canRepeat && onRepeat ? (
+        <Button variant="secondary" onClick={() => onRepeat(data)}>
+          <RefreshIcon className="h-4 w-4" />
+          Повторить
+        </Button>
+      ) : null}
+      {canCancel ? (
+        <Button variant="danger" onClick={() => void cancel()} disabled={cancelReplay.isPending}>
+          Отменить
+        </Button>
+      ) : null}
+      {canArchive ? (
+        <Button
+          variant="secondary"
+          onClick={() => void archive()}
+          disabled={archiveReplay.isPending}
+        >
+          <ArchiveIcon className="h-4 w-4" />В архив
+        </Button>
+      ) : null}
+      {completed && reportData ? (
+        <>
+          <Button
+            variant="secondary"
+            onClick={() => void download('pdf')}
+            disabled={downloadPending !== null}
+            title="Скачать PDF"
+          >
+            <DocumentIcon className="h-4 w-4" />
+            {downloadPending === 'pdf' ? 'Готовлю…' : 'PDF'}
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => void download('json')}
+            disabled={downloadPending !== null}
+            title="Скачать JSON"
+          >
+            <DocumentIcon className="h-4 w-4" />
+            {downloadPending === 'json' ? 'Готовлю…' : 'JSON'}
+          </Button>
+        </>
+      ) : null}
+    </div>
+  );
+
   return (
     <div className="sandbox-v2 sandbox-v2--report">
-      <div className="sandbox-v2-report-head">
-        <div className="sandbox-v2-subpage-title">
-          <Button variant="ghost" className="sandbox-v2-back-btn" onClick={onBack}>
-            <ChevronLeftIcon className="h-4 w-4" />
-            Журнал
-          </Button>
-          <span className="sandbox-v2-breadcrumb-sep">/</span>
-          <div className="sandbox-v2-report-title">
-            <div className="sandbox-v2-report-title-line">
-              <h2>{data.name}</h2>
-              <Badge tone={sandboxReplayStatusTones[data.status]}>
-                {sandboxReplayStatusLabels[data.status]}
-              </Badge>
-              {data.archivedAt ? <Badge tone="neutral">Архив</Badge> : null}
-              {data.strategyKey ? <Badge tone="info">{strategyName}</Badge> : null}
-            </div>
-            <div className="sandbox-v2-report-meta">
-              <span>{sandboxReplayPeriodLabel(data.periodDays)}</span>
-              <span>{sandboxReplayTokenSymbols(data.tokenKeys, symbolByKey)}</span>
-              <span>Окно {sandboxReplayWindowLabel(data.fromTime, data.toTime)}</span>
-              <span>seed {data.seed}</span>
-              {data.eventCount !== null ? <span>{data.eventCount} событий</span> : null}
+      {completed ? (
+        <div className="sandbox-v2-report-bar">
+          <Tabs
+            value={section}
+            options={sandboxV2ReportSections.map((item) => {
+              const count = counts[item.value];
+              return {
+                value: item.value,
+                testId: `sandbox-v2-report-section-${item.value}`,
+                label: (
+                  <span className="sandbox-v2-report-tab-label">
+                    <NavIcon name={item.icon} className="h-4 w-4" />
+                    <span>{item.label}</span>
+                    {count !== undefined ? (
+                      <span className="sandbox-v2-report-tab-count">{count}</span>
+                    ) : null}
+                  </span>
+                ),
+              };
+            })}
+            onChange={setSection}
+            ariaLabel="Разделы отчёта"
+            className="sandbox-v2-report-tabs"
+          />
+          {reportActions}
+        </div>
+      ) : (
+        <div className="sandbox-v2-report-head">
+          <div className="sandbox-v2-subpage-title">
+            <Button variant="ghost" className="sandbox-v2-back-btn" onClick={onBack}>
+              <ChevronLeftIcon className="h-4 w-4" />
+              Журнал
+            </Button>
+            <span className="sandbox-v2-breadcrumb-sep">/</span>
+            <div className="sandbox-v2-report-title">
+              <div className="sandbox-v2-report-title-line">
+                <h2>{data.name}</h2>
+                <Badge tone={sandboxReplayStatusTones[data.status]}>
+                  {sandboxReplayStatusLabels[data.status]}
+                </Badge>
+                {data.archivedAt ? <Badge tone="neutral">Архив</Badge> : null}
+                {data.strategyKey ? <Badge tone="info">{strategyName}</Badge> : null}
+              </div>
+              <div className="sandbox-v2-report-meta">
+                <span>{sandboxReplayPeriodLabel(data.periodDays)}</span>
+                <span>{sandboxReplayTokenSymbols(data.tokenKeys, symbolByKey)}</span>
+                <span>Окно {sandboxReplayWindowLabel(data.fromTime, data.toTime)}</span>
+                <span>seed {data.seed}</span>
+                {data.eventCount !== null ? <span>{data.eventCount} событий</span> : null}
+              </div>
             </div>
           </div>
+          {reportActions}
         </div>
-
-        <div className="sandbox-v2-report-actions">
-          <Button
-            variant="ghost"
-            className={`sandbox-v2-star-btn p-0 ${data.favorite ? 'is-active' : ''}`}
-            aria-label={data.favorite ? 'Убрать из избранного' : 'В избранное'}
-            aria-pressed={data.favorite}
-            title={data.favorite ? 'Убрать из избранного' : 'В избранное'}
-            onClick={toggleFavorite}
-            disabled={updateReplay.isPending}
-          >
-            <BookmarkIcon filled={data.favorite} className="h-4 w-4" />
-          </Button>
-          <Button variant="secondary" onClick={() => setNoteOpen(true)}>
-            <NotebookIcon className="h-4 w-4" />
-            Заметка
-          </Button>
-          {canRepeat && onRepeat ? (
-            <Button variant="secondary" onClick={() => onRepeat(data)}>
-              <RefreshIcon className="h-4 w-4" />
-              Повторить
-            </Button>
-          ) : null}
-          {canCancel ? (
-            <Button
-              variant="danger"
-              onClick={() => void cancel()}
-              disabled={cancelReplay.isPending}
-            >
-              Отменить
-            </Button>
-          ) : null}
-          {canArchive ? (
-            <Button
-              variant="secondary"
-              onClick={() => void archive()}
-              disabled={archiveReplay.isPending}
-            >
-              <ArchiveIcon className="h-4 w-4" />В архив
-            </Button>
-          ) : null}
-          {completed && reportData ? (
-            <>
-              <Button
-                variant="secondary"
-                onClick={() => void download('pdf')}
-                disabled={downloadPending !== null}
-                title="Скачать PDF"
-              >
-                <DocumentIcon className="h-4 w-4" />
-                {downloadPending === 'pdf' ? 'Готовлю…' : 'PDF'}
-              </Button>
-              <Button
-                variant="secondary"
-                onClick={() => void download('json')}
-                disabled={downloadPending !== null}
-                title="Скачать JSON"
-              >
-                <DocumentIcon className="h-4 w-4" />
-                {downloadPending === 'json' ? 'Готовлю…' : 'JSON'}
-              </Button>
-            </>
-          ) : null}
-        </div>
-      </div>
+      )}
 
       {pageNotice ? (
         <SandboxV2Notice
@@ -1457,31 +1485,7 @@ export function SandboxV2Report({
           onRetry={() => void report.refetch()}
         />
       ) : reportData ? (
-        <div className="sandbox-v2-report-layout">
-          <nav className="sandbox-v2-report-nav" aria-label="Разделы отчёта">
-            {sandboxV2ReportSections.map((item) => {
-              const count = counts[item.value];
-              const active = section === item.value;
-              return (
-                <button
-                  key={item.value}
-                  type="button"
-                  aria-current={active ? 'page' : undefined}
-                  data-testid={`sandbox-v2-report-section-${item.value}`}
-                  className={`sandbox-v2-report-nav-btn ${active ? 'is-active' : ''}`}
-                  onClick={() => setSection(item.value)}
-                >
-                  <NavIcon name={item.icon} className="h-4 w-4" />
-                  <span>{item.label}</span>
-                  {count !== undefined ? (
-                    <span className="sandbox-v2-report-nav-count">{count}</span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </nav>
-          <div className="sandbox-v2-report-content">{renderSection()}</div>
-        </div>
+        <div className="sandbox-v2-report-content">{renderSection()}</div>
       ) : null}
 
       <div className="sandbox-v2-report-foot">

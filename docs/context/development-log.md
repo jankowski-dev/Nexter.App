@@ -2,6 +2,24 @@
 
 Append-only engineering journal (newest first). Each entry: date, batch, what was investigated/changed, verification, lessons/follow-ups.
 
+## 2026-12-20 — Sandbox V2 report feedback: header tabs + equal-height cards (local, not deployed)
+
+**Trigger:** owner reviewed the deployed report screenshot and asked (1) to replace the breadcrumb/run-name header (section 1) with the section switcher from the left sidebar (section 2) and remove the sidebar, (2) to make the two side-by-side overview cards («По токенам» / «По стратегии», section 3) equal height; implement locally first, deploy after approval.
+
+### What changed
+
+- `sandbox-v2-report.tsx`: extracted the right-side `reportActions`; completed reports render `.sandbox-v2-report-bar` with shared `Tabs` (`aria-label="Разделы отчёта"`, section icons, counts as `sandbox-v2-report-tab-count`) instead of `.sandbox-v2-report-head` breadcrumb/title/meta; removed the `.sandbox-v2-report-layout` + sidebar `<nav>` wrapper so report content is single-column. Non-completed states (queued/running/failed/cancelled and loading error) keep the old compact header with back button/name/meta. Tabs show for `completed` immediately (even while report data loads) to avoid a title flash.
+- `sandbox-v2.css`: removed sidebar-nav/title CSS; added `.sandbox-v2-report-bar`, `.sandbox-v2-report-tabs`, `.sandbox-v2-report-tab-label`, `.sandbox-v2-report-tab-count` (+ active pill via primary-soft/primary-strong); actions keep right alignment with `margin-left: auto`, wrap; ≤720px tabs take a full row with tighter gap and actions align left. `.sandbox-v2-two-col` changed to `align-items: stretch`.
+- Tests: `sandbox-v2-report.test.tsx` asserts shared `Tabs`/no old sidebar/breadcrumb/title on completed report (removed assertions that expected run name/status from the deleted header); E2E waits for the report `tablist`, verifies the `overview` tab is selected and `.sandbox-v2-report-bar` has no back button or `h2`; mobile report flow asserts selected overview tab + no horizontal overflow.
+- Preview: `design-preview/sandbox-lab/shots/report-followup/index.html` (untracked) with refreshed 1440px overview/chart and 390px mobile screenshots.
+
+### Verification
+
+- `@nexter/web` typecheck green; web build green (local `assets/index-DbGEg81s.js` / `assets/index-D79VttDC.css`).
+- Web Vitest: full suite **500 passed / 105 files**; `src/features/sandbox` 21 files / 125 tests; `sandbox-v2-report.test.tsx` 7/7.
+- Playwright `tests/sandbox-v2.spec.ts` 1/1 pass (screenshots reviewed: new tab bar, clean single-column overview, equal-height cards, mobile tabs wrap without overflow).
+- ESLint/Prettier on changed files clean; e2e typecheck green. No API/schema/accounting changes; 67 migrations unchanged. Not committed to `origin/main`, not deployed.
+
 ## 2026-12-20 — Sandbox UI 2.0 Variant B «Эксперимент» (local implementation, not deployed)
 
 **Scope:** owner reviewed four local Sandbox concepts (`design-preview/sandbox-lab/index.html`, untracked) and approved Variant B «Эксперимент» for product integration under UI Kit 2.0; Dashboard concepts remain local-only pending owner decision.

@@ -203,8 +203,6 @@ beforeEach(() => {
 describe('sandbox v2 report', () => {
   it('renders the completed overview with metrics, breakdowns, note and section navigation', () => {
     const html = renderReport('overview');
-    expect(html).toContain('Прогон 180 дней');
-    expect(html).toContain('Завершён');
     expect(html).toContain('Перспективный');
     expect(html).toContain('Откат в тренде');
     expect(html).toContain('Сверка пройдена');
@@ -239,6 +237,16 @@ describe('sandbox v2 report', () => {
     expect(html).toContain('В архив');
     expect(html).not.toContain('Купить');
     expect(html).not.toContain('Отменить');
+    // Report sections are the shared underline Tabs in the top bar, not a sidebar or breadcrumb title.
+    expect(html).toContain('sandbox-v2-report-tabs');
+    expect(html).toContain('aria-label="Разделы отчёта"');
+    expect(html).toContain('role="tablist"');
+    expect(html).toContain('ui-tabs');
+    expect(html).toContain('ui-tab--active');
+    expect(html).not.toContain('sandbox-v2-report-nav');
+    expect(html).not.toContain('sandbox-v2-report-layout');
+    expect(html).not.toContain('sandbox-v2-back-btn');
+    expect(html).not.toContain('sandbox-v2-report-title');
   });
 
   it('renders the action chart section with token legend and selected action hint', () => {
