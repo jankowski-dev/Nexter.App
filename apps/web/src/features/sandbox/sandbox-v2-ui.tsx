@@ -1,5 +1,4 @@
 import { NavIcon, type NavIconName } from '@/components/nav-icon';
-import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { OmIcon, type OmIconName } from '@/components/ui/om-icons';
 import { Switch } from '@/components/ui/switch';
@@ -265,7 +264,7 @@ export function SandboxV2Kpi({
   valueClassName?: string;
 }) {
   return (
-    <Card className="sandbox-v2-kpi">
+    <div className="sandbox-v2-kpi">
       <span className={`sandbox-v2-kpi-icon ${toneClass[tone]}`}>
         <NavIcon name={icon} />
       </span>
@@ -274,7 +273,7 @@ export function SandboxV2Kpi({
         <span className={cn('sandbox-v2-kpi-value', valueClassName)}>{value}</span>
         {sub ? <span className="sandbox-v2-kpi-sub">{sub}</span> : null}
       </div>
-    </Card>
+    </div>
   );
 }
 

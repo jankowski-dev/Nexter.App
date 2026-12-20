@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BotStrategyTemplate, SandboxPreset, SandboxReplaySummary } from '@nexter/contracts';
 import {
+  sandboxV2ExitReasonLabel,
   sandboxV2FilterReplays,
   sandboxV2JournalCounts,
   sandboxV2JournalKpis,
@@ -332,6 +333,13 @@ describe('sandbox v2 helpers', () => {
       tokenKeys: [],
     });
     expect(missingTokens.map(sandboxV2ValidationStep)).toEqual([2]);
+  });
+
+  it('maps trade exit reason codes to readable Russian labels with a raw-code fallback', () => {
+    expect(sandboxV2ExitReasonLabel('STRATEGY_SIGNAL_SELL')).toBe('Сигнал стратегии');
+    expect(sandboxV2ExitReasonLabel('TREND_PULLBACK_TRAIL')).toBe('Трейлинг-стоп');
+    expect(sandboxV2ExitReasonLabel('CUSTOM_EXIT_CODE')).toBe('CUSTOM_EXIT_CODE');
+    expect(sandboxV2ExitReasonLabel(null)).toBe('—');
   });
 
   it('keeps the preset link when repeating a replay created from a preset', () => {

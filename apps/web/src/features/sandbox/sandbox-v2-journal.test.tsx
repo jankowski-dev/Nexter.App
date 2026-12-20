@@ -149,6 +149,12 @@ describe('sandbox v2 journal', () => {
     expect(html).toContain('Прогонов пока нет');
     expect(html).toContain('ui-card');
     expect(html).toContain('sandbox-v2');
+    // Journal workspace polish: header glyph, unified KPI panel and board with toolbar.
+    expect(html).toContain('sandbox-v2-head-glyph');
+    expect(html).toContain('sandbox-v2-journal-stats');
+    expect(html).toContain('sandbox-v2-journal-board');
+    expect(html).toContain('История экспериментов');
+    expect(html).toContain('Показано 0 из 0');
   });
 
   it('shows loading KPIs without crashing while replay history is pending', () => {

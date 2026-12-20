@@ -9,6 +9,7 @@ import {
   ChevronRightIcon,
   ClockIcon,
   FolderIcon,
+  PlayIcon,
 } from '@/components/ui/icons';
 import { Input } from '@/components/ui/input';
 import { OmIcon } from '@/components/ui/om-icons';
@@ -142,12 +143,17 @@ export function SandboxV2Journal({
   return (
     <div className="sandbox-v2 sandbox-v2--journal">
       <div className="sandbox-v2-head">
-        <div className="sandbox-v2-head-copy">
-          <h2 className="sandbox-v2-heading">Журнал экспериментов</h2>
-          <p className="sandbox-v2-heading-sub">
-            Исторические paper-прогоны на сохранённых свечах 1h · один прогон — одна стратегия ·
-            виртуальные деньги
-          </p>
+        <div className="sandbox-v2-head-title">
+          <span className="sandbox-v2-head-glyph">
+            <NavIcon name="sandbox" />
+          </span>
+          <div className="sandbox-v2-head-copy">
+            <h2 className="sandbox-v2-heading">Журнал экспериментов</h2>
+            <p className="sandbox-v2-heading-sub">
+              Исторические paper-прогоны на сохранённых свечах 1h · один прогон — одна стратегия ·
+              виртуальные деньги
+            </p>
+          </div>
         </div>
         <div className="sandbox-v2-head-actions">
           <Button variant="secondary" onClick={onOpenLibrary}>
@@ -159,11 +165,14 @@ export function SandboxV2Journal({
             <NavIcon name="watchlist" className="h-4 w-4" />
             Токены
           </Button>
-          <Button onClick={onNewReplay}>Новый прогон</Button>
+          <Button onClick={onNewReplay}>
+            <PlayIcon className="h-4 w-4" />
+            Новый прогон
+          </Button>
         </div>
       </div>
 
-      <div className="sandbox-v2-kpis">
+      <Card className="sandbox-v2-journal-stats">
         <SandboxV2Kpi
           icon="sandbox"
           tone="primary"
@@ -194,7 +203,7 @@ export function SandboxV2Journal({
           valueClassName={valueTone(kpis.bestReturnPct)}
           sub="максимальная доходность"
         />
-      </div>
+      </Card>
 
       {notice ? (
         <div className="sandbox-v2-inline-error" role="alert">
@@ -202,202 +211,220 @@ export function SandboxV2Journal({
         </div>
       ) : null}
 
-      <div className="sandbox-v2-toolbar">
-        <FilterTabs
-          value={filter}
-          onChange={setFilter}
-          ariaLabel="Фильтр прогонов"
-          options={sandboxV2JournalFilters.map((item) => ({
-            value: item.value,
-            label: item.label,
-            count: counts[item.value],
-            icon: filterIcons[item.value],
-            testId: `sandbox-v2-filter-${item.value}`,
-          }))}
-        />
-        <div className="sandbox-v2-toolbar-right">
-          <Input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Поиск экспериментов"
-            aria-label="Поиск экспериментов"
-            className="sandbox-v2-search"
-          />
-          <Select
-            aria-label="Сортировка экспериментов"
-            className="sandbox-v2-sort"
-            value={sort}
-            onChange={(event) => setSort(event.target.value as SandboxV2JournalSort)}
-          >
-            {sandboxV2JournalSortOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </Select>
-          <span className="sandbox-v2-archive-toggle">
-            <Switch
-              checked={includeArchived}
-              onChange={setIncludeArchived}
-              label="Показать архивные прогоны"
-            />
-            <span>Архив</span>
+      <Card className="sandbox-v2-journal-board">
+        <div className="sandbox-v2-journal-board-head">
+          <div>
+            <h3>История экспериментов</h3>
+            <p>Нажмите на строку, чтобы открыть отчёт прогона</p>
+          </div>
+          <span className="sandbox-v2-journal-board-count">
+            Показано {filtered.length} из {allReplays.length}
           </span>
         </div>
-      </div>
 
-      {replays.isPending ? (
-        <LoadingRows rows={5} />
-      ) : replays.isError ? (
-        <ErrorState
-          message={toRussianError(replays.error, 'Не удалось загрузить прогоны песочницы')}
-          onRetry={() => void replays.refetch()}
-        />
-      ) : allReplays.length === 0 ? (
-        <Card className="sandbox-v2-empty">
-          <CardTitle>Прогонов пока нет</CardTitle>
-          <CardDescription>
-            Запустите исторический прогон: он посчитает paper-результат на сохранённых свечах 1h и
-            оставит отчёт, снимок данных и журнал решений.
-          </CardDescription>
-          <Button className="mt-4" onClick={onNewReplay}>
-            Новый прогон
-          </Button>
-        </Card>
-      ) : filtered.length === 0 ? (
-        <Card className="sandbox-v2-empty">
-          <CardTitle>Ничего не найдено</CardTitle>
-          <CardDescription>
-            {includeArchived
-              ? 'Измените фильтр или поисковый запрос.'
-              : 'Измените фильтр, поисковый запрос или включите архив.'}
-          </CardDescription>
-          <Button
-            variant="secondary"
-            className="mt-4"
-            onClick={() => {
-              setFilter('all');
-              setSearch('');
-              setSort('new');
-              setIncludeArchived(false);
-            }}
-          >
-            Сбросить фильтры
-          </Button>
-        </Card>
-      ) : (
-        <div className="sandbox-v2-run-list">
-          {filtered.map((replay) => {
-            const completed = replay.status === 'completed';
-            const dateValue = replay.finishedAt ?? replay.queuedAt ?? replay.createdAt;
-            const tone = sandboxReplayStatusTones[replay.status];
-            return (
-              <article
-                key={replay.id}
-                className={`sandbox-v2-run ${replay.status === 'failed' ? 'is-failed' : ''}`}
-                data-testid={`sandbox-v2-run-${replay.id}`}
-                onClick={() => onOpenReplay(replay)}
-              >
-                <div className="sandbox-v2-run-main">
-                  <SandboxV2StateIcon status={replay.status} />
-                  <div className="sandbox-v2-run-info">
-                    <div className="sandbox-v2-run-title-line">
-                      <span className="sandbox-v2-run-name">{replay.name}</span>
-                      <Badge tone={tone}>{sandboxReplayStatusLabels[replay.status]}</Badge>
-                      {replay.archivedAt ? <Badge tone="neutral">Архив</Badge> : null}
-                    </div>
-                    <div className="sandbox-v2-run-meta">
-                      <span>{strategyName(replay)}</span>
-                      <span>{sandboxReplayPeriodLabel(replay.periodDays)}</span>
-                      <span>{formatDate(dateValue)}</span>
-                    </div>
-                    <div className="sandbox-v2-run-tokens">
-                      {replay.tokenKeys.map((tokenKey) => (
-                        <SandboxV2TokenChip
-                          key={tokenKey}
-                          symbol={symbolByKey.get(tokenKey) ?? tokenKey}
-                          name={tokenNameByKey.get(tokenKey)}
-                          size="sm"
-                        />
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="sandbox-v2-run-metrics">
-                  <div className="sandbox-v2-run-cell">
-                    <span>Капитал</span>
-                    <b>{completed ? formatUsd(replay.finalEquityUsd) : '—'}</b>
-                  </div>
-                  <div className="sandbox-v2-run-cell">
-                    <span>Доходность</span>
-                    <b
-                      className={valueTone(
-                        completed && replay.returnPct ? Number(replay.returnPct) : null,
-                      )}
-                    >
-                      {completed ? formatPct(replay.returnPct) : '—'}
-                    </b>
-                  </div>
-                  <div className="sandbox-v2-run-cell">
-                    <span>Просадка</span>
-                    <b>{completed ? formatPct(replay.maxDrawdownPct).replace(/^[-+]/, '') : '—'}</b>
-                  </div>
-                </div>
-
-                <div
-                  className="sandbox-v2-run-actions"
-                  onClick={(event) => event.stopPropagation()}
-                  onKeyDown={(event) => event.stopPropagation()}
-                >
-                  <Button
-                    variant="ghost"
-                    className={`sandbox-v2-star-btn p-0 ${replay.favorite ? 'is-active' : ''}`}
-                    aria-label={replay.favorite ? 'Убрать из избранного' : 'В избранное'}
-                    aria-pressed={replay.favorite}
-                    title={replay.favorite ? 'Убрать из избранного' : 'В избранное'}
-                    onClick={() => updateFavorite(replay, !replay.favorite)}
-                  >
-                    <BookmarkIcon filled={replay.favorite} className="h-4 w-4" />
-                  </Button>
-                  <Select
-                    aria-label={`Вердикт прогона ${replay.name}`}
-                    className="sandbox-v2-verdict-select"
-                    value={replay.verdict}
-                    onChange={(event) =>
-                      updateVerdict(replay, event.target.value as SandboxReplayVerdict)
-                    }
-                  >
-                    {Object.entries(sandboxV2VerdictLabels).map(([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </Select>
-                  <button
-                    type="button"
-                    className="sandbox-v2-run-chevron"
-                    aria-label={`Открыть прогон ${replay.name}`}
-                    onClick={() => onOpenReplay(replay)}
-                  >
-                    <ChevronRightIcon className="h-4 w-4" />
-                  </button>
-                </div>
-
-                {replay.status === 'failed' && replay.error ? (
-                  <p className="sandbox-v2-run-error">{replay.error}</p>
-                ) : null}
-                {isSandboxV2Active(replay.status) ? (
-                  <span className="sandbox-v2-run-progress" aria-hidden="true">
-                    <i className={replay.status === 'queued' ? 'is-queued' : 'is-running'} />
-                  </span>
-                ) : null}
-              </article>
-            );
-          })}
+        <div className="sandbox-v2-toolbar">
+          <FilterTabs
+            value={filter}
+            onChange={setFilter}
+            ariaLabel="Фильтр прогонов"
+            options={sandboxV2JournalFilters.map((item) => ({
+              value: item.value,
+              label: item.label,
+              count: counts[item.value],
+              icon: filterIcons[item.value],
+              testId: `sandbox-v2-filter-${item.value}`,
+            }))}
+          />
+          <div className="sandbox-v2-toolbar-right">
+            <Input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Поиск экспериментов"
+              aria-label="Поиск экспериментов"
+              className="sandbox-v2-search"
+            />
+            <Select
+              aria-label="Сортировка экспериментов"
+              className="sandbox-v2-sort"
+              value={sort}
+              onChange={(event) => setSort(event.target.value as SandboxV2JournalSort)}
+            >
+              {sandboxV2JournalSortOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
+            <span className="sandbox-v2-archive-toggle">
+              <Switch
+                checked={includeArchived}
+                onChange={setIncludeArchived}
+                label="Показать архивные прогоны"
+              />
+              <span>Архив</span>
+            </span>
+          </div>
         </div>
-      )}
+
+        {replays.isPending ? (
+          <div className="sandbox-v2-journal-board-pad">
+            <LoadingRows rows={5} />
+          </div>
+        ) : replays.isError ? (
+          <div className="sandbox-v2-journal-board-pad">
+            <ErrorState
+              message={toRussianError(replays.error, 'Не удалось загрузить прогоны песочницы')}
+              onRetry={() => void replays.refetch()}
+            />
+          </div>
+        ) : allReplays.length === 0 ? (
+          <div className="sandbox-v2-empty">
+            <CardTitle>Прогонов пока нет</CardTitle>
+            <CardDescription>
+              Запустите исторический прогон: он посчитает paper-результат на сохранённых свечах 1h и
+              оставит отчёт, снимок данных и журнал решений.
+            </CardDescription>
+            <Button onClick={onNewReplay}>
+              <PlayIcon className="h-4 w-4" />
+              Новый прогон
+            </Button>
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="sandbox-v2-empty">
+            <CardTitle>Ничего не найдено</CardTitle>
+            <CardDescription>
+              {includeArchived
+                ? 'Измените фильтр или поисковый запрос.'
+                : 'Измените фильтр, поисковый запрос или включите архив.'}
+            </CardDescription>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setFilter('all');
+                setSearch('');
+                setSort('new');
+                setIncludeArchived(false);
+              }}
+            >
+              Сбросить фильтры
+            </Button>
+          </div>
+        ) : (
+          <div className="sandbox-v2-run-list">
+            {filtered.map((replay) => {
+              const completed = replay.status === 'completed';
+              const dateValue = replay.finishedAt ?? replay.queuedAt ?? replay.createdAt;
+              const tone = sandboxReplayStatusTones[replay.status];
+              return (
+                <article
+                  key={replay.id}
+                  className={`sandbox-v2-run ${replay.status === 'failed' ? 'is-failed' : ''}`}
+                  data-testid={`sandbox-v2-run-${replay.id}`}
+                  onClick={() => onOpenReplay(replay)}
+                >
+                  <div className="sandbox-v2-run-main">
+                    <SandboxV2StateIcon status={replay.status} />
+                    <div className="sandbox-v2-run-info">
+                      <div className="sandbox-v2-run-title-line">
+                        <span className="sandbox-v2-run-name">{replay.name}</span>
+                        <Badge tone={tone}>{sandboxReplayStatusLabels[replay.status]}</Badge>
+                        {replay.archivedAt ? <Badge tone="neutral">Архив</Badge> : null}
+                      </div>
+                      <div className="sandbox-v2-run-meta">
+                        <span>{strategyName(replay)}</span>
+                        <span>{sandboxReplayPeriodLabel(replay.periodDays)}</span>
+                        <span>{formatDate(dateValue)}</span>
+                      </div>
+                      <div className="sandbox-v2-run-tokens">
+                        {replay.tokenKeys.map((tokenKey) => (
+                          <SandboxV2TokenChip
+                            key={tokenKey}
+                            symbol={symbolByKey.get(tokenKey) ?? tokenKey}
+                            name={tokenNameByKey.get(tokenKey)}
+                            size="sm"
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="sandbox-v2-run-metrics">
+                    <div className="sandbox-v2-run-cell">
+                      <span>Капитал</span>
+                      <b>{completed ? formatUsd(replay.finalEquityUsd) : '—'}</b>
+                    </div>
+                    <div className="sandbox-v2-run-cell">
+                      <span>Доходность</span>
+                      <b
+                        className={valueTone(
+                          completed && replay.returnPct ? Number(replay.returnPct) : null,
+                        )}
+                      >
+                        {completed ? formatPct(replay.returnPct) : '—'}
+                      </b>
+                    </div>
+                    <div className="sandbox-v2-run-cell">
+                      <span>Просадка</span>
+                      <b>
+                        {completed ? formatPct(replay.maxDrawdownPct).replace(/^[-+]/, '') : '—'}
+                      </b>
+                    </div>
+                  </div>
+
+                  <div
+                    className="sandbox-v2-run-actions"
+                    onClick={(event) => event.stopPropagation()}
+                    onKeyDown={(event) => event.stopPropagation()}
+                  >
+                    <Button
+                      variant="ghost"
+                      className={`sandbox-v2-star-btn p-0 ${replay.favorite ? 'is-active' : ''}`}
+                      aria-label={replay.favorite ? 'Убрать из избранного' : 'В избранное'}
+                      aria-pressed={replay.favorite}
+                      title={replay.favorite ? 'Убрать из избранного' : 'В избранное'}
+                      onClick={() => updateFavorite(replay, !replay.favorite)}
+                    >
+                      <BookmarkIcon filled={replay.favorite} className="h-4 w-4" />
+                    </Button>
+                    <Select
+                      aria-label={`Вердикт прогона ${replay.name}`}
+                      className="sandbox-v2-verdict-select"
+                      value={replay.verdict}
+                      onChange={(event) =>
+                        updateVerdict(replay, event.target.value as SandboxReplayVerdict)
+                      }
+                    >
+                      {Object.entries(sandboxV2VerdictLabels).map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </Select>
+                    <button
+                      type="button"
+                      className="sandbox-v2-run-chevron"
+                      aria-label={`Открыть прогон ${replay.name}`}
+                      onClick={() => onOpenReplay(replay)}
+                    >
+                      <ChevronRightIcon className="h-4 w-4" />
+                    </button>
+                  </div>
+
+                  {replay.status === 'failed' && replay.error ? (
+                    <p className="sandbox-v2-run-error">{replay.error}</p>
+                  ) : null}
+                  {isSandboxV2Active(replay.status) ? (
+                    <span className="sandbox-v2-run-progress" aria-hidden="true">
+                      <i className={replay.status === 'queued' ? 'is-queued' : 'is-running'} />
+                    </span>
+                  ) : null}
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </Card>
     </div>
   );
 }

@@ -231,10 +231,17 @@ describe('sandbox v2 report', () => {
     ]) {
       expect(html).toContain(label);
     }
-    expect(html).toContain('В Файлы PDF');
-    expect(html).toContain('В Файлы JSON');
-    expect(html).toContain('Повторить');
-    expect(html).toContain('В архив');
+    // Compact icon-only toolbar: every action keeps an accessible label + title.
+    expect(html).toContain('aria-label="Заметка"');
+    expect(html).toContain('aria-label="Повторить"');
+    expect(html).toContain('aria-label="В архив"');
+    expect(html).toContain('aria-label="Скачать PDF"');
+    expect(html).toContain('aria-label="Скачать JSON"');
+    expect(html).toContain('aria-label="В Файлы PDF"');
+    expect(html).toContain('aria-label="В Файлы JSON"');
+    expect(html).toContain('sandbox-v2-tool-divider');
+    expect(html).not.toContain('sandbox-v2-report-foot');
+    expect(html).not.toContain('Готово');
     expect(html).not.toContain('Купить');
     expect(html).not.toContain('Отменить');
     // Report sections are the shared underline Tabs in the top bar, not a sidebar or breadcrumb title.
@@ -280,6 +287,18 @@ describe('sandbox v2 report', () => {
     const trades = renderReport('trades');
     expect(trades).toContain('Сделки прогона');
     expect(trades).toContain('TREND_PULLBACK_TRAIL');
+    expect(trades).toContain('Трейлинг-стоп');
+    // Trades UI: summary strip, filters/search/sort and readable trade row cards.
+    expect(trades).toContain('sandbox-v2-trades-summary');
+    expect(trades).toContain('sandbox-v2-trade-list');
+    expect(trades).toContain('sandbox-v2-trade ');
+    expect(trades).toContain('aria-label="Фильтр сделок"');
+    expect(trades).toContain('sandbox-v2-trades-filter-wins');
+    expect(trades).toContain('aria-label="Поиск сделок"');
+    expect(trades).toContain('aria-label="Сортировка сделок"');
+    expect(trades).toContain('Итог PL');
+    expect(trades).toContain('Показано 1 из 1');
+    expect(trades).not.toContain('sandbox-v2-table--wide');
 
     const intents = renderReport('intents');
     expect(intents).toContain('Журнал интентов');

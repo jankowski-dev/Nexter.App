@@ -1,20 +1,27 @@
 import { NavIcon } from '@/components/nav-icon';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { Card, CardTitle } from '@/components/ui/card';
 import { Drawer } from '@/components/ui/drawer';
+import { FilterTabs } from '@/components/ui/filter-tabs';
 import {
   ArchiveIcon,
   BookmarkIcon,
   ChevronLeftIcon,
+  ChevronRightIcon,
   CopyIcon,
+  DataIcon,
   DocumentIcon,
+  FolderDownIcon,
+  FolderIcon,
   NotebookIcon,
   PencilIcon,
   RefreshIcon,
+  StopIcon,
 } from '@/components/ui/icons';
 import { Input } from '@/components/ui/input';
 import { SegmentedControl } from '@/components/ui/segmented-control';
+import { Select } from '@/components/ui/select';
 import { Tabs } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
@@ -32,7 +39,7 @@ import {
   formatUsd,
 } from '@/lib/format';
 import { Decimal } from 'decimal.js';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type {
   BotStrategyTemplate,
   SandboxReplayDetail,
@@ -75,6 +82,7 @@ import {
 import { formatSandboxReportTimestamp, sandboxReportPrice } from './sandbox-report-helpers';
 import { SandboxV2ActionChart } from './sandbox-v2-chart';
 import {
+  sandboxV2ExitReasonLabel,
   sandboxV2ReportSections,
   sandboxV2StrategyParamEntries,
   sandboxV2VerdictLabels,
@@ -688,6 +696,16 @@ function ReportPositions({
   );
 }
 
+type TradesFilter = 'all' | 'wins' | 'losses' | 'open';
+type TradesSort = 'new' | 'old' | 'pnl-desc' | 'pnl-asc';
+
+const TRADE_FILTERS: ReadonlyArray<{ value: TradesFilter; label: string; testId: string }> = [
+  { value: 'all', label: 'Все', testId: 'sandbox-v2-trades-filter-all' },
+  { value: 'wins', label: 'Прибыльные', testId: 'sandbox-v2-trades-filter-wins' },
+  { value: 'losses', label: 'Убыточные', testId: 'sandbox-v2-trades-filter-losses' },
+  { value: 'open', label: 'Открытые', testId: 'sandbox-v2-trades-filter-open' },
+];
+
 function ReportTrades({
   trades,
   symbolByKey,
@@ -698,64 +716,286 @@ function ReportTrades({
   templates: readonly BotStrategyTemplate[];
 }) {
   const [visible, setVisible] = useState(20);
+  const [filter, setFilter] = useState<TradesFilter>('all');
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<TradesSort>('new');
+
+  const enriched = useMemo(() => {
+    let wins = 0;
+    let losses = 0;
+    let open = 0;
+    let totalPnl = new Decimal(0);
+    let totalFees = new Decimal(0);
+    const rows = trades.map((trade) => {
+      const pnl = new Decimal(trade.realizedPnlUsd);
+      const cost = new Decimal(trade.entryCostBasisUsd);
+      if (pnl.greaterThan(0)) wins += 1;
+      else if (pnl.lessThan(0)) losses += 1;
+      if (trade.status === 'open') open += 1;
+      totalPnl = totalPnl.plus(pnl);
+      totalFees = totalFees.plus(trade.entryFeeUsd).plus(trade.exitFeeUsd);
+      const returnPct = cost.greaterThan(0) ? pnl.div(cost).mul(100) : null;
+      return {
+        trade,
+        pnl,
+        returnPctLabel: returnPct === null ? null : formatPct(returnPct.toFixed(2)),
+        symbol: tokenSymbolFor(trade.tokenId, symbolByKey),
+        strategy: strategyNameFor(trade.strategyKey, templates),
+        reasonLabel: sandboxV2ExitReasonLabel(trade.exitReasonCode),
+      };
+    });
+    return {
+      rows,
+      wins,
+      losses,
+      open,
+      totalPnl: totalPnl.toFixed(2),
+      totalFees: totalFees.toFixed(2),
+    };
+  }, [trades, symbolByKey, templates]);
+
+  const counts: Record<TradesFilter, number> = {
+    all: enriched.rows.length,
+    wins: enriched.wins,
+    losses: enriched.losses,
+    open: enriched.open,
+  };
+
+  const filtered = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    const list = enriched.rows.filter((row) => {
+      if (filter === 'wins' && !row.pnl.greaterThan(0)) return false;
+      if (filter === 'losses' && !row.pnl.lessThan(0)) return false;
+      if (filter === 'open' && row.trade.status !== 'open') return false;
+      if (!query) return true;
+      return [
+        row.symbol,
+        row.strategy,
+        row.reasonLabel,
+        row.trade.exitReasonCode ?? '',
+        row.trade.tradeId,
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(query);
+    });
+    const tradeTime = (trade: SandboxReportTrade): number => trade.exitAt ?? trade.entryAt;
+    return [...list].sort((a, b) => {
+      if (sort === 'pnl-desc') {
+        return b.pnl.comparedTo(a.pnl) || tradeTime(b.trade) - tradeTime(a.trade);
+      }
+      if (sort === 'pnl-asc') {
+        return a.pnl.comparedTo(b.pnl) || tradeTime(b.trade) - tradeTime(a.trade);
+      }
+      return sort === 'old'
+        ? tradeTime(a.trade) - tradeTime(b.trade)
+        : tradeTime(b.trade) - tradeTime(a.trade);
+    });
+  }, [enriched.rows, filter, search, sort]);
+
+  function changeFilter(next: TradesFilter): void {
+    setFilter(next);
+    setVisible(20);
+  }
+
+  function changeSearch(next: string): void {
+    setSearch(next);
+    setVisible(20);
+  }
+
+  function changeSort(next: TradesSort): void {
+    setSort(next);
+    setVisible(20);
+  }
+
+  function resetFilters(): void {
+    setFilter('all');
+    setSearch('');
+    setSort('new');
+    setVisible(20);
+  }
+
+  const shown = filtered.slice(0, visible);
+
   return (
-    <Card className="sandbox-v2-panel">
+    <Card className="sandbox-v2-panel sandbox-v2-trades-panel">
       <div className="sandbox-v2-panel-head compact">
-        <div>
-          <h3>Сделки прогона</h3>
-          <p>Вход, выход, издержки и причина выхода</p>
+        <div className="sandbox-v2-panel-title-row">
+          <span className="sandbox-v2-panel-glyph is-primary">
+            <NavIcon name="operations" />
+          </span>
+          <div>
+            <h3>Сделки прогона</h3>
+            <p>Вход, выход, издержки и причина выхода</p>
+          </div>
         </div>
         <Badge tone="neutral">{trades.length}</Badge>
       </div>
-      {trades.length === 0 ? (
+      {enriched.rows.length === 0 ? (
         <p className="sandbox-v2-help">Сделок нет.</p>
       ) : (
         <>
-          <TableWrap>
-            <table className="sandbox-v2-table sandbox-v2-table--wide">
-              <thead>
-                <tr>
-                  <th>Токен</th>
-                  <th>Стратегия</th>
-                  <th>Статус</th>
-                  <th>Вход</th>
-                  <th className="num">Цена входа</th>
-                  <th>Выход</th>
-                  <th className="num">Цена выхода</th>
-                  <th className="num">PL</th>
-                  <th>Причина выхода</th>
-                </tr>
-              </thead>
-              <tbody>
-                {trades.slice(0, visible).map((trade) => (
-                  <tr key={trade.tradeId}>
-                    <td>
-                      <b>{tokenSymbolFor(trade.tokenId, symbolByKey)}</b>
-                    </td>
-                    <td>{strategyNameFor(trade.strategyKey, templates)}</td>
-                    <td>{trade.status === 'open' ? 'Открыта' : 'Закрыта'}</td>
-                    <td>{formatSandboxReportTimestamp(trade.entryAt)}</td>
-                    <td className="num">{sandboxReportPrice(trade.entryPriceUsd)}</td>
-                    <td>{formatSandboxReportTimestamp(trade.exitAt)}</td>
-                    <td className="num">{sandboxReportPrice(trade.exitPriceUsd)}</td>
-                    <td className={`num ${valueToneClass(trade.realizedPnlUsd)}`}>
-                      {formatUsd(trade.realizedPnlUsd)}
-                    </td>
-                    <td>
-                      <code className="sandbox-v2-code">{trade.exitReasonCode ?? '—'}</code>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableWrap>
-          {trades.length > visible ? (
-            <div className="sandbox-v2-show-more">
-              <Button variant="secondary" onClick={() => setVisible((current) => current + 20)}>
-                Ещё
+          <div className="sandbox-v2-trades-summary">
+            <span>
+              <small>Всего сделок</small>
+              <b>{enriched.rows.length}</b>
+            </span>
+            <span>
+              <small>Прибыльных</small>
+              <b className="is-pos">{enriched.wins}</b>
+            </span>
+            <span>
+              <small>Убыточных</small>
+              <b className="is-neg">{enriched.losses}</b>
+            </span>
+            <span>
+              <small>Итог PL</small>
+              <b className={valueToneClass(enriched.totalPnl)}>
+                {formatSignedUsd(enriched.totalPnl)}
+              </b>
+            </span>
+            <span>
+              <small>Комиссии</small>
+              <b>{formatUsd(enriched.totalFees)}</b>
+            </span>
+          </div>
+
+          <div className="sandbox-v2-trades-toolbar">
+            <FilterTabs
+              value={filter}
+              onChange={changeFilter}
+              ariaLabel="Фильтр сделок"
+              options={TRADE_FILTERS.map((item) => ({
+                value: item.value,
+                label: item.label,
+                count: counts[item.value],
+                testId: item.testId,
+              }))}
+            />
+            <div className="sandbox-v2-trades-toolbar-right">
+              <Input
+                type="search"
+                value={search}
+                onChange={(event) => changeSearch(event.target.value)}
+                placeholder="Поиск по токену, стратегии, причине"
+                aria-label="Поиск сделок"
+                className="sandbox-v2-search"
+              />
+              <Select
+                aria-label="Сортировка сделок"
+                className="sandbox-v2-sort"
+                value={sort}
+                onChange={(event) => changeSort(event.target.value as TradesSort)}
+              >
+                <option value="new">Сначала новые</option>
+                <option value="old">Сначала старые</option>
+                <option value="pnl-desc">PL: сначала прибыльные</option>
+                <option value="pnl-asc">PL: сначала убыточные</option>
+              </Select>
+            </div>
+          </div>
+
+          {filtered.length === 0 ? (
+            <div className="sandbox-v2-trades-empty">
+              <CardTitle>Ничего не найдено</CardTitle>
+              <p>Измените фильтр или поисковый запрос.</p>
+              <Button variant="secondary" onClick={resetFilters}>
+                Сбросить фильтры
               </Button>
             </div>
-          ) : null}
+          ) : (
+            <>
+              <div className="sandbox-v2-trade-list">
+                {shown.map((row) => {
+                  const { trade } = row;
+                  const tone = row.pnl.greaterThan(0)
+                    ? 'is-pos'
+                    : row.pnl.lessThan(0)
+                      ? 'is-neg'
+                      : 'is-flat';
+                  const open = trade.status === 'open';
+                  return (
+                    <article
+                      key={trade.tradeId}
+                      className={`sandbox-v2-trade ${tone} ${open ? 'is-open' : ''}`}
+                    >
+                      <div className="sandbox-v2-trade-id">
+                        <SandboxV2TokenMonogram symbol={row.symbol} size="md" />
+                        <div className="sandbox-v2-trade-id-text">
+                          <div className="sandbox-v2-trade-title-line">
+                            <b className="sandbox-v2-trade-symbol">{row.symbol}</b>
+                            <Badge tone={open ? 'info' : 'neutral'}>
+                              {open ? 'Открыта' : 'Закрыта'}
+                            </Badge>
+                          </div>
+                          <span className="sandbox-v2-trade-strategy">{row.strategy}</span>
+                        </div>
+                      </div>
+                      <div className="sandbox-v2-trade-legs">
+                        <div className="sandbox-v2-trade-leg">
+                          <span className="sandbox-v2-trade-leg-label">Вход</span>
+                          <b>{sandboxReportPrice(trade.entryPriceUsd)} $</b>
+                          <small>{formatSandboxReportTimestamp(trade.entryAt)}</small>
+                        </div>
+                        <span className="sandbox-v2-trade-route" aria-hidden="true">
+                          <ChevronRightIcon className="h-4 w-4" />
+                        </span>
+                        <div className="sandbox-v2-trade-leg">
+                          <span className="sandbox-v2-trade-leg-label">Выход</span>
+                          <b>
+                            {trade.exitPriceUsd === null
+                              ? '—'
+                              : `${sandboxReportPrice(trade.exitPriceUsd)} $`}
+                          </b>
+                          <small>
+                            {trade.exitAt === null
+                              ? 'Позиция ещё открыта'
+                              : formatSandboxReportTimestamp(trade.exitAt)}
+                          </small>
+                        </div>
+                      </div>
+                      <div className="sandbox-v2-trade-result">
+                        <div className="sandbox-v2-trade-pl-line">
+                          <span className="sandbox-v2-trade-leg-label">PL</span>
+                          <b className="sandbox-v2-trade-pl">
+                            {formatSignedUsd(trade.realizedPnlUsd)}
+                          </b>
+                          {row.returnPctLabel ? (
+                            <span className="sandbox-v2-trade-return">{row.returnPctLabel}</span>
+                          ) : null}
+                        </div>
+                        <div
+                          className="sandbox-v2-trade-exit"
+                          title={trade.exitReasonCode ?? undefined}
+                        >
+                          {trade.exitReasonCode === null ? (
+                            <span>—</span>
+                          ) : row.reasonLabel === trade.exitReasonCode ? (
+                            <code>{trade.exitReasonCode}</code>
+                          ) : (
+                            <>
+                              <span>{row.reasonLabel}</span>
+                              <code>{trade.exitReasonCode}</code>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+              <div className="sandbox-v2-show-more">
+                <span className="sandbox-v2-show-more-hint">
+                  Показано {Math.min(visible, filtered.length)} из {filtered.length}
+                </span>
+                {filtered.length > visible ? (
+                  <Button variant="secondary" onClick={() => setVisible((current) => current + 20)}>
+                    Ещё
+                  </Button>
+                ) : null}
+              </div>
+            </>
+          )}
         </>
       )}
     </Card>
@@ -1334,55 +1574,118 @@ export function SandboxV2Report({
       >
         <BookmarkIcon filled={data.favorite} className="h-4 w-4" />
       </Button>
-      <Button variant="secondary" onClick={() => setNoteOpen(true)}>
+      <span className="sandbox-v2-tool-divider" aria-hidden="true" />
+      <Button
+        variant="secondary"
+        className="p-0"
+        aria-label="Заметка"
+        title="Заметка и вердикт"
+        onClick={() => setNoteOpen(true)}
+      >
         <NotebookIcon className="h-4 w-4" />
-        Заметка
       </Button>
       {canRepeat && onRepeat ? (
-        <Button variant="secondary" onClick={() => onRepeat(data)}>
+        <Button
+          variant="secondary"
+          className="p-0"
+          aria-label="Повторить"
+          title="Повторить прогон"
+          onClick={() => onRepeat(data)}
+        >
           <RefreshIcon className="h-4 w-4" />
-          Повторить
         </Button>
       ) : null}
       {canCancel ? (
-        <Button variant="danger" onClick={() => void cancel()} disabled={cancelReplay.isPending}>
-          Отменить
+        <Button
+          variant="danger"
+          className="p-0"
+          aria-label="Отменить"
+          title="Отменить прогон"
+          onClick={() => void cancel()}
+          disabled={cancelReplay.isPending}
+        >
+          <StopIcon className="h-4 w-4" />
         </Button>
       ) : null}
       {canArchive ? (
         <Button
           variant="secondary"
+          className="p-0"
+          aria-label="В архив"
+          title="Отправить в архив"
           onClick={() => void archive()}
           disabled={archiveReplay.isPending}
         >
-          <ArchiveIcon className="h-4 w-4" />В архив
+          <ArchiveIcon className="h-4 w-4" />
         </Button>
       ) : null}
       {completed && reportData ? (
         <>
+          <span className="sandbox-v2-tool-divider" aria-hidden="true" />
           <Button
             variant="secondary"
-            onClick={() => void download('pdf')}
-            disabled={downloadPending !== null}
+            className="p-0"
+            aria-label="Скачать PDF"
             title="Скачать PDF"
+            onClick={() => void download('pdf')}
+            disabled={downloadPending !== null || savePending !== null}
+            aria-busy={downloadPending === 'pdf'}
           >
-            <DocumentIcon className="h-4 w-4" />
-            {downloadPending === 'pdf' ? 'Готовлю…' : 'PDF'}
+            {downloadPending === 'pdf' ? (
+              <RefreshIcon className="h-4 w-4 animate-spin" />
+            ) : (
+              <DocumentIcon className="h-4 w-4" />
+            )}
           </Button>
           <Button
             variant="secondary"
-            onClick={() => void download('json')}
-            disabled={downloadPending !== null}
+            className="p-0"
+            aria-label="Скачать JSON"
             title="Скачать JSON"
+            onClick={() => void download('json')}
+            disabled={downloadPending !== null || savePending !== null}
+            aria-busy={downloadPending === 'json'}
           >
-            <DocumentIcon className="h-4 w-4" />
-            {downloadPending === 'json' ? 'Готовлю…' : 'JSON'}
+            {downloadPending === 'json' ? (
+              <RefreshIcon className="h-4 w-4 animate-spin" />
+            ) : (
+              <DataIcon className="h-4 w-4" />
+            )}
+          </Button>
+          <Button
+            variant="secondary"
+            className="p-0"
+            aria-label="В Файлы PDF"
+            title="Сохранить PDF в Файлы"
+            onClick={() => void saveToFiles('pdf')}
+            disabled={savePending !== null || downloadPending !== null}
+            aria-busy={savePending === 'pdf'}
+          >
+            {savePending === 'pdf' ? (
+              <RefreshIcon className="h-4 w-4 animate-spin" />
+            ) : (
+              <FolderDownIcon className="h-4 w-4" />
+            )}
+          </Button>
+          <Button
+            variant="secondary"
+            className="p-0"
+            aria-label="В Файлы JSON"
+            title="Сохранить JSON в Файлы"
+            onClick={() => void saveToFiles('json')}
+            disabled={savePending !== null || downloadPending !== null}
+            aria-busy={savePending === 'json'}
+          >
+            {savePending === 'json' ? (
+              <RefreshIcon className="h-4 w-4 animate-spin" />
+            ) : (
+              <FolderIcon className="h-4 w-4" />
+            )}
           </Button>
         </>
       ) : null}
     </div>
   );
-
   return (
     <div className="sandbox-v2 sandbox-v2--report">
       {completed ? (
@@ -1515,33 +1818,6 @@ export function SandboxV2Report({
       ) : reportData ? (
         <div className="sandbox-v2-report-content">{renderSection()}</div>
       ) : null}
-
-      <div className="sandbox-v2-report-foot">
-        <span className="sandbox-v2-help">
-          Исторический paper-прогон · виртуальные деньги · без реальных ордеров
-        </span>
-        <div className="sandbox-v2-report-foot-actions">
-          {completed && reportData ? (
-            <>
-              <Button
-                variant="ghost"
-                disabled={savePending !== null || downloadPending !== null}
-                onClick={() => void saveToFiles('pdf')}
-              >
-                {savePending === 'pdf' ? 'Сохраняю…' : 'В Файлы PDF'}
-              </Button>
-              <Button
-                variant="ghost"
-                disabled={savePending !== null || downloadPending !== null}
-                onClick={() => void saveToFiles('json')}
-              >
-                {savePending === 'json' ? 'Сохраняю…' : 'В Файлы JSON'}
-              </Button>
-            </>
-          ) : null}
-          <Button onClick={onBack}>Готово</Button>
-        </div>
-      </div>
 
       {noteOpen ? (
         <SandboxV2NoteDrawer

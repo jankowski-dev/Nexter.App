@@ -1133,6 +1133,19 @@ test('Sandbox UI 2.0 Variant B: journal, library, tokens, wizard, report and mob
 
   await page.getByTestId('sandbox-v2-report-section-trades').click();
   await expect(page.getByText('MOMENTUM_TAKE_PROFIT')).toBeVisible();
+  await expect(page.getByText('Сделки прогона')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Скачать PDF' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Скачать JSON' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'В Файлы PDF' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'В Файлы JSON' })).toBeVisible();
+  await shot('11b-report-trades.png');
+  await page.getByTestId('sandbox-v2-trades-filter-losses').click();
+  await expect(page.getByText('Ничего не найдено')).toBeVisible();
+  await page.getByRole('button', { name: 'Сбросить фильтры' }).click();
+  await expect(page.getByText('MOMENTUM_TAKE_PROFIT')).toBeVisible();
+  await page.getByLabel('Поиск сделок').fill('BTC');
+  await expect(page.getByText('MOMENTUM_TAKE_PROFIT')).toBeVisible();
+  await page.getByLabel('Поиск сделок').fill('');
   await page.getByTestId('sandbox-v2-report-section-intents').click();
   await expect(page.getByText('RISK_PASSED')).toBeVisible();
   await page.getByTestId('sandbox-v2-report-section-counterfactuals').click();

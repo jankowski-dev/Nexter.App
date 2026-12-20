@@ -87,6 +87,26 @@ export const sandboxV2VerdictTones: Record<
   promoted: 'info',
 };
 
+const SANDBOX_V2_EXIT_REASON_LABELS: Record<string, string> = {
+  STRATEGY_SIGNAL_SELL: 'Сигнал стратегии',
+  TREND_PULLBACK_STOP: 'Стоп-лосс',
+  TREND_PULLBACK_TRAIL: 'Трейлинг-стоп',
+  TREND_PULLBACK_TREND_BREAK: 'Слом тренда',
+  RANGE_REVERSION_STOP: 'Стоп-лосс',
+  RANGE_REVERSION_MID: 'Возврат к середине',
+  RECOVERY_STOP: 'Стоп-лосс',
+  RECOVERY_TREND_BREAK: 'Слом тренда',
+  MANUAL_CLOSE: 'Ручное закрытие',
+  STOP_LOSS: 'Стоп-лосс',
+  TAKE_PROFIT: 'Тейк-профит',
+};
+
+/** Human-readable Russian label for a trade exit reason code (falls back to the raw code). */
+export function sandboxV2ExitReasonLabel(code: string | null | undefined): string {
+  if (!code) return '—';
+  return SANDBOX_V2_EXIT_REASON_LABELS[code] ?? code;
+}
+
 export const sandboxV2PresetStatusLabels: Record<SandboxPreset['status'], string> = {
   draft: 'Черновик',
   testing: 'Тестируется',
