@@ -5,7 +5,7 @@ Record of owner requests/batches, their interpretation and where outcomes are re
 ## 2026-12-20 — Sandbox V2 report: return mechanism to runs list
 
 - **Request gist (with production screenshot):** "я зашел в сводку прогона, но не могу выйти в список прогонов. Сделай какой-то механизм возврата."
-- **Outcome:** added visible `‹ К журналу` ghost button at the start of the completed report tab bar (`onBack` → journal), keeping footer «Готово»; tests cover visibility and mobile click returning to `Журнал экспериментов`. Local commit `927d84b`; verified locally (web 500/105 tests, web typecheck/build, Playwright `sandbox-v2` 1/1, e2e typecheck, ESLint/Prettier); **not pushed/deployed yet** — awaiting owner go-ahead. Production remains `7ae671f2-dfe7-4801-a1d9-f2d9bf1e5b48`.
+- **Outcome:** added visible `‹ К журналу` ghost button at the start of the completed report tab bar (`onBack` → journal), keeping footer «Готово»; tests cover visibility and mobile click returning to `Журнал экспериментов`. Local commits `927d84b` + docs `4dfa25b`; verified locally (web 500/105 tests, web typecheck/build, Playwright `sandbox-v2` 1/1, e2e typecheck, ESLint/Prettier). After owner command "деплой": pre-deploy encrypted backup `nexter-2026-12-20T14-15-26-000Z.dump.enc` round-trip verified, deployed `0effa325-87c6-43d4-8bc3-9e7c0e790f12` (`SUCCESS`, created `2026-12-20T14:16:41.988Z`), production bundle `assets/index-CRPkERX0.js` / `assets/index-Cuw2FBGL.css`, JS marker `sandbox-v2-report-back` + `К журналу` verified in production; rollback `7ae671f2-dfe7-4801-a1d9-f2d9bf1e5b48` (`959b9ac`).
 
 ## 2026-12-20 — Sandbox V2 report design approved and deployed
 

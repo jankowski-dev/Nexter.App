@@ -2,6 +2,22 @@
 
 Append-only engineering journal (newest first). Each entry: date, batch, what was investigated/changed, verification, lessons/follow-ups.
 
+## 2026-12-20 — Sandbox V2 report return control deployed
+
+**Trigger:** owner command "деплой" for the `‹ К журналу` report back control.
+
+### Deployment
+
+- Pushed `927d84b` (code) + `4dfa25b` (docs) to `origin/main`; Railway deployment `0effa325-87c6-43d4-8bc3-9e7c0e790f12` reached `SUCCESS` (created `2026-12-20T14:16:41.988Z`, commit `4dfa25b`); previous `7ae671f2-dfe7-4801-a1d9-f2d9bf1e5b48` (`959b9ac`) is rollback target; `141be0c3-90cd-4fa2-8b64-3cf29b221137` (`09f1f22`) second rollback target.
+- Pre-deploy encrypted backup `nexter-2026-12-20T14-15-26-000Z.dump.enc` round-trip verified (xz 29,447,684 bytes SHA-256 `74b461fd8d3c37fcd26686b96afab21604aed1feccf48b62ec30098fb4fd98c4`; dump 120,538,920 bytes SHA-256 `9c1deb74575e6d5f7e0502629db868283ff437a2ab7f522b85dfa1eb8c811250`; encrypted 120,538,955 bytes SHA-256 `3778f5599e18f226c7ec61ab57595ee6e8434860e69733bcfd498287fbfdbbe6`; `pg_restore --list` 646 lines / 94 TABLE DATA); temporary dumps/chunks removed.
+- Production bundle `assets/index-CRPkERX0.js` (1,927,676 bytes) / `assets/index-Cuw2FBGL.css` (542,400 bytes), 200 immutable.
+
+### Production verification
+
+- `/health` 200, `/ready` 200 (`database: ok`), `/ui-config.js` 200 `no-store` `true`, 17 routes 200, unauthenticated `/api/v1/settings`/`/api/v1/dashboard/summary`/`/api/v1/portfolio/token-summaries`/`/api/v1/finance/summary` 401, migration count 67 (`psql`), assets 200 immutable.
+- JS markers present: `sandbox-v2-report-back`, `К журналу`, `Вернуться к списку прогонов`, `sandbox-v2-report-tabs`, `sandbox-v2-metrics-panel`, `sandbox-v2-hero-summary`, `sandbox-v2-metric-main`, `sandbox-v2-panel-glyph`, `Журнал экспериментов`; old `sandbox-v2-metrics-grid`/`sandbox-v2-metric-card`/`sandbox-v2-stats-board`/`sandbox-v2-report-nav` absent. CSS marker `sandbox-v2-report-back` present alongside report tabs/metrics/hero/glyph markers; old classes absent.
+- Docs updated: `changelog.md` release entry, `current-state.md` (deployment/bundle/rollback/backup/verification/handoff), `decisions.md`, `plans-index.md`, `prompt-log.md`, `AGENTS.md`, `index.json` (`production`/`currentBatch`; `localFollowUp` cleared).
+
 ## 2026-12-20 — Sandbox V2 report return control «К журналу» (local, not deployed)
 
 **Trigger:** owner opened a production report summary and could not find a way back to the runs list (the report header breadcrumb had been removed in the redesign; only the footer «Готово» below the fold remained).
