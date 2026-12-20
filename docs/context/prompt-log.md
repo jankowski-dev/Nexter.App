@@ -2,6 +2,13 @@
 
 Record of owner requests/batches, their interpretation and where outcomes are recorded. Gists preserve intent, not verbatim long prompts. Newest first.
 
+## 2026-12-20 — Sandbox concepts → Variant B integration; Dashboard concepts undecided
+
+- **Request gist:** phase 1 — build local UI concepts for the Sandbox (`Песочница`) under UI Kit 2.0, present them locally, and after the owner picks one, integrate it into the product per UI Kit 2.0. Phase 2 (separate) — design 3–4 local-only Dashboard concepts and present for decision, no product changes until the owner chooses.
+- **Sandbox decision:** after reviewing four local concepts in `design-preview/sandbox-lab/index.html` (untracked), owner approved **Variant B «Эксперимент»** ("вариант B - эксперимент... внедряй").
+- **Outcome:** implemented `SandboxV2Page` + `sandbox-v2.css` under UI 2.0 only (journal landing, 4-step wizard, full report with 7 sections, action chart/decisions, strategies library/preset editor, token universe), reusable helpers/tests and route-mocked Playwright `sandbox-v2.spec.ts`; legacy sandbox untouched; no API/schema/accounting/report-hash changes. Plan `docs/superpowers/plans/2026-12-20-sandbox-experiment-v2.md`; summary in `development-log.md`, `decisions.md`. Local work, deploy pending explicit owner approval.
+- **Dashboard:** four local-only concepts (`A «Центр»`, `B «Брифинг»`, `C «Кокпит»`, `D «Поток»`) built in `design-preview/dashboard-lab/index.html` with 20 screenshots in `design-preview/dashboard-lab/shots/`; recommendation A base + B insight strip + D activity feed. Owner replied "Я еще подумаю" — no dashboard product changes.
+
 ## 2026-12-20 — Robot modals concepts + manual-trading footer
 
 - **Request gist:** build 2–3 local robot detail/edit modal concepts with polished inputs, switches, lists and convenient editing architecture; first present concepts locally, then implement the second item: redesign the crowded manual-trading footer (`Капитал … % к пополнению Пополнено …`) with better layout/separators/icons.

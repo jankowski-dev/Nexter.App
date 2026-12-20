@@ -53,6 +53,24 @@ describe('SegmentedControl variants', () => {
     expect(html).not.toContain('bg-[#f1edff]');
   });
 
+  it('marks a danger-tone option and applies the danger active state', () => {
+    const html = renderToStaticMarkup(
+      <SegmentedControl
+        value="rejected"
+        options={[
+          { value: 'ok', label: 'OK' },
+          { value: 'rejected', label: 'Rejected', tone: 'danger' },
+        ]}
+        onChange={() => undefined}
+        ariaLabel="Verdict"
+      />,
+    );
+    expect(html).toContain('data-tone="danger"');
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).toContain('bg-rose-50');
+    expect(html).toContain('text-rose-700');
+  });
+
   it('renders a financial underline group', () => {
     const html = renderToStaticMarkup(
       <SegmentedControl

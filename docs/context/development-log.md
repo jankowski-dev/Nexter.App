@@ -2,6 +2,44 @@
 
 Append-only engineering journal (newest first). Each entry: date, batch, what was investigated/changed, verification, lessons/follow-ups.
 
+## 2026-12-20 — Sandbox UI 2.0 Variant B «Эксперимент» (local implementation, not deployed)
+
+**Scope:** owner reviewed four local Sandbox concepts (`design-preview/sandbox-lab/index.html`, untracked) and approved Variant B «Эксперимент» for product integration under UI Kit 2.0; Dashboard concepts remain local-only pending owner decision.
+
+### What changed
+
+- **New UI-2.0-only Sandbox page:** `sandbox-v2-page.tsx` orchestrates `journal | wizard | report | tokens | library` inside `TradingSectionLayout` (via `TradingPage` when `ui2 && tab === 'sandbox'`); legacy `SandboxPage` remains the UI 2.0-off path. No backend, contract schema, ledger, engine or report-hash changes; existing sandbox API/hooks reused.
+- **Journal landing** (`sandbox-v2-journal.tsx`): KPI cards (`Всего прогонов`, `В работе`, `Средняя доходность`, `Лучший результат`); filter tabs `Все / Завершённые / В работе / Ошибки / Избранные`; archive switch; search; sort menu (`Сначала новые / По доходности / По просадке`); per-row favorite bookmark button and verdict select; failed-run error line; row click or chevron button opens the report; empty/loading/error states (`Сбросить фильтры` resets filter, search, sort and archive). The journal list requests up to 100 runs and has no separate pagination; long report/decisions journals paginate 20 rows + «Ещё».
+- **4-step wizard** (`sandbox-v2-wizard.tsx`): `Стратегия → Токены → Период и капитал → Издержки и запуск`; editable default params prefill per strategy; right-hand «Паспорт эксперимента» with facts/warnings and run action; strategy guide drawer; step 1 «Готовые пресеты» cards load a saved preset (with loading/error/retry states) and inline preset creation; token selection (≤3) with coverage/preflight (missing history blocks, partial coverage requires explicit confirmation); token universe detour (`sandbox-v2-tokens.tsx`) preserves wizard state on return (back button reads «К эксперименту»); launch confirm for shortened window calls create with exact prefix window and `allowPartial: true`; a preset link (`presetId`) is sent only while strategy/params still match the preset and cleared on edits.
+- **Report** (`sandbox-v2-report.tsx`): section navigation `Сводка / Карта действий / Позиции / Сделки / Журнал интентов / Контрфакты / Конфиг`; header actions favorite bookmark, `Заметка`, `Повторить`, `Отменить`, `В архив`, `PDF`, `JSON`, and footer `В Файлы PDF/JSON`; layout for queued/running/failed/cancelled states (queued/running poll, failed/cancelled never fetch partial report); cancel/archive confirmations; PDF/JSON downloads and save-to-files with progress, error retry (`Повторить`) and stale notices cleared across actions; note/verdict/favorite drawer via existing PATCH (verdict uses shared `SegmentedControl` with danger tone for «Отклонён»); repeat replay prefill from frozen strategy params + settings and restored preset link/source name; report tables paginate 20 rows + «Ещё».
+- **Action chart + decisions** (`sandbox-v2-chart.tsx`): SVG evaluation-window close line with action markers (visible focus ring for every marker kind) and selected marker details; all-decisions drawer using `GET /sandbox/replays/:id/decisions` with token/reason/search filters (240px search field in the portalled drawer, 100% on ≤720px), 20-row «Ещё» pagination, strategy display names from registry.
+- **Strategies library + preset editor** (`sandbox-v2-presets.tsx`): owner presets list with `Прогон / Изменить / В роботы / В архив`, archive switch, `Новый пресет`; create/edit drawer validated against registry params; presets/strategies error states with retry and danger-toned action errors. Built-in strategies are presented in wizard step 1 and the strategy guide drawer, not as library cards.
+- **Helpers/UI:** `sandbox-v2-helpers.ts` (journal filters/counts/KPIs, sorting/search, repeat/preset form mapping, param formatting, verdict/section metadata), `sandbox-v2-ui.tsx` (shared param fields, token chip/monogram, state icons, notices, area chart), `sandbox-v2.css` (2916 lines, scoped `html[data-ui='v2'][data-ui-scope='trading-finance']`, `--nx-*` tokens only, no hard-coded hex/rgb, responsive at 390px).
+- **Contract-facing change:** `sandboxReplayCreatePayload` accepts optional `presetId` (existing `SandboxReplayCreateRequest` field, already persisted by the API) and tests cover it; `useSandboxStrategies` hook wraps existing `fetchBotStrategies`.
+
+### Bugs found and fixed during verification
+
+- Wizard default strategy params needed an effect keyed to the selected strategy/registry load so the form starts with registry defaults rather than stale/empty params.
+- Partial coverage badge days computed from `available - prefixBars` (not total days) to match the actual shortened window shown in the confirm dialog.
+- SVG chart labels/lines blocked marker clicks; set `pointer-events: none` on text/grid elements and adjusted bottom padding so min/max labels do not collide.
+- Decisions drawer initially showed raw strategy keys; wired `strategyNames` map from the registry with fallback.
+- E2E mock summary typing (`replaySummary` returns `Record<string, unknown>`) and `prefer-const` lint error fixed.
+
+### Independent review fixes (PASS WITH CHANGES, no Critical)
+
+- **UI Kit:** favorite star in journal/report switched to shared `Button variant="ghost" className="p-0"` + `BookmarkIcon` (32×32 kit control); removed local star/verdict-trigger/launch-button size overrides and dead `h-8`/`h-9`/`text-xs` classes on kit buttons; note-drawer verdict picker replaced with shared `SegmentedControl` (`stretch`, `tone: 'danger'` option → `data-tone="danger"` + shared UI 2.0 danger active rule).
+- **Wizard validation routing:** new `sandboxV2ValidationStep` classifies setting-label messages (e.g. «Экспозиция на токен») as step 4 before token keyword checks; `validationForStep` and submit use the owning-step mapping, eliminating wrong step 2 jumps.
+- **Repeat preset link:** `sandboxV2RepeatPreset` restores `presetId`/preset name from `detail.presetId`; page loads presets (`includeArchived: true`) to resolve the source name shown in the passport; link still clears on strategy/param edits.
+- **States/retry:** wizard presets error notice + retry; library strategies error notice + retry; promote/archive errors in danger tone with auto-dismiss only for success; tokens attention no longer flags enabled tokens when coverage is absent; report download/save errors get «Повторить» (last failed format remembered) and opposite notices are cleared on attempts/successes.
+- **A11y/UX nits:** journal card no longer `role="button"` with nested controls (explicit chevron open button + row click); chart markers get a focus-ring circle for every marker kind; tokens back label «К эксперименту» from wizard; guide strategy kind in Russian; «Сбросить фильтры» resets archive; duplicate `.sandbox-v2-drawer-form` removed; `CopyableValue` only shows copied on success; decisions-drawer search sized inside the portal; E2E vacuous assertion replaced with failed-run visibility + repeat preset source assertion.
+
+### Verification (local, pre-deploy)
+
+- Web Vitest: **500 passed / 105 files**; targeted sandbox suites `21 files / 125 tests`; root workspace typecheck, web + e2e typecheck green; web build green; changed-path ESLint/Prettier clean.
+- Playwright (`nexter_test`, rebuilt web): `sandbox-v2.spec.ts` 1, `sandbox-factory.spec.ts` 1 (legacy), `trading-navigation-performance.spec.ts` 1, `ui-v2-remaining.spec.ts` 1, `phase5.spec.ts` 1, `mobile.spec.ts` 1 — all green after the review fixes and rebuild (sandbox-v2 from the updated bundle; 5 regression specs on the updated bundle).
+- Screenshots (`C:\Users\user\AppData\Local\Temp\opencode\sandbox-v2-shots`): `01-journal` … `15-mobile-report` reviewed (journal, library, tokens, wizard steps 1–4, preflight gap state, partial confirm, queued report, completed report overview/chart/decisions, note drawer, mobile journal/report). Full-page screenshot of the confirm dialog dims only the viewport; sticky wizard footer below the fold is a full-page screenshot artifact, not a z-index bug.
+- Pre-deploy backup/deployment: not performed — awaiting explicit owner deploy approval.
+
 ## 2026-12-20 — Robot sheets Variant A + manual-trading footer
 
 **Scope:** owner reviewed three local concepts (`design-preview/robot-modals/index.html`, untracked) and approved Variant A «Диспетчерская»; also requested the cramped manual-trading footer be restructured.

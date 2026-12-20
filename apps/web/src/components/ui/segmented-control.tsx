@@ -8,6 +8,8 @@ export interface SegmentedOption<T extends string> {
   disabled?: boolean;
   title?: string;
   testId?: string;
+  /** Optional active-state emphasis; `danger` marks a destructive/negative choice. */
+  tone?: 'danger';
 }
 
 export function SegmentedControl<T extends string>({
@@ -101,6 +103,7 @@ export function SegmentedControl<T extends string>({
             key={option.value}
             type="button"
             data-testid={option.testId}
+            data-tone={option.tone}
             role={tabs ? 'tab' : undefined}
             aria-selected={tabs ? active : undefined}
             aria-pressed={tabs ? undefined : active}
@@ -111,7 +114,11 @@ export function SegmentedControl<T extends string>({
               'ui-segmented-option transition-colors',
               buttonShape,
               buttonSize,
-              active ? activeClass : inactiveClass,
+              active
+                ? option.tone === 'danger' && resolvedVariant === 'default'
+                  ? 'bg-rose-50 font-medium text-rose-700 ring-1 ring-rose-200'
+                  : activeClass
+                : inactiveClass,
               stretch && 'flex-1',
               option.disabled && 'cursor-not-allowed opacity-50',
               buttonClassName,

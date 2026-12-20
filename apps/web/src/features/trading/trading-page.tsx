@@ -17,6 +17,7 @@ import { useUi2Scope } from '@/lib/ui-v2';
 import { JournalPage, fetchAllJournalTransactions } from '../journal/journal-page';
 import { OrdersPage, fetchAllClosedGroups } from '../orders/orders-page';
 import { SandboxPage } from '../sandbox/sandbox-page';
+import { SandboxV2Page } from '../sandbox/sandbox-v2-page';
 import { TestingPage } from '../testing/testing-page';
 import { WatchlistPage } from '../watchlist/watchlist-page';
 import { TradingOverview } from './trading-overview';
@@ -200,7 +201,7 @@ export function TradingPage({ tab }: { tab: TradingTab }) {
       return <TestingPage sectionTabs={sectionTabs} />;
     }
     if (tab === 'sandbox') {
-      return <SandboxPage embedded sectionTabs={sectionTabs} />;
+      return <SandboxV2Page sectionTabs={sectionTabs} />;
     }
     return (
       <TradingSectionLayout sectionTabs={sectionTabs}>

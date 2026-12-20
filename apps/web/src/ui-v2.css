@@ -1153,6 +1153,19 @@ html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trad
   box-shadow: var(--nx-shadow-card) !important;
 }
 
+html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
+  :is(#main, .drawer-panel)
+  .ui-segmented
+  .ui-segmented-option[data-tone='danger'][aria-pressed='true'],
+html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
+  :is(#main, .drawer-panel)
+  .ui-segmented
+  .ui-segmented-option[data-tone='danger'][aria-selected='true'] {
+  border-color: var(--nx-danger-border) !important;
+  background: var(--nx-danger-soft) !important;
+  color: var(--nx-danger-strong) !important;
+}
+
 /* Section navigation tabs — underline, per UI Kit 2.0 Tabs */
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
   :is(#main, .drawer-panel)

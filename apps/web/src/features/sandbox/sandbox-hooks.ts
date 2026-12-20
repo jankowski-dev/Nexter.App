@@ -24,6 +24,7 @@ import {
   updateSandboxToken,
   type SandboxReplayListOptions,
 } from './sandbox-api';
+import { fetchBotStrategies } from '@/lib/api';
 import type {
   SandboxPresetCreateRequest,
   SandboxPresetListQuery,
@@ -96,6 +97,15 @@ export function useSandboxStatus() {
     staleTime: 5 * 60_000,
     retry: false,
     refetchOnWindowFocus: false,
+  });
+}
+
+/** Built-in strategy registry for sandbox presets, wizard and report config. */
+export function useSandboxStrategies() {
+  return useQuery({
+    queryKey: ['trading-bot-strategies'],
+    queryFn: fetchBotStrategies,
+    staleTime: 5 * 60_000,
   });
 }
 
