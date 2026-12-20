@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "Nexter",
-  "updatedAt": "2026-12-20T13:45:00Z",
+  "updatedAt": "2026-12-20T17:10:00Z",
   "owner": "single-owner private finance app",
   "production": {
     "url": "https://nexter.up.railway.app",
@@ -43,7 +43,15 @@
     "webBundle": "assets/index-BMsE2_5K.js",
     "webCss": "assets/index-Bbq6yNjj.css"
   },
-  "localFollowUp": null,
+  "localFollowUp": {
+    "date": "2026-12-20",
+    "name": "Sandbox V2 report return control «К журналу»",
+    "plan": "docs/superpowers/plans/2026-12-20-sandbox-v2-report-tabs.md",
+    "status": "local only — committed as 927d84b (+ docs follow-up); not pushed/deployed; awaiting owner go-ahead",
+    "commits": ["927d84b"],
+    "verification": "web 500/105 tests, web typecheck/build, Playwright sandbox-v2 1/1, e2e typecheck, ESLint/Prettier",
+    "productionUnchanged": "7ae671f2-dfe7-4801-a1d9-f2d9bf1e5b48"
+  },
   "uiV2": {
     "localStorageKey": "nexter-ui-version",
     "values": ["legacy", "v2"],

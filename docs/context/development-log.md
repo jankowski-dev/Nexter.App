@@ -2,6 +2,21 @@
 
 Append-only engineering journal (newest first). Each entry: date, batch, what was investigated/changed, verification, lessons/follow-ups.
 
+## 2026-12-20 — Sandbox V2 report return control «К журналу» (local, not deployed)
+
+**Trigger:** owner opened a production report summary and could not find a way back to the runs list (the report header breadcrumb had been removed in the redesign; only the footer «Готово» below the fold remained).
+
+### What changed
+
+- `sandbox-v2-report.tsx`: completed report `.sandbox-v2-report-bar` now starts with a shared UI Kit ghost `Button` (`.sandbox-v2-back-btn.sandbox-v2-report-back`) with `ChevronLeftIcon`, visible label `К журналу`, title `Вернуться к списку прогонов`, calling `onBack` → `closeReport` → journal. Non-completed states already show the «Журнал» back button; footer «Готово» still returns to the journal.
+- `sandbox-v2.css`: `.sandbox-v2-report-back { margin-top: 0; flex: none; }`.
+- Tests: `sandbox-v2-report.test.tsx` asserts `sandbox-v2-report-back`, `К журналу`, title; `sandbox-v2.spec.ts` asserts the back button visible in `.sandbox-v2-report-bar` and clicks `К журналу` on mobile after opening the report, expecting `Журнал экспериментов` heading again.
+
+### Verification
+
+- `@nexter/web` typecheck + build green; full web Vitest **500 passed / 105 files**; Playwright `sandbox-v2.spec.ts` 1/1 (Studio + UI 2.0 1920×1080 + 390 mobile, screenshot `10-report-overview.png` shows `‹ К журналу` left of the tabs); e2e typecheck; ESLint/Prettier clean.
+- Local commit `927d84b`; not pushed/deployed. Production remains `7ae671f2-dfe7-4801-a1d9-f2d9bf1e5b48` (`assets/index-BMsE2_5K.js` / `assets/index-Bbq6yNjj.css`).
+
 ## 2026-12-20 — Sandbox V2 report polish deployed (header tabs, clean hero, two-tier metrics panel)
 
 **Trigger:** owner approved the final local report variant ("По дизайну песочницы - ок, последний вариант устраивает более-менее, давай в продакшн его") after three feedback rounds.
