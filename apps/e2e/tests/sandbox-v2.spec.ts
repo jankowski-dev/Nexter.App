@@ -1107,7 +1107,8 @@ test('Sandbox UI 2.0 Variant B: journal, library, tokens, wizard, report and mob
     'aria-selected',
     'true',
   );
-  await expect(page.locator('.sandbox-v2-report-bar .sandbox-v2-back-btn')).toHaveCount(0);
+  await expect(page.locator('.sandbox-v2-report-bar .sandbox-v2-back-btn')).toBeVisible();
+  await expect(page.locator('.sandbox-v2-report-bar')).toContainText('К журналу');
   await expect(page.locator('.sandbox-v2-report-bar h2')).toHaveCount(0);
   await expect(page.getByText('+12,50%').first()).toBeVisible();
   await expect(page.getByText('Сверка пройдена')).toBeVisible();
@@ -1187,4 +1188,6 @@ test('Sandbox UI 2.0 Variant B: journal, library, tokens, wizard, report and mob
     ),
   ).toBeLessThanOrEqual(0);
   await shot('15-mobile-report.png');
+  await page.getByRole('button', { name: 'К журналу' }).click();
+  await expect(page.getByRole('heading', { name: 'Журнал экспериментов' })).toBeVisible();
 });

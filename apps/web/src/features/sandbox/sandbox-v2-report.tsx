@@ -1387,6 +1387,14 @@ export function SandboxV2Report({
     <div className="sandbox-v2 sandbox-v2--report">
       {completed ? (
         <div className="sandbox-v2-report-bar">
+          <Button
+            variant="ghost"
+            className="sandbox-v2-back-btn sandbox-v2-report-back"
+            onClick={onBack}
+            title="Вернуться к списку прогонов"
+          >
+            <ChevronLeftIcon className="h-4 w-4" />К журналу
+          </Button>
           <Tabs
             value={section}
             options={sandboxV2ReportSections.map((item) => {

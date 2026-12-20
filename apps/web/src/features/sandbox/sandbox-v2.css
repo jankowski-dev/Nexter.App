@@ -1779,6 +1779,11 @@ html[data-ui='v2'][data-ui-scope='trading-finance'] .sandbox-v2-report-bar {
   flex-wrap: wrap;
 }
 
+html[data-ui='v2'][data-ui-scope='trading-finance'] .sandbox-v2-report-back {
+  margin-top: 0;
+  flex: none;
+}
+
 html[data-ui='v2'][data-ui-scope='trading-finance'] .sandbox-v2-report-tabs {
   flex: 1 1 620px;
   min-width: 0;

@@ -245,8 +245,11 @@ describe('sandbox v2 report', () => {
     expect(html).toContain('ui-tab--active');
     expect(html).not.toContain('sandbox-v2-report-nav');
     expect(html).not.toContain('sandbox-v2-report-layout');
-    expect(html).not.toContain('sandbox-v2-back-btn');
     expect(html).not.toContain('sandbox-v2-report-title');
+    // Completed report keeps a visible return control to the runs journal.
+    expect(html).toContain('sandbox-v2-report-back');
+    expect(html).toContain('К журналу');
+    expect(html).toContain('Вернуться к списку прогонов');
     // Overview: compact hero facts + one wide metrics panel (4 headline + 4 secondary metrics).
     expect(html).toContain('sandbox-v2-hero-summary');
     expect(html).toContain('sandbox-v2-hero-facts');
