@@ -89,7 +89,7 @@
 - Root workspace typecheck (all packages + API + web + e2e), web typecheck and e2e typecheck green; web build green (`assets/index-CTqnhgUW.js` 1,995,797 bytes / `assets/index-CLEB29JS.css` 539,431 bytes); changed-path ESLint/Prettier clean.
 - Playwright (`nexter_test`, rebuilt web): `sandbox-v2.spec.ts` 1 (mocked API full flow incl. mobile 390 no horizontal overflow), `sandbox-factory.spec.ts` 1 (legacy), `trading-navigation-performance.spec.ts` 1, `ui-v2-remaining.spec.ts` 1, `phase5.spec.ts` 1, `mobile.spec.ts` 1 — all green.
 - Screenshots reviewed: `sandbox-v2-shots/01-journal.png` … `15-mobile-report.png` (journal, library, tokens, wizard steps 1–4, preflight gap, partial confirm, queued report, completed report overview/chart/decisions, note drawer, mobile journal/report).
-- No API/schema/ledger/engine/report-hash changes; 67 migrations unchanged. No backup/deploy performed — awaiting explicit owner approval.
+- No API/schema/ledger/engine/report-hash changes; 67 migrations unchanged. Local commit `6f62a08` (not pushed). No backup/deploy performed — awaiting explicit owner approval.
 
 ## Independent review (2026-12-20) — PASS WITH CHANGES, all findings addressed
 

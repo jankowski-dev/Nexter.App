@@ -38,7 +38,7 @@ Append-only engineering journal (newest first). Each entry: date, batch, what wa
 - Web Vitest: **500 passed / 105 files**; targeted sandbox suites `21 files / 125 tests`; root workspace typecheck, web + e2e typecheck green; web build green; changed-path ESLint/Prettier clean.
 - Playwright (`nexter_test`, rebuilt web): `sandbox-v2.spec.ts` 1, `sandbox-factory.spec.ts` 1 (legacy), `trading-navigation-performance.spec.ts` 1, `ui-v2-remaining.spec.ts` 1, `phase5.spec.ts` 1, `mobile.spec.ts` 1 — all green after the review fixes and rebuild (sandbox-v2 from the updated bundle; 5 regression specs on the updated bundle).
 - Screenshots (`C:\Users\user\AppData\Local\Temp\opencode\sandbox-v2-shots`): `01-journal` … `15-mobile-report` reviewed (journal, library, tokens, wizard steps 1–4, preflight gap state, partial confirm, queued report, completed report overview/chart/decisions, note drawer, mobile journal/report). Full-page screenshot of the confirm dialog dims only the viewport; sticky wizard footer below the fold is a full-page screenshot artifact, not a z-index bug.
-- Pre-deploy backup/deployment: not performed — awaiting explicit owner deploy approval.
+- Local commit: `6f62a08` (`feat(sandbox): integrate UI 2.0 Variant B experiment workflow`), not pushed. Pre-deploy backup/deployment: not performed — awaiting explicit owner deploy approval.
 
 ## 2026-12-20 — Robot sheets Variant A + manual-trading footer
 
