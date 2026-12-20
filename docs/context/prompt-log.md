@@ -2,6 +2,11 @@
 
 Record of owner requests/batches, their interpretation and where outcomes are recorded. Gists preserve intent, not verbatim long prompts. Newest first.
 
+## 2026-12-20 — Sandbox V2 report design approved and deployed
+
+- **Request gist:** after reviewing the third iteration of the report overview preview, owner approved: "По дизайну песочницы - ок, последний вариант устраивает более-менее, давай в продакшн его."
+- **Outcome:** backed up production (`nexter-2026-12-20T13-35-59-000Z.dump.enc`, round-trip verified), pushed commits `34ab9af`, `ae92c43`, `f61847e`, `5010e95`, `959b9ac` to `origin/main`, Railway deployment `7ae671f2-dfe7-4801-a1d9-f2d9bf1e5b48` reached `SUCCESS` (created `2026-12-20T13:37:33.820Z`), production bundle `assets/index-BMsE2_5K.js` / `assets/index-Bbq6yNjj.css`, verified `/health`/`/ready` 200, `/ui-config.js` no-store true, 17 routes 200, unauth APIs 401, migrations 67, report-polish JS/CSS markers present and old metrics/nav classes absent. Rollback target `141be0c3-90cd-4fa2-8b64-3cf29b221137` (`09f1f22`) or UI 2.0 toggle off / `UI_V2_ENABLED=false`. Plan `docs/superpowers/plans/2026-12-20-sandbox-v2-report-tabs.md`.
+
 ## 2026-12-20 — Owner instruction: journals on every iteration (Context Pool discipline)
 
 - **Request gist:** "не забывай об этом, пометь себе, что при каждой итерации изменений нужно вносить записи в журналы, чтобы при сжатии контекста или смене агента он знал об этом всем и мне не приходилось заново ему рассказывать."

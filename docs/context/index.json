@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "Nexter",
-  "updatedAt": "2026-12-20T16:50:00Z",
+  "updatedAt": "2026-12-20T13:45:00Z",
   "owner": "single-owner private finance app",
   "production": {
     "url": "https://nexter.up.railway.app",
@@ -9,10 +9,10 @@
     "railwayProject": "Nexter System",
     "migrations": 67,
     "uiV2EnabledDefault": true,
-    "deploymentId": "141be0c3-90cd-4fa2-8b64-3cf29b221137",
-    "codeCommit": "09f1f22",
-    "webBundle": "assets/index-DJa7X_aT.js",
-    "webCss": "assets/index-CY0Ri7WC.css"
+    "deploymentId": "7ae671f2-dfe7-4801-a1d9-f2d9bf1e5b48",
+    "codeCommit": "959b9ac",
+    "webBundle": "assets/index-BMsE2_5K.js",
+    "webCss": "assets/index-Bbq6yNjj.css"
   },
   "quickLinks": {
     "agentContract": "AGENTS.md",
@@ -30,29 +30,20 @@
   },
   "currentBatch": {
     "date": "2026-12-20",
-    "name": "Sandbox UI 2.0 Variant B «Эксперимент»",
-    "plan": "docs/superpowers/plans/2026-12-20-sandbox-experiment-v2.md",
-    "status": "deployed and verified in production (2026-12-20); report follow-up commits 34ab9af/ae92c43/f61847e are local only (not pushed/deployed), awaiting owner review",
-    "migration": "none (67 migrations remain)",
-    "preDeployBackup": "C:\\Users\\user\\nexter-backups\\nexter-2026-12-20T06-24-05-000Z.dump.enc",
-    "backupDumpSha256": "0009a66b0f0e549cd1c95f89ed9fbf9d1db625fdd407205409d32fdc086f7e4e",
-    "backupEncryptedSha256": "16556b748f1f3ac73f8925c57b013ca5912c7e48c0d24a9946f8ccd1ab614053",
-    "rollbackDeployment": "bc446939-a61a-4fec-800f-e35901dff9a6",
-    "codeCommit": "09f1f22",
-    "deploymentId": "141be0c3-90cd-4fa2-8b64-3cf29b221137",
-    "webBundle": "assets/index-DJa7X_aT.js",
-    "webCss": "assets/index-CY0Ri7WC.css"
-  },
-  "localFollowUp": {
-    "date": "2026-12-20",
-    "name": "Sandbox V2 report polish (tabs, equal-height cards, clean UI-kit hero, two-tier metrics panel)",
+    "name": "Sandbox UI 2.0 Variant B «Эксперимент» + report polish (header tabs, clean hero, two-tier metrics panel)",
     "plan": "docs/superpowers/plans/2026-12-20-sandbox-v2-report-tabs.md",
-    "status": "local only — not pushed/deployed; awaiting owner review",
-    "commits": ["34ab9af", "ae92c43", "f61847e"],
-    "preview": "design-preview/sandbox-lab/shots/report-followup/index.html (untracked)",
-    "screenshots": "Studio + UI 2.0 at 1920x1080 desktop, 390px mobile",
-    "productionUnchanged": "141be0c3-90cd-4fa2-8b64-3cf29b221137"
+    "status": "deployed and verified in production (2026-12-20)",
+    "migration": "none (67 migrations remain)",
+    "preDeployBackup": "C:\\Users\\user\\nexter-backups\\nexter-2026-12-20T13-35-59-000Z.dump.enc",
+    "backupDumpSha256": "4c1bf847ef12a00c448cbac298d1e10822f6edf4cbe93ae5121cb4b5a8fddb35",
+    "backupEncryptedSha256": "ecf3ea89fdde362a6f9edd06d9969484f210a12e003daf628cbfa33ee6b883f4",
+    "rollbackDeployment": "141be0c3-90cd-4fa2-8b64-3cf29b221137",
+    "codeCommit": "959b9ac",
+    "deploymentId": "7ae671f2-dfe7-4801-a1d9-f2d9bf1e5b48",
+    "webBundle": "assets/index-BMsE2_5K.js",
+    "webCss": "assets/index-Bbq6yNjj.css"
   },
+  "localFollowUp": null,
   "uiV2": {
     "localStorageKey": "nexter-ui-version",
     "values": ["legacy", "v2"],

@@ -2,6 +2,23 @@
 
 Append-only engineering journal (newest first). Each entry: date, batch, what was investigated/changed, verification, lessons/follow-ups.
 
+## 2026-12-20 — Sandbox V2 report polish deployed (header tabs, clean hero, two-tier metrics panel)
+
+**Trigger:** owner approved the final local report variant ("По дизайну песочницы - ок, последний вариант устраивает более-менее, давай в продакшн его") after three feedback rounds.
+
+### Deployment
+
+- Pushed `34ab9af`, `ae92c43`, `f61847e`, `5010e95`, `959b9ac` to `origin/main` (docs-only commit `959b9ac` included the report-polish code changes since `334da5b`; Railway watched files triggered).
+- Pre-deploy encrypted backup `nexter-2026-12-20T13-35-59-000Z.dump.enc` round-trip verified (xz 29,467,184 bytes SHA-256 `61e22ff36d67403df4ac05577e5e63c212626576e949920fd57229d320f6fccb`; dump 120,593,363 bytes SHA-256 `4c1bf847ef12a00c448cbac298d1e10822f6edf4cbe93ae5121cb4b5a8fddb35`; encrypted 120,593,398 bytes SHA-256 `ecf3ea89fdde362a6f9edd06d9969484f210a12e003daf628cbfa33ee6b883f4`; `pg_restore --list` 646 lines / 94 TABLE DATA); temporary dumps/chunks removed.
+- Railway deployment `7ae671f2-dfe7-4801-a1d9-f2d9bf1e5b48` reached `SUCCESS` (created `2026-12-20T13:37:33.820Z`, commit `959b9ac`); previous `141be0c3-90cd-4fa2-8b64-3cf29b221137` (`09f1f22`) is rollback target.
+- Production bundle `assets/index-BMsE2_5K.js` (1,927,491 bytes) / `assets/index-Bbq6yNjj.css` (542,305 bytes), 200 immutable.
+
+### Production verification
+
+- `/health` 200, `/ready` 200 (`database: ok`), `/ui-config.js` 200 `no-store` `true`, 17 routes 200, unauthenticated `/api/v1/settings`/`/api/v1/dashboard/summary`/`/api/v1/portfolio/token-summaries`/`/api/v1/finance/summary` 401, migration count 67 (`psql`), assets 200 immutable.
+- JS markers present: `sandbox-v2-report-tabs`, `sandbox-v2-report-bar`, `sandbox-v2-metrics-panel`, `sandbox-v2-hero-summary`, `sandbox-v2-metric-main`, `sandbox-v2-metric-mini-line`, `sandbox-v2-panel-glyph`, `Журнал экспериментов`, `Библиотека стратегий`, `Токены и покрытие истории`; old `sandbox-v2-metrics-grid`, `sandbox-v2-metric-card`, `sandbox-v2-stats-board`, `sandbox-v2-report-nav` absent. CSS markers present: `sandbox-v2-report-tabs`, `sandbox-v2-metrics-panel`, `sandbox-v2-metrics-primary`, `sandbox-v2-metrics-secondary`, `sandbox-v2-hero-summary`, `sandbox-v2-panel-glyph`, `--nx-primary`, `trading-finance`, `sandbox-v2-verdict-segmented`; old `sandbox-v2-report-nav`, `sandbox-v2-report-layout`, `sandbox-v2-metrics-grid`, `sandbox-v2-stats-board`, `sandbox-v2-metric-card` absent.
+- Docs updated: `changelog.md` release entry, `current-state.md` (deployment/bundle/rollback/backup/verification/handoff), `decisions.md`, `plans-index.md` (report plan now `deployed`), `prompt-log.md`, `AGENTS.md`, `index.json` (`production`/`currentBatch`/`localFollowUp`).
+
 ## 2026-12-20 — Context Pool closeout rule made mandatory on every iteration
 
 **Trigger:** owner asked to remember and explicitly note that every iteration of changes must write to the journals so that after context compression or an agent switch the next agent knows everything without the owner re-explaining.
