@@ -89,7 +89,17 @@
 - Root workspace typecheck (all packages + API + web + e2e), web typecheck and e2e typecheck green; web build green (`assets/index-CTqnhgUW.js` 1,995,797 bytes / `assets/index-CLEB29JS.css` 539,431 bytes); changed-path ESLint/Prettier clean.
 - Playwright (`nexter_test`, rebuilt web): `sandbox-v2.spec.ts` 1 (mocked API full flow incl. mobile 390 no horizontal overflow), `sandbox-factory.spec.ts` 1 (legacy), `trading-navigation-performance.spec.ts` 1, `ui-v2-remaining.spec.ts` 1, `phase5.spec.ts` 1, `mobile.spec.ts` 1 — all green.
 - Screenshots reviewed: `sandbox-v2-shots/01-journal.png` … `15-mobile-report.png` (journal, library, tokens, wizard steps 1–4, preflight gap, partial confirm, queued report, completed report overview/chart/decisions, note drawer, mobile journal/report).
-- No API/schema/ledger/engine/report-hash changes; 67 migrations unchanged. Local commit `6f62a08` (not pushed). No backup/deploy performed — awaiting explicit owner approval.
+- No API/schema/ledger/engine/report-hash changes; 67 migrations unchanged.
+- Commits `6f62a08` (code) + `09f1f22` (docs) pushed to `origin/main`.
+- Pre-deploy encrypted backup: `C:\Users\user\nexter-backups\nexter-2026-12-20T06-24-05-000Z.dump.enc` (120,999,032 bytes; plaintext 120,998,997 bytes; xz 29,543,464 bytes SHA-256 `598cc89096c1ac831c5b431322d6b969b3731c3fbb5a106d8b345141bfb23e04`; dump SHA-256 `0009a66b0f0e549cd1c95f89ed9fbf9d1db625fdd407205409d32fdc086f7e4e`; encrypted SHA-256 `16556b748f1f3ac73f8925c57b013ca5912c7e48c0d24a9946f8ccd1ab614053`; createdAt `2026-12-20T06:24:19.359Z`; `pg_restore --list` 646 lines / 94 TABLE DATA; round-trip verified).
+
+## Deployment and production verification
+
+- Railway deployment `141be0c3-90cd-4fa2-8b64-3cf29b221137` reached `SUCCESS` (created `2026-12-20T06:25:04.353Z`, commit `09f1f22`).
+- Production bundle `assets/index-DJa7X_aT.js` (1,925,332 bytes) / `assets/index-CY0Ri7WC.css` (539,417 bytes), both 200 `Cache-Control: public, max-age=31536000, immutable`.
+- `/health` 200, `/ready` 200 (`database: ok`), `/ui-config.js` 200 `no-store` `true`; 17 checked routes 200; unauthenticated `/api/v1/settings`, `/api/v1/dashboard/summary`, `/api/v1/portfolio/token-summaries`, `/api/v1/finance/summary` 401; migration count 67; assets 200 immutable.
+- JS markers present: `sandbox-v2`, `Журнал экспериментов`, `Библиотека стратегий`, `Токены и покрытие истории`, `Готовые пресеты`, `Проверить и запустить`, `sandbox-v2-launch`, `sandbox-v2-report-layout`, `sandbox-v2-wizard`, `sandbox-v2-chart-marker-ring`, `К эксперименту`, `Повторить`, legacy `trading-section-layout`, `data-trading-content`, `toc-market-tape`, `robot-sheet`. CSS markers present: `sandbox-v2`, `sandbox-v2-kpis`, `sandbox-v2-report-layout`, `sandbox-v2-chart-marker-ring`, `sandbox-v2-verdict-segmented`, `--nx-primary`, `trading-finance`, `ui-segmented-option[data-tone=danger]`.
+- Rollback target: `bc446939-a61a-4fec-800f-e35901dff9a6` (`73f5e8a`), or disable UI 2.0 / `UI_V2_ENABLED=false`. No schema/data rollback required.
 
 ## Independent review (2026-12-20) — PASS WITH CHANGES, all findings addressed
 

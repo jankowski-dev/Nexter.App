@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "Nexter",
-  "updatedAt": "2026-12-20T03:45:00Z",
+  "updatedAt": "2026-12-20T06:40:00Z",
   "owner": "single-owner private finance app",
   "production": {
     "url": "https://nexter.up.railway.app",
@@ -9,10 +9,10 @@
     "railwayProject": "Nexter System",
     "migrations": 67,
     "uiV2EnabledDefault": true,
-    "deploymentId": "bc446939-a61a-4fec-800f-e35901dff9a6",
-    "codeCommit": "73f5e8a",
-    "webBundle": "assets/index-CYB9ygTS.js",
-    "webCss": "assets/index-C9iz_4J4.css"
+    "deploymentId": "141be0c3-90cd-4fa2-8b64-3cf29b221137",
+    "codeCommit": "09f1f22",
+    "webBundle": "assets/index-DJa7X_aT.js",
+    "webCss": "assets/index-CY0Ri7WC.css"
   },
   "quickLinks": {
     "agentContract": "AGENTS.md",
