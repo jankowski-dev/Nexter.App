@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "Nexter",
-  "updatedAt": "2026-12-20T15:50:00Z",
+  "updatedAt": "2026-12-20T16:25:00Z",
   "owner": "single-owner private finance app",
   "production": {
     "url": "https://nexter.up.railway.app",

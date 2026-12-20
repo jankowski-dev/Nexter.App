@@ -432,10 +432,12 @@ test('Sandbox UI 2.0 Variant B: journal, library, tokens, wizard, report and mob
 }) => {
   test.setTimeout(240_000);
   await setupOwner(page);
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto('/settings/interface');
+  await page.getByRole('button', { name: 'Студия', exact: true }).click();
   await page.getByRole('button', { name: 'Включить UI 2.0', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-ui', 'v2');
+  await expect(page.locator('html')).toHaveAttribute('data-design', 'studio');
 
   const shotsDir = process.env.SANDBOX_V2_SHOTS_DIR;
   if (shotsDir) mkdirSync(shotsDir, { recursive: true });

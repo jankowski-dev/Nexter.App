@@ -1,5 +1,4 @@
 import { NavIcon } from '@/components/nav-icon';
-import { OmIcon, type OmIconName } from '@/components/ui/om-icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -311,45 +310,6 @@ function SandboxV2NoteDrawer({
   );
 }
 
-type StatTone = 'primary' | 'success' | 'danger' | 'sky' | 'neutral';
-
-const STAT_TONE_CLASS: Record<StatTone, string> = {
-  primary: 'is-primary',
-  success: 'is-success',
-  danger: 'is-danger',
-  sky: 'is-sky',
-  neutral: 'is-neutral',
-};
-
-function StatCell({
-  icon,
-  tone,
-  label,
-  value,
-  sub,
-  valueClass,
-}: {
-  icon: OmIconName;
-  tone: StatTone;
-  label: string;
-  value: string;
-  sub: string;
-  valueClass?: string;
-}) {
-  return (
-    <div className="sandbox-v2-stat-cell">
-      <div className="sandbox-v2-stat-top">
-        <span className={`sandbox-v2-stat-icon ${STAT_TONE_CLASS[tone]}`}>
-          <OmIcon name={icon} />
-        </span>
-        <span className="sandbox-v2-stat-label">{label}</span>
-      </div>
-      <b className={`sandbox-v2-stat-value ${valueClass ?? ''}`}>{value}</b>
-      <span className="sandbox-v2-stat-sub">{sub}</span>
-    </div>
-  );
-}
-
 function TableWrap({ children }: { children: React.ReactNode }) {
   return <div className="sandbox-v2-table-wrap">{children}</div>;
 }
@@ -380,24 +340,21 @@ function ReportOverview({
   return (
     <div className="sandbox-v2-overview">
       <section className="sandbox-v2-overview-hero">
-        <div className="sandbox-v2-overview-hero-left">
+        <div className="sandbox-v2-hero-summary">
           <span className="sandbox-v2-eyebrow">Доходность к начальному капиталу</span>
           <div className={`sandbox-v2-overview-return ${positive ? 'is-pos' : 'is-neg'}`}>
             {formatPct(metrics.totalReturnPct)}
           </div>
           <div className="sandbox-v2-hero-facts">
-            <div className="sandbox-v2-hero-fact">
-              <span>Капитал</span>
-              <b>{formatUsd(metrics.finalEquityUsd)}</b>
-            </div>
-            <div className="sandbox-v2-hero-fact">
-              <span>PL</span>
-              <b className={valueToneClass(plUsd)}>{formatSignedUsd(plUsd)}</b>
-            </div>
-            <div className="sandbox-v2-hero-fact">
-              <span>Старт</span>
-              <b>{formatUsd(metrics.initialCapitalUsd)}</b>
-            </div>
+            <span>
+              Капитал <b>{formatUsd(metrics.finalEquityUsd)}</b>
+            </span>
+            <span>
+              PL <b className={valueToneClass(plUsd)}>{formatSignedUsd(plUsd)}</b>
+            </span>
+            <span>
+              Старт <b>{formatUsd(metrics.initialCapitalUsd)}</b>
+            </span>
           </div>
           <div className="sandbox-v2-badges">
             <Badge tone={sandboxV2VerdictTones[replay.verdict]}>
@@ -432,82 +389,79 @@ function ReportOverview({
         </div>
       </section>
 
-      <section className="sandbox-v2-stats-board" aria-label="Показатели прогона">
-        <div className="sandbox-v2-stats-head">
-          <span className="sandbox-v2-stats-glyph">
-            <OmIcon name="activity" />
-          </span>
-          <h3>Показатели прогона</h3>
-          <p>Доходность, риск и издержки</p>
-          <span className="sandbox-v2-stats-period">
-            {sandboxReplayPeriodLabel(replay.periodDays)} · 1h
-          </span>
+      <Card className="sandbox-v2-metrics-panel" aria-label="Показатели прогона">
+        <div className="sandbox-v2-metrics-head">
+          <div>
+            <h3>Показатели прогона</h3>
+            <p>Доходность, риск и издержки</p>
+          </div>
+          <Badge tone="neutral">{sandboxReplayPeriodLabel(replay.periodDays)} · 1h</Badge>
         </div>
-        <div className="sandbox-v2-stats-grid">
-          <StatCell
-            icon="wallet"
-            tone="primary"
-            label="Итоговый капитал"
-            value={formatUsd(metrics.finalEquityUsd)}
-            sub={`Свободно ${formatUsd(metrics.finalCashUsd)}`}
-          />
-          <StatCell
-            icon="trending"
-            tone={positive ? 'success' : 'danger'}
-            label="Доходность"
-            value={formatPct(metrics.totalReturnPct)}
-            sub="К начальному капиталу"
-            valueClass={valueToneClass(metrics.totalReturnPct)}
-          />
-          <StatCell
-            icon="shield"
-            tone="danger"
-            label="Макс. просадка"
-            value={formatPct(metrics.maxDrawdownPct).replace(/^[-+]/, '')}
-            sub="От пика капитала"
-            valueClass="is-neg"
-          />
-          <StatCell
-            icon="scale"
-            tone="primary"
-            label="Profit factor"
-            value={formatRatio(metrics.profitFactor)}
-            sub="Доход / убыток"
-          />
-          <StatCell
-            icon="target"
-            tone="success"
-            label="Win rate"
-            value={winRate}
-            sub={`${metrics.wins} прибыльных · ${metrics.losses} убыточных`}
-          />
-          <StatCell
-            icon="activity"
-            tone="sky"
-            label="Сделки"
-            value={String(metrics.tradeCount)}
-            sub={
-              metrics.averageWinUsd !== null
+        <div className="sandbox-v2-metrics-primary">
+          <div className="sandbox-v2-metric-main">
+            <span className="sandbox-v2-metric-label">Итоговый капитал</span>
+            <b className="sandbox-v2-metric-value">{formatUsd(metrics.finalEquityUsd)}</b>
+            <span className="sandbox-v2-metric-sub">
+              Свободно {formatUsd(metrics.finalCashUsd)}
+            </span>
+          </div>
+          <div className="sandbox-v2-metric-main">
+            <span className="sandbox-v2-metric-label">Доходность</span>
+            <b className={`sandbox-v2-metric-value ${valueToneClass(metrics.totalReturnPct)}`}>
+              {formatPct(metrics.totalReturnPct)}
+            </b>
+            <span className="sandbox-v2-metric-sub">К начальному капиталу</span>
+          </div>
+          <div className="sandbox-v2-metric-main">
+            <span className="sandbox-v2-metric-label">Макс. просадка</span>
+            <b className="sandbox-v2-metric-value is-neg">
+              {formatPct(metrics.maxDrawdownPct).replace(/^[-+]/, '')}
+            </b>
+            <span className="sandbox-v2-metric-sub">От пика капитала</span>
+          </div>
+          <div className="sandbox-v2-metric-main">
+            <span className="sandbox-v2-metric-label">Profit factor</span>
+            <b className="sandbox-v2-metric-value">{formatRatio(metrics.profitFactor)}</b>
+            <span className="sandbox-v2-metric-sub">Доход / убыток</span>
+          </div>
+        </div>
+        <div className="sandbox-v2-metrics-secondary">
+          <div className="sandbox-v2-metric-mini">
+            <div className="sandbox-v2-metric-mini-line">
+              <span>Win rate</span>
+              <b>{winRate}</b>
+            </div>
+            <span className="sandbox-v2-metric-sub">
+              {metrics.wins} прибыльных · {metrics.losses} убыточных
+            </span>
+          </div>
+          <div className="sandbox-v2-metric-mini">
+            <div className="sandbox-v2-metric-mini-line">
+              <span>Сделки</span>
+              <b>{metrics.tradeCount}</b>
+            </div>
+            <span className="sandbox-v2-metric-sub">
+              {metrics.averageWinUsd !== null
                 ? `Средний выигрыш ${formatUsd(metrics.averageWinUsd)}`
-                : 'Закрытые и открытые'
-            }
-          />
-          <StatCell
-            icon="coins"
-            tone="neutral"
-            label="Комиссии"
-            value={formatUsd(metrics.feesPaidUsd)}
-            sub="Бумажные издержки"
-          />
-          <StatCell
-            icon="clock"
-            tone="sky"
-            label="Время в рынке"
-            value={timeInMarket}
-            sub={`Средняя экспозиция ${averageExposure}`}
-          />
+                : 'Закрытые и открытые'}
+            </span>
+          </div>
+          <div className="sandbox-v2-metric-mini">
+            <div className="sandbox-v2-metric-mini-line">
+              <span>Комиссии</span>
+              <b>{formatUsd(metrics.feesPaidUsd)}</b>
+            </div>
+            <span className="sandbox-v2-metric-sub">Бумажные издержки</span>
+          </div>
+          <div className="sandbox-v2-metric-mini">
+            <div className="sandbox-v2-metric-mini-line">
+              <span>Время в рынке</span>
+              <b>{timeInMarket}</b>
+            </div>
+            <span className="sandbox-v2-metric-sub">Средняя экспозиция {averageExposure}</span>
+          </div>
         </div>
-      </section>
+      </Card>
 
       <div className="sandbox-v2-two-col">
         <Card className="sandbox-v2-panel">

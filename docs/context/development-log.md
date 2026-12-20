@@ -2,6 +2,24 @@
 
 Append-only engineering journal (newest first). Each entry: date, batch, what was investigated/changed, verification, lessons/follow-ups.
 
+## 2026-12-20 — Sandbox V2 report feedback round 3: clean UI-kit hero, two-tier metrics panel, Studio + UI 2.0 screenshots (local, not deployed)
+
+**Trigger:** owner rejected the round-2 blue hero accent line, called the hero UI bad, called the 8-cell metrics ribbon a chaotic enumeration of parameters, and asked why screenshots look like the old design instead of the new UI Kit.
+
+### What changed
+
+- **Screenshots in the owner's actual UI:** `sandbox-v2.spec.ts` now clicks `Студия` then `Включить UI 2.0` (asserts `data-ui="v2"` and `data-design="studio"`; icon-rail shell like the owner's workspace) and uses 1920×1080 for the desktop flow (390 for mobile). The old screenshots were default classic light shell (wide dark sidebar) — not the owner's Studio + UI 2.0 setup.
+- **Hero (`sandbox-v2-report.tsx` / `.css`):** removed the `::before` gradient stripe and radial-gradient decoration. Outer hero is a plain UI-kit card (`--nx-surface`, `--nx-border`, `--nx-shadow-card`, radius 16, 10px padding/gap, grid `minmax(250px,0.66fr) minmax(0,1.34fr)`). Left `.sandbox-v2-hero-summary` is a tinted `--nx-primary-soft` panel with `--nx-primary-border`, 27px return, inline `Капитал / PL / Старт` facts (no boxed tiles), badges. Right chart panel is `--nx-surface-2` with 92px chart and tighter head/axis.
+- **Metrics panel:** removed round-2 stats board (`StatCell`, icons, header gradient, 8-column ribbon). One shared `Card.sandbox-v2-metrics-panel` with header (title/subtitle + shared `Badge` `90 дней · 1h`), primary 4-column row (21px values: Итоговый капитал / Доходность / Макс. просадка / Profit factor), secondary 4-column row on `--nx-surface-2` with inline label + 14px value + sub (Win rate / Сделки / Комиссии / Время в рынке), 1px hairline grid; 2 columns at ≤1020px. Shared Card/Badge, `--nx-*` tokens only, font sizes ≥11px.
+- Kept: header tabs, no sidebar, equal-height cards, panel glyphs, non-completed state header.
+- Tests updated (`sandbox-v2-report.test.tsx`: hero summary/facts, metrics panel, 4 metric-main + 4 metric-mini, no stats board/metric cards, glyphs).
+
+### Verification
+
+- `@nexter/web` typecheck + build green; full web Vitest **500 passed / 105 files**; Playwright `sandbox-v2.spec.ts` 1/1; e2e typecheck; ESLint/Prettier clean.
+- Screenshots refreshed in Studio + UI 2.0: 1920px overview (clean compact hero ~170px, two-tier metrics panel), chart tab, 390px mobile; preview `design-preview/sandbox-lab/shots/report-followup/index.html` reloaded.
+- Local only; not pushed/deployed. Production remains `141be0c3-90cd-4fa2-8b64-3cf29b221137`.
+
 ## 2026-12-20 — Sandbox V2 report feedback round 2: compact hero, wide metrics board, UI polish (local, not deployed)
 
 **Trigger:** owner approved the header tabs, then asked to compact the hero (section 2: chart + left info take too much space), replace the eight oversized metric cards (section 3) with one wide block with parameters, and add a little UI because the overview felt flat/poor.

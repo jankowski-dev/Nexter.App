@@ -2,6 +2,11 @@
 
 Record of owner requests/batches, their interpretation and where outcomes are recorded. Gists preserve intent, not verbatim long prompts. Newest first.
 
+## 2026-12-20 — Sandbox V2 report feedback round 3: no blue stripe, clean UI-kit hero, tidy metrics panel
+
+- **Request gist:** (1) why is there some blue stripe; (2) hero UI is bad; (3) metrics are a chaotic enumeration of parameters — make more compact and beautiful; why are screenshots in the old design style when we work under the new UI Kit?
+- **Outcome:** removed hero accent stripe/gradient and rebuilt hero as clean UI-kit card with tinted summary panel + surface-2 chart panel; replaced 8-cell stats ribbon with one hierarchy panel (4 headline metrics 21px + 4 secondary compact rows on surface-2, hairline grid, shared Card/Badge, 11px+ text); screenshots now captured with Studio + UI 2.0 at 1920×1080 matching the owner's workspace (390 mobile). Verified locally: web 500/105 tests, web typecheck/build, Playwright `sandbox-v2` 1/1, e2e typecheck, ESLint/Prettier. Preview `design-preview/sandbox-lab/shots/report-followup/index.html` (untracked). Not pushed/deployed.
+
 ## 2026-12-20 — Sandbox V2 report feedback round 2: compact hero + wide metrics board + UI polish
 
 - **Request gist (with screenshot marks):** (1) section 1 tabs — good, likes it; (2) section 2 — chart and info on the left take too much space, make more compact; (3) section 3 — metric cards are oversized/redundant, make one wide block with parameters; overall add a bit of UI because it feels flat and poor.
