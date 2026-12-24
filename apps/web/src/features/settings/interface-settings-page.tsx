@@ -155,11 +155,16 @@ export function InterfaceSettingsPage() {
   const serverUiV2Enabled = (settings.data?.uiV2Enabled ?? true) && readServerUiV2Enabled();
   const uiV2Active = uiVersion === 'v2' && serverUiV2Enabled;
 
+  const signalTheme = theme !== 'studio';
+  const effectiveUiV2 = signalTheme ? true : uiV2Active;
+
   function changeTheme(next: ThemePreference) {
     writeTheme(next);
-    writeUiVersion('legacy');
+    if (next === 'studio') {
+      writeUiVersion('legacy');
+      setUiVersion('legacy');
+    }
     setTheme(next);
-    setUiVersion('legacy');
   }
 
   function toggleUiV2() {
@@ -187,18 +192,18 @@ export function InterfaceSettingsPage() {
         </CardTitle>
         <div className="mt-4 flex flex-wrap gap-2">
           <Button
-            variant={theme === 'light' ? 'primary' : 'secondary'}
-            onClick={() => changeTheme('light')}
-            aria-pressed={theme === 'light'}
+            variant={theme === 'signal' ? 'primary' : 'secondary'}
+            onClick={() => changeTheme('signal')}
+            aria-pressed={theme === 'signal'}
           >
-            Светлая
+            Signal
           </Button>
           <Button
-            variant={theme === 'dark' ? 'primary' : 'secondary'}
-            onClick={() => changeTheme('dark')}
-            aria-pressed={theme === 'dark'}
+            variant={theme === 'signal-dark' ? 'primary' : 'secondary'}
+            onClick={() => changeTheme('signal-dark')}
+            aria-pressed={theme === 'signal-dark'}
           >
-            Тёмная
+            Signal Dark
           </Button>
           <Button
             variant={theme === 'studio' ? 'primary' : 'secondary'}
@@ -207,53 +212,59 @@ export function InterfaceSettingsPage() {
           >
             Студия
           </Button>
-          <Button
-            variant={theme === 'financial' ? 'primary' : 'secondary'}
-            onClick={() => changeTheme('financial')}
-            aria-pressed={theme === 'financial'}
-          >
-            Финансовый
-          </Button>
         </div>
         <p className="mt-3 text-xs text-zinc-500">
-          Студия — экспериментальное оформление меню, шапки и Workspace.
+          Signal — основное оформление Nexter, светлая тема по умолчанию.
         </p>
+        <p className="mt-1 text-xs text-zinc-500">Signal Dark — тёмная версия Signal.</p>
         <p className="mt-1 text-xs text-zinc-500">
-          Финансовый — светлый редакционный стиль с иконным меню и пастельными карточками.
+          Студия — прежнее экспериментальное оформление меню, шапки и Workspace.
         </p>
-        <p className="mt-1 text-xs text-zinc-500">Откат — «Светлая».</p>
       </Card>
 
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle hint="UI 2.0 — экспериментальная дизайн-система. Сейчас включается только слой токенов, страницы переводятся поэтапно; обычный интерфейс остаётся доступен.">
-            UI 2.0 (эксперимент)
+          <CardTitle hint="UI 2.0 — дизайн-система Nexter. Signal всегда работает на UI 2.0; переключатель включает этот слой в Студии.">
+            UI 2.0
           </CardTitle>
-          <Badge tone={!serverUiV2Enabled ? 'warning' : uiV2Active ? 'success' : 'neutral'}>
-            {!serverUiV2Enabled ? 'Недоступен' : uiV2Active ? 'Включён' : 'Выключен'}
+          <Badge
+            tone={!signalTheme && !serverUiV2Enabled ? 'warning' : effectiveUiV2 ? 'success' : 'neutral'}
+          >
+            {!signalTheme && !serverUiV2Enabled
+              ? 'Недоступен'
+              : effectiveUiV2
+                ? 'Включён'
+                : 'Выключен'}
           </Badge>
         </div>
         <p className="mt-3 text-sm text-zinc-600">
-          Включает новый слой токенов и постепенный перевод разделов. По умолчанию приложение
-          работает на обычном интерфейсе.
+          {signalTheme
+            ? 'Signal всегда работает на UI 2.0. Переключатель действует только для Студии.'
+            : 'UI 2.0 включает новый слой токенов и оформление разделов. В Signal он включён всегда.'}
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <Button
-            variant={uiV2Active ? 'secondary' : 'primary'}
-            onClick={toggleUiV2}
-            disabled={!serverUiV2Enabled}
-            aria-pressed={uiV2Active}
-          >
-            {uiV2Active ? 'Выключить UI 2.0' : 'Включить UI 2.0'}
-          </Button>
-          {!serverUiV2Enabled ? (
-            <span className="text-xs text-zinc-500">UI 2.0 отключён на сервере</span>
-          ) : uiV2Active ? (
+          {signalTheme ? (
             <span className="text-xs text-zinc-500">
-              Откат — выключите переключатель или выберите любую тему выше.
+              Чтобы управлять слоем UI 2.0, выберите тему «Студия».
             </span>
           ) : (
-            <span className="text-xs text-zinc-500">Выбор запоминается в этом браузере.</span>
+            <>
+              <Button
+                variant={uiV2Active ? 'secondary' : 'primary'}
+                onClick={toggleUiV2}
+                disabled={!serverUiV2Enabled}
+                aria-pressed={uiV2Active}
+              >
+                {uiV2Active ? 'Выключить UI 2.0' : 'Включить UI 2.0'}
+              </Button>
+              {!serverUiV2Enabled ? (
+                <span className="text-xs text-zinc-500">UI 2.0 отключён на сервере</span>
+              ) : uiV2Active ? (
+                <span className="text-xs text-zinc-500">Откат — выключите переключатель.</span>
+              ) : (
+                <span className="text-xs text-zinc-500">Выбор запоминается в этом браузере.</span>
+              )}
+            </>
           )}
         </div>
       </Card>

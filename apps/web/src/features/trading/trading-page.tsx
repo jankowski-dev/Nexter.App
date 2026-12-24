@@ -12,7 +12,7 @@ import { SectionTabs } from '@/components/section-tabs';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { LoadingRows } from '@/components/ui/states';
 import { Tabs } from '@/components/ui/tabs';
-import { useFinancialDesign, useStudioDesign } from '@/lib/design';
+import { useStudioDesign } from '@/lib/design';
 import { useUi2Scope } from '@/lib/ui-v2';
 import { JournalPage, fetchAllJournalTransactions } from '../journal/journal-page';
 import { OrdersPage, fetchAllClosedGroups } from '../orders/orders-page';
@@ -137,7 +137,6 @@ export function TradingPage({ tab }: { tab: TradingTab }) {
     if (next === 'tokens') void prefetchTokensData(queryClient);
   }
   const studio = useStudioDesign();
-  const financial = useFinancialDesign();
   const ui2 = useUi2Scope();
   const routeByTab: Record<
     TradingTab,
@@ -183,7 +182,7 @@ export function TradingPage({ tab }: { tab: TradingTab }) {
       onChange={(next) => void navigate({ to: routeByTab[next] })}
       ariaLabel="Разделы трейдинга"
       role="tablist"
-      variant={studio ? 'underline' : financial ? 'financial' : 'default'}
+      variant={studio ? 'underline' : 'default'}
     />
   );
 

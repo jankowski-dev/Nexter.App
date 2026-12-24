@@ -15,7 +15,7 @@ import {
   updateFinanceDashboardAccounts,
 } from '@/lib/api';
 import { useConfirm } from '@/lib/confirm';
-import { useFinancialDesign, useStudioDesign } from '@/lib/design';
+import { useStudioDesign } from '@/lib/design';
 import { useUi2Scope } from '@/lib/ui-v2';
 import { toRussianError } from '@/lib/error-messages';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -79,7 +79,6 @@ export function FinancePage({
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const studio = useStudioDesign();
-  const financial = useFinancialDesign();
   const ui2 = useUi2Scope();
   const [operationDialog, setOperationDialog] = useState<{
     kind?: FinanceOperationKind;
@@ -240,7 +239,7 @@ export function FinancePage({
       onChange={(next) => void navigate({ to: routeByTab[next] })}
       ariaLabel="Разделы финансов"
       role="tablist"
-      variant={studio ? 'underline' : financial ? 'financial' : 'default'}
+      variant={studio ? 'underline' : 'default'}
     />
   );
 

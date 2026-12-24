@@ -1,12 +1,33 @@
-export type ThemePreference = 'light' | 'dark' | 'studio' | 'financial';
+export type ThemePreference = 'signal' | 'signal-dark' | 'studio';
+export type ResolvedTheme = 'light' | 'dark';
 export type UiVersion = 'legacy' | 'v2';
 export type Ui2Scope = 'settings-workspace' | 'trading-finance' | null;
 
 export interface DocumentAppearance {
-  theme: 'light' | 'dark';
-  design: 'studio' | 'financial' | null;
+  theme: ResolvedTheme;
+  design: 'signal' | 'studio';
   ui: 'v2' | null;
   themeColor: string;
+}
+
+export const DEFAULT_THEME: ThemePreference = 'signal';
+
+const LEGACY_THEME_MAP: Readonly<Record<string, ThemePreference>> = {
+  light: 'signal',
+  dark: 'signal-dark',
+  financial: 'signal',
+};
+
+export function isSignalTheme(theme: ThemePreference): boolean {
+  return theme === 'signal' || theme === 'signal-dark';
+}
+
+export function normalizeTheme(value: string | null | undefined): ThemePreference {
+  if (value === 'signal' || value === 'signal-dark' || value === 'studio') return value;
+  if (value && Object.prototype.hasOwnProperty.call(LEGACY_THEME_MAP, value)) {
+    return LEGACY_THEME_MAP[value]!;
+  }
+  return DEFAULT_THEME;
 }
 
 declare global {
@@ -83,16 +104,25 @@ export const idleLockOptions = [
 
 export function readTheme(): ThemePreference {
   try {
-    const value = localStorage.getItem(THEME_KEY);
-    return value === 'dark' || value === 'studio' || value === 'financial' ? value : 'light';
+    const stored = localStorage.getItem(THEME_KEY);
+    const theme = normalizeTheme(stored);
+    // Migrate removed themes (light, dark, financial) once so pre-paint stays in sync.
+    if (stored !== null && stored !== theme && stored in LEGACY_THEME_MAP) {
+      try {
+        localStorage.setItem(THEME_KEY, theme);
+      } catch {
+        // Storage may be unavailable; the normalized value still applies.
+      }
+    }
+    return theme;
   } catch {
-    return 'light';
+    return DEFAULT_THEME;
   }
 }
 
 export function writeTheme(theme: ThemePreference): void {
   try {
-    localStorage.setItem(THEME_KEY, theme);
+    localStorage.setItem(THEME_KEY, normalizeTheme(theme));
   } catch {
     // Storage may be unavailable; the current session still uses the theme.
   }
@@ -126,26 +156,23 @@ export function resolveAppearance(
   uiVersion: UiVersion,
   serverUiV2Enabled: boolean,
 ): DocumentAppearance {
-  const resolvedTheme = theme === 'dark' ? 'dark' : 'light';
-  const design = theme === 'financial' ? 'financial' : theme === 'studio' ? 'studio' : null;
-  const ui = uiVersion === 'v2' && serverUiV2Enabled ? 'v2' : null;
+  if (isSignalTheme(theme)) {
+    const dark = theme === 'signal-dark';
+    // Signal is built on UI 2.0 tokens, so the layer is always on for it.
+    return {
+      theme: dark ? 'dark' : 'light',
+      design: 'signal',
+      ui: 'v2',
+      themeColor: dark ? '#0e1420' : '#f3f5f9',
+    };
+  }
 
+  const ui = uiVersion === 'v2' && serverUiV2Enabled ? 'v2' : null;
   return {
-    theme: resolvedTheme,
-    design,
+    theme: 'light',
+    design: 'studio',
     ui,
-    themeColor:
-      ui === 'v2'
-        ? resolvedTheme === 'dark'
-          ? '#111017'
-          : '#f5f6fa'
-        : theme === 'dark'
-          ? '#202329'
-          : design === 'financial'
-            ? '#c9c6d4'
-            : design === 'studio'
-              ? '#e7ebf1'
-              : '#f6f7f9',
+    themeColor: ui === 'v2' ? '#f5f6fa' : '#e7ebf1',
   };
 }
 
@@ -186,8 +213,10 @@ export function resolveUi2Scope(
   pathname: string,
   uiVersion: UiVersion,
   serverUiV2Enabled: boolean,
+  theme?: ThemePreference,
 ): Ui2Scope {
-  if (uiVersion !== 'v2' || !serverUiV2Enabled) return null;
+  const signal = theme !== undefined && isSignalTheme(theme);
+  if (!signal && (uiVersion !== 'v2' || !serverUiV2Enabled)) return null;
   if (isUi2Stage1Path(pathname)) return 'settings-workspace';
   if (isUi2TradingFinancePath(pathname)) return 'trading-finance';
   return null;
@@ -197,11 +226,7 @@ export function applyDocumentAppearance(appearance: DocumentAppearance): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   root.dataset.theme = appearance.theme;
-  if (appearance.design) {
-    root.dataset.design = appearance.design;
-  } else {
-    delete root.dataset.design;
-  }
+  root.dataset.design = appearance.design;
   if (appearance.ui === 'v2') {
     root.dataset.ui = 'v2';
   } else {

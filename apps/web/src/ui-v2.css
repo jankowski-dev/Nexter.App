@@ -177,12 +177,6 @@ html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trad
   color: var(--nx-text);
 }
 
-html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
-  #main
-  .financial-workspace {
-  color: var(--nx-text) !important;
-}
-
 /* Page canvas + typography */
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
   #main
@@ -403,10 +397,6 @@ html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trad
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
   #main
   .studio-workspace
-  .ui-card,
-html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
-  #main
-  .financial-workspace
   .ui-card {
   border: 1px solid var(--nx-border) !important;
   border-radius: var(--nx-radius-lg) !important;
@@ -1340,7 +1330,7 @@ html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trad
 /* Workspace cards and list rows */
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
   #main
-  :is(.studio-workspace, .financial-workspace)
+  .studio-workspace
   .ui-card {
   padding: 16px !important;
 }
@@ -1359,14 +1349,6 @@ html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trad
   .ui-card[data-task-id]:hover {
   border-color: var(--nx-primary-border) !important;
   background: var(--nx-surface-hover) !important;
-}
-
-html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])
-  #main
-  .financial-workspace
-  :is(.notes-collection, .tasks-collection, .secrets-collection, .files-collection)
-  > .ui-card {
-  background: var(--nx-surface) !important;
 }
 
 html[data-ui='v2']:is([data-ui-scope='settings-workspace'], [data-ui-scope='trading-finance'])

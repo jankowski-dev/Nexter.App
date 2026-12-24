@@ -71,32 +71,16 @@ describe('SegmentedControl variants', () => {
     expect(html).toContain('text-rose-700');
   });
 
-  it('renders a financial underline group', () => {
-    const html = renderToStaticMarkup(
-      <SegmentedControl
-        value="a"
-        options={options}
-        onChange={() => undefined}
-        ariaLabel="Tabs"
-        role="tablist"
-        variant="financial"
-      />,
-    );
-    expect(html).toContain('text-lg');
-    expect(html).toContain('border-[#6d4aff]');
-  });
-
-  it('renders a financial pill group', () => {
+  it('renders the default pill group outside Studio', () => {
     const html = renderToStaticMarkup(
       <SegmentedControl
         value="a"
         options={options}
         onChange={() => undefined}
         ariaLabel="Filters"
-        variant="financialPill"
       />,
     );
-    expect(html).toContain('bg-[#f6f4fb]');
-    expect(html).toContain('bg-white');
+    expect(html).toContain('rounded-xl border border-zinc-200 bg-zinc-50');
+    expect(html).toContain('bg-emerald-50');
   });
 });

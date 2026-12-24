@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_ACCENT_COLORS,
+  DEFAULT_THEME,
   isUi2Stage1Path,
+  normalizeTheme,
   readAccentColors,
   readServerUiV2Enabled,
   readTheme,
@@ -29,6 +31,12 @@ function stubStorage(): void {
 }
 
 describe('theme preference', () => {
+  it('defaults to Signal White when nothing is stored', () => {
+    stubStorage();
+    expect(readTheme()).toBe('signal');
+    expect(DEFAULT_THEME).toBe('signal');
+  });
+
   it('persists and reads the studio theme', () => {
     stubStorage();
     writeTheme('studio');
@@ -36,17 +44,38 @@ describe('theme preference', () => {
     expect(readTheme()).toBe('studio');
   });
 
-  it('persists and reads the financial theme', () => {
+  it('persists and reads Signal White and Signal Dark', () => {
     stubStorage();
-    writeTheme('financial');
-    expect(store.get('nexter-theme')).toBe('financial');
-    expect(readTheme()).toBe('financial');
+    writeTheme('signal');
+    expect(store.get('nexter-theme')).toBe('signal');
+    expect(readTheme()).toBe('signal');
+
+    writeTheme('signal-dark');
+    expect(store.get('nexter-theme')).toBe('signal-dark');
+    expect(readTheme()).toBe('signal-dark');
   });
 
-  it('falls back to light for an unknown value', () => {
+  it('migrates legacy light, dark and financial values', () => {
+    stubStorage();
+    store.set('nexter-theme', 'light');
+    expect(readTheme()).toBe('signal');
+    expect(store.get('nexter-theme')).toBe('signal');
+
+    store.set('nexter-theme', 'financial');
+    expect(readTheme()).toBe('signal');
+    expect(store.get('nexter-theme')).toBe('signal');
+
+    store.set('nexter-theme', 'dark');
+    expect(readTheme()).toBe('signal-dark');
+    expect(store.get('nexter-theme')).toBe('signal-dark');
+
+    expect(normalizeTheme('studio')).toBe('studio');
+  });
+
+  it('falls back to Signal White for an unknown value', () => {
     stubStorage();
     store.set('nexter-theme', 'unknown');
-    expect(readTheme()).toBe('light');
+    expect(readTheme()).toBe('signal');
   });
 });
 
@@ -70,66 +99,69 @@ describe('UI version preference', () => {
     expect(readUiVersion()).toBe('legacy');
   });
 
-  it('forces legacy when the server kill switch is off', () => {
+  it('forces legacy for Studio when the server kill switch is off', () => {
     stubStorage();
     writeUiVersion('v2');
     vi.stubGlobal('window', { __NEXTER_UI_V2_ENABLED__: false });
     expect(readServerUiV2Enabled()).toBe(false);
-    expect(resolveAppearance('light', readUiVersion(), readServerUiV2Enabled())).toEqual({
+    expect(resolveAppearance('studio', readUiVersion(), readServerUiV2Enabled())).toEqual({
       theme: 'light',
-      design: null,
+      design: 'studio',
       ui: null,
-      themeColor: '#f6f7f9',
+      themeColor: '#e7ebf1',
     });
   });
 });
 
 describe('resolveAppearance', () => {
-  it('keeps legacy attributes unchanged by default', () => {
-    expect(resolveAppearance('light', 'legacy', true)).toEqual({
+  it('resolves Signal White and Signal Dark on UI 2.0', () => {
+    expect(resolveAppearance('signal', 'legacy', true)).toEqual({
       theme: 'light',
-      design: null,
-      ui: null,
-      themeColor: '#f6f7f9',
+      design: 'signal',
+      ui: 'v2',
+      themeColor: '#f3f5f9',
     });
-    expect(resolveAppearance('dark', 'legacy', true)).toEqual({
+    expect(resolveAppearance('signal-dark', 'legacy', true)).toEqual({
       theme: 'dark',
-      design: null,
-      ui: null,
-      themeColor: '#202329',
+      design: 'signal',
+      ui: 'v2',
+      themeColor: '#0e1420',
     });
+  });
+
+  it('keeps UI 2.0 active for Signal regardless of stored UI version or server switch', () => {
+    expect(resolveAppearance('signal', 'v2', false)).toEqual({
+      theme: 'light',
+      design: 'signal',
+      ui: 'v2',
+      themeColor: '#f3f5f9',
+    });
+    expect(resolveAppearance('signal-dark', 'v2', false)).toEqual({
+      theme: 'dark',
+      design: 'signal',
+      ui: 'v2',
+      themeColor: '#0e1420',
+    });
+  });
+
+  it('keeps the Studio path and its opt-in UI 2.0 layer', () => {
     expect(resolveAppearance('studio', 'legacy', true)).toEqual({
       theme: 'light',
       design: 'studio',
       ui: null,
       themeColor: '#e7ebf1',
     });
-    expect(resolveAppearance('financial', 'legacy', true)).toEqual({
+    expect(resolveAppearance('studio', 'v2', true)).toEqual({
       theme: 'light',
-      design: 'financial',
-      ui: null,
-      themeColor: '#c9c6d4',
-    });
-  });
-
-  it('enables the UI 2.0 token layer only when requested and allowed', () => {
-    expect(resolveAppearance('light', 'v2', true)).toEqual({
-      theme: 'light',
-      design: null,
+      design: 'studio',
       ui: 'v2',
       themeColor: '#f5f6fa',
     });
-    expect(resolveAppearance('dark', 'v2', true)).toEqual({
-      theme: 'dark',
-      design: null,
-      ui: 'v2',
-      themeColor: '#111017',
-    });
-    expect(resolveAppearance('dark', 'v2', false)).toEqual({
-      theme: 'dark',
-      design: null,
+    expect(resolveAppearance('studio', 'v2', false)).toEqual({
+      theme: 'light',
+      design: 'studio',
       ui: null,
-      themeColor: '#202329',
+      themeColor: '#e7ebf1',
     });
   });
 });
@@ -178,6 +210,15 @@ describe('UI 2.0 stage 2 scope', () => {
     expect(resolveUi2Scope('/finance/accounts', 'legacy', true)).toBeNull();
     expect(resolveUi2Scope('/trading/tokens', 'v2', false)).toBeNull();
     expect(resolveUi2Scope('/financex', 'v2', true)).toBeNull();
+  });
+
+  it('activates for Signal themes without stored UI version or server switch', () => {
+    expect(resolveUi2Scope('/trading', 'legacy', false, 'signal')).toBe('trading-finance');
+    expect(resolveUi2Scope('/settings/interface', 'legacy', false, 'signal-dark')).toBe(
+      'settings-workspace',
+    );
+    expect(resolveUi2Scope('/dashboard', 'legacy', false, 'studio')).toBeNull();
+    expect(resolveUi2Scope('/settings/interface', 'v2', true, 'studio')).toBe('settings-workspace');
   });
 });
 
