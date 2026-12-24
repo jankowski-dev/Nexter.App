@@ -470,6 +470,13 @@
       "when": 1797681515059,
       "tag": "0066_owner_ui_finance",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1798153169175,
+      "tag": "0067_health_section",
+      "breakpoints": true
     }
   ]
 }

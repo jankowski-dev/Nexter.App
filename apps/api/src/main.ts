@@ -150,7 +150,7 @@ async function bootstrap(): Promise<void> {
   fastify.get('/ui-config.js', (_request, reply) => {
     void reply.header('Cache-Control', 'no-store');
     void reply.type('application/javascript; charset=utf-8');
-    return reply.send(renderUiConfigScript(env.UI_V2_ENABLED));
+    return reply.send(renderUiConfigScript(env.UI_V2_ENABLED, env.HEALTH_ENABLED));
   });
 
   const webDistPath = resolve(env.WEB_DIST_PATH ?? join(__dirname, '..', 'public'));

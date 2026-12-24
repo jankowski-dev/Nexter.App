@@ -114,6 +114,27 @@ describe('UI_V2_ENABLED parsing', () => {
   });
 });
 
+describe('HEALTH_ENABLED parsing', () => {
+  it.each([
+    ['true', true],
+    ['false', false],
+  ])('parses %s', (raw, expected) => {
+    const parsed = parseEnv({ NODE_ENV: 'test', HEALTH_ENABLED: raw });
+
+    expect(parsed.HEALTH_ENABLED).toBe(expected);
+  });
+
+  it('defaults to disabled so deploy is inert', () => {
+    const parsed = parseEnv({ NODE_ENV: 'test' });
+
+    expect(parsed.HEALTH_ENABLED).toBe(false);
+  });
+
+  it('rejects other values', () => {
+    expect(() => parseEnv({ NODE_ENV: 'test', HEALTH_ENABLED: 'yes' })).toThrow();
+  });
+});
+
 describe('SANDBOX_ENABLED parsing', () => {
   it.each([
     ['true', true],

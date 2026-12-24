@@ -131,6 +131,10 @@ export const envSchema = z.object({
     .enum(['true', 'false'])
     .default('true')
     .transform((value) => value === 'true'),
+  HEALTH_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
   RECONCILIATION_ENABLED: z
     .enum(['true', 'false'])
     .default('false')
