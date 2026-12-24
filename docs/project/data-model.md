@@ -100,9 +100,25 @@
 | `notes`       | title, body Markdown, tags, pinned, relatedAssetId/TradeGroupId, archivedAt                                                                         |
 | `note_images` | attachments notes (images/files, data URL, 5 × 1.5 MB)                                                                                              |
 | `files`       | generic workspace files (data URL, 10 MB, source kind/id, owner-scoped)                                                                             |
-| `habits`      | name, startedOn, archivedAt                                                                                                                         |
+| `habits`      | name, startedOn, archivedAt, icon, color, scheduleMode, scheduleDays, note                                                                          |
 
 `tasks.seriesId` объединяет повторяющиеся occurrences; `occurrenceIndex` — номер. С 2026-11-27 UI задач не создаёт новые серии/теги; существующие строки и колонки остаются. `note_images`/`task_images` хранят MIME и data URL; лимит проверяется сервисом. Список задач отдаёт `attachmentCount` без base64, полные вложения — `GET /tasks/:id`. `files` — общее хранилище Workspace: до 10 МБ на файл, полный data URL в `data_url`, `source_kind`/`source_id` для происхождения, owner-scoped.
+
+### 8.1. Здоровье (Health, миграция `0067`)
+
+Раздел «Здоровье» хранит только реальные данные владельца (демо-фикстуры не засеиваются). Справочник 50 рецептов, 14 пресетов тренировок, `weeklyPattern`, иконок/цветов/дней привычек — статический код API (`apps/api/src/modules/health-data/health-content.ts`), отдельных таблиц контента нет. Все таблицы owner-scoped через `user_id → users.id ON DELETE CASCADE`.
+
+- `habits` — аддитивные колонки: `icon text NOT NULL DEFAULT 'walk'` (длина 1–40), `color text NOT NULL DEFAULT 'mint'` (`mint`, `ice`, `lavender`, `rose`, `amber`, `cobalt`), `schedule_mode text NOT NULL DEFAULT 'daily'` (`daily`, `weekdays`), `schedule_days text[] NOT NULL DEFAULT '{}'` (для `weekdays` непустой подмассив `mon..sun`), `note text NULL`. Существующие привычки Dashboard получают дефолты и пустые логи. Удаление привычки не поддерживается: только soft-archive (`archived_at`), `DELETE` для `nexter_app` остаётся отозванным.
+
+| Таблица                    | Назначение / ключевые поля и инварианты                                                                                                                                                                                                                                             |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `health_profiles`          | Одна строка на владельца (`user_id` PK/FK). Цели: `kcal` 2300, `protein_g` 160, `fat_g` 75, `carbs_g` 240, `sleep_hours numeric(3,1)` 7.5, `weight_goal_kg numeric(5,2)` 82, `start_weight_kg numeric(5,2) NULL`, `water_ml` 2000; CHECK диапазонов, `updated_at`.                  |
+| `health_measurements`      | Замеры тела: `measured_on date`, `weight_kg numeric(5,2)` (20–400), `sleep_hours numeric(4,2) NULL` (0–24), `waist_cm/chest_cm/hips_cm/arm_cm numeric(5,2) NULL` (>0–300), `note text NULL`; unique `(user_id, measured_on)`; upsert/merge по дате и перенос даты.                  |
+| `health_habit_logs`        | Отметки привычек: `habit_id` → `habits.id ON DELETE CASCADE`, `user_id`, `log_date date`; unique `(habit_id, log_date)`; индекс `(user_id, log_date)`. Отметка = insert, снятие = delete; только дата в расписании и не позже сегодняшней в TZ владельца.                           |
+| `health_meal_plan_entries` | План питания: `plan_date date`, `slot` (`breakfast`, `lunch`, `dinner`, `snack`), `recipe_id text` (валидируется по слоту каталога сервисом), `status` (`planned`, `done`, `skipped`), `day_salt`/`slot_salt` ≥ 0 (детерминированный reroll); unique `(user_id, plan_date, slot)`.  |
+| `health_workout_days`      | Тренировочные дни: `workout_date date`, `preset_id text` (ID из статического каталога), `status` (`planned`, `done`, `skipped`), `is_light boolean`, `items_done jsonb` (объект `itemId → true`), `salt` ≥ 0; unique `(user_id, workout_date)`. При `done` сохраняется `preset_id`. |
+
+Дополнительные инварианты Health: `health_profiles` обновляется только владельцем и читается с ленивым созданием дефолта (аудит `health.profile_created`); все мутации идут в транзакции со строгим аудитом `health.*`. Гранты `nexter_app`: `health_profiles`, `health_meal_plan_entries`, `health_workout_days` — `SELECT/INSERT/UPDATE` без `DELETE`; `health_habit_logs` — `SELECT/INSERT/DELETE` без `UPDATE`; `health_measurements` — `SELECT/INSERT/UPDATE/DELETE` (upsert/перенос). Миграция `0067_health_section` строго аддитивна (только `CREATE TABLE`, `ADD COLUMN`, индексы, CHECK/FK и условные GRANT/REVOKE), старые данные не переписывает. См. ADR 0114.
 
 ## 9. Vault
 

@@ -111,6 +111,19 @@ The app does not need DDL, `TRUNCATE`, or role-management privileges. Test the a
 - Store `BACKUP_ENCRYPTION_KEY` in Railway secrets and the owner password manager.
 - Test decryption and restore quarterly with `docs/runbooks/restore.md`.
 
+### Health section rollout (migration `0067_health_section`)
+
+The «Здоровье» section API is gated by `HEALTH_ENABLED` (default `false`). Migration `0067_health_section` is additive: it creates `health_profiles`, `health_measurements`, `health_habit_logs`, `health_meal_plan_entries`, `health_workout_days`, adds five defaulted/nullable columns to `habits`, indexes/checks and conditional `nexter_app` grants; no existing rows are rewritten or deleted. See ADR 0114 and `docs/project/data-model.md` §8.1.
+
+Before deploying:
+
+1. Take and restore-verify an encrypted pre-deploy backup (`docs/runbooks/restore.md`).
+2. Confirm the previous image is healthy and deploy with `HEALTH_ENABLED=false` (or unset). Pre-deploy runs `node packages/db/dist/migrate.js`; if `nexter_app` was provisioned earlier, verify grants or re-run `db:provision-app` so `health_profiles`, `health_meal_plan_entries` and `health_workout_days` have no `DELETE`, and `health_habit_logs` has no `UPDATE`.
+3. Verify `GET /ready` returns 200, authenticated `GET /api/v1/health/status` returns `{ "enabled": false, "version": "health-v1" }`, and `/ui-config.js` (`no-store`) returns `window.__NEXTER_HEALTH_ENABLED__ = false;`. Data routes return `404 HEALTH_DISABLED` while off.
+4. When the SPA is ready, set `HEALTH_ENABLED=true` in Railway and redeploy/restart the API. Confirm `/ui-config.js` reports `true` and `GET /api/v1/health/status` reports `enabled: true`. Health data starts empty/default (no demo fixtures are seeded); legacy Dashboard habits remain readable.
+
+Rollback: set `HEALTH_ENABLED=false` (or unset) and restart/redeploy — data routes return `404 HEALTH_DISABLED`, `/ui-config.js` reports `false`, and the UI hides the section. Redeploying the previous API image is also safe: migration `0067` only adds objects and old code ignores them; no data restore is needed. Do not drop the Health tables/columns without a separate approved destructive migration and backup.
+
 ### Phase 4 migration 0007 preflight
 
 Migration `0007_wild_leper_queen.sql` is additive: it creates `imports`/`import_rows` and adds nullable `import_id`/`source_id` columns plus JSONB data-quality defaults. It does not delete or rewrite existing ledger data.
