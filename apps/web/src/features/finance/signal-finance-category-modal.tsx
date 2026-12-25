@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react';
 import type { FinanceCategory, FinanceCategoryKind } from '@nexter/contracts';
 import { createFinanceCategory, updateFinanceCategory } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
+import { SIGNAL_CATEGORY_MODAL_HINT } from './signal-finance-helpers';
 import {
   SIGNAL_CATEGORY_COLORS,
   SIGNAL_CATEGORY_ICONS,
@@ -288,7 +289,7 @@ export function SignalFinanceCategoryModal({
           </div>
         </div>
         <SignalModalFooter
-          note="Категория сохранится в вашем профиле"
+          note={SIGNAL_CATEGORY_MODAL_HINT}
           onClose={onClose}
           onSubmit={submit}
           submitLabel={isEdit ? 'Сохранить категорию' : 'Создать категорию'}

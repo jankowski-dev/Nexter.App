@@ -203,7 +203,6 @@ describe('NotificationsCard', () => {
           }),
         ]}
         unreadCount={1}
-        onClear={() => undefined}
         onRetry={() => undefined}
       />,
     );
@@ -211,27 +210,23 @@ describe('NotificationsCard', () => {
     expect(html).toContain('новое');
     expect(html).toContain('1 новое');
     expect(html).toContain('Все уведомления');
-    expect(html).toContain('Очистить');
+    expect(html).not.toContain('Очистить');
     expect(html).toContain('data-section-icon="notifications"');
     expect(html).toContain('data-icon="bell"');
     expect(html).toContain('Непрочитанное');
     expect(html).toContain('Прочитанное');
   });
 
-  it('renders the clear action in red and limits the list to five rows', () => {
+  it('does not render the destructive clear action and limits the list to five rows', () => {
     const notifications = Array.from({ length: 6 }, (_, index) =>
       notification({ id: `notification-${index}`, title: `Уведомление ${index}` }),
     );
     const html = renderToStaticMarkup(
-      <NotificationsCard
-        notifications={notifications}
-        onClear={() => undefined}
-        onRetry={() => undefined}
-      />,
+      <NotificationsCard notifications={notifications} onRetry={() => undefined} />,
     );
 
-    expect(html).toContain('Очистить');
-    expect(html).toContain('text-red-700');
+    expect(html).not.toContain('Очистить');
+    expect(html).not.toContain('text-red-700');
     expect(html.match(/data-icon=/g)).toHaveLength(5);
     expect(html).not.toContain('Уведомление 5');
   });
@@ -244,7 +239,6 @@ describe('NotificationsCard', () => {
           notification({ id: 'unread-2', readAt: null }),
         ]}
         unreadCount={2}
-        onClear={() => undefined}
         onRetry={() => undefined}
       />,
     );
@@ -257,7 +251,6 @@ describe('NotificationsCard', () => {
     const html = renderToStaticMarkup(
       <NotificationsCard
         notifications={[notification({ id: 'read', readAt: '2026-01-01T01:00:00.000Z' })]}
-        onClear={() => undefined}
         onRetry={() => undefined}
       />,
     );
@@ -275,7 +268,6 @@ describe('NotificationsCard', () => {
             readAt: '2026-01-01T01:00:00.000Z',
           }),
         ]}
-        onClear={() => undefined}
         onRetry={() => undefined}
       />,
     );
@@ -286,7 +278,7 @@ describe('NotificationsCard', () => {
 
   it('renders no empty-state copy', () => {
     const html = renderToStaticMarkup(
-      <NotificationsCard notifications={[]} onClear={() => undefined} onRetry={() => undefined} />,
+      <NotificationsCard notifications={[]} onRetry={() => undefined} />,
     );
 
     expect(html).not.toContain('Уведомлений нет');

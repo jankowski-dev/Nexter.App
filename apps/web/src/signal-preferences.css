@@ -1,0 +1,195 @@
+/* Signal appearance preferences: density, accent, reduced motion and ticker.
+   Scoped to Signal so Studio keeps its own tokens and layout. */
+
+/* Accent palette bridge: pages use --cobalt / --fa-accent, shell and UI 2.0 use --nx-primary. */
+html[data-design='signal'] {
+  --nx-primary: var(--fa-accent, #1f4fff);
+  --nx-primary-hover: var(--fa-accent-deep, #143fd6);
+  --nx-primary-soft: var(--cobalt-soft, #edf2ff);
+  --nx-primary-border: color-mix(in srgb, var(--fa-accent, #1f4fff) 28%, white);
+  --nx-primary-strong: var(--fa-accent-deep, #143fd6);
+}
+
+html[data-design='signal'][data-theme='dark'] {
+  --nx-primary: var(--fa-accent, #1f4fff);
+  --nx-primary-hover: var(--fa-accent-deep, #143fd6);
+  --nx-primary-soft: var(--cobalt-soft, #1b2c52);
+  --nx-primary-border: color-mix(in srgb, var(--fa-accent, #1f4fff) 42%, #0e1420);
+  --nx-primary-strong: color-mix(in srgb, var(--fa-accent, #1f4fff) 45%, white);
+}
+
+/* Density variables. Comfortable mirrors the default mock spacing. */
+html[data-design='signal'],
+html[data-design='signal'][data-density='comfortable'] {
+  --pref-main-pt: 24px;
+  --pref-main-px: 28px;
+  --pref-main-pb: 34px;
+  --pref-page-gap: 18px;
+  --pref-card-py: 16px;
+  --pref-card-px: 18px;
+  --pref-list-row-py: 11px;
+  --pref-list-row-px: 13px;
+  --pref-table-cell-py: 10px;
+  --pref-table-cell-px: 9px;
+  --pref-kpi-py: 13px;
+  --pref-kpi-px: 15px;
+  --pref-grid-gap: 14px;
+  --pref-set-panel-py: 18px;
+  --pref-set-panel-px: 20px;
+  --pref-set-row-py: 12px;
+}
+
+html[data-design='signal'][data-density='standard'] {
+  --pref-main-pt: 21px;
+  --pref-main-px: 25px;
+  --pref-main-pb: 30px;
+  --pref-page-gap: 15px;
+  --pref-card-py: 14px;
+  --pref-card-px: 16px;
+  --pref-list-row-py: 10px;
+  --pref-list-row-px: 12px;
+  --pref-table-cell-py: 9px;
+  --pref-table-cell-px: 8px;
+  --pref-kpi-py: 12px;
+  --pref-kpi-px: 14px;
+  --pref-grid-gap: 13px;
+  --pref-set-panel-py: 16px;
+  --pref-set-panel-px: 18px;
+  --pref-set-row-py: 10px;
+}
+
+html[data-design='signal'][data-density='dense'] {
+  --pref-main-pt: 14px;
+  --pref-main-px: 18px;
+  --pref-main-pb: 22px;
+  --pref-page-gap: 10px;
+  --pref-card-py: 10px;
+  --pref-card-px: 12px;
+  --pref-list-row-py: 7px;
+  --pref-list-row-px: 10px;
+  --pref-table-cell-py: 6px;
+  --pref-table-cell-px: 7px;
+  --pref-kpi-py: 10px;
+  --pref-kpi-px: 12px;
+  --pref-grid-gap: 10px;
+  --pref-set-panel-py: 12px;
+  --pref-set-panel-px: 14px;
+  --pref-set-row-py: 8px;
+}
+
+@media (max-width: 1600px) {
+  html[data-design='signal'],
+  html[data-design='signal'][data-density='comfortable'] {
+    --pref-main-pt: 22px;
+    --pref-main-px: 24px;
+    --pref-main-pb: 30px;
+  }
+
+  html[data-design='signal'][data-density='standard'] {
+    --pref-main-pt: 19px;
+    --pref-main-px: 22px;
+    --pref-main-pb: 28px;
+  }
+
+  html[data-design='signal'][data-density='dense'] {
+    --pref-main-pt: 13px;
+    --pref-main-px: 16px;
+    --pref-main-pb: 20px;
+  }
+}
+
+@media (max-width: 1360px) {
+  html[data-design='signal'],
+  html[data-design='signal'][data-density='comfortable'] {
+    --pref-main-pt: 18px;
+    --pref-main-px: 20px;
+    --pref-main-pb: 26px;
+  }
+
+  html[data-design='signal'][data-density='standard'] {
+    --pref-main-pt: 16px;
+    --pref-main-px: 18px;
+    --pref-main-pb: 24px;
+  }
+
+  html[data-design='signal'][data-density='dense'] {
+    --pref-main-pt: 11px;
+    --pref-main-px: 14px;
+    --pref-main-pb: 18px;
+  }
+}
+
+@media (max-width: 760px) {
+  html[data-design='signal'],
+  html[data-design='signal'][data-density='comfortable'] {
+    --pref-main-pt: 16px;
+    --pref-main-px: 14px;
+    --pref-main-pb: 26px;
+  }
+
+  html[data-design='signal'][data-density='standard'] {
+    --pref-main-pt: 15px;
+    --pref-main-px: 14px;
+    --pref-main-pb: 24px;
+  }
+
+  html[data-design='signal'][data-density='dense'] {
+    --pref-main-pt: 12px;
+    --pref-main-px: 12px;
+    --pref-main-pb: 20px;
+  }
+}
+
+html[data-design='signal'] #main.signal-main {
+  padding: var(--pref-main-pt, 24px) var(--pref-main-px, 28px) var(--pref-main-pb, 34px);
+}
+
+html[data-design='signal'] .fa-page {
+  gap: var(--pref-page-gap, 18px);
+}
+
+html[data-design='signal'] .fa-card,
+html[data-design='signal'] .panel {
+  padding: var(--pref-card-py, 16px) var(--pref-card-px, 18px);
+}
+
+html[data-design='signal'] .fa-list-row {
+  padding: var(--pref-list-row-py, 11px) var(--pref-list-row-px, 13px);
+}
+
+html[data-design='signal'] .fa-table td {
+  padding: var(--pref-table-cell-py, 10px) var(--pref-table-cell-px, 9px);
+}
+
+html[data-design='signal'] .fa-table th {
+  padding: calc(var(--pref-table-cell-py, 10px) - 3px) var(--pref-table-cell-px, 9px);
+}
+
+html[data-design='signal'] .fa-kpi {
+  padding: var(--pref-kpi-py, 13px) var(--pref-kpi-px, 15px);
+}
+
+html[data-design='signal'] .fa-grid-2,
+html[data-design='signal'] .fa-grid-3 {
+  gap: var(--pref-grid-gap, 14px);
+}
+
+html[data-design='signal'] .fa-page .fa-set-panel {
+  padding: var(--pref-set-panel-py, 18px) var(--pref-set-panel-px, 20px);
+}
+
+html[data-design='signal'] .fa-page .fa-set-row {
+  padding: var(--pref-set-row-py, 12px) 0;
+}
+
+html[data-design='signal'][data-motion='reduce'] *,
+html[data-design='signal'][data-motion='reduce'] *::before,
+html[data-design='signal'][data-motion='reduce'] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-design='signal'][data-ticker='off'] .signal-ticker {
+  display: none !important;
+}

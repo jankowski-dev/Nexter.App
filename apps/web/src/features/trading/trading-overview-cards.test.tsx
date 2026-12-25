@@ -89,7 +89,7 @@ describe('TradingPnlCard', () => {
     expect(html).toContain('PL за сегодня');
     expect(html).toContain('Закрытые сделки за сегодня');
     expect(html).toContain('data-testid="pl-today-manual"');
-    expect(html).toContain('-180,00');
+    expect(html).toContain('−180,00');
     expect(html).toContain('Капитал');
     expect(html).toContain('% к пополнению');
     expect(html).not.toContain('Активных ордеров');

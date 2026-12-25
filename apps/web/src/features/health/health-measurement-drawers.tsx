@@ -145,12 +145,24 @@ export function buildMeasurementSubmit(
 
   const body: HealthMeasurementUpsertRequest = { weightKg: validated.weightKg };
   const sleep = validated.values.sleepHours;
-  body.sleepHours = sleep !== undefined ? sleep : (selectedExisting?.sleepHours ?? null);
-  for (const field of CIRC_FIELDS) {
-    const value = validated.values[field.key];
-    body[field.key] = value !== undefined ? value : (selectedExisting?.[field.key] ?? null);
+  if (original) {
+    // Editing a stored measurement: a blank optional field is an explicit clear
+    // (`null`), while the API keeps omitted fields unchanged.
+    body.sleepHours = sleep !== undefined ? sleep : null;
+    for (const field of CIRC_FIELDS) {
+      const value = validated.values[field.key];
+      body[field.key] = value !== undefined ? value : null;
+    }
+    body.note = note ? note : null;
+  } else {
+    // New measurement on an occupied date: blank fields preserve the target values.
+    body.sleepHours = sleep !== undefined ? sleep : (selectedExisting?.sleepHours ?? null);
+    for (const field of CIRC_FIELDS) {
+      const value = validated.values[field.key];
+      body[field.key] = value !== undefined ? value : (selectedExisting?.[field.key] ?? null);
+    }
+    body.note = note ? note : (selectedExisting?.note ?? null);
   }
-  body.note = note ? note : (selectedExisting?.note ?? null);
   return { error: null, submit: { mode: 'put', date: draft.date, body } };
 }
 
@@ -332,8 +344,11 @@ function MeasurementForm({
       <div className="health-soft-note">
         <HealthIcon name="info" className="h-4 w-4" />
         <span>
-          Если замер на эту дату уже есть, он обновится. Поля сна и обхватов можно оставить пустыми
-          — для существующей даты сохранённые значения останутся прежними.
+          {existing
+            ? 'Пустые поля сна, обхватов и заметки будут очищены у сохранённого замера.'
+            : overwriteWarning
+              ? 'Если замер на эту дату уже есть, он обновится. Пустые поля сна и обхватов сохранят его прежние значения.'
+              : 'Поля сна, обхватов и заметки необязательны.'}
         </span>
       </div>
 

@@ -1,4 +1,5 @@
 import { NexterLogo } from '@/components/nexter-logo';
+import { useSignalPreferences } from '@/lib/ui-preferences';
 import { Outlet } from '@tanstack/react-router';
 
 const AUTH_CSS = `
@@ -68,12 +69,16 @@ html[data-design='signal'] .fa-auth-card .fa-code-block {
 `;
 
 export function SignalAuthLayout() {
+  const preferences = useSignalPreferences();
   return (
     <div className="fa-auth">
       <style>{AUTH_CSS}</style>
       <section className="fa-auth-brand">
         <div className="logo-row">
-          <NexterLogo continuous className="auth-logo auth-morph" />
+          <NexterLogo
+            continuous={preferences.motion !== 'reduce'}
+            className="auth-logo auth-morph"
+          />
           <span>Nexter</span>
           <span className="fa-badge neutral" style={{ marginLeft: 6 }}>
             приватный доступ

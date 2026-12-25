@@ -68,12 +68,11 @@ describe('BotCard', () => {
     const html = render();
 
     expect(html).toContain('PL за сегодня');
-    expect(html).toContain('PL всего');
+    expect(html).toContain('PL за всё время');
     expect(html).toContain('PF');
-    expect(html).toContain('Сделок');
-    expect(html).toContain('Позиций');
-    expect(html).toContain('Доля прибыльных');
-    expect(html).toContain('st-bot-card');
+    expect(html).toContain('Прибыль / Убыток');
+    expect(html).toContain('Активные / закрытые');
+    expect(html).not.toContain('st-bot-card');
     expect(html).toContain('12,50');
     expect(html).toContain('100,00');
     expect(html).toContain('Сетка в диапазоне');

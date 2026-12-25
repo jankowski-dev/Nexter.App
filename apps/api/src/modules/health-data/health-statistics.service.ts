@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull } from 'drizzle-orm';
 import {
   habits,
   healthHabitLogs,
@@ -22,6 +22,7 @@ import { resolveOwnerToday } from './health-date';
 import type { HabitLike } from './health-habits.logic';
 import {
   computeHealthStatistics,
+  statisticsQueryBounds,
   type StatsMealEntry,
   type StatsMeasurement,
   type StatsProfile,
@@ -53,6 +54,7 @@ export class HealthStatisticsService {
 
   async get(userId: string, period: HealthPeriod): Promise<HealthStatistics> {
     const { today } = await resolveOwnerToday(this.db, userId);
+    const bounds = statisticsQueryBounds(today, period);
 
     const [profileRow] = await this.db
       .select()
@@ -77,7 +79,14 @@ export class HealthStatisticsService {
     const measurementRows = await this.db
       .select()
       .from(healthMeasurements)
-      .where(eq(healthMeasurements.userId, userId))
+      .where(
+        bounds.from
+          ? and(
+              eq(healthMeasurements.userId, userId),
+              gte(healthMeasurements.measuredOn, bounds.from),
+            )
+          : eq(healthMeasurements.userId, userId),
+      )
       .orderBy(asc(healthMeasurements.measuredOn));
     const measurements: StatsMeasurement[] = measurementRows.map((row) => ({
       date: row.measuredOn,
@@ -100,7 +109,11 @@ export class HealthStatisticsService {
           .select({ habitId: healthHabitLogs.habitId, logDate: healthHabitLogs.logDate })
           .from(healthHabitLogs)
           .where(
-            and(eq(healthHabitLogs.userId, userId), inArray(healthHabitLogs.habitId, habitIds)),
+            and(
+              eq(healthHabitLogs.userId, userId),
+              inArray(healthHabitLogs.habitId, habitIds),
+              ...(bounds.from ? [gte(healthHabitLogs.logDate, bounds.from)] : []),
+            ),
           )
           .orderBy(asc(healthHabitLogs.logDate))
       : [];
@@ -124,7 +137,14 @@ export class HealthStatisticsService {
         status: healthMealPlanEntries.status,
       })
       .from(healthMealPlanEntries)
-      .where(eq(healthMealPlanEntries.userId, userId))
+      .where(
+        bounds.from
+          ? and(
+              eq(healthMealPlanEntries.userId, userId),
+              gte(healthMealPlanEntries.planDate, bounds.from),
+            )
+          : eq(healthMealPlanEntries.userId, userId),
+      )
       .orderBy(asc(healthMealPlanEntries.planDate));
     const mealEntries: StatsMealEntry[] = mealRows.map((row) => ({
       date: row.planDate,
@@ -135,7 +155,14 @@ export class HealthStatisticsService {
     const workoutRows = await this.db
       .select()
       .from(healthWorkoutDays)
-      .where(eq(healthWorkoutDays.userId, userId))
+      .where(
+        bounds.workoutsFrom
+          ? and(
+              eq(healthWorkoutDays.userId, userId),
+              gte(healthWorkoutDays.workoutDate, bounds.workoutsFrom),
+            )
+          : eq(healthWorkoutDays.userId, userId),
+      )
       .orderBy(asc(healthWorkoutDays.workoutDate));
     const workoutDays: WorkoutStoredRow[] = workoutRows.map((row) => ({
       date: row.workoutDate,

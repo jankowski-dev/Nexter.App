@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   equitySeriesQuerySchema,
+  equitySeriesSchema,
+  financeSummarySchema,
   settingsInputDefaults,
   viberAckRequestSchema,
   viberFrequencySchema,
@@ -38,5 +40,42 @@ describe('ux batch contracts', () => {
       }).status,
     ).toBe('pending');
     expect(equitySeriesQuerySchema.parse({})).toEqual({ range: 'day' });
+    expect(equitySeriesQuerySchema.parse({ range: 'week' })).toEqual({ range: 'week' });
+    expect(equitySeriesQuerySchema.parse({ range: 'quarter' })).toEqual({ range: 'quarter' });
+    expect(equitySeriesQuerySchema.safeParse({ range: 'year' }).success).toBe(false);
+
+    const series = equitySeriesSchema.parse({
+      range: 'week',
+      granularity: 'day',
+      valuation: 'daily-snapshots',
+      note: 'Ежедневные снимки капитала за последние 7 дней.',
+      points: [],
+    });
+    expect(series.range).toBe('week');
+    expect(series.granularity).toBe('day');
+    expect(
+      equitySeriesSchema.safeParse({ ...series, range: 'quarter', granularity: 'quarter' }).success,
+    ).toBe(false);
+    expect(equitySeriesSchema.safeParse({ ...series, granularity: 'week' }).success).toBe(false);
+  });
+
+  it('requires todayExpenseBase on the finance summary contract', () => {
+    const summary = {
+      baseCurrency: 'BYN',
+      month: '2026-12',
+      incomeBase: '0.00',
+      expenseBase: '0.00',
+      netBase: '0.00',
+      todayExpenseBase: '12.50',
+      assetsBase: '0.00',
+      liabilitiesBase: '0.00',
+      netWorthBase: '0.00',
+      accounts: [],
+      categories: [],
+      months: [],
+    };
+    expect(financeSummarySchema.parse(summary).todayExpenseBase).toBe('12.50');
+    const { todayExpenseBase: _omitted, ...withoutToday } = summary;
+    expect(financeSummarySchema.safeParse(withoutToday).success).toBe(false);
   });
 });

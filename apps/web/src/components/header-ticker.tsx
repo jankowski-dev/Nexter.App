@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { fetchMarketTicker } from '@/lib/api';
+import { useSignalDesign } from '@/lib/design';
 import { formatPct, formatPrice, pnlTone } from '@/lib/format';
+import { useSignalPreferences } from '@/lib/ui-preferences';
 import { cn } from '@/lib/utils';
 import type { MarketTickerItem } from '@nexter/contracts';
 
@@ -9,11 +11,14 @@ export function tickerLabel(item: MarketTickerItem): string {
 }
 
 export function HeaderTicker({ className }: { className?: string } = {}) {
+  const signalDesign = useSignalDesign();
+  const preferences = useSignalPreferences();
+  const liveQuotes = !signalDesign || preferences.live !== 'off';
   const query = useQuery({
     queryKey: ['market-ticker'],
     queryFn: fetchMarketTicker,
     placeholderData: (previous) => previous,
-    refetchInterval: 60_000,
+    refetchInterval: liveQuotes ? 60_000 : false,
     staleTime: 30_000,
     retry: 2,
   });

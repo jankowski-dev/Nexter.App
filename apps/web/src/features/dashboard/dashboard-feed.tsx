@@ -13,9 +13,7 @@ interface NotificationsCardProps {
   unreadCount?: number;
   loading?: boolean;
   error?: string;
-  onClear: () => void;
   onOpenAll?: () => void;
-  clearing?: boolean;
   onRetry: () => void;
 }
 
@@ -56,9 +54,7 @@ export function NotificationsCard({
   unreadCount = 0,
   loading,
   error,
-  onClear,
   onOpenAll,
-  clearing = false,
   onRetry,
 }: NotificationsCardProps) {
   return (
@@ -73,14 +69,6 @@ export function NotificationsCard({
                 {unreadCount} {pluralizeRu(unreadCount, 'новое', 'новых', 'новых')}
               </Badge>
             ) : null}
-            <Button
-              variant="ghost"
-              className="hidden h-8 px-2 text-xs text-red-700 hover:bg-red-50 hover:text-red-800 min-[1700px]:inline-flex"
-              onClick={onClear}
-              disabled={clearing || notifications.length === 0}
-            >
-              {clearing ? 'Очищаю…' : 'Очистить'}
-            </Button>
             <Button variant="ghost" className="h-8 px-3 text-xs" onClick={onOpenAll}>
               Все уведомления
             </Button>

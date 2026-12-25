@@ -62,6 +62,8 @@ export const healthPeriodSchema = z.enum(HEALTH_PERIODS);
 export const healthStatusSchema = z.object({
   enabled: z.boolean(),
   version: z.string().min(1),
+  today: isoDateSchema,
+  timezone: z.string().min(1),
 });
 
 export const healthMealSlotInfoSchema = z.object({
@@ -135,9 +137,9 @@ export const healthProfileSchema = z.object({
   proteinG: z.number().int().min(0).max(1000),
   fatG: z.number().int().min(0).max(1000),
   carbsG: z.number().int().min(0).max(1000),
-  sleepHours: finiteNumberSchema.min(0).max(24),
-  weightGoalKg: finiteNumberSchema.min(20).max(400),
-  startWeightKg: finiteNumberSchema.min(20).max(400).nullable(),
+  sleepHours: finiteNumberSchema.min(0).max(24).multipleOf(0.1),
+  weightGoalKg: finiteNumberSchema.min(20).max(400).multipleOf(0.01),
+  startWeightKg: finiteNumberSchema.min(20).max(400).multipleOf(0.01).nullable(),
   waterMl: z.number().int().min(0).max(20_000),
   updatedAt: isoDateTimeSchema,
 });
@@ -148,9 +150,9 @@ export const healthProfileUpdateRequestSchema = z
     proteinG: z.number().int().min(0).max(1000).optional(),
     fatG: z.number().int().min(0).max(1000).optional(),
     carbsG: z.number().int().min(0).max(1000).optional(),
-    sleepHours: finiteNumberSchema.min(0).max(24).optional(),
-    weightGoalKg: finiteNumberSchema.min(20).max(400).optional(),
-    startWeightKg: finiteNumberSchema.min(20).max(400).nullable().optional(),
+    sleepHours: finiteNumberSchema.min(0).max(24).multipleOf(0.1).optional(),
+    weightGoalKg: finiteNumberSchema.min(20).max(400).multipleOf(0.01).optional(),
+    startWeightKg: finiteNumberSchema.min(20).max(400).multipleOf(0.01).nullable().optional(),
     waterMl: z.number().int().min(0).max(20_000).optional(),
   })
   .refine((value) => Object.keys(value).length > 0, 'At least one field must be provided');
@@ -213,12 +215,12 @@ export const healthHabitLogSetRequestSchema = z.object({ done: z.boolean() });
 
 export const healthMeasurementSchema = z.object({
   date: isoDateSchema,
-  weightKg: finiteNumberSchema,
-  sleepHours: finiteNumberSchema.nullable(),
-  waistCm: finiteNumberSchema.nullable(),
-  chestCm: finiteNumberSchema.nullable(),
-  hipsCm: finiteNumberSchema.nullable(),
-  armCm: finiteNumberSchema.nullable(),
+  weightKg: finiteNumberSchema.multipleOf(0.01),
+  sleepHours: finiteNumberSchema.multipleOf(0.01).nullable(),
+  waistCm: finiteNumberSchema.multipleOf(0.01).nullable(),
+  chestCm: finiteNumberSchema.multipleOf(0.01).nullable(),
+  hipsCm: finiteNumberSchema.multipleOf(0.01).nullable(),
+  armCm: finiteNumberSchema.multipleOf(0.01).nullable(),
   note: z.string().nullable(),
   createdAt: isoDateTimeSchema,
   updatedAt: isoDateTimeSchema,
@@ -238,12 +240,12 @@ export const healthMeasurementListQuerySchema = z
   });
 
 export const healthMeasurementUpsertRequestSchema = z.object({
-  weightKg: finiteNumberSchema.min(20).max(400),
-  sleepHours: finiteNumberSchema.min(0).max(24).nullable().optional(),
-  waistCm: finiteNumberSchema.gt(0).max(300).nullable().optional(),
-  chestCm: finiteNumberSchema.gt(0).max(300).nullable().optional(),
-  hipsCm: finiteNumberSchema.gt(0).max(300).nullable().optional(),
-  armCm: finiteNumberSchema.gt(0).max(300).nullable().optional(),
+  weightKg: finiteNumberSchema.min(20).max(400).multipleOf(0.01),
+  sleepHours: finiteNumberSchema.min(0).max(24).multipleOf(0.01).nullable().optional(),
+  waistCm: finiteNumberSchema.gt(0).max(300).multipleOf(0.01).nullable().optional(),
+  chestCm: finiteNumberSchema.gt(0).max(300).multipleOf(0.01).nullable().optional(),
+  hipsCm: finiteNumberSchema.gt(0).max(300).multipleOf(0.01).nullable().optional(),
+  armCm: finiteNumberSchema.gt(0).max(300).multipleOf(0.01).nullable().optional(),
   note: z.string().trim().max(1000).nullable().optional(),
 });
 

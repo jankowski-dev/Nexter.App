@@ -8,7 +8,6 @@ import { Setup2faPage } from '@/features/auth/setup-2fa-page';
 import { SetupPage } from '@/features/auth/setup-page';
 import { TwoFactorPage } from '@/features/auth/two-factor-page';
 import { TradeDetailPage } from '@/features/trades/trade-detail-page';
-import { HealthPage } from '@/features/health/health-page';
 import { TradingPage } from '@/features/trading/trading-page';
 import { WorkspacePage } from '@/features/workspace/workspace-page';
 import { AccountingSettingsPage } from '@/features/settings/accounting-settings-page';
@@ -35,6 +34,8 @@ import { SettingsPage } from '@/features/settings/settings-page';
 import { SettingsRouteFrame } from '@/features/settings/signal-settings-frame';
 import { SystemStatusPage } from '@/features/settings/system-status-page';
 import { Button } from '@/components/ui/button';
+import { LoadingRows } from '@/components/ui/states';
+import { Suspense, lazy } from 'react';
 import { ApiError, fetchMe } from '@/lib/api';
 import { queryClient } from '@/lib/query-client';
 import {
@@ -48,6 +49,18 @@ import {
 } from '@tanstack/react-router';
 import { AuthLayout } from './auth-layout';
 import { RootLayout } from './root-layout';
+
+const HealthPage = lazy(() =>
+  import('@/features/health/health-page').then((module) => ({ default: module.HealthPage })),
+);
+
+function LazyHealthPage({ tab }: { tab: 'nutrition' | 'workouts' | 'habits' | 'statistics' }) {
+  return (
+    <Suspense fallback={<LoadingRows rows={8} />}>
+      <HealthPage tab={tab} />
+    </Suspense>
+  );
+}
 
 function RouteError({ error, reset }: ErrorComponentProps) {
   const message =
@@ -290,25 +303,25 @@ const healthRoute = createRoute({
 const healthNutritionRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/health/nutrition',
-  component: () => <HealthPage tab="nutrition" />,
+  component: () => <LazyHealthPage tab="nutrition" />,
 });
 
 const healthWorkoutsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/health/workouts',
-  component: () => <HealthPage tab="workouts" />,
+  component: () => <LazyHealthPage tab="workouts" />,
 });
 
 const healthHabitsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/health/habits',
-  component: () => <HealthPage tab="habits" />,
+  component: () => <LazyHealthPage tab="habits" />,
 });
 
 const healthStatisticsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/health/statistics',
-  component: () => <HealthPage tab="statistics" />,
+  component: () => <LazyHealthPage tab="statistics" />,
 });
 
 const importRoute = createRoute({

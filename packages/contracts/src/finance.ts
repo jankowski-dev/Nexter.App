@@ -276,6 +276,7 @@ export const financeSummarySchema = z.object({
   incomeBase: z.string(),
   expenseBase: z.string(),
   netBase: z.string(),
+  todayExpenseBase: z.string(),
   assetsBase: z.string(),
   liabilitiesBase: z.string(),
   netWorthBase: z.string(),

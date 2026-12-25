@@ -126,6 +126,19 @@ function addDays(iso: string, delta: number): string {
   return localIso(date);
 }
 
+function weekdayOf(iso: string): number {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1)).getUTCDay();
+}
+
+function patternFocusFor(
+  pattern: ReadonlyArray<{ weekday: number; focus: WorkoutFocus }>,
+  iso: string,
+): WorkoutFocus {
+  const row = pattern.find((entry) => entry.weekday === weekdayOf(iso));
+  return row ? row.focus : 'rest';
+}
+
 function dayList(start: string, end: string): string[] {
   const out: string[] = [];
   let cursor = start;
@@ -279,6 +292,17 @@ const PRESETS: WorkoutPreset[] = [
 
 const PRESET_BY_ID = new Map(PRESETS.map((preset) => [preset.id, preset]));
 
+// Mirrors HEALTH_WEEKLY_PATTERN from the server catalog (Sunday is rest).
+const WEEKLY_PATTERN: Array<{ weekday: number; focus: WorkoutFocus }> = [
+  { weekday: 1, focus: 'fullbody' },
+  { weekday: 2, focus: 'cardio' },
+  { weekday: 3, focus: 'mobility' },
+  { weekday: 4, focus: 'strength' },
+  { weekday: 5, focus: 'strength' },
+  { weekday: 6, focus: 'cardio' },
+  { weekday: 0, focus: 'rest' },
+];
+
 const SLOT_LABELS: Record<MealSlot, string> = {
   breakfast: 'Завтрак',
   lunch: 'Обед',
@@ -296,8 +320,12 @@ function nowIso(): string {
   return new Date().toISOString();
 }
 
-async function installHealthMocks(page: Page, healthEnabled: boolean) {
-  const today = todayIso();
+async function installHealthMocks(
+  page: Page,
+  healthEnabled: boolean,
+  options: { today?: string } = {},
+) {
+  const today = options.today ?? todayIso();
   const requests: string[] = [];
   const payloads: Array<{ method: string; path: string; body: Record<string, unknown> }> = [];
   const mealByDate = new Map<string, Map<MealSlot, { recipeId: string; status: MealStatus }>>();
@@ -398,14 +426,35 @@ async function installHealthMocks(page: Page, healthEnabled: boolean) {
 
   function resolveWorkoutDay(date: string): WorkoutDay {
     const stored = workoutByDate.get(date);
-    if (stored) return stored;
+    if (stored) {
+      const preset = stored.presetId ? PRESET_BY_ID.get(stored.presetId) : undefined;
+      if (preset) {
+        return {
+          ...stored,
+          isRest: false,
+          isLight: stored.isLight || preset.focus === 'rest',
+        };
+      }
+    }
+    const focus = patternFocusFor(WEEKLY_PATTERN, date);
+    if (focus === 'rest') {
+      return {
+        date,
+        presetId: null,
+        isRest: true,
+        isLight: false,
+        status: stored?.status ?? 'planned',
+        itemsDone: stored?.itemsDone ?? {},
+      };
+    }
+    const preset = PRESETS.find((item) => item.focus === focus) ?? PRESETS[0] ?? null;
     return {
       date,
-      presetId: null,
-      isRest: true,
-      isLight: false,
-      status: 'planned',
-      itemsDone: {},
+      presetId: preset?.id ?? null,
+      isRest: false,
+      isLight: stored?.isLight ?? false,
+      status: stored?.status ?? 'planned',
+      itemsDone: stored?.itemsDone ?? {},
     };
   }
 
@@ -435,17 +484,20 @@ async function installHealthMocks(page: Page, healthEnabled: boolean) {
     } else {
       start = addDays(today, -(offsets[period] ?? 29));
     }
-    const dataStart = measurements[0]?.date ?? null;
+    // Server statistics queries measurements from the range start for non-all periods.
+    const measurementRows = measurements
+      .filter((item) => item.date <= today && (period === 'all' || item.date >= start))
+      .slice()
+      .sort((a, b) => a.date.localeCompare(b.date));
+    const dataStart = measurementRows[0]?.date ?? null;
     const range = {
       start,
       end: today,
       dataStart,
       truncated: Boolean(dataStart && start < dataStart),
     };
-    const filtered = measurements
-      .filter((item) => item.date >= start && item.date <= today)
-      .sort((a, b) => a.date.localeCompare(b.date));
-    const latest = measurements.filter((item) => item.date <= today).at(-1) ?? null;
+    const filtered = measurementRows.filter((item) => item.date >= start && item.date <= today);
+    const latest = measurementRows.at(-1) ?? null;
     const current = latest?.weightKg ?? null;
     const goal = profile.weightGoalKg;
     const weightStart = filtered[0]?.weightKg ?? null;
@@ -453,11 +505,24 @@ async function installHealthMocks(page: Page, healthEnabled: boolean) {
       filtered.length >= 2
         ? round2(filtered[filtered.length - 1]!.weightKg - filtered[0]!.weightKg)
         : null;
-    const startWeight = profile.startWeightKg ?? measurements[0]?.weightKg ?? current ?? goal;
-    const progress =
-      current !== null && startWeight > goal
-        ? Math.min(100, Math.max(0, round2(((startWeight - current) / (startWeight - goal)) * 100)))
-        : 0;
+    const startWeight = profile.startWeightKg ?? measurementRows[0]?.weightKg ?? current ?? goal;
+    let progress = 0;
+    if (current !== null) {
+      if (startWeight < goal) {
+        progress = Math.min(
+          100,
+          Math.max(0, ((current - startWeight) / (goal - startWeight)) * 100),
+        );
+      } else if (startWeight > goal) {
+        progress = Math.min(
+          100,
+          Math.max(0, ((startWeight - current) / (startWeight - goal)) * 100),
+        );
+      } else if (current === goal) {
+        progress = 100;
+      }
+      progress = Math.round(progress * 10) / 10;
+    }
     const sleepSeries = filtered
       .filter((item) => item.sleepHours !== null)
       .map((item) => ({ date: item.date, hours: item.sleepHours as number }));
@@ -475,7 +540,7 @@ async function installHealthMocks(page: Page, healthEnabled: boolean) {
     ];
     const circumferences = circKeys.map(({ key, label }) => {
       const withField = filtered.filter((item) => item[key] !== null);
-      const latestAll = measurements
+      const latestAll = measurementRows
         .slice()
         .reverse()
         .find((item) => item[key] !== null);
@@ -489,14 +554,25 @@ async function installHealthMocks(page: Page, healthEnabled: boolean) {
       return { key, label, current: currentValue, delta: circDelta };
     });
     const rangeDays = dayList(start, today);
-    const doneWorkoutRows = rangeDays
-      .map((date) => workoutByDate.get(date))
-      .filter((day): day is WorkoutDay => Boolean(day && day.status === 'done'));
-    const plannedDays = rangeDays.filter((date) => resolveWorkoutDay(date).presetId !== null);
+    // Completion numerator counts only scheduled (non-rest) plan dates.
+    const plannedDays = rangeDays.filter(
+      (date) => date <= today && patternFocusFor(WEEKLY_PATTERN, date) !== 'rest',
+    );
+    const plannedSet = new Set(plannedDays);
+    const doneWorkoutRows = Array.from(workoutByDate.values())
+      .filter(
+        (day) =>
+          day.status === 'done' &&
+          day.date >= start &&
+          day.date <= today &&
+          plannedSet.has(day.date),
+      )
+      .sort((a, b) => a.date.localeCompare(b.date));
     let minutes = 0;
     let kcal = 0;
     doneWorkoutRows.forEach((day) => {
-      const preset = day.presetId ? PRESET_BY_ID.get(day.presetId) : undefined;
+      const resolved = resolveWorkoutDay(day.date);
+      const preset = resolved.presetId ? PRESET_BY_ID.get(resolved.presetId) : undefined;
       if (preset) {
         minutes += preset.durationMin;
         kcal += preset.kcal;
@@ -505,7 +581,9 @@ async function installHealthMocks(page: Page, healthEnabled: boolean) {
     const activeHabits = habits.filter((habit) => habit.archivedAt === null);
     const rates: number[] = [];
     activeHabits.forEach((habit) => {
-      const scheduled = rangeDays.filter((date) => weekContainsHabitOn(habit, date));
+      const habitStart = habit.startDate > start ? habit.startDate : start;
+      const days = habitStart <= today ? dayList(habitStart, today) : [];
+      const scheduled = days.filter((date) => weekContainsHabitOn(habit, date));
       if (!scheduled.length) return;
       rates.push(
         (scheduled.filter((date) => habit.logs.includes(date)).length / scheduled.length) * 100,
@@ -513,15 +591,23 @@ async function installHealthMocks(page: Page, healthEnabled: boolean) {
     });
     let bestStreak = 0;
     activeHabits.forEach((habit) => {
+      const logs = period === 'all' ? habit.logs : habit.logs.filter((date) => date >= start);
+      const streakStart = habit.startDate > start ? habit.startDate : start;
       let run = 0;
-      rangeDays.forEach((date) => {
-        if (habit.logs.includes(date)) {
-          run += 1;
-          if (run > bestStreak) bestStreak = run;
-        } else {
-          run = 0;
+      let cursor = streakStart;
+      let guard = 0;
+      while (cursor <= today && guard < 2000) {
+        if (weekContainsHabitOn(habit, cursor)) {
+          if (logs.includes(cursor)) {
+            run += 1;
+            if (run > bestStreak) bestStreak = run;
+          } else {
+            run = 0;
+          }
         }
-      });
+        cursor = addDays(cursor, 1);
+        guard += 1;
+      }
     });
     let planDays = 0;
     let consumedDays = 0;
@@ -638,6 +724,10 @@ async function installHealthMocks(page: Page, healthEnabled: boolean) {
       return fail(404, 'NOT_FOUND');
     }
 
+    if (path === '/api/v1/health/status' && method === 'GET') {
+      return json({ enabled: healthEnabled, version: 'test', today, timezone: 'Europe/Minsk' });
+    }
+
     if (!healthEnabled) return fail(404, 'HEALTH_DISABLED');
 
     if (path === '/api/v1/health/catalog' && method === 'GET') {
@@ -645,7 +735,7 @@ async function installHealthMocks(page: Page, healthEnabled: boolean) {
         mealSlots: SLOTS.map((slot) => ({ id: slot, label: SLOT_LABELS[slot] })),
         recipes: RECIPES,
         workoutPresets: PRESETS,
-        weeklyPattern: Array.from({ length: 7 }, (_, weekday) => ({ weekday, focus: 'rest' })),
+        weeklyPattern: WEEKLY_PATTERN,
         habitIcons: [
           'water',
           'stretch',
@@ -739,6 +829,7 @@ async function installHealthMocks(page: Page, healthEnabled: boolean) {
         method === 'PATCH' && typeof body.date === 'string' ? body.date : originalDate;
       if (targetDate > today) return fail(400, 'HEALTH_MEASUREMENT_FUTURE_DATE');
       const source = measurements.find((item) => item.date === originalDate) ?? null;
+      if (method === 'PATCH' && !source) return fail(404, 'HEALTH_MEASUREMENT_NOT_FOUND');
       const existingTarget = measurements.find((item) => item.date === targetDate) ?? null;
       const fallback = existingTarget ?? source;
       const pick = <K extends keyof Measurement>(
@@ -778,11 +869,17 @@ async function installHealthMocks(page: Page, healthEnabled: boolean) {
       const slot = nutritionSlotPatch[2] as MealSlot;
       const day = ensureMealDay(date);
       const current = day.get(slot)!;
+      if ((body.status === 'done' || body.status === 'skipped') && date > today) {
+        return fail(400, 'HEALTH_MEAL_FUTURE_DATE');
+      }
       if (typeof body.recipeId === 'string') {
         const recipe = RECIPE_BY_ID.get(body.recipeId);
         if (!recipe) return fail(400, 'HEALTH_RECIPE_NOT_FOUND');
         if (recipe.slot !== slot) return fail(400, 'HEALTH_RECIPE_SLOT_MISMATCH');
-        day.set(slot, { recipeId: recipe.id, status: 'planned' });
+        day.set(slot, {
+          recipeId: recipe.id,
+          status: body.status === 'done' || body.status === 'skipped' ? body.status : 'planned',
+        });
       } else {
         day.set(slot, {
           recipeId: current.recipeId,
@@ -801,6 +898,9 @@ async function installHealthMocks(page: Page, healthEnabled: boolean) {
       const slot = nutritionSlotReroll[2] as MealSlot;
       const day = ensureMealDay(date);
       const current = day.get(slot)!;
+      if (current.status === 'done' || current.status === 'skipped') {
+        return fail(409, 'HEALTH_MEAL_LOCKED');
+      }
       const options = recipesForSlot(slot);
       const index = options.findIndex((recipe) => recipe.id === current.recipeId);
       const next = options[(index + 1) % options.length]!;
@@ -813,6 +913,14 @@ async function installHealthMocks(page: Page, healthEnabled: boolean) {
     if (nutritionReroll && method === 'POST') {
       const date = nutritionReroll[1]!;
       const day = ensureMealDay(date);
+      if (
+        SLOTS.some((slot) => {
+          const status = day.get(slot)!.status;
+          return status === 'done' || status === 'skipped';
+        })
+      ) {
+        return fail(409, 'HEALTH_MEAL_LOCKED');
+      }
       SLOTS.forEach((slot) => {
         const current = day.get(slot)!;
         const options = recipesForSlot(slot);
@@ -839,9 +947,14 @@ async function installHealthMocks(page: Page, healthEnabled: boolean) {
     if (workoutItemMatch && method === 'PATCH') {
       const date = workoutItemMatch[1]!;
       const itemId = workoutItemMatch[2]!;
+      if (date > today) return fail(400, 'HEALTH_WORKOUT_FUTURE_DATE');
       const day = resolveWorkoutDay(date);
       if (!day.presetId) return fail(400, 'HEALTH_WORKOUT_REST_DAY');
       if (day.status !== 'planned') return fail(409, 'HEALTH_WORKOUT_LOCKED');
+      const preset = PRESET_BY_ID.get(day.presetId);
+      if (!preset?.items.some((item) => item.id === itemId)) {
+        return fail(400, 'HEALTH_WORKOUT_ITEM_NOT_FOUND');
+      }
       if (body.done === true) day.itemsDone[itemId] = true;
       else delete day.itemsDone[itemId];
       workoutByDate.set(date, day);
@@ -854,6 +967,9 @@ async function installHealthMocks(page: Page, healthEnabled: boolean) {
       const date = workoutStatusMatch[1]!;
       const day = resolveWorkoutDay(date);
       const status = body.status as WorkoutStatus;
+      if (status !== 'planned' && date > today) {
+        return fail(400, 'HEALTH_WORKOUT_FUTURE_DATE');
+      }
       if (status === 'planned') {
         const next: WorkoutDay = { ...day, status: 'planned', itemsDone: {} };
         workoutByDate.set(date, next);
@@ -876,6 +992,8 @@ async function installHealthMocks(page: Page, healthEnabled: boolean) {
       /^\/api\/v1\/health\/workouts\/days\/(\d{4}-\d{2}-\d{2})\/preset$/.exec(path);
     if (workoutPresetMatch && method === 'PUT') {
       const date = workoutPresetMatch[1]!;
+      const stored = workoutByDate.get(date);
+      if (stored && stored.status !== 'planned') return fail(409, 'HEALTH_WORKOUT_LOCKED');
       const preset = PRESET_BY_ID.get(String(body.presetId));
       if (!preset) return fail(400, 'HEALTH_WORKOUT_PRESET_NOT_FOUND');
       const next: WorkoutDay = {
@@ -897,6 +1015,8 @@ async function installHealthMocks(page: Page, healthEnabled: boolean) {
       /^\/api\/v1\/health\/workouts\/days\/(\d{4}-\d{2}-\d{2})\/reroll$/.exec(path);
     if (workoutRerollMatch && method === 'POST') {
       const date = workoutRerollMatch[1]!;
+      const stored = workoutByDate.get(date);
+      if (stored && stored.status !== 'planned') return fail(409, 'HEALTH_WORKOUT_LOCKED');
       const current = resolveWorkoutDay(date);
       const lightIds = ['workout-06', 'workout-12', 'workout-13'];
       const options =
@@ -973,6 +1093,21 @@ test.describe('Health section', () => {
     await expect(page).toHaveURL(/\/dashboard$/);
   });
 
+  test('uses owner today from /health/status and opens /health on nutrition', async ({ page }) => {
+    const ownerToday = addDays(todayIso(), 1);
+    const { requests } = await installHealthMocks(page, true, { today: ownerToday });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/health');
+    await expect(page).toHaveURL(/\/health\/nutrition$/);
+    await expect(page.getByRole('heading', { name: 'Здоровье' })).toBeVisible();
+    await expect(page.locator('[data-meal-slot="breakfast"]')).toBeVisible();
+    await expect.poll(() => requests).toContain('GET /api/v1/health/status');
+    await expect
+      .poll(() => requests.includes(`GET /api/v1/health/nutrition/days/${ownerToday}`))
+      .toBe(true);
+    await expect(page.getByRole('button', { name: 'Сегодня' })).toBeDisabled();
+  });
+
   test('nutrition: rerolls, swaps recipes, opens recipe details and changes status', async ({
     page,
   }) => {
@@ -995,6 +1130,21 @@ test.describe('Health section', () => {
       'data-meal-status',
       'done',
     );
+    await expect(page.locator('.health-macro-grid .health-progress-fill').nth(0)).toHaveClass(
+      /health-fill-sage/,
+    );
+    await expect(page.locator('.health-macro-grid .health-progress-fill').nth(1)).toHaveClass(
+      /health-fill-peach/,
+    );
+    await expect(page.locator('.health-macro-grid .health-progress-fill').nth(2)).toHaveClass(
+      /health-fill-lav/,
+    );
+    await expect.poll(() => requests).toContain('GET /api/v1/health/status');
+    // Done meals lock their reroll controls and the day reroll.
+    const snack = page.locator('[data-meal-slot="snack"]');
+    await expect(snack.getByRole('button', { name: 'Другое блюдо' })).toBeDisabled();
+    await expect(snack.getByRole('button', { name: 'Заменить', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Собрать день заново' })).toBeDisabled();
     await shot(page, 'nutrition-1440.png');
 
     // Slot reroll.
@@ -1043,6 +1193,14 @@ test.describe('Health section', () => {
     await dinner.getByRole('button', { name: 'Вернуть в план' }).click();
     await expect(dinner).toHaveAttribute('data-meal-status', 'planned');
 
+    // Day reroll stays locked while any meal is done/skipped.
+    await expect(page.getByRole('button', { name: 'Собрать день заново' })).toBeDisabled();
+    await lunch.getByRole('button', { name: 'Вернуть в план' }).click();
+    await expect(lunch).toHaveAttribute('data-meal-status', 'planned');
+    await snack.getByRole('button', { name: 'Вернуть в план' }).click();
+    await expect(snack).toHaveAttribute('data-meal-status', 'planned');
+    await expect(page.getByRole('button', { name: 'Собрать день заново' })).toBeEnabled();
+
     // Day reroll resets all statuses to planned.
     await page.getByRole('button', { name: 'Собрать день заново' }).click();
     await expect(page.getByText('День собран заново')).toBeVisible();
@@ -1050,8 +1208,11 @@ test.describe('Health section', () => {
     await expect(breakfast).toHaveAttribute('data-recipe-id', 'r-b2');
 
     // Day navigation forwards/back; future days are planning-only.
-    await page.getByRole('button', { name: 'Следующий день' }).click();
+    const nextDayButton = page.getByRole('button', { name: 'Следующий день' });
+    await nextDayButton.focus();
+    await nextDayButton.click();
     await expect(page.getByRole('button', { name: 'Сегодня' })).toBeEnabled();
+    await expect(nextDayButton).toBeFocused();
     await expect(page.locator('[data-health-future-note]')).toContainText(
       'Будущий день — только планирование',
     );
@@ -1078,6 +1239,9 @@ test.describe('Health section', () => {
     await expect(page.getByRole('heading', { name: 'Здоровье' })).toBeVisible();
     await expect(page.locator('.health-workout-hero')).toContainText('Силовая тренировка');
     await expect(page.locator('.health-check-row')).toHaveCount(2);
+    await expect(page.locator('.health-workout-checklist .health-progress-fill')).toHaveClass(
+      /health-fill-peach/,
+    );
     await shot(page, 'workouts-1440.png');
 
     // Toggle exercise.
@@ -1094,8 +1258,11 @@ test.describe('Health section', () => {
       await expect(row).toBeDisabled();
       await expect(row).toHaveAttribute('aria-pressed', 'true');
     }
+    await expect(page.getByRole('button', { name: 'Другое предложение' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Заменить', exact: true })).toBeDisabled();
     await page.getByRole('button', { name: 'Вернуть в план' }).click();
     await expect(page.locator('.health-check-row').first()).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Другое предложение' })).toBeEnabled();
     await expect(page.locator('[data-item-id="workout-01-1"]')).toHaveAttribute(
       'aria-pressed',
       'false',
@@ -1136,8 +1303,11 @@ test.describe('Health section', () => {
     await expect(page.locator('.health-workout-hero')).not.toContainText('Прогулка быстрым шагом');
     expect(requests).toContain(`POST /api/v1/health/workouts/days/${today}/reroll`);
 
-    // Next day resolves as rest day with week summary, light activity and recovery tips.
-    await page.getByRole('button', { name: 'Следующий день' }).click();
+    // Navigate to the next scheduled rest day (Sunday) with week summary and recovery tips.
+    const daysUntilRest = (7 - weekdayOf(today)) % 7 || 7;
+    for (let index = 0; index < daysUntilRest; index += 1) {
+      await page.getByRole('button', { name: 'Следующий день' }).click();
+    }
     await expect(page.getByText('Отдых и восстановление')).toBeVisible();
     await expect(page.locator('[data-week-summary]')).toContainText('Итоги недели');
     await expect(page.locator('[data-light-preset]')).toHaveCount(3);
@@ -1154,7 +1324,7 @@ test.describe('Health section', () => {
     await expect(page.locator('.health-workout-hero')).toContainText('Прогулка быстрым шагом');
     await expect(page.getByRole('button', { name: 'Завершить тренировку' })).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Пропустить', exact: true })).toBeDisabled();
-    await expect(page.locator('[data-item-id="workout-13-1"]')).toBeEnabled();
+    await expect(page.locator('[data-item-id="workout-13-1"]')).toBeDisabled();
   });
 
   test('habits: create with preview, check in, archive and restore', async ({ page }) => {
@@ -1167,6 +1337,9 @@ test.describe('Health section', () => {
     await expect(
       page.locator('[data-habit-id="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"]'),
     ).toContainText('Вода 2 литра');
+    await expect(page.locator('.health-ach-row .health-progress-fill').first()).toHaveClass(
+      /health-fill-tone/,
+    );
     await shot(page, 'habits-1440.png');
 
     // Create habit.
@@ -1241,7 +1414,7 @@ test.describe('Health section', () => {
     ).toBeVisible();
   });
 
-  test('statistics: period switch, add measure, validation, edit keeps blank fields and goals', async ({
+  test('statistics: period switch, add measure, validation, edit clears blank fields and goals', async ({
     page,
   }) => {
     const { today, requests, payloads } = await installHealthMocks(page, true);
@@ -1251,23 +1424,55 @@ test.describe('Health section', () => {
     await expect(page.getByRole('heading', { name: 'Здоровье' })).toBeVisible();
     await expect(page.locator('.health-kpi-card')).toHaveCount(6);
     await expect(page.locator('.health-chart-svg')).toHaveCount(2);
-    await expect(page.locator('[data-health-data-note]')).toHaveCount(0);
+    await expect.poll(() => requests).toContain('GET /api/v1/health/status');
+    // Earliest available measurement is 10 days ago, so 30d shows the coverage note.
+    await expect(page.locator('[data-health-data-note]')).toHaveCount(1);
+    await expect(page.locator('[data-health-data-note]')).toContainText(/Данные с \d+ .+ \d{4}/);
     await expect(page.locator('[data-measure-date]')).toHaveCount(1);
     await expect(page.locator('.health-measure-table')).toContainText('84,2 кг');
+    await expect(page.locator('[data-kpi="nutrition"]')).toContainText(
+      'среднее по внесённым приёмам',
+    );
+    await expect(page.locator('[data-kpi="workouts"] .health-progress-fill')).toHaveClass(
+      /health-fill-peach/,
+    );
+    await expect(page.locator('[data-circ-key="waistCm"] .health-circ-val')).toHaveText('92 см');
     await shot(page, 'statistics-1440.png');
 
     // 7 days: record 10 days ago is out of range, chart empty states shown.
     await page.getByRole('button', { name: '7д', exact: true }).click();
     await expect(page.getByText('За этот период замеров нет')).toBeVisible();
-    await expect(page.getByText('Нет данных о весе')).toBeVisible();
-    await expect(page.getByText('Нет данных о сне')).toBeVisible();
+    await expect(page.getByText('Нет данных о весе').first()).toBeVisible();
+    await expect(page.getByText('Нет данных о сне').first()).toBeVisible();
+    await expect(page.locator('[data-health-data-note]')).toHaveCount(0);
     expect(requests).toContain('GET /api/v1/health/statistics?period=7d');
 
-    // 90 days: both records and coverage note (data starts later than the range).
+    // 90 days: both records newest-first and coverage note (data starts later than the range).
+    const ninetyButton = page.getByRole('button', { name: '90д', exact: true });
+    await ninetyButton.click();
+    await expect(page.locator('[data-measure-date]')).toHaveCount(2);
+    await expect(page.locator('[data-measure-date]').nth(0)).toHaveAttribute(
+      'data-measure-date',
+      addDays(today, -10),
+    );
+    await expect(page.locator('[data-measure-date]').nth(1)).toHaveAttribute(
+      'data-measure-date',
+      addDays(today, -40),
+    );
+    await expect(page.locator('[data-health-data-note]')).toContainText(/Данные с \d+ .+ \d{4}/);
+    await expect(ninetyButton).toBeFocused();
+    expect(requests).toContain('GET /api/v1/health/statistics?period=90d');
+
+    // Year range crosses the calendar year and includes both years in the label.
+    await page.getByRole('button', { name: 'Год', exact: true }).click();
+    await expect(page.locator('[data-measure-date]')).toHaveCount(2);
+    const yearStart = addDays(today, -364);
+    if (yearStart.slice(0, 4) !== today.slice(0, 4)) {
+      await expect(page.locator('.health-period-range')).toContainText(yearStart.slice(0, 4));
+      await expect(page.locator('.health-period-range')).toContainText(today.slice(0, 4));
+    }
     await page.getByRole('button', { name: '90д', exact: true }).click();
     await expect(page.locator('[data-measure-date]')).toHaveCount(2);
-    await expect(page.locator('[data-health-data-note]')).toContainText('данные с');
-    expect(requests).toContain('GET /api/v1/health/statistics?period=90d');
 
     // Add measurement drawer validation.
     await page.getByRole('button', { name: 'Добавить замер' }).first().click();
@@ -1295,18 +1500,23 @@ test.describe('Health section', () => {
     expect(requests).toContain(`PUT /api/v1/health/measurements/${today}`);
     expect(requests).toContain('GET /api/v1/health/statistics?period=90d');
 
-    // Edit existing measurement: blank optional fields keep stored values.
+    // Edit existing measurement: blanked optional fields are cleared with explicit null.
     await page
       .locator(`[data-measure-date="${today}"]`)
       .getByRole('button', { name: /Изменить замер/ })
       .click();
     const editDrawer = page.getByRole('dialog', { name: /Изменить замер/ });
     await expect(editDrawer).toBeVisible();
+    await expect(editDrawer).toContainText(
+      'Пустые поля сна, обхватов и заметки будут очищены у сохранённого замера.',
+    );
     await editDrawer.getByLabel('Сон, часов').fill('');
     await editDrawer.getByLabel('Заметка к замеру').fill('');
     await editDrawer.getByRole('button', { name: 'Сохранить замер' }).click();
     await expect(editDrawer).toHaveCount(0);
-    await expect(page.locator(`[data-measure-date="${today}"]`)).toContainText('7,8 ч');
+    const editedRow = page.locator(`[data-measure-date="${today}"]`);
+    await expect(editedRow).not.toContainText('7,8 ч');
+    await expect(editedRow.locator('.health-measure-note')).toHaveCount(0);
     const savedPayload = [...payloads]
       .reverse()
       .find(
@@ -1314,9 +1524,12 @@ test.describe('Health section', () => {
       );
     expect(savedPayload?.body).toMatchObject({
       weightKg: 83.4,
-      sleepHours: 7.8,
+      sleepHours: null,
       waistCm: 89,
-      note: 'Утренний замер',
+      chestCm: 100,
+      hipsCm: 98,
+      armCm: 34,
+      note: null,
     });
 
     // Goals drawer updates profile and KPI goal text.

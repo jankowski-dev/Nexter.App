@@ -24,7 +24,7 @@ export function RecoveryPage() {
       await apiPost('/api/v1/auth/recovery/verify', { code }, twoFactorVerifyResponseSchema);
       await navigate({ to: '/dashboard' });
     } catch (requestError) {
-      setError(toRussianError(requestError, 'Не удалось использовать recovery code.'));
+      setError(toRussianError(requestError, 'Не удалось использовать код восстановления.'));
     } finally {
       setLoading(false);
     }
@@ -74,7 +74,7 @@ export function RecoveryPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-semibold text-zinc-900">Recovery code</h1>
+        <h1 className="text-xl font-semibold text-zinc-900">Код восстановления</h1>
         <p className="mt-1 text-sm text-zinc-600">
           Введите один из кодов, сохранённых при настройке. Он будет использован один раз.
         </p>
@@ -83,7 +83,7 @@ export function RecoveryPage() {
       {error ? <FormError>{error}</FormError> : null}
 
       <form className="space-y-4" onSubmit={submit} autoComplete="off">
-        <Field label="Recovery code">
+        <Field label="Код восстановления">
           <Input
             autoComplete="off"
             value={code}

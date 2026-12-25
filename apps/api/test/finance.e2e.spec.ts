@@ -27,6 +27,15 @@ function csrfFrom(response: request.Response): string {
   return raw?.split(';')[0]?.split('=')[1] ?? '';
 }
 
+function isoInMinsk(date: Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Minsk',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
+
 describe.runIf(canRun)('Finance API', () => {
   let app: NestFastifyApplication;
   let db: Database;
@@ -930,6 +939,60 @@ describe.runIf(canRun)('Finance API', () => {
       destinationAccountId: drawdown.body.account.id,
     }).expect(400);
   }, 60_000);
+
+  it('includes owner-local today expense and credit repayment in summary', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const post = (url: string, body: Record<string, unknown>) =>
+      agent.post(url).set('x-csrf-token', owner.csrf).send(body);
+
+    const today = isoInMinsk(new Date());
+    const yesterday = new Date(`${today}T00:00:00.000Z`);
+    yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+    const yesterdayIso = yesterday.toISOString().slice(0, 10);
+
+    const card = await post('/api/v1/finance/accounts', {
+      name: 'Карта',
+      kind: 'card',
+      currency: 'BYN',
+      openingBalance: '1000',
+      openingDate: '2026-01-01',
+    }).expect(201);
+    const credit = await post('/api/v1/finance/accounts', {
+      name: 'Кредит',
+      kind: 'credit',
+      currency: 'BYN',
+      openingBalance: '0',
+      openingDate: '2026-01-01',
+    }).expect(201);
+
+    await post('/api/v1/finance/transactions', {
+      kind: 'expense',
+      occurredOn: today,
+      accountId: card.body.id,
+      amount: '12.50',
+      title: 'Обед',
+    }).expect(201);
+    await post('/api/v1/finance/transactions', {
+      kind: 'expense',
+      occurredOn: yesterdayIso,
+      accountId: card.body.id,
+      amount: '50',
+      title: 'Вчера',
+    }).expect(201);
+    await post('/api/v1/finance/transfers', {
+      kind: 'credit',
+      occurredOn: today,
+      fromAccountId: card.body.id,
+      toAccountId: credit.body.id,
+      fromAmount: '25',
+      toAmount: '25',
+      description: 'Платёж по кредиту',
+    }).expect(201);
+
+    const summary = await agent.get('/api/v1/finance/summary').expect(200);
+    expect(summary.body.todayExpenseBase).toBe('37.50');
+  });
 
   it('suggests the most-used categories and falls back to active categories', async () => {
     const agent = request.agent(app.getHttpServer());

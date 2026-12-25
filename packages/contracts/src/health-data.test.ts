@@ -6,11 +6,39 @@ import {
   healthHabitUpdateRequestSchema,
   healthMeasurementUpsertRequestSchema,
   healthProfileUpdateRequestSchema,
+  healthStatusSchema,
   healthWorkoutDaySchema,
   healthWorkoutPresetRequestSchema,
 } from './health-data';
 
 describe('health data contracts', () => {
+  it('requires owner-local today and timezone on the status contract', () => {
+    expect(
+      healthStatusSchema.parse({
+        enabled: true,
+        version: 'health-v1',
+        today: '2026-12-25',
+        timezone: 'Europe/Minsk',
+      }),
+    ).toEqual({
+      enabled: true,
+      version: 'health-v1',
+      today: '2026-12-25',
+      timezone: 'Europe/Minsk',
+    });
+    expect(healthStatusSchema.safeParse({ enabled: true, version: 'health-v1' }).success).toBe(
+      false,
+    );
+    expect(
+      healthStatusSchema.safeParse({
+        enabled: true,
+        version: 'health-v1',
+        today: '2026-12-25T00:00:00.000Z',
+        timezone: 'Europe/Minsk',
+      }).success,
+    ).toBe(false);
+  });
+
   it('validates a health habit with daily or weekday schedule and logs', () => {
     const base = {
       id: '11111111-1111-4111-8111-111111111111',
@@ -124,5 +152,48 @@ describe('health data contracts', () => {
       weekdayKeys: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'],
     };
     expect(healthCatalogSchema.parse(catalog).recipes).toHaveLength(1);
+  });
+
+  it('rejects values the database would round to a coarser decimal scale', () => {
+    // Profile sleepHours is stored with 1 decimal place; weights/goal with 2.
+    expect(healthProfileUpdateRequestSchema.safeParse({ sleepHours: 7.25 }).success).toBe(false);
+    expect(healthProfileUpdateRequestSchema.safeParse({ sleepHours: 7.1 }).success).toBe(true);
+    expect(healthProfileUpdateRequestSchema.safeParse({ weightGoalKg: 82.125 }).success).toBe(
+      false,
+    );
+    expect(healthProfileUpdateRequestSchema.safeParse({ weightGoalKg: 82.15 }).success).toBe(true);
+    expect(healthProfileUpdateRequestSchema.safeParse({ startWeightKg: 88.123 }).success).toBe(
+      false,
+    );
+    expect(healthProfileUpdateRequestSchema.safeParse({ startWeightKg: null }).success).toBe(true);
+
+    // Measurements are stored with 2 decimal places across all numeric fields.
+    expect(healthMeasurementUpsertRequestSchema.safeParse({ weightKg: 82.125 }).success).toBe(
+      false,
+    );
+    expect(healthMeasurementUpsertRequestSchema.safeParse({ weightKg: 82.12 }).success).toBe(true);
+    expect(
+      healthMeasurementUpsertRequestSchema.safeParse({ weightKg: 82.6, sleepHours: 7.125 }).success,
+    ).toBe(false);
+    expect(
+      healthMeasurementUpsertRequestSchema.safeParse({ weightKg: 82.6, waistCm: 90.123 }).success,
+    ).toBe(false);
+    expect(
+      healthMeasurementUpsertRequestSchema.safeParse({ weightKg: 82.6, chestCm: 100.005 }).success,
+    ).toBe(false);
+    expect(
+      healthMeasurementUpsertRequestSchema.safeParse({ weightKg: 82.6, hipsCm: 95.555 }).success,
+    ).toBe(false);
+    expect(
+      healthMeasurementUpsertRequestSchema.safeParse({ weightKg: 82.6, armCm: 32.345 }).success,
+    ).toBe(false);
+    expect(
+      healthMeasurementUpsertRequestSchema.safeParse({
+        weightKg: 82.6,
+        sleepHours: 7.15,
+        waistCm: 90.05,
+        note: null,
+      }).success,
+    ).toBe(true);
   });
 });

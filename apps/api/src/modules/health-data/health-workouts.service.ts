@@ -52,6 +52,17 @@ function rowToStored(row: HealthWorkoutDayRecord): WorkoutStoredRow {
   };
 }
 
+const WORKOUT_LOCKED_MESSAGE = 'Верните тренировку в план, чтобы изменить упражнения';
+
+function assertWorkoutUnlocked(row: WorkoutStoredRow | null): void {
+  if (row && (row.status === 'done' || row.status === 'skipped')) {
+    throw new ConflictException({
+      code: 'HEALTH_WORKOUT_LOCKED',
+      message: WORKOUT_LOCKED_MESSAGE,
+    });
+  }
+}
+
 function toContract(day: ResolvedWorkoutDay): HealthWorkoutDay {
   return {
     date: day.date,
@@ -244,6 +255,7 @@ export class HealthWorkoutsService {
   async rerollDay(userId: string, date: string, meta: HealthMeta): Promise<HealthWorkoutDay> {
     this.assertDate(date);
     const stored = await this.loadStored(this.db, userId, date);
+    assertWorkoutUnlocked(stored);
     const historyByDate = await this.loadHistory(this.db, userId, date);
     const next = rerollWorkout({
       presets: this.catalog.workoutPresets(),
@@ -302,6 +314,7 @@ export class HealthWorkoutsService {
       });
     }
     const existing = await this.loadStored(this.db, userId, date);
+    assertWorkoutUnlocked(existing);
     const isLight = input.light ?? (preset.focus === 'rest' || preset.focus === 'mobility');
     const values = {
       presetId: preset.id,
@@ -427,6 +440,13 @@ export class HealthWorkoutsService {
     meta: HealthMeta,
   ): Promise<HealthWorkoutDay> {
     this.assertDate(date);
+    const { today } = await resolveOwnerToday(this.db, userId);
+    if (date > today) {
+      throw new BadRequestException({
+        code: 'HEALTH_WORKOUT_FUTURE_DATE',
+        message: 'Нельзя завершить тренировку на будущую дату',
+      });
+    }
     const { resolved, stored } = await this.resolveDay(this.db, userId, date);
     if (!resolved.preset || !resolved.presetId) {
       throw new BadRequestException({
@@ -437,7 +457,7 @@ export class HealthWorkoutsService {
     if (resolved.status === 'done' || resolved.status === 'skipped') {
       throw new ConflictException({
         code: 'HEALTH_WORKOUT_LOCKED',
-        message: 'Верните тренировку в план, чтобы изменить упражнения',
+        message: WORKOUT_LOCKED_MESSAGE,
       });
     }
     if (!resolved.preset.items.some((item) => item.id === itemId)) {

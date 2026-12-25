@@ -81,7 +81,7 @@ test('Signal auth stacks cleanly on mobile and keeps setup usable', async ({ pag
 
   await page.goto('/setup');
   await expect(page.getByRole('heading', { name: 'Создание кабинета' })).toBeVisible();
-  await expect(page.getByLabel('Setup token')).toBeVisible();
+  await expect(page.getByLabel('Токен настройки')).toBeVisible();
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth))
     .toBeLessThanOrEqual(0);

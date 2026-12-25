@@ -13,6 +13,7 @@ import type {
 import { Decimal } from 'decimal.js';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { SignalJournalOperationsCard } from './signal-trading-overview';
+import { signalMarketTodayEntries } from './signal-market';
 import {
   fmt,
   fmtClock,
@@ -770,25 +771,16 @@ export function SignalMarketToday({
   entries,
   isLoading,
   isError,
-  defaultGroupId,
   onOpen,
 }: {
   entries: readonly WatchlistEntry[];
   isLoading: boolean;
   isError: boolean;
-  defaultGroupId: string | null;
   onOpen: (entry: WatchlistEntry) => void;
 }) {
-  const market = useMemo(() => {
-    if (defaultGroupId === null) return entries.slice(0, 7);
-    const inDefault = entries.filter(
-      (entry) => entry.groupId === defaultGroupId || entry.groupIds.includes(defaultGroupId),
-    );
-    const pool = inDefault.length > 0 ? inDefault : entries;
-    return [...pool]
-      .sort((left, right) => num(right.change24hPct) - num(left.change24hPct))
-      .slice(0, 7);
-  }, [defaultGroupId, entries]);
+  // Favorites arrive from the API in watchlist order; first 7, no 24h sorting
+  // (same tokens and order as the Dashboard market tiles).
+  const market = useMemo(() => signalMarketTodayEntries(entries), [entries]);
 
   return (
     <section className="panel">
@@ -859,7 +851,6 @@ export function SignalOverviewPage({
   depositsUsd,
   closedPnlTodayUsd,
   priceUpdatedAt,
-  defaultGroupId,
   bots,
   marketEntries,
   marketLoading,
@@ -876,7 +867,6 @@ export function SignalOverviewPage({
   depositsUsd: string;
   closedPnlTodayUsd: string;
   priceUpdatedAt: string | null;
-  defaultGroupId: string | null;
   bots: readonly BotSummary[];
   marketEntries: readonly WatchlistEntry[];
   marketLoading: boolean;
@@ -925,13 +915,8 @@ export function SignalOverviewPage({
     [positions],
   );
 
-  const counts: Partial<Record<string, number>> = {
-    tokens: marketEntries.length || undefined,
-    sandbox: undefined,
-  };
-
   return (
-    <SignalPageFrame active="overview" title="Обзор" counts={counts}>
+    <SignalPageFrame active="overview" title="Обзор">
       <SignalOverviewTop
         summary={summary}
         updatedAt={priceUpdatedAt}
@@ -953,7 +938,6 @@ export function SignalOverviewPage({
         entries={marketEntries}
         isLoading={marketLoading}
         isError={marketError}
-        defaultGroupId={defaultGroupId}
         onOpen={onOpenMarketToken}
       />
       <SignalJournalOperationsCard />

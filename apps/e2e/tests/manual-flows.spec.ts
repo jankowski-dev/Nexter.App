@@ -34,7 +34,7 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
   const email = `playwright-manual-${Date.now()}@example.com`;
 
   await page.goto('/setup');
-  await page.getByLabel('Setup token').fill(setupToken);
+  await page.getByLabel('Токен настройки').fill(setupToken);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Пароль (минимум 12 символов)').fill(password);
   await page.getByLabel('Повторите пароль').fill(password);

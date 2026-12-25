@@ -27,7 +27,7 @@ function key(date: Date): string {
 test('copy task', async ({ page }) => {
   const email = `playwright-copy-${Date.now()}@example.com`;
   await page.goto('/setup');
-  await page.getByLabel('Setup token').fill(setupToken);
+  await page.getByLabel('Токен настройки').fill(setupToken);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Пароль (минимум 12 символов)').fill(password);
   await page.getByLabel('Повторите пароль').fill(password);

@@ -4,7 +4,6 @@ import { Card } from '@/components/ui/card';
 import { ClockIcon, CopyIcon, PlayIcon, RefreshIcon, StopIcon } from '@/components/ui/icons';
 import { NavIcon } from '@/components/nav-icon';
 import { FanIcon } from '@/components/live-refresh-indicator';
-import { useSignalDesign } from '@/lib/design';
 import { formatDateTime, formatPct, formatSignedUsd, formatUsd } from '@/lib/format';
 import { Decimal } from 'decimal.js';
 import type { ReactNode } from 'react';
@@ -44,7 +43,6 @@ export function BotCard({
   onStart: () => void;
   onStop: () => void;
 }) {
-  const signal = useSignalDesign();
   const running = bot.status === 'running';
   const daily = new Decimal(bot.todayStats.plUsd);
   const allTime = new Decimal(bot.stats.totalPnlUsd);
@@ -66,167 +64,6 @@ export function BotCard({
         : new Decimal(capitalPct).gt(0)
           ? 'text-positive'
           : 'text-zinc-500';
-  const statusLabel = running ? 'Работает' : bot.status === 'draft' ? 'Черновик' : 'Остановлен';
-
-  if (signal) {
-    return (
-      <Card
-        role="button"
-        tabIndex={0}
-        aria-label={`Открыть робота ${bot.name}`}
-        className={`st-bot-card ${cardTone}`}
-        onClick={onOpen}
-        onKeyDown={(event) => {
-          if (event.target !== event.currentTarget) return;
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            onOpen();
-          }
-        }}
-      >
-        <div className="st-bot-head">
-          <div className="st-bot-id">
-            <BotIcon strategyIcon={bot.strategy.icon} tone={tone} className="h-9 w-9" />
-            <div className="min-w-0">
-              <div className="st-bot-title-line">
-                <b>{bot.name}</b>
-                {running ? <FanIcon spinning /> : null}
-              </div>
-              <div className="st-bot-sub">
-                {bot.strategy.name} · {statusLabel}
-                {running && bot.startedAt ? (
-                  <>
-                    {' '}
-                    ·{' '}
-                    <BotUptimeText
-                      startedAt={bot.startedAt}
-                      running
-                      className="text-[11px] text-zinc-500"
-                    />
-                  </>
-                ) : null}
-              </div>
-            </div>
-          </div>
-          <div className="st-bot-today">
-            <b className={pnlTone(daily)}>{formatSignedUsd(bot.todayStats.plUsd)}</b>
-            <small>PL за сегодня</small>
-          </div>
-        </div>
-
-        <div className="st-bot-tags">
-          <span className="st-bot-pill">{bot.strategy.name}</span>
-          {bot.evaluationTimeframe ? (
-            <span className="st-bot-pill st-bot-pill--muted">{bot.evaluationTimeframe}</span>
-          ) : null}
-          {bot.origin === 'ai' ? <Badge tone="warning">ИИ</Badge> : null}
-          {bot.lastTickAt ? (
-            <span className="st-bot-tick" title={`Тик: ${formatDateTime(bot.lastTickAt)}`}>
-              <RefreshIcon className="h-3 w-3" />
-              {formatDateTime(bot.lastTickAt)}
-            </span>
-          ) : null}
-          <span className="st-bot-pill st-bot-pill--muted st-bot-pill--end">
-            <ClockIcon className="h-3 w-3" />
-            {running ? 'live' : statusLabel}
-          </span>
-        </div>
-
-        <div className="st-bot-stats">
-          <div>
-            <small>Бюджет</small>
-            <b>{formatUsd(bot.stats.budgetUsd)}</b>
-          </div>
-          <div>
-            <small>Капитал</small>
-            <b>{formatUsd(bot.stats.equityUsd)}</b>
-            {capitalPct !== null ? <em className={capitalTone}>{formatPct(capitalPct)}</em> : null}
-          </div>
-          <div>
-            <small>PL всего</small>
-            <b className={pnlTone(allTime)}>{formatSignedUsd(bot.stats.totalPnlUsd)}</b>
-          </div>
-          <div>
-            <small>PF</small>
-            <b>{bot.stats.profitFactor ?? '—'}</b>
-          </div>
-          <div>
-            <small>Позиций</small>
-            <b>{bot.stats.openPositions}</b>
-          </div>
-          <div>
-            <small>Сделок</small>
-            <b>{bot.stats.tradesCount}</b>
-          </div>
-          <div>
-            <small>Доля прибыльных</small>
-            <b>{bot.stats.winRate ? formatPct(bot.stats.winRate) : '—'}</b>
-          </div>
-          <div>
-            <small>Просадка</small>
-            <b>{bot.stats.maxDrawdownPct ? formatPct(bot.stats.maxDrawdownPct) : '—'}</b>
-          </div>
-        </div>
-
-        <div
-          className="st-bot-foot"
-          onClick={(event) => event.stopPropagation()}
-          onKeyDown={(event) => event.stopPropagation()}
-        >
-          <Button
-            variant="ghost"
-            className="st-bot-act"
-            aria-label={`Настройки робота ${bot.name}`}
-            title="Изменить"
-            onClick={onEdit}
-            disabled={busy}
-          >
-            <NavIcon name="settings" className="h-4 w-4" />
-            Изменить
-          </Button>
-          <Button
-            variant="ghost"
-            className="st-bot-act"
-            aria-label={`Дублировать робота ${bot.name}`}
-            title="Дублировать"
-            onClick={onDuplicate}
-            disabled={busy}
-          >
-            <CopyIcon className="h-4 w-4" />
-            Дублировать
-          </Button>
-          {running ? (
-            <Button
-              variant="secondary"
-              className="st-bot-act"
-              aria-label={`Остановить робота ${bot.name}`}
-              title="Остановить"
-              onClick={onStop}
-              disabled={busy}
-            >
-              <StopIcon className="h-4 w-4" />
-              Остановить
-            </Button>
-          ) : (
-            <Button
-              variant="secondary"
-              className="st-bot-act"
-              aria-label={`Запустить робота ${bot.name}`}
-              title="Запустить"
-              onClick={onStart}
-              disabled={busy}
-            >
-              <PlayIcon className="h-4 w-4" />
-              Запустить
-            </Button>
-          )}
-          <span className="st-bot-status">
-            <Badge tone={running ? 'success' : 'neutral'}>{statusLabel}</Badge>
-          </span>
-        </div>
-      </Card>
-    );
-  }
 
   return (
     <Card

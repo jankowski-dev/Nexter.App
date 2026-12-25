@@ -1,9 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { FinanceAccountWithBalance, FinanceCategory, FinanceFxRate } from '@nexter/contracts';
 import { fetchFinanceJournal, fetchFinanceSummary } from '@/lib/api';
 import { currentFinanceMonth } from './finance-period';
 import { financeJournalRows, type FinanceJournalRow } from './finance-view-model';
+import {
+  buildSignalOverviewCategoryRows,
+  resolveSignalSelectedAccountId,
+} from './signal-finance-helpers';
 import {
   SIGNAL_JOURNAL_QUERY_KEY,
   SignalIcon,
@@ -70,6 +74,38 @@ function accountSubtitle(account: FinanceAccountWithBalance): string {
     credit: 'Кредит',
   };
   return `${kindLabels[account.kind] ?? account.kind} · ${account.currency}`;
+}
+
+export function SignalOverviewAccountRow({
+  account,
+  selected,
+  onSelect,
+  onOpenAccounts,
+}: {
+  account: FinanceAccountWithBalance;
+  selected: boolean;
+  onSelect: (account: FinanceAccountWithBalance) => void;
+  onOpenAccounts: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={`acct-row${selected ? ' selected' : ''}`}
+      aria-pressed={selected}
+      data-account-id={account.id}
+      onClick={() => onSelect(account)}
+      onDoubleClick={onOpenAccounts}
+      title="Выбрать счёт · двойной клик — открыть счета"
+    >
+      <span className="acct-main">
+        <b>{account.name}</b>
+        <small>{accountSubtitle(account)}</small>
+      </span>
+      <span className={`acct-val${Number(account.balanceBase) < 0 ? ' neg' : ''}`}>
+        {financeNumberNorm(account.balanceBase, 2)} <small>BYN</small>
+      </span>
+    </button>
+  );
 }
 
 function OverviewChart({
@@ -211,6 +247,24 @@ export function SignalFinanceOverview({
       }),
     [journal.data, accountById, categoryById],
   );
+  const activeAccounts = useMemo(
+    () => accounts.filter((account) => !account.archivedAt),
+    [accounts],
+  );
+  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
+  const effectiveSelectedAccountId = resolveSignalSelectedAccountId(
+    activeAccounts,
+    selectedAccountId,
+  );
+  const summaryCategories = summary.data?.categories;
+  const expenseCats = useMemo(
+    () => buildSignalOverviewCategoryRows(categories, summaryCategories ?? [], 'expense'),
+    [categories, summaryCategories],
+  );
+  const incomeCats = useMemo(
+    () => buildSignalOverviewCategoryRows(categories, summaryCategories ?? [], 'income'),
+    [categories, summaryCategories],
+  );
 
   if (summary.isPending) {
     return (
@@ -274,18 +328,8 @@ export function SignalFinanceOverview({
       )
     : 'НБРБ';
 
-  const expenseCats = data.categories
-    .filter((item) => item.kind !== 'income' && Number(item.amountBase) > 0)
-    .slice()
-    .sort((a, b) => Number(b.amountBase) - Number(a.amountBase));
-  const incomeCats = data.categories
-    .filter((item) => item.kind === 'income' && Number(item.amountBase) > 0)
-    .slice()
-    .sort((a, b) => Number(b.amountBase) - Number(a.amountBase));
   const maxExpense = Math.max(1, ...expenseCats.map((item) => Number(item.amountBase)));
   const maxIncome = Math.max(1, ...incomeCats.map((item) => Number(item.amountBase)));
-  const activeAccounts = accounts.filter((account) => !account.archivedAt);
-  const selectedAccountId = activeAccounts[0]?.id;
   const recentRows = journalRows.slice(0, 10);
 
   function categoryMeta(categoryId: string | null, name: string, fallbackIndex: number) {
@@ -408,25 +452,27 @@ export function SignalFinanceOverview({
               <button type="button" className="fa-btn sm" onClick={onNewCredit}>
                 Получить кредит
               </button>
+              <a
+                className="fa-btn sm"
+                href="/finance/accounts"
+                onClick={(event) => {
+                  event.preventDefault();
+                  onNavigate('accounts');
+                }}
+              >
+                Все счета <SignalIcon name="chevron" size={12} />
+              </a>
             </div>
           </div>
           <div className="acct-list">
             {activeAccounts.map((account) => (
-              <button
-                type="button"
+              <SignalOverviewAccountRow
                 key={account.id}
-                className={`acct-row${account.id === selectedAccountId ? ' selected' : ''}`}
-                onClick={() => onNavigate('accounts')}
-                title="Открыть счета"
-              >
-                <span className="acct-main">
-                  <b>{account.name}</b>
-                  <small>{accountSubtitle(account)}</small>
-                </span>
-                <span className={`acct-val${Number(account.balanceBase) < 0 ? ' neg' : ''}`}>
-                  {financeNumberNorm(account.balanceBase, 2)} <small>BYN</small>
-                </span>
-              </button>
+                account={account}
+                selected={account.id === effectiveSelectedAccountId}
+                onSelect={(next) => setSelectedAccountId(next.id)}
+                onOpenAccounts={() => onNavigate('accounts')}
+              />
             ))}
             {activeAccounts.length === 0 ? <div className="empty">Счетов пока нет.</div> : null}
           </div>
@@ -456,7 +502,7 @@ export function SignalFinanceOverview({
               return (
                 <button
                   type="button"
-                  key={item.categoryId ?? item.name}
+                  key={item.key}
                   className="cat-row"
                   title="Изменить категорию"
                   onClick={() => {
@@ -490,7 +536,7 @@ export function SignalFinanceOverview({
                   return (
                     <button
                       type="button"
-                      key={item.categoryId ?? item.name}
+                      key={item.key}
                       className="cat-row"
                       title="Изменить категорию"
                       onClick={() => {

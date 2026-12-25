@@ -47,7 +47,9 @@ export function ResetPasswordPage() {
         <>
           <div className="eyebrow">Сброс пароля</div>
           <h2>Пароль обновлён</h2>
-          <p className="sub">Сохраните новые recovery codes. Старые коды больше не действуют.</p>
+          <p className="sub">
+            Сохраните новые коды восстановления. Старые коды больше не действуют.
+          </p>
           <div className="fa-recovery-grid">
             {newCodes.map((code) => (
               <code key={code}>{code}</code>
@@ -61,7 +63,7 @@ export function ResetPasswordPage() {
             Войти
           </Link>
           <div className="fa-auth-hint">
-            Новые recovery codes показываются один раз. Храните их офлайн.
+            Новые коды восстановления показываются один раз. Храните их офлайн.
           </div>
         </>
       );
@@ -94,7 +96,7 @@ export function ResetPasswordPage() {
             />
           </label>
           <label className="fa-field">
-            <span>Recovery code</span>
+            <span>Код восстановления</span>
             <input
               className="fa-input"
               autoComplete="off"
@@ -139,7 +141,7 @@ export function ResetPasswordPage() {
           <Link to="/recovery">Резервный код</Link>
         </div>
         <div className="fa-auth-hint">
-          После сброса старые recovery codes перестанут действовать — сохраните новые.
+          После сброса старые коды восстановления перестанут действовать — сохраните новые.
         </div>
       </>
     );
@@ -151,7 +153,7 @@ export function ResetPasswordPage() {
         <div>
           <h1 className="text-xl font-semibold text-zinc-900">Пароль изменён</h1>
           <p className="mt-1 text-sm text-zinc-600">
-            Сохраните новые recovery codes. Старые коды больше не действуют.
+            Сохраните новые коды восстановления. Старые коды больше не действуют.
           </p>
         </div>
 
@@ -173,7 +175,7 @@ export function ResetPasswordPage() {
       <div>
         <h1 className="text-xl font-semibold text-zinc-900">Сброс пароля</h1>
         <p className="mt-1 text-sm text-zinc-600">
-          Нужен recovery code. Email используется только как логин.
+          Нужен код восстановления. Email используется только как логин.
         </p>
       </div>
 
@@ -190,7 +192,7 @@ export function ResetPasswordPage() {
           />
         </Field>
 
-        <Field label="Recovery code">
+        <Field label="Код восстановления">
           <Input
             autoComplete="off"
             value={recoveryCode}

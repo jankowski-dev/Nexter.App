@@ -82,7 +82,7 @@ export function SecuritySettingsPage() {
       setNewCodes(result.recoveryCodes);
     },
     onError: (requestError) => {
-      setError(toRussianError(requestError, 'Не удалось перегенерировать recovery codes.'));
+      setError(toRussianError(requestError, 'Не удалось перегенерировать коды восстановления.'));
     },
   });
 
@@ -182,7 +182,7 @@ export function SecuritySettingsPage() {
             {newCodes.length > 0 ? (
               <>
                 <div className="fa-small fa-muted" style={{ marginTop: 10 }}>
-                  Новые recovery codes · сохраните их, старые больше не действуют
+                  Новые коды восстановления · сохраните их, старые больше не действуют
                 </div>
                 <div className="fa-recovery-grid">
                   {newCodes.map((code) => (
@@ -199,7 +199,7 @@ export function SecuritySettingsPage() {
             style={{ margin: '0 0 12px', background: 'var(--surface-soft)' }}
           >
             <div className="fa-small fa-muted" style={{ marginBottom: 4 }}>
-              Новые recovery codes · сохраните их, старые больше не действуют
+              Новые коды восстановления · сохраните их, старые больше не действуют
             </div>
             <div className="fa-recovery-grid">
               {newCodes.map((code) => (
@@ -401,7 +401,7 @@ export function SecuritySettingsPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Безопасность</h1>
         <p className="mt-1 text-sm text-zinc-600">
-          Пароль, recovery codes и устройства, на которых открыт Nexter.
+          Пароль, коды восстановления и устройства, на которых открыт Nexter.
         </p>
       </div>
 
@@ -410,7 +410,7 @@ export function SecuritySettingsPage() {
 
       {newCodes.length > 0 ? (
         <Card>
-          <CardTitle>Новые recovery codes</CardTitle>
+          <CardTitle>Новые коды восстановления</CardTitle>
           <CardDescription>Сохраните их. Старые коды больше не действуют.</CardDescription>
           <div className="mt-3 grid grid-cols-2 gap-2 rounded-md border border-zinc-200 bg-zinc-50 p-4 font-mono text-sm">
             {newCodes.map((code) => (
@@ -452,7 +452,7 @@ export function SecuritySettingsPage() {
 
       <Card>
         <CardTitle hint="Перегенерация отменит все старые коды. Потребуется пароль.">
-          Recovery codes
+          Коды восстановления
         </CardTitle>
         <form className="mt-4 space-y-4" onSubmit={submitRecoveryCodes} autoComplete="off">
           <Field label="Пароль">

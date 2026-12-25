@@ -45,13 +45,13 @@ test('setup, TOTP, login and password change through the real UI', async ({ page
   await page.goto('/setup');
   await expect(page.getByRole('heading', { name: 'Создание кабинета' })).toBeVisible();
 
-  await page.getByLabel('Setup token').fill(setupToken);
+  await page.getByLabel('Токен настройки').fill(setupToken);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Пароль (минимум 12 символов)').fill(password);
   await page.getByLabel('Повторите пароль').fill(password);
   await page.getByRole('button', { name: 'Создать владельца' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Сохраните recovery codes' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Сохраните коды восстановления' })).toBeVisible();
   await page.getByRole('button', { name: 'Я сохранил коды — продолжить' }).click();
 
   await expect(page.getByRole('heading', { name: 'Включите 2FA' })).toBeVisible();

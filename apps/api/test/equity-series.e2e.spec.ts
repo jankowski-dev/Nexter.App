@@ -110,6 +110,32 @@ describe.runIf(canRun)('Equity series API', () => {
     });
     expect(day.body.points).toHaveLength(1);
 
+    const week = await agent.get('/api/v1/dashboard/equity-series?range=week').expect(200);
+    expect(week.body).toMatchObject({
+      range: 'week',
+      granularity: 'day',
+      valuation: 'daily-snapshots',
+      note: 'Ежедневные снимки капитала за последние 7 дней.',
+    });
+    expect(week.body.points).toHaveLength(1);
+    // Week and quarter are daily granularity, never the range value itself.
+    expect(week.body.granularity).toBe('day');
+
+    const quarter = await agent.get('/api/v1/dashboard/equity-series?range=quarter').expect(200);
+    expect(quarter.body).toMatchObject({
+      range: 'quarter',
+      granularity: 'day',
+      valuation: 'daily-snapshots',
+      note: 'Ежедневные снимки капитала за последние 90 дней.',
+    });
+    expect(quarter.body.points).toHaveLength(1);
+    expect(quarter.body.points[0]).toMatchObject({
+      cashUsd: expect.any(String),
+      positionsValueUsd: expect.any(String),
+      equityUsd: expect.any(String),
+    });
+    expect(Number(quarter.body.points[0].equityUsd)).toBeGreaterThan(0);
+
     const hour = await agent.get('/api/v1/dashboard/equity-series?range=hour').expect(200);
     expect(hour.body).toMatchObject({ range: 'hour', granularity: 'hour' });
     expect(hour.body.valuation).toBe('hourly-points');
@@ -127,7 +153,7 @@ describe.runIf(canRun)('Equity series API', () => {
     });
     expect(month.body.points).toHaveLength(1);
 
-    const invalid = await agent.get('/api/v1/dashboard/equity-series?range=week').expect(400);
+    const invalid = await agent.get('/api/v1/dashboard/equity-series?range=year').expect(400);
     expect(invalid.body.error.code).toBe('VALIDATION_ERROR');
   });
 });

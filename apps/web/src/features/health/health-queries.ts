@@ -1,6 +1,7 @@
 import type { HealthPeriod } from '@nexter/contracts';
 
 export const healthKeys = {
+  status: ['health', 'status'] as const,
   catalog: ['health', 'catalog'] as const,
   profile: ['health', 'profile'] as const,
   nutritionDay: (date: string) => ['health', 'nutrition', date] as const,

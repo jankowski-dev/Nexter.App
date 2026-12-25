@@ -130,9 +130,11 @@ const messages: Record<string, string> = {
   HEALTH_HABIT_SCHEDULE_EMPTY: 'Выберите хотя бы один день недели.',
   HEALTH_MEAL_FUTURE_DATE:
     'Будущий день — только планирование: нельзя отметить приём пищи выполненным или пропущенным.',
+  HEALTH_MEAL_LOCKED: 'Приём пищи уже отмечен — изменение недоступно.',
   HEALTH_MEAL_NO_ALTERNATIVE: 'Нет другого подходящего рецепта для этого приёма пищи.',
   HEALTH_MEAL_SLOT_INVALID: 'Некорректный приём пищи.',
   HEALTH_MEASUREMENT_FUTURE_DATE: 'Дата замера не может быть позже сегодняшней.',
+  HEALTH_MEASUREMENT_NOT_FOUND: 'Замер не найден.',
   HEALTH_RANGE_TOO_LONG: 'Слишком длинный запрашиваемый диапазон.',
   HEALTH_RECIPE_NOT_FOUND: 'Рецепт не найден.',
   HEALTH_RECIPE_SLOT_MISMATCH: 'Рецепт не подходит для этого приёма пищи.',
@@ -148,7 +150,7 @@ const messages: Record<string, string> = {
 };
 
 const reasonMessages: Record<string, string> = {
-  INVALID_SETUP_TOKEN: 'Неверный setup token.',
+  INVALID_SETUP_TOKEN: 'Неверный токен настройки.',
   ALREADY_INITIALIZED: 'Nexter уже настроен.',
   SETUP_DISABLED: 'Первый запуск отключён на сервере.',
   TOTP_ALREADY_ENABLED: 'Двухфакторная аутентификация уже включена.',
@@ -156,7 +158,7 @@ const reasonMessages: Record<string, string> = {
   TOTP_NOT_ENABLED: 'Двухфакторная аутентификация не включена.',
   TOTP_NOT_CONFIGURED: 'Двухфакторная аутентификация не настроена.',
   TOTP_SETUP_REQUIRED: 'Сначала завершите настройку двухфакторной аутентификации.',
-  RECOVERY_CODE_INVALID: 'Неверный recovery code.',
+  RECOVERY_CODE_INVALID: 'Неверный код восстановления.',
   INVALID_PASSWORD: 'Неверный пароль.',
   AUTH_ENCRYPTION_KEY: 'Сервер не настроен для двухфакторной аутентификации.',
   SWAP_SIMPLE_MODE_NOT_ALLOWED:

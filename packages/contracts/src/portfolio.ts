@@ -266,7 +266,7 @@ export const equityCurveSchema = z.object({
   points: z.array(equityCurvePointSchema),
 });
 
-export const equitySeriesRangeSchema = z.enum(['hour', 'day', 'month']);
+export const equitySeriesRangeSchema = z.enum(['hour', 'week', 'day', 'quarter', 'month']);
 
 export const equitySeriesQuerySchema = z.object({
   range: equitySeriesRangeSchema.default('day'),
@@ -274,7 +274,7 @@ export const equitySeriesQuerySchema = z.object({
 
 export const equitySeriesSchema = z.object({
   range: equitySeriesRangeSchema,
-  granularity: equitySeriesRangeSchema,
+  granularity: z.enum(['hour', 'day', 'month']),
   valuation: z.enum(['hourly-points', 'daily-snapshots']),
   note: z.string(),
   points: z.array(equityCurvePointSchema),

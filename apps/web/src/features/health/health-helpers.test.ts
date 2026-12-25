@@ -1,4 +1,9 @@
-import type { HealthHabit, HealthHabitSchedule, HealthMeasurement } from '@nexter/contracts';
+import type {
+  HealthHabit,
+  HealthHabitSchedule,
+  HealthMeasurement,
+  HealthWorkoutPreset,
+} from '@nexter/contracts';
 import { describe, expect, it } from 'vitest';
 import { buildSleepChart, buildWeightChart, bucketSleepSeries, mean } from './health-charts';
 import {
@@ -7,6 +12,7 @@ import {
   daysBetween,
   dow,
   fmtDateDots,
+  fmtDateRange,
   fmtDayLongYear,
   fmtDayMonth,
   fmtDayShort,
@@ -35,7 +41,19 @@ import {
   scheduledOn,
   todayProgress,
 } from './health-habits-logic';
-import { buildMeasurementSubmit, emptyMeasurementDraft } from './health-measurement-drawers';
+import {
+  buildMeasurementSubmit,
+  emptyMeasurementDraft,
+  measurementToDraft,
+} from './health-measurement-drawers';
+import { validateHabitDraft, emptyHabitDraft } from './health-habit-drawer';
+import {
+  measurementsNewestFirst,
+  statsDataNote,
+  statsRangeLabel,
+} from './health-statistics-helpers';
+import { resolveLightActivityPresets } from './health-workout-helpers';
+import { formatCm } from './health-ui';
 
 function habit(overrides: Partial<HealthHabit> = {}): HealthHabit {
   return {
@@ -120,6 +138,12 @@ describe('health dates', () => {
     expect(fmtDateDots('bad')).toBe('—');
     expect(todayIso(new Date(2026, 11, 25, 23, 59))).toBe('2026-12-25');
   });
+
+  it('adds years to range labels only when the range crosses a year boundary', () => {
+    expect(fmtDateRange('2026-12-01', '2026-12-26')).toBe('1 дек — 26 дек');
+    expect(fmtDateRange('2025-12-28', '2026-12-26')).toBe('28 дек 2025 — 26 дек 2026');
+    expect(fmtDateRange('2026-12-31', '2027-01-01')).toBe('31 дек 2026 — 1 янв 2027');
+  });
 });
 
 describe('health format', () => {
@@ -136,12 +160,27 @@ describe('health format', () => {
     expect(formatSigned(2.5, 1)).toBe('+2,5');
   });
 
+  it('formats circumferences in cm with one decimal only when needed', () => {
+    expect(formatCm(90)).toBe('90 см');
+    expect(formatCm(90.04)).toBe('90 см');
+    expect(formatCm(90.2)).toBe('90,2 см');
+    expect(formatCm(90.5)).toBe('90,5 см');
+    expect(formatCm(null)).toBe('—');
+    expect(formatCm(undefined)).toBe('—');
+  });
+
   it('handles Russian plurals and clamped percentages', () => {
     expect(plural(1, 'день', 'дня', 'дней')).toBe('день');
     expect(plural(2, 'день', 'дня', 'дней')).toBe('дня');
     expect(plural(5, 'день', 'дня', 'дней')).toBe('дней');
     expect(plural(11, 'день', 'дня', 'дней')).toBe('дней');
     expect(plural(21, 'день', 'дня', 'дней')).toBe('день');
+    expect(plural(1, 'тренировка', 'тренировки', 'тренировок')).toBe('тренировка');
+    expect(plural(2, 'тренировка', 'тренировки', 'тренировок')).toBe('тренировки');
+    expect(plural(5, 'тренировка', 'тренировки', 'тренировок')).toBe('тренировок');
+    expect(plural(1, 'упражнение', 'упражнения', 'упражнений')).toBe('упражнение');
+    expect(plural(3, 'упражнение', 'упражнения', 'упражнений')).toBe('упражнения');
+    expect(plural(12, 'упражнение', 'упражнения', 'упражнений')).toBe('упражнений');
     expect(percent(50, 200)).toBe(25);
     expect(percent(10, 0)).toBe(0);
     expect(percent(300, 200)).toBe(100);
@@ -201,6 +240,117 @@ describe('health habit logic', () => {
     expect(historyDays('2026-12-25', 30)[0]).toBe('2026-11-26');
     expect(todayProgress([daily], '2026-12-02')).toEqual({ scheduled: 1, done: 1, pct: 100 });
     expect(todayProgress([daily], '2026-12-03')).toEqual({ scheduled: 1, done: 0, pct: 0 });
+  });
+});
+
+describe('health habit validation', () => {
+  it('validates name, weekly schedule and start date', () => {
+    expect(validateHabitDraft(emptyHabitDraft('2026-12-25'))).toBe('Введите название привычки.');
+    expect(
+      validateHabitDraft({
+        ...emptyHabitDraft('2026-12-25'),
+        name: '  Вода  ',
+        scheduleType: 'weekdays',
+        weekdays: [],
+      }),
+    ).toBe('Выберите хотя бы один день недели.');
+    expect(
+      validateHabitDraft({ ...emptyHabitDraft('2026-12-25'), name: 'Вода', startDate: 'bad' }),
+    ).toBe('Укажите корректную дату старта.');
+    expect(
+      validateHabitDraft({
+        ...emptyHabitDraft('2026-12-25'),
+        name: 'Вода',
+        startDate: '2026-12-01',
+      }),
+    ).toBeNull();
+    expect(
+      validateHabitDraft({
+        ...emptyHabitDraft('2026-12-25'),
+        name: 'Вода',
+        scheduleType: 'weekdays',
+        weekdays: ['mon', 'wed'],
+      }),
+    ).toBeNull();
+  });
+
+  it('checks start date boundaries in habit day state', () => {
+    const h = habit({ schedule: ['mon', 'wed'], startDate: '2026-12-07' });
+    expect(habitDayState(h, '2026-12-06')).toBe('off');
+    expect(habitDayState(h, '2026-12-07')).toBe('missed');
+  });
+});
+
+describe('health statistics helpers', () => {
+  it('sorts measurements newest first without mutating the source', () => {
+    const rows = [{ date: '2026-12-20' }, { date: '2026-12-25' }, { date: '2026-12-01' }];
+    expect(measurementsNewestFirst(rows).map((row) => row.date)).toEqual([
+      '2026-12-25',
+      '2026-12-20',
+      '2026-12-01',
+    ]);
+    expect(rows.map((row) => row.date)).toEqual(['2026-12-20', '2026-12-25', '2026-12-01']);
+  });
+
+  it('builds range labels and full data-start notes', () => {
+    expect(statsRangeLabel({ start: '2026-12-01', end: '2026-12-26' })).toBe('1 дек — 26 дек');
+    expect(statsRangeLabel({ start: '2025-12-28', end: '2026-12-26' })).toBe(
+      '28 дек 2025 — 26 дек 2026',
+    );
+    expect(
+      statsDataNote({
+        start: '2026-11-26',
+        end: '2026-12-26',
+        dataStart: '2026-12-06',
+        truncated: true,
+      }),
+    ).toBe('Данные с 6 декабря 2026');
+    expect(
+      statsDataNote({
+        start: '2026-12-20',
+        end: '2026-12-26',
+        dataStart: '2026-12-06',
+        truncated: false,
+      }),
+    ).toBeNull();
+    expect(
+      statsDataNote({ start: '2026-12-20', end: '2026-12-26', dataStart: null, truncated: true }),
+    ).toBeNull();
+  });
+});
+
+describe('health light activity presets', () => {
+  function preset(id: string, focus: string): HealthWorkoutPreset {
+    return { id, focus } as unknown as HealthWorkoutPreset;
+  }
+
+  it('prefers the static light activity ids in order', () => {
+    const presets = [
+      preset('workout-06', 'mobility'),
+      preset('workout-12', 'mobility'),
+      preset('workout-13', 'cardio'),
+      preset('workout-01', 'strength'),
+    ];
+    expect(resolveLightActivityPresets(presets).map((item) => item.id)).toEqual([
+      'workout-06',
+      'workout-13',
+      'workout-12',
+    ]);
+  });
+
+  it('falls back to mobility/rest presets when the ids are missing', () => {
+    const presets = [
+      preset('custom-1', 'strength'),
+      preset('custom-2', 'mobility'),
+      preset('custom-3', 'rest'),
+      preset('custom-4', 'mobility'),
+    ];
+    expect(resolveLightActivityPresets(presets).map((item) => item.id)).toEqual([
+      'custom-2',
+      'custom-3',
+      'custom-4',
+    ]);
+    expect(resolveLightActivityPresets([])).toEqual([]);
   });
 });
 
@@ -312,9 +462,14 @@ describe('measurement form submission', () => {
     });
   });
 
-  it('keeps stored values for blank fields on an existing date', () => {
+  it('keeps stored values when an existing measurement is submitted untouched', () => {
     const existing = measurement({ date: today });
-    const result = buildMeasurementSubmit(fill({ note: '' }), existing, existing, today);
+    const result = buildMeasurementSubmit(
+      { ...measurementToDraft(existing), weightKg: '82,6' },
+      existing,
+      existing,
+      today,
+    );
     expect(result).toEqual({
       error: null,
       submit: {
@@ -328,6 +483,53 @@ describe('measurement form submission', () => {
           hipsCm: 99,
           armCm: 35,
           note: 'Утро',
+        },
+      },
+    });
+  });
+
+  it('clears stored optional fields with explicit null when blanked while editing', () => {
+    const existing = measurement({ date: today });
+    const result = buildMeasurementSubmit(
+      { ...measurementToDraft(existing), weightKg: '82,6', sleepHours: '', waistCm: '', note: '' },
+      existing,
+      existing,
+      today,
+    );
+    expect(result).toEqual({
+      error: null,
+      submit: {
+        mode: 'put',
+        date: today,
+        body: {
+          weightKg: 82.6,
+          sleepHours: null,
+          waistCm: null,
+          chestCm: 101,
+          hipsCm: 99,
+          armCm: 35,
+          note: null,
+        },
+      },
+    });
+  });
+
+  it('clears every optional field with explicit null on an edit with all blanks', () => {
+    const existing = measurement({ date: today });
+    const result = buildMeasurementSubmit(fill({ note: '' }), existing, existing, today);
+    expect(result).toEqual({
+      error: null,
+      submit: {
+        mode: 'put',
+        date: today,
+        body: {
+          weightKg: 82.6,
+          sleepHours: null,
+          waistCm: null,
+          chestCm: null,
+          hipsCm: null,
+          armCm: null,
+          note: null,
         },
       },
     });

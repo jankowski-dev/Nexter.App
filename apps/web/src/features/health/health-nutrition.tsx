@@ -33,7 +33,8 @@ import {
   useHealthNotice,
 } from './health-ui';
 import { HealthSectionFrame } from './health-frame';
-import { fmtDateDots, todayIso } from './health-dates';
+import { fmtDateDots } from './health-dates';
+import { useHealthDaySelection, useHealthToday } from './health-today';
 import { cn } from '@/lib/utils';
 
 type NutritionDrawer =
@@ -57,8 +58,8 @@ function addRecipeTotals(
 
 export function HealthNutritionPage() {
   const queryClient = useQueryClient();
-  const today = todayIso();
-  const [date, setDate] = useState(today);
+  const today = useHealthToday();
+  const [date, setDate] = useHealthDaySelection();
   const [drawer, setDrawer] = useState<NutritionDrawer>(null);
   const [drawerError, setDrawerError] = useState<string | null>(null);
   const notice = useHealthNotice();
@@ -76,6 +77,7 @@ export function HealthNutritionPage() {
   const dayQuery = useQuery({
     queryKey: healthKeys.nutritionDay(date),
     queryFn: () => fetchHealthMealPlanDay(date),
+    placeholderData: (previous) => previous,
   });
 
   const catalog = catalogQuery.data ?? null;
@@ -142,8 +144,13 @@ export function HealthNutritionPage() {
     },
   });
 
-  const dayBusy =
-    rerollDayMutation.isPending || rerollSlotMutation.isPending || patchSlotMutation.isPending;
+  const dayRerollPending = rerollDayMutation.isPending;
+  const patchPending = patchSlotMutation.isPending;
+  const pendingSlot = patchPending ? patchSlotMutation.variables?.slot : null;
+  const pendingRerollSlot = rerollSlotMutation.isPending ? rerollSlotMutation.variables : null;
+  const dayLocked = Boolean(
+    day?.entries.some((entry) => entry.status === 'done' || entry.status === 'skipped'),
+  );
   const isFuture = date > today;
   const pickingRecipeId =
     patchSlotMutation.isPending && patchSlotMutation.variables?.body.recipeId
@@ -197,9 +204,9 @@ export function HealthNutritionPage() {
     });
 
     const macros = [
-      { key: 'proteinG' as const, label: 'Белки', tone: 'success' },
-      { key: 'fatG' as const, label: 'Жиры', tone: 'warning' },
-      { key: 'carbsG' as const, label: 'Углеводы', tone: 'primary' },
+      { key: 'proteinG' as const, label: 'Белки', tone: 'sage' },
+      { key: 'fatG' as const, label: 'Жиры', tone: 'peach' },
+      { key: 'carbsG' as const, label: 'Углеводы', tone: 'lav' },
     ];
 
     const recipeDrawer = drawer?.type === 'recipe' ? drawer : null;
@@ -211,26 +218,6 @@ export function HealthNutritionPage() {
 
     return (
       <>
-        <div className="health-toolbar-row">
-          <HealthDayNav date={date} today={today} onChange={setDate} />
-          <div className="health-toolbar-actions">
-            {isFuture ? (
-              <span className="health-future-note" data-health-future-note="true">
-                <HealthIcon name="info" className="h-3.5 w-3.5" />
-                Будущий день — только планирование
-              </span>
-            ) : null}
-            <Button
-              variant="secondary"
-              disabled={dayBusy}
-              onClick={() => rerollDayMutation.mutate()}
-            >
-              <HealthIcon name="refresh" />
-              {rerollDayMutation.isPending ? 'Собираю…' : 'Собрать день заново'}
-            </Button>
-          </div>
-        </div>
-
         <Card className="health-summary" aria-label="Итоги дня по питанию">
           <div className="health-summary-main">
             <div className="health-eyebrow">Калории за день</div>
@@ -239,7 +226,7 @@ export function HealthNutritionPage() {
             </div>
             <HealthProgress
               value={percent(consumed.kcal, profile.kcal)}
-              tone="success"
+              tone="sage"
               label="Калории за день"
             />
             <div className="health-summary-foot">
@@ -275,6 +262,7 @@ export function HealthNutritionPage() {
           {slots.map(({ slotInfo, recipe: slotRecipe, status }) => {
             const slot = slotInfo.id;
             const tone = MEAL_SLOT_TONE[slot];
+            const slotBusy = pendingSlot === slot || pendingRerollSlot === slot;
             if (!slotRecipe) {
               return (
                 <Card
@@ -296,8 +284,9 @@ export function HealthNutritionPage() {
                   <div className="health-card-actions">
                     <Button
                       variant="secondary"
-                      disabled={dayBusy}
+                      disabled={slotBusy}
                       onClick={() => {
+                        if (slotBusy) return;
                         setDrawerError(null);
                         setDrawer({ type: 'library', swapSlot: slot });
                       }}
@@ -319,7 +308,7 @@ export function HealthNutritionPage() {
               .join(' · ');
 
             const updateStatus = (next: HealthMealStatus) => {
-              if (dayBusy) return;
+              if (slotBusy) return;
               if (isFuture && next !== 'planned') return;
               patchSlotMutation.mutate({ slot, body: { status: next } });
             };
@@ -377,7 +366,7 @@ export function HealthNutritionPage() {
                   <Button
                     variant="ghost"
                     title="Следующий подходящий рецепт"
-                    disabled={dayBusy}
+                    disabled={slotBusy || done || skipped}
                     onClick={() => rerollSlotMutation.mutate(slot)}
                   >
                     <HealthIcon name="refresh" />
@@ -385,7 +374,7 @@ export function HealthNutritionPage() {
                   </Button>
                   <Button
                     variant="ghost"
-                    disabled={dayBusy}
+                    disabled={slotBusy || done || skipped}
                     onClick={() => {
                       setDrawerError(null);
                       setDrawer({ type: 'library', swapSlot: slot });
@@ -400,7 +389,7 @@ export function HealthNutritionPage() {
                         variant="info"
                         aria-pressed={true}
                         title="Вернуть в план"
-                        disabled={dayBusy}
+                        disabled={slotBusy}
                         onClick={() => updateStatus('planned')}
                       >
                         <HealthIcon name="check" />
@@ -408,7 +397,7 @@ export function HealthNutritionPage() {
                       </Button>
                       <Button
                         variant="ghost"
-                        disabled={dayBusy}
+                        disabled={slotBusy}
                         onClick={() => updateStatus('planned')}
                       >
                         Вернуть в план
@@ -418,7 +407,7 @@ export function HealthNutritionPage() {
                     <>
                       <Button
                         variant={skipped ? 'ghost' : 'primary'}
-                        disabled={dayBusy || isFuture}
+                        disabled={slotBusy || isFuture}
                         title={isFuture ? 'Будущий день — только планирование' : undefined}
                         onClick={() => updateStatus('done')}
                       >
@@ -428,7 +417,7 @@ export function HealthNutritionPage() {
                       {skipped ? (
                         <Button
                           variant="ghost"
-                          disabled={dayBusy}
+                          disabled={slotBusy}
                           onClick={() => updateStatus('planned')}
                         >
                           Вернуть в план
@@ -436,7 +425,7 @@ export function HealthNutritionPage() {
                       ) : (
                         <Button
                           variant="ghost"
-                          disabled={dayBusy || isFuture}
+                          disabled={slotBusy || isFuture}
                           title={isFuture ? 'Будущий день — только планирование' : undefined}
                           onClick={() => updateStatus('skipped')}
                         >
@@ -456,7 +445,7 @@ export function HealthNutritionPage() {
           <span>
             План на {fmtDateDots(date)}: {slots.filter((item) => item.recipe).length} из{' '}
             {catalog.mealSlots.length}{' '}
-            {plural(catalog.mealSlots.length, 'приёма', 'приёмов', 'приёмов')} пищи. Данные не
+            {plural(catalog.mealSlots.length, 'приём', 'приёма', 'приёмов')} пищи. Данные не
             являются медицинской рекомендацией.
           </span>
         </div>
@@ -472,7 +461,7 @@ export function HealthNutritionPage() {
               : null
           }
           pickingRecipeId={pickingRecipeId}
-          busy={dayBusy}
+          busy={patchPending}
           error={drawerError}
           onClearError={() => setDrawerError(null)}
           onClose={() => {
@@ -489,7 +478,7 @@ export function HealthNutritionPage() {
             });
           }}
           onPickRecipe={(picked) => {
-            if (dayBusy) return;
+            if (patchPending) return;
             setDrawerError(null);
             const slot = libraryDrawer?.swapSlot ?? picked.slot;
             patchSlotMutation.mutate({ slot, body: { recipeId: picked.id } });
@@ -508,7 +497,7 @@ export function HealthNutritionPage() {
           }
           date={date}
           backToLibrary={recipeDrawer?.backToLibrary ?? false}
-          busy={dayBusy}
+          busy={patchPending}
           error={drawerError}
           onClose={() => {
             setDrawerError(null);
@@ -519,7 +508,7 @@ export function HealthNutritionPage() {
             setDrawer({ type: 'library', swapSlot: recipeDrawer?.swapSlot ?? null });
           }}
           onPutInPlan={(picked) => {
-            if (dayBusy) return;
+            if (patchPending) return;
             setDrawerError(null);
             const slot = recipeDrawer?.swapSlot ?? recipeEntry?.slot ?? picked.slot;
             patchSlotMutation.mutate({ slot, body: { recipeId: picked.id } });
@@ -533,6 +522,31 @@ export function HealthNutritionPage() {
     <HealthSectionFrame activeTab="nutrition" actions={actions}>
       <div className="health-stack">
         <HealthNotice notice={notice.notice} onDismiss={notice.clear} />
+        <div className="health-toolbar-row">
+          <HealthDayNav date={date} today={today} onChange={setDate} />
+          <div className="health-toolbar-actions">
+            {isFuture ? (
+              <span className="health-future-note" data-health-future-note="true">
+                <HealthIcon name="info" className="h-3.5 w-3.5" />
+                Будущий день — только планирование
+              </span>
+            ) : null}
+            <Button
+              variant="secondary"
+              disabled={loading || dayRerollPending || dayLocked || !day}
+              title={
+                dayLocked ? 'Есть отмеченные приёмы пищи — сначала верните их в план' : undefined
+              }
+              onClick={() => {
+                if (dayRerollPending || dayLocked) return;
+                rerollDayMutation.mutate();
+              }}
+            >
+              <HealthIcon name="refresh" />
+              {dayRerollPending ? 'Собираю…' : 'Собрать день заново'}
+            </Button>
+          </div>
+        </div>
         {renderContent()}
       </div>
     </HealthSectionFrame>

@@ -41,6 +41,34 @@
   --negative: #e11d48;
 }
 
+/* Neutral base rules for non-Signal screens (auth, lock, import, Studio shells).
+   Kept in the base layer and low-specificity so theme-scoped rules
+   (html[data-design='signal'], [data-design='studio']) and utilities win. */
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  body {
+    background: var(--app-bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--positive) 22%, transparent);
+    color: var(--text);
+  }
+
+  :where(a, button, [role='button']):focus-visible {
+    outline: 2px solid var(--positive);
+    outline-offset: 2px;
+  }
+}
+
 .text-positive {
   color: var(--positive) !important;
 }

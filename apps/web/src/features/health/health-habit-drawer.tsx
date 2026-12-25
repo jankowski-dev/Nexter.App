@@ -63,6 +63,16 @@ export function scheduleFromDraft(draft: HabitDraft): HealthHabitSchedule {
   return WEEKDAY_KEYS.filter((key) => draft.weekdays.includes(key));
 }
 
+/** Pure validation shared by the habit editor and unit tests. */
+export function validateHabitDraft(draft: HabitDraft): string | null {
+  if (!draft.name.trim()) return 'Введите название привычки.';
+  if (draft.scheduleType === 'weekdays' && draft.weekdays.length === 0) {
+    return 'Выберите хотя бы один день недели.';
+  }
+  if (!isValidIsoDate(draft.startDate)) return 'Укажите корректную дату старта.';
+  return null;
+}
+
 export function HabitEditorDrawer({
   open,
   mode,
@@ -102,20 +112,12 @@ export function HabitEditorDrawer({
 
   function submit(event: FormEvent): void {
     event.preventDefault();
-    const name = draft.name.trim();
-    if (!name) {
-      setValidationError('Введите название привычки.');
+    const error = validateHabitDraft(draft);
+    if (error) {
+      setValidationError(error);
       return;
     }
-    if (draft.scheduleType === 'weekdays' && draft.weekdays.length === 0) {
-      setValidationError('Выберите хотя бы один день недели.');
-      return;
-    }
-    if (!isValidIsoDate(draft.startDate)) {
-      setValidationError('Укажите корректную дату старта.');
-      return;
-    }
-    onSave({ ...draft, name, note: draft.note.trim() });
+    onSave({ ...draft, name: draft.name.trim(), note: draft.note.trim() });
   }
 
   const previewSchedule = scheduleLabel(scheduleFromDraft(draft));

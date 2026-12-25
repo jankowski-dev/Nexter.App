@@ -82,7 +82,7 @@ export function SetupPage() {
       return (
         <>
           <div className="eyebrow">Первый запуск</div>
-          <h2>Сохраните recovery codes</h2>
+          <h2>Сохраните коды восстановления</h2>
           <p className="sub">
             Они показываются один раз. Каждый код одноразовый и нужен для восстановления доступа.
           </p>
@@ -115,7 +115,7 @@ export function SetupPage() {
         <div className="eyebrow">Первый запуск</div>
         <h2>Создание кабинета</h2>
         <p className="sub">
-          Создайте единственного владельца Nexter. Setup token задан в окружении сервера.
+          Создайте единственного владельца Nexter. Токен настройки задан в окружении сервера.
         </p>
         <form onSubmit={submit} autoComplete="off" noValidate>
           {error ? (
@@ -136,7 +136,7 @@ export function SetupPage() {
             />
           </label>
           <label className="fa-field">
-            <span>Setup token</span>
+            <span>Токен настройки</span>
             <input
               className="fa-input"
               type="password"
@@ -202,8 +202,8 @@ export function SetupPage() {
           <Link to="/login">Войти</Link>
         </div>
         <div className="fa-auth-hint">
-          После создания владельца вы получите recovery codes и подключите 2FA. Пароль — не короче
-          12 символов.
+          После создания владельца вы получите коды восстановления и подключите 2FA. Пароль — не
+          короче 12 символов.
         </div>
       </>
     );
@@ -227,7 +227,7 @@ export function SetupPage() {
     return (
       <div className="space-y-5">
         <div>
-          <h1 className="text-xl font-semibold text-zinc-900">Сохраните recovery codes</h1>
+          <h1 className="text-xl font-semibold text-zinc-900">Сохраните коды восстановления</h1>
           <p className="mt-1 text-sm text-zinc-600">
             Они показываются один раз. Каждый код одноразовый и нужен для восстановления доступа.
           </p>
@@ -253,14 +253,14 @@ export function SetupPage() {
       <div>
         <h1 className="text-xl font-semibold text-zinc-900">Первый запуск</h1>
         <p className="mt-1 text-sm text-zinc-600">
-          Создайте единственного владельца Nexter. Setup token задан в окружении сервера.
+          Создайте единственного владельца Nexter. Токен настройки задан в окружении сервера.
         </p>
       </div>
 
       {error ? <FormError>{error}</FormError> : null}
 
       <form className="space-y-4" onSubmit={submit} autoComplete="off">
-        <Field label="Setup token">
+        <Field label="Токен настройки">
           <Input
             type="password"
             autoComplete="off"

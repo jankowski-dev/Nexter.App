@@ -2,7 +2,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { Asset, PortfolioTokenSummary } from '@nexter/contracts';
-import { CommandPositionsCard } from './trading-overview-command-positions';
+import {
+  CommandPortfolioTokenRow,
+  CommandPositionsCard,
+} from './trading-overview-command-positions';
 
 const asset = (overrides: Partial<Asset> = {}): Asset =>
   ({
@@ -76,22 +79,21 @@ describe('CommandPositionsCard', () => {
     expect(html).toContain('2 токена');
     expect(html).toContain('Фильтр позиций');
     expect(html).toContain('Все');
-    expect(html).not.toContain('Активные');
+    expect(html).toContain('Активные');
     expect(html).toContain('Убыточные');
     expect(html).toContain('Прибыльные');
     expect(html).not.toContain('href="/trading/journal"');
     expect(html).not.toContain('PL / шкала');
-    expect(html).not.toContain('>Токен<');
-    expect(html).toContain('Актив');
-    expect(html).toContain('Количество');
-    expect(html).toContain('Средняя');
-    expect(html).toContain('Текущая');
-    expect(html).toContain('Стоимость');
-    expect(html).toContain('Доля');
-    expect(html).toContain('st-share-track');
+    expect(html).toContain('Курс');
+    expect(html).toContain('Кол-во');
+    expect(html).toContain('Инвестировано');
+    expect(html).toContain('Капитал');
+    expect(html).toContain('toc-pos-bar');
+    expect(html).not.toContain('st-share-track');
+    expect(html).not.toContain('>Актив<');
+    expect(html).not.toContain('Средняя');
     expect(html).toContain('command-position-BASED');
     expect(html).toContain('command-position-POP');
-    expect(html).not.toContain('toc-pos-bar');
     expect(html).toContain('aria-label="Купить BASED"');
     expect(html).toContain('aria-label="Закрыть BASED"');
     expect(html).toContain('role="switch"');
@@ -101,7 +103,7 @@ describe('CommandPositionsCard', () => {
     expect(html).toContain('Закрыть');
   });
 
-  it('includes forgotten summaries in the default All tab and counts them', () => {
+  it('counts forgotten summaries without rendering them in the active filter', () => {
     const html = renderWithQuery(
       <CommandPositionsCard
         summaries={[summary()]}
@@ -117,23 +119,23 @@ describe('CommandPositionsCard', () => {
       />,
     );
     expect(html).toContain('command-position-BASED');
-    expect(html).toContain('command-position-POP');
-    expect(html).toContain('data-hidden="true"');
-    expect(html).toContain('is-hidden');
+    expect(html).not.toContain('command-position-POP');
     expect(html).toContain('Забытых: 1');
     expect(html).toContain('3 открытых ордера');
   });
 
-  it('keeps forgotten-only positions reachable in the default All tab', () => {
+  it('renders forgotten-only summaries as hidden rows when passed to the row', () => {
+    const item = summary({
+      asset: asset({ id: 'asset-pop', symbol: 'POP', name: 'Popcat' }),
+      openOrdersCount: 1,
+    });
     const html = renderWithQuery(
-      <CommandPositionsCard
-        summaries={[]}
-        hiddenSummaries={[
-          summary({
-            asset: asset({ id: 'asset-pop', symbol: 'POP', name: 'Popcat' }),
-            openOrdersCount: 1,
-          }),
-        ]}
+      <CommandPortfolioTokenRow
+        item={item}
+        hidden
+        marketPriceUsd="2"
+        logoFallback={null}
+        onToggleHidden={() => undefined}
         onBuy={() => undefined}
         onOpenOrder={() => undefined}
         onSellOrders={() => undefined}
@@ -141,11 +143,12 @@ describe('CommandPositionsCard', () => {
     );
     expect(html).toContain('command-position-POP');
     expect(html).toContain('data-hidden="true"');
-    expect(html).toContain('Забытых: 1');
+    expect(html).toContain('is-hidden');
     expect(html).toContain('aria-checked="true"');
+    expect(html).toContain('aria-label="Забыть позицию POP"');
   });
 
-  it('renders an empty state when there are no open positions', () => {
+  it('renders an empty state when there are no active positions', () => {
     const html = renderWithQuery(
       <CommandPositionsCard
         summaries={[]}

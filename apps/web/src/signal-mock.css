@@ -3975,24 +3975,6 @@ html[data-design='signal'] .fa-bell-count {
   padding: 0 4px;
   border: 2px solid var(--surface);
 }
-html[data-design='signal'] .fa-demo-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 24px;
-  padding: 0 8px;
-  border-radius: 12px;
-  background: var(--lavender);
-  color: var(--ink-2);
-  font-size: 11px;
-  white-space: nowrap;
-}
-html[data-design='signal'] .fa-demo-pill i {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--cobalt);
-}
 html[data-design='signal'] .fa-clock {
   font-size: 12px;
   color: var(--muted);
@@ -7703,9 +7685,6 @@ html[data-design='signal'] .fa-hero-compact .fa-hero-num {
 }
 @media (max-width: 1360px) {
   html[data-design='signal'] .fa-top-btn {
-    padding: 0 7px;
-  }
-  html[data-design='signal'] .fa-demo-pill {
     padding: 0 7px;
   }
   html[data-design='signal'] .fa-page .hero-number {

@@ -8,6 +8,7 @@ import {
   healthMealPlanDaySchema,
   healthProfileSchema,
   healthStatisticsSchema,
+  healthStatusSchema,
   healthWorkoutDaySchema,
   healthWorkoutDaysResponseSchema,
   type HealthCatalog,
@@ -27,6 +28,7 @@ import {
   type HealthProfile,
   type HealthProfileUpdateRequest,
   type HealthStatistics,
+  type HealthStatus,
   type HealthWorkoutDay,
   type HealthWorkoutDaysResponse,
   type HealthWorkoutItemToggleRequest,
@@ -35,6 +37,10 @@ import {
 } from '@nexter/contracts';
 
 const BASE = '/api/v1/health';
+
+export function fetchHealthStatus(): Promise<HealthStatus> {
+  return apiFetch(`${BASE}/status`, {}, healthStatusSchema);
+}
 
 export function fetchHealthCatalog(): Promise<HealthCatalog> {
   return apiFetch(`${BASE}/catalog`, {}, healthCatalogSchema);

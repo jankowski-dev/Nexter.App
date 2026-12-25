@@ -31,7 +31,7 @@ test('Signal and studio appearances toggle, persist, keep dark visuals and retur
   const email = `playwright-studio-${Date.now()}@example.com`;
 
   await page.goto('/setup');
-  await page.getByLabel('Setup token').fill(setupToken);
+  await page.getByLabel('Токен настройки').fill(setupToken);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Пароль (минимум 12 символов)').fill(password);
   await page.getByLabel('Повторите пароль').fill(password);
@@ -75,8 +75,33 @@ test('Signal and studio appearances toggle, persist, keep dark visuals and retur
   await signalLogout.hover();
   await expect(signalLogout.getByRole('tooltip')).toHaveText('Выйти');
   await expect(page.locator('header.signal-topbar')).toBeVisible();
-  await expect(page.locator('header.signal-topbar .signal-demo-pill')).toHaveText('Демо');
+  await expect(page.locator('header.signal-topbar .signal-demo-pill')).toHaveCount(0);
+  await expect(page.locator('header.signal-topbar')).not.toContainText('Демо');
   await expect(page.locator('header.signal-topbar .signal-clock')).toBeVisible();
+
+  // Signal appearance preferences persist, apply to the document and reset cleanly.
+  await expect(page.getByText('Текущая тема: Светлая · плотность: Комфортная')).toBeVisible();
+  await page.getByRole('button', { name: 'Плотная', exact: true }).click();
+  await expect(html).toHaveAttribute('data-density', 'dense');
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('nexter-signal-density')))
+    .toBe('dense');
+  await page.getByRole('button', { name: 'Акцент шалфей' }).click();
+  await expect(html).toHaveAttribute('data-accent', 'sage');
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--cobalt')))
+    .toBe('#2f7a57');
+  await page.getByRole('switch', { name: 'Тикер в шапке' }).click();
+  await expect(html).toHaveAttribute('data-ticker', 'off');
+  await expect(page.locator('header.signal-topbar .signal-ticker')).toHaveCount(0);
+  await page.getByRole('switch', { name: 'Уменьшить анимации' }).click();
+  await expect(html).toHaveAttribute('data-motion', 'reduce');
+  await page.getByRole('button', { name: 'Сбросить оформление' }).click();
+  await expect(html).toHaveAttribute('data-density', 'comfortable');
+  await expect(html).toHaveAttribute('data-accent', 'cobalt');
+  await expect(html).toHaveAttribute('data-ticker', 'on');
+  await expect(html).toHaveAttribute('data-motion', 'normal');
+  await expect(page.getByText('Текущая тема: Светлая · плотность: Комфортная')).toBeVisible();
 
   // Studio appearance keeps its own shell and the opt-in UI 2.0 layer.
   await studioButton.click();

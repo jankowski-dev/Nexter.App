@@ -20,7 +20,8 @@ import {
   setHealthWorkoutStatus,
   toggleHealthWorkoutItem,
 } from './health-api';
-import { dow, fmtDayMonth, fmtDayShort, todayIso, weekDays, weekdayFull } from './health-dates';
+import { dow, fmtDateRange, fmtDayMonth, fmtDayShort, weekDays, weekdayFull } from './health-dates';
+import { useHealthDaySelection, useHealthToday } from './health-today';
 import { formatNumber, percent, plural } from './health-format';
 import { HealthIcon } from './health-icons';
 import { healthKeys } from './health-queries';
@@ -35,6 +36,7 @@ import {
   useHealthNotice,
 } from './health-ui';
 import { HealthSectionFrame } from './health-frame';
+import { resolveLightActivityPresets } from './health-workout-helpers';
 import {
   WorkoutLibraryDrawer,
   WorkoutPresetDrawer,
@@ -46,8 +48,6 @@ type WorkoutDrawer =
   | { type: 'library' }
   | { type: 'preset'; presetId: string; backToLibrary: boolean; light: boolean }
   | null;
-
-const LIGHT_ACTIVITY_IDS = ['workout-06', 'workout-13', 'workout-12'] as const;
 
 const RECOVERY_TIPS: ReadonlyArray<{
   icon: 'drop' | 'moon' | 'walk' | 'stretch';
@@ -81,8 +81,8 @@ function patternFocus(
 
 export function HealthWorkoutsPage() {
   const queryClient = useQueryClient();
-  const today = todayIso();
-  const [date, setDate] = useState(today);
+  const today = useHealthToday();
+  const [date, setDate] = useHealthDaySelection();
   const [drawer, setDrawer] = useState<WorkoutDrawer>(null);
   const [drawerError, setDrawerError] = useState<string | null>(null);
   const notice = useHealthNotice();
@@ -98,10 +98,12 @@ export function HealthWorkoutsPage() {
   const dayQuery = useQuery({
     queryKey: healthKeys.workoutDay(date),
     queryFn: () => fetchHealthWorkoutDay(date),
+    placeholderData: (previous) => previous,
   });
   const weekQuery = useQuery({
     queryKey: healthKeys.workoutWeek(weekStart),
     queryFn: () => fetchHealthWorkoutDays(weekStart, weekEnd),
+    placeholderData: (previous) => previous,
   });
 
   const catalog = catalogQuery.data ?? null;
@@ -114,6 +116,25 @@ export function HealthWorkoutsPage() {
     () => new Map((weekQuery.data?.data ?? []).map((item) => [item.date, item])),
     [weekQuery.data],
   );
+  const pattern = catalog?.weeklyPattern ?? [];
+  const days: WeekDayCell[] = weekDays(date).map((iso) => {
+    const cell = weekByDate.get(iso);
+    const preset = cell?.presetId ? (presetById.get(cell.presetId) ?? null) : null;
+    const isRest = cell?.isRest ?? false;
+    const isLight = cell?.isLight ?? false;
+    const status: HealthWorkoutStatus = cell?.status ?? 'planned';
+    const focus = preset?.focus ?? patternFocus(pattern, iso);
+    const focusLabel = preset
+      ? isLight || preset.focus === 'rest'
+        ? 'Лёгкая'
+        : (WORKOUT_FOCUS_LABEL[preset.focus] ?? preset.focusLabel)
+      : isRest
+        ? 'Отдых'
+        : WORKOUT_FOCUS_LABEL[focus];
+    const state: WeekDayCell['state'] =
+      status === 'done' ? 'done' : status === 'skipped' ? 'skipped' : isRest ? 'rest' : 'planned';
+    return { date: iso, preset, isRest, isLight, status, focusLabel, state };
+  });
 
   function storeDay(next: HealthWorkoutDay): void {
     queryClient.setQueryData(healthKeys.workoutDay(next.date), next);
@@ -175,15 +196,17 @@ export function HealthWorkoutsPage() {
     onError: (error) => notice.showError(toRussianError(error, 'Не удалось обновить упражнение')),
   });
 
-  const dayBusy =
-    rerollMutation.isPending ||
-    presetMutation.isPending ||
-    statusMutation.isPending ||
-    itemMutation.isPending;
+  const pendingItemId = itemMutation.isPending ? (itemMutation.variables?.itemId ?? null) : null;
+  const rerollPending = rerollMutation.isPending;
+  const presetPending = presetMutation.isPending;
+  const statusPending = statusMutation.isPending;
+  const dayLocked = day?.status === 'done' || day?.status === 'skipped';
   const isFuture = date > today;
 
   const loading = catalogQuery.isPending || dayQuery.isPending || weekQuery.isPending;
   const loadError = catalogQuery.error ?? dayQuery.error ?? weekQuery.error;
+  const weekLoading = catalogQuery.isPending || (weekQuery.isPending && !weekQuery.data);
+  const lockedTitle = 'Тренировка уже отмечена — сначала верните её в план';
 
   function retryAll(): void {
     if (catalogQuery.isError) void catalogQuery.refetch();
@@ -227,29 +250,9 @@ export function HealthWorkoutsPage() {
       );
     }
 
-    const pattern = catalog.weeklyPattern;
-    const days: WeekDayCell[] = weekDays(date).map((iso) => {
-      const cell = weekByDate.get(iso);
-      const preset = cell?.presetId ? (presetById.get(cell.presetId) ?? null) : null;
-      const isRest = cell?.isRest ?? false;
-      const isLight = cell?.isLight ?? false;
-      const status: HealthWorkoutStatus = cell?.status ?? 'planned';
-      const focus = preset?.focus ?? patternFocus(pattern, iso);
-      const focusLabel = preset
-        ? isLight || preset.focus === 'rest'
-          ? 'Лёгкая'
-          : (WORKOUT_FOCUS_LABEL[preset.focus] ?? preset.focusLabel)
-        : isRest
-          ? 'Отдых'
-          : WORKOUT_FOCUS_LABEL[focus];
-      const state: WeekDayCell['state'] =
-        status === 'done' ? 'done' : status === 'skipped' ? 'skipped' : isRest ? 'rest' : 'planned';
-      return { date: iso, preset, isRest, isLight, status, focusLabel, state };
-    });
-
     const currentPreset = day.presetId ? (presetById.get(day.presetId) ?? null) : null;
     const isLightDay = day.isLight || (currentPreset ? currentPreset.focus === 'rest' : false);
-    const locked = day.status === 'done' || day.status === 'skipped';
+    const locked = dayLocked;
 
     // Week summary (Mon–Sun) from resolved week data.
     let weekDone = 0;
@@ -282,82 +285,19 @@ export function HealthWorkoutsPage() {
           ? `Осталось выполнить: ${Math.max(0, weekPlanned - weekDone)}`
           : 'Тренировок на неделе нет';
 
-    const lightPresets = LIGHT_ACTIVITY_IDS.map((id) => presetById.get(id)).filter(
-      (preset): preset is HealthWorkoutPreset => Boolean(preset),
-    );
+    const lightPresets = resolveLightActivityPresets(catalog.workoutPresets);
 
     const presetDrawer = drawer?.type === 'preset' ? drawer : null;
     const presetDrawerData = presetDrawer ? (presetById.get(presetDrawer.presetId) ?? null) : null;
 
     const updateStatus = (status: HealthWorkoutStatus) => {
-      if (dayBusy) return;
+      if (statusPending) return;
       if (isFuture && status !== 'planned') return;
       statusMutation.mutate(status);
     };
 
     return (
       <>
-        <div className="health-toolbar-row">
-          <HealthDayNav date={date} today={today} onChange={setDate} />
-          <div className="health-toolbar-actions">
-            {isFuture ? (
-              <span className="health-future-note" data-health-future-note="true">
-                <HealthIcon name="info" className="h-3.5 w-3.5" />
-                Будущий день — только планирование
-              </span>
-            ) : null}
-            <Button variant="secondary" disabled={dayBusy} onClick={() => rerollMutation.mutate()}>
-              <HealthIcon name="refresh" />
-              {rerollMutation.isPending ? 'Подбираю…' : 'Другое предложение'}
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={dayBusy}
-              onClick={() => {
-                setDrawerError(null);
-                setDrawer({ type: 'library' });
-              }}
-            >
-              Заменить
-            </Button>
-          </div>
-        </div>
-
-        <section className="health-week-strip" aria-label="Неделя тренировок">
-          {days.map((cell) => (
-            <button
-              key={cell.date}
-              type="button"
-              className={cn(
-                'health-week-day',
-                `state-${cell.state}`,
-                cell.date === date && 'selected',
-                cell.date === today && 'today',
-              )}
-              aria-pressed={cell.date === date}
-              aria-label={`${fmtDayMonth(cell.date)}: ${cell.focusLabel}, ${
-                cell.status === 'done'
-                  ? 'выполнено'
-                  : cell.status === 'skipped'
-                    ? 'пропущено'
-                    : cell.isRest && !cell.preset
-                      ? 'отдых'
-                      : 'план'
-              }`}
-              onClick={() => setDate(cell.date)}
-            >
-              <span className="health-week-weekday">
-                {['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'][(dow(cell.date) + 6) % 7]}
-              </span>
-              <span className="health-week-num">{Number(cell.date.slice(8, 10))}</span>
-              <span className="health-week-dot">
-                {cell.status === 'done' ? <HealthIcon name="check" className="h-3 w-3" /> : null}
-              </span>
-              <span className="health-week-focus">{cell.focusLabel}</span>
-            </button>
-          ))}
-        </section>
-
         {!currentPreset ? (
           <>
             <Card className="health-workout-rest">
@@ -386,8 +326,12 @@ export function HealthWorkoutsPage() {
                   <div className="health-card-actions">
                     <Button
                       variant="primary"
-                      disabled={dayBusy}
-                      onClick={() => rerollMutation.mutate()}
+                      disabled={rerollPending || dayLocked}
+                      title={dayLocked ? lockedTitle : undefined}
+                      onClick={() => {
+                        if (rerollPending || dayLocked) return;
+                        rerollMutation.mutate();
+                      }}
                     >
                       <HealthIcon name="stretch" />
                       Выбрать лёгкую тренировку
@@ -416,12 +360,12 @@ export function HealthWorkoutsPage() {
                 <div>
                   <h3 className="health-card-title">Итоги недели</h3>
                   <span className="health-muted">
-                    {fmtDayShort(weekStart)} — {fmtDayShort(weekEnd)} · по недельному плану
+                    {fmtDateRange(weekStart, weekEnd)} · по недельному плану
                   </span>
                 </div>
                 <Badge tone={allDone ? 'success' : 'info'}>
                   {weekDone} из {weekPlanned}{' '}
-                  {plural(weekPlanned, 'тренировки', 'тренировок', 'тренировок')}
+                  {plural(weekPlanned, 'тренировка', 'тренировки', 'тренировок')}
                 </Badge>
               </div>
               <div className="health-week-sum-body">
@@ -432,7 +376,7 @@ export function HealthWorkoutsPage() {
                     </span>
                     <b>{weekPct}%</b>
                   </div>
-                  <HealthProgress value={weekPct} tone="success" label="Выполнение плана недели" />
+                  <HealthProgress value={weekPct} tone="peach" label="Выполнение плана недели" />
                   <div className="health-muted">{weekNote}</div>
                 </div>
                 <div className="health-week-sum-stats">
@@ -517,9 +461,10 @@ export function HealthWorkoutsPage() {
                         <span className="health-spacer" />
                         <Button
                           variant="info"
-                          disabled={dayBusy}
+                          disabled={presetPending || dayLocked}
+                          title={dayLocked ? lockedTitle : undefined}
                           onClick={() => {
-                            if (dayBusy) return;
+                            if (presetPending || dayLocked) return;
                             presetMutation.mutate({ presetId: preset.id, light: true });
                           }}
                         >
@@ -630,7 +575,7 @@ export function HealthWorkoutsPage() {
                       <h3 className="health-card-title">Упражнения</h3>
                       <span className="health-muted">
                         {doneCount} из {items.length}{' '}
-                        {plural(items.length, 'упражнения', 'упражнений', 'упражнений')} · {pct}%
+                        {plural(items.length, 'упражнение', 'упражнения', 'упражнений')} · {pct}%
                       </span>
                     </div>
                     <Badge
@@ -641,7 +586,7 @@ export function HealthWorkoutsPage() {
                       {WORKOUT_STATUS_LABEL[status]}
                     </Badge>
                   </div>
-                  <HealthProgress value={pct} tone="success" label="Выполнение упражнений" />
+                  <HealthProgress value={pct} tone="peach" label="Выполнение упражнений" />
                   <div className="health-check-list">
                     {items.length === 0 ? (
                       <div className="health-empty-inline">Упражнения не заданы.</div>
@@ -659,9 +604,21 @@ export function HealthWorkoutsPage() {
                             )}
                             data-item-id={item.id}
                             aria-pressed={done}
-                            aria-disabled={locked || dayBusy || undefined}
-                            disabled={locked || dayBusy}
-                            onClick={() => itemMutation.mutate({ itemId: item.id, done: !done })}
+                            aria-disabled={
+                              locked || isFuture || pendingItemId === item.id || undefined
+                            }
+                            disabled={locked || isFuture || pendingItemId === item.id}
+                            title={
+                              isFuture
+                                ? 'Будущий день — только планирование'
+                                : locked
+                                  ? lockedTitle
+                                  : undefined
+                            }
+                            onClick={() => {
+                              if (locked || isFuture || pendingItemId === item.id) return;
+                              itemMutation.mutate({ itemId: item.id, done: !done });
+                            }}
                           >
                             <span className="health-check-box">
                               {done ? <HealthIcon name="check" className="h-3.5 w-3.5" /> : null}
@@ -679,7 +636,7 @@ export function HealthWorkoutsPage() {
                   <div className="health-card-actions">
                     <Button
                       variant={status === 'done' ? 'info' : 'primary'}
-                      disabled={status === 'done' || dayBusy || isFuture}
+                      disabled={status === 'done' || statusPending || isFuture}
                       title={isFuture ? 'Будущий день — только планирование' : undefined}
                       onClick={() => updateStatus('done')}
                     >
@@ -689,7 +646,7 @@ export function HealthWorkoutsPage() {
                     {status === 'planned' ? (
                       <Button
                         variant="ghost"
-                        disabled={dayBusy || isFuture}
+                        disabled={statusPending || isFuture}
                         title={isFuture ? 'Будущий день — только планирование' : undefined}
                         onClick={() => updateStatus('skipped')}
                       >
@@ -698,7 +655,7 @@ export function HealthWorkoutsPage() {
                     ) : (
                       <Button
                         variant="ghost"
-                        disabled={dayBusy}
+                        disabled={statusPending}
                         onClick={() => updateStatus('planned')}
                       >
                         Вернуть в план
@@ -746,7 +703,7 @@ export function HealthWorkoutsPage() {
           preset={presetDrawerData}
           backToLibrary={presetDrawer?.backToLibrary ?? false}
           light={presetDrawer?.light ?? false}
-          busy={dayBusy}
+          busy={presetPending}
           error={drawerError}
           onClose={() => {
             setDrawerError(null);
@@ -757,11 +714,11 @@ export function HealthWorkoutsPage() {
             setDrawer({ type: 'library' });
           }}
           onLightChange={(next) => {
-            if (dayBusy) return;
+            if (presetPending) return;
             if (presetDrawer) setDrawer({ ...presetDrawer, light: next });
           }}
           onPutOnDay={(preset) => {
-            if (dayBusy) return;
+            if (presetPending || dayLocked) return;
             setDrawerError(null);
             presetMutation.mutate({ presetId: preset.id, light: presetDrawer?.light ?? false });
           }}
@@ -774,6 +731,90 @@ export function HealthWorkoutsPage() {
     <HealthSectionFrame activeTab="workouts" actions={actions}>
       <div className="health-stack">
         <HealthNotice notice={notice.notice} onDismiss={notice.clear} />
+        <div className="health-toolbar-row">
+          <HealthDayNav date={date} today={today} onChange={setDate} />
+          <div className="health-toolbar-actions">
+            {isFuture ? (
+              <span className="health-future-note" data-health-future-note="true">
+                <HealthIcon name="info" className="h-3.5 w-3.5" />
+                Будущий день — только планирование
+              </span>
+            ) : null}
+            <Button
+              variant="secondary"
+              disabled={loading || rerollPending || dayLocked || !day}
+              title={dayLocked ? lockedTitle : undefined}
+              onClick={() => {
+                if (rerollPending || dayLocked) return;
+                rerollMutation.mutate();
+              }}
+            >
+              <HealthIcon name="refresh" />
+              {rerollPending ? 'Подбираю…' : 'Другое предложение'}
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={loading || presetPending || dayLocked || !catalog || !day}
+              title={dayLocked ? lockedTitle : undefined}
+              onClick={() => {
+                setDrawerError(null);
+                setDrawer({ type: 'library' });
+              }}
+            >
+              Заменить
+            </Button>
+          </div>
+        </div>
+        {weekLoading ? (
+          <section className="health-week-strip" aria-label="Неделя тренировок" aria-busy="true">
+            {Array.from({ length: 7 }).map((_, index) => (
+              <span
+                key={index}
+                className="health-week-day health-week-skeleton"
+                aria-hidden="true"
+              />
+            ))}
+          </section>
+        ) : catalog ? (
+          <section
+            className="health-week-strip"
+            aria-label="Неделя тренировок"
+            aria-busy={loading || undefined}
+          >
+            {days.map((cell) => (
+              <button
+                key={cell.date}
+                type="button"
+                className={cn(
+                  'health-week-day',
+                  `state-${cell.state}`,
+                  cell.date === date && 'selected',
+                  cell.date === today && 'today',
+                )}
+                aria-pressed={cell.date === date}
+                aria-label={`${fmtDayMonth(cell.date)}: ${cell.focusLabel}, ${
+                  cell.status === 'done'
+                    ? 'выполнено'
+                    : cell.status === 'skipped'
+                      ? 'пропущено'
+                      : cell.isRest && !cell.preset
+                        ? 'отдых'
+                        : 'план'
+                }`}
+                onClick={() => setDate(cell.date)}
+              >
+                <span className="health-week-weekday">
+                  {['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'][(dow(cell.date) + 6) % 7]}
+                </span>
+                <span className="health-week-num">{Number(cell.date.slice(8, 10))}</span>
+                <span className="health-week-dot">
+                  {cell.status === 'done' ? <HealthIcon name="check" className="h-3 w-3" /> : null}
+                </span>
+                <span className="health-week-focus">{cell.focusLabel}</span>
+              </button>
+            ))}
+          </section>
+        ) : null}
         {renderContent()}
       </div>
     </HealthSectionFrame>

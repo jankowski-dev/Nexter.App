@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import type { CSSProperties, ReactNode } from 'react';
+import { useSignalTradingCounts } from './use-signal-trading-counts';
 import './signal-trading-fixes.css';
 
 /* ── Mock icons (1.3px line), 1:1 from design-preview/airy-signal/app.js ── */
@@ -364,6 +365,18 @@ export function SignalTradingTabs({
   subTabs?: ReactNode;
 }) {
   if (subTabs) return <>{subTabs}</>;
+  return <SignalTradingTabsNav active={active} counts={counts} />;
+}
+
+function SignalTradingTabsNav({
+  active,
+  counts: overrides,
+}: {
+  active: string;
+  counts?: Partial<Record<string, number>>;
+}) {
+  const dynamicCounts = useSignalTradingCounts(overrides);
+  const countMap = dynamicCounts as Partial<Record<string, number>>;
   return (
     <nav className="fa-tabs" aria-label="Подразделы" data-trading-tabs-row>
       {TABS.map((tab) => (
@@ -375,7 +388,7 @@ export function SignalTradingTabs({
           aria-current={tab.id === active ? 'page' : undefined}
         >
           {tab.label}
-          {counts?.[tab.id] !== undefined ? <span className="cnt">{counts[tab.id]}</span> : null}
+          {countMap[tab.id] !== undefined ? <span className="cnt">{countMap[tab.id]}</span> : null}
         </Link>
       ))}
     </nav>

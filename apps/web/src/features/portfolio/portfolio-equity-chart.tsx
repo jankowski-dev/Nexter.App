@@ -27,7 +27,9 @@ const MONTHS_RU = [
 
 const rangeLabels: Record<EquitySeriesRange, string> = {
   hour: 'Часы',
+  week: '7 дней',
   day: 'Дни',
+  quarter: '90 дней',
   month: 'Месяцы',
 };
 
@@ -35,10 +37,11 @@ export function equitySeriesLabel(date: Date, range: EquitySeriesRange): string 
   if (range === 'hour') {
     return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
   }
-  if (range === 'day') {
-    return `${String(date.getDate()).padStart(2, '0')}.${String(date.getMonth() + 1).padStart(2, '0')}`;
+  if (range === 'month') {
+    return `${MONTHS_RU[date.getMonth()]} ${String(date.getFullYear()).slice(2)}`;
   }
-  return `${MONTHS_RU[date.getMonth()]} ${String(date.getFullYear()).slice(2)}`;
+  // week, day and quarter all return daily points.
+  return `${String(date.getDate()).padStart(2, '0')}.${String(date.getMonth() + 1).padStart(2, '0')}`;
 }
 
 export function equitySeriesChange(
@@ -62,8 +65,9 @@ function equityBucket(date: string, range: EquitySeriesRange): string {
   const value = new Date(date);
   const day = `${value.getFullYear()}-${value.getMonth()}-${value.getDate()}`;
   if (range === 'hour') return `${day}-${value.getHours()}`;
-  if (range === 'day') return day;
-  return `${value.getFullYear()}-${value.getMonth()}`;
+  if (range === 'month') return `${value.getFullYear()}-${value.getMonth()}`;
+  // week, day and quarter are daily snapshot series.
+  return day;
 }
 
 /**

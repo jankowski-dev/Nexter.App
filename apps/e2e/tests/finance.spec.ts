@@ -28,7 +28,7 @@ test.beforeAll(async () => {
 test('finance accounts, operations, transfers and overview through the UI', async ({ page }) => {
   const email = `playwright-finance-${Date.now()}@example.com`;
   await page.goto('/setup');
-  await page.getByLabel('Setup token').fill(setupToken);
+  await page.getByLabel('Токен настройки').fill(setupToken);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Пароль (минимум 12 символов)').fill(password);
   await page.getByLabel('Повторите пароль').fill(password);
@@ -206,11 +206,11 @@ test('finance accounts, operations, transfers and overview through the UI', asyn
   await expect(cancelDialog).toBeVisible();
   await cancelDialog.getByRole('button', { name: 'Отменить операцию' }).click();
   await expect(cancelDialog).toHaveCount(0);
-  await page.getByTestId('finance-journal-tab-cancelled').click();
+  await page.getByTestId('finance-journal-tab-all').click();
   const cancelledRow = page.locator('.journal-row').filter({ hasText: 'Продукты' }).first();
+  await expect(cancelledRow).toContainText('Отменена');
   await cancelledRow.hover();
   await cancelledRow.getByRole('button', { name: 'Вернуть' }).click();
-  await page.getByTestId('finance-journal-tab-all').click();
   await expect(page.locator('.journal-row').filter({ hasText: 'Продукты' }).first()).toBeVisible();
 
   // Accounts: create a USD account and a new credit.
