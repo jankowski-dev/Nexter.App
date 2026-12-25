@@ -75,21 +75,25 @@ test('Signal and UI 2.0 style Settings and Workspace, keep Signal Dark and Studi
   await page.waitForTimeout(200);
   await shot('settings-interface-light.png');
 
-  const primaryButton = await styleOf(signalButton, [
+  const themeTile = await styleOf(signalButton, [
     'height',
+    'width',
     'border-radius',
     'background-color',
     'color',
     'font-size',
     'font-weight',
+    'border-color',
   ]);
-  expect(primaryButton).toMatchObject({
-    height: '36px',
+  expect(themeTile).toMatchObject({
+    height: '92px',
+    width: '158px',
     'border-radius': '14px',
-    'background-color': 'rgb(31, 79, 255)',
-    color: 'rgb(255, 255, 255)',
-    'font-size': '13px',
+    'background-color': 'rgb(255, 255, 255)',
+    color: 'rgb(14, 22, 38)',
+    'font-size': '12px',
     'font-weight': '500',
+    'border-color': 'rgb(31, 79, 255)',
   });
 
   const settingsPage = await page.evaluate(() => {
@@ -105,13 +109,20 @@ test('Signal and UI 2.0 style Settings and Workspace, keep Signal Dark and Studi
         'color',
         'font-family',
       ]),
-      card: read(document.querySelector('#main .ui-card'), [
+      panel: read(document.querySelector('#main .sig-settings-panel'), [
         'border-radius',
         'background-color',
         'border-color',
         'box-shadow',
       ]),
-      cardTitle: read(document.querySelector('#main .ui-card h2'), [
+      card: read(document.querySelector('#main .sig-settings-panel .ui-card'), [
+        'border-radius',
+        'background-color',
+        'border-top-width',
+        'border-top-color',
+        'box-shadow',
+      ]),
+      cardTitle: read(document.querySelector('#main .sig-settings-panel .ui-card h2'), [
         'font-size',
         'font-weight',
         'color',
@@ -124,14 +135,21 @@ test('Signal and UI 2.0 style Settings and Workspace, keep Signal Dark and Studi
     color: 'rgb(14, 22, 38)',
   });
   expect(settingsPage.h1?.['font-family']).toContain('Inter Tight');
-  expect(settingsPage.card).toMatchObject({
-    'border-radius': '16px',
+  expect(settingsPage.panel).toMatchObject({
+    'border-radius': '18px',
     'background-color': 'rgb(255, 255, 255)',
     'border-color': 'rgb(231, 235, 242)',
   });
-  expect(settingsPage.card?.['box-shadow']).not.toBe('none');
+  expect(settingsPage.panel?.['box-shadow']).not.toBe('none');
+  expect(settingsPage.card).toMatchObject({
+    'border-radius': '0px',
+    'background-color': 'rgba(0, 0, 0, 0)',
+    'border-top-width': '1px',
+    'border-top-color': 'rgb(231, 235, 242)',
+    'box-shadow': 'none',
+  });
   expect(settingsPage.cardTitle).toEqual({
-    'font-size': '16px',
+    'font-size': '12.5px',
     'font-weight': '500',
     color: 'rgb(14, 22, 38)',
   });
@@ -180,7 +198,7 @@ test('Signal and UI 2.0 style Settings and Workspace, keep Signal Dark and Studi
     };
     return {
       h1: read(document.querySelector('#main h1'), ['font-size', 'font-weight']),
-      calendar: read(document.querySelector('#main .ui-calendar'), [
+      calendar: read(document.querySelector('#main .ws-cal-card'), [
         'border-radius',
         'background-color',
         'border-color',
@@ -199,10 +217,9 @@ test('Signal and UI 2.0 style Settings and Workspace, keep Signal Dark and Studi
         'color',
         'font-weight',
       ]),
-      search: read(document.querySelector('#main .ui-workspace-search'), [
+      search: read(document.querySelector('#main .ws-search'), [
         'height',
         'border-radius',
-        'border-color',
         'background-color',
       ]),
     };
@@ -228,9 +245,8 @@ test('Signal and UI 2.0 style Settings and Workspace, keep Signal Dark and Studi
     'font-weight': '500',
   });
   expect(tasksPage.search).toMatchObject({
-    height: '36px',
-    'border-radius': '14px',
-    'border-color': 'rgba(0, 0, 0, 0)',
+    height: '34px',
+    'border-radius': '10px',
     'background-color': 'rgb(241, 246, 255)',
   });
 
@@ -308,13 +324,16 @@ test('Signal and UI 2.0 style Settings and Workspace, keep Signal Dark and Studi
   await noteDrawer.locator('input[aria-label="Заголовок заметки"]').fill('Signal note');
   await page.keyboard.press('Escape');
   await expect(noteDrawer).toHaveCount(0);
-  const noteCard = page.locator('#main .notes-collection .ui-card').first();
+  const noteCard = page.locator('#main .ws-note-card').first();
   await expect(noteCard).toBeVisible();
   await expect(page.getByRole('status', { name: 'Загрузка страницы' })).toHaveCount(0);
   await shot('workspace-notes-light.png');
-  expect(await styleOf(noteCard, ['border-radius', 'border-color'])).toMatchObject({
+  expect(
+    await styleOf(noteCard, ['border-radius', 'border-color', 'background-color']),
+  ).toMatchObject({
     'border-radius': '16px',
     'border-color': 'rgb(231, 235, 242)',
+    'background-color': 'rgb(255, 255, 255)',
   });
 
   await page.goto('/workspace/files');
@@ -325,7 +344,7 @@ test('Signal and UI 2.0 style Settings and Workspace, keep Signal Dark and Studi
     height: '32px',
     'border-radius': '999px',
     'background-color': 'rgb(237, 242, 255)',
-    color: 'rgb(20, 63, 214)',
+    color: 'rgb(31, 79, 255)',
   });
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -370,30 +389,43 @@ test('Signal and UI 2.0 style Settings and Workspace, keep Signal Dark and Studi
       return Object.fromEntries(keys.map((key) => [key, style.getPropertyValue(key).trim()]));
     };
     return {
-      card: read(document.querySelector('#main .ui-card'), [
+      panel: read(document.querySelector('#main .sig-settings-panel'), [
+        'background-color',
+        'border-color',
+        'border-radius',
+      ]),
+      card: read(document.querySelector('#main .sig-settings-panel .ui-card'), [
+        'background-color',
+        'border-top-color',
+        'border-top-width',
+        'color',
+      ]),
+      h1: read(document.querySelector('#main h1'), ['color']),
+      h2: read(document.querySelector('#main .sig-settings-panel .ui-card h2'), ['color']),
+      selectedTile: read(document.querySelector('#main .sig-theme-tile[aria-pressed="true"]'), [
         'background-color',
         'border-color',
         'color',
       ]),
-      h1: read(document.querySelector('#main h1'), ['color']),
-      h2: read(document.querySelector('#main .ui-card h2'), ['color']),
-      button: read(
-        document.querySelector('#main .ui-button[data-variant="primary"][aria-pressed="true"]'),
-        ['background-color', 'border-color', 'color'],
-      ),
     };
   });
-  expect(darkStyles.card).toMatchObject({
+  expect(darkStyles.panel).toMatchObject({
     'background-color': 'rgb(21, 29, 43)',
     'border-color': 'rgb(38, 50, 72)',
+    'border-radius': '18px',
+  });
+  expect(darkStyles.card).toMatchObject({
+    'background-color': 'rgba(0, 0, 0, 0)',
+    'border-top-color': 'rgb(38, 50, 72)',
+    'border-top-width': '1px',
     color: 'rgb(236, 242, 255)',
   });
   expect(darkStyles.h1).toEqual({ color: 'rgb(236, 242, 255)' });
   expect(darkStyles.h2).toEqual({ color: 'rgb(236, 242, 255)' });
-  expect(darkStyles.button).toMatchObject({
-    'background-color': 'rgb(79, 115, 255)',
+  expect(darkStyles.selectedTile).toMatchObject({
+    'background-color': 'rgb(21, 29, 43)',
     'border-color': 'rgb(79, 115, 255)',
-    color: 'rgb(255, 255, 255)',
+    color: 'rgb(236, 242, 255)',
   });
 
   // Studio remains a separate path with its own legacy mode and opt-in UI 2.0 layer.
@@ -479,7 +511,7 @@ test('Signal and UI 2.0 style Settings and Workspace, keep Signal Dark and Studi
   await page.goto('/workspace/notes');
   await expect(page.locator('#main .studio-workspace')).toHaveCount(0);
   await expect(page.locator('aside.signal-rail')).toBeVisible();
-  const signalNoteCard = await styleOf(page.locator('#main .notes-collection .ui-card').first(), [
+  const signalNoteCard = await styleOf(page.locator('#main .ws-note-card').first(), [
     'border-radius',
     'background-color',
     'border-color',

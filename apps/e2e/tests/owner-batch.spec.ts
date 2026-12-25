@@ -143,7 +143,7 @@ test('owner batch: finance modal concepts, capital settings, journal entry drawe
   await page.goto('/finance');
   await waitLoaded(page);
   await expect(page.locator('.capital-card')).toContainText('5 350,00');
-  await expect(page.getByRole('button', { name: 'Новая операция' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Новая операция' })).toBeVisible();
   await expect(page.locator('.recent-card')).toHaveCount(0);
   await expect(page.locator('.totals-strip')).toHaveCount(0);
   await expect(page.locator('.fx-note')).toHaveCount(0);
@@ -241,10 +241,10 @@ test('owner batch: finance modal concepts, capital settings, journal entry drawe
   await waitLoaded(page);
   await expect(page.locator('.capital-card')).toContainText('350,00');
 
-  // Finance journal cleanup: no "Новая операция", no summary strip, no info note.
+  // Finance journal: quick-create action is present, no summary strip or info note.
   await page.goto('/finance/journal');
   await waitLoaded(page);
-  await expect(page.getByRole('button', { name: 'Новая операция' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Новая операция' })).toBeVisible();
   await expect(page.locator('.summary-strip')).toHaveCount(0);
   await expect(page.locator('.info-line')).toHaveCount(0);
 

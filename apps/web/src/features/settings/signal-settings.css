@@ -14,6 +14,20 @@ html[data-design='signal'] .sig-settings-frame .sig-page-head {
   gap: 16px;
 }
 
+html[data-design='signal'] .sig-settings-frame .sig-page-head-note {
+  padding-bottom: 4px;
+  color: var(--nx-text-3, #5f6b7e);
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  html[data-design='signal'] .sig-settings-frame .sig-page-head-note {
+    display: none;
+  }
+}
+
 html[data-design='signal'] .sig-settings-frame .sig-eyebrow {
   margin-bottom: 4px;
   color: var(--nx-text-3);
@@ -376,7 +390,7 @@ html[data-design='signal'][data-ui='v2'][data-ui-scope='settings-workspace']
 html[data-design='signal'][data-ui='v2'][data-ui-scope='settings-workspace']
   #main
   .sig-settings-panel
-  .ui-button.sig-theme-tile:hover:not(:disabled) {
+  .ui-button.sig-theme-tile:hover:not(:disabled):not([aria-pressed='true']) {
   border-color: var(--nx-primary-border) !important;
   background: var(--nx-surface) !important;
   transform: none !important;

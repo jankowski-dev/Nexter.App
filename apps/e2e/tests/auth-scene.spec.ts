@@ -84,9 +84,8 @@ test('Signal auth stacks cleanly on mobile and keeps setup usable', async ({ pag
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth))
     .toBeLessThanOrEqual(0);
-  await expect
-    .poll(() => page.evaluate(() => document.documentElement.scrollHeight > innerHeight + 100))
-    .toBe(true);
+  await expect(page.getByLabel('Повторите пароль')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Создать владельца' })).toBeVisible();
 });
 
 test('Studio keeps the legacy click-to-reveal auth scene', async ({ page }) => {

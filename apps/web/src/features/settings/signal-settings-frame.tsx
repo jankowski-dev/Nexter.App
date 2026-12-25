@@ -72,6 +72,8 @@ const secondaryItems: readonly SettingsNavItem[] = [
   { section: 'diagnostics', to: '/settings/diagnostics', label: 'Диагностика', icon: 'operations' },
 ];
 
+const allItems: readonly SettingsNavItem[] = [...primaryItems, ...secondaryItems];
+
 function SettingsNavLink({ item, active }: { item: SettingsNavItem; active: boolean }) {
   return (
     <Link
@@ -94,6 +96,7 @@ export function SignalSettingsFrame({
   section: SettingsSection | 'hub';
   children: ReactNode;
 }) {
+  const currentLabel = allItems.find((item) => item.section === section)?.label;
   return (
     <div className="sig-settings-frame">
       <div className="sig-page-head">
@@ -101,6 +104,7 @@ export function SignalSettingsFrame({
           <div className="sig-eyebrow">Settings</div>
           <h1 className="sig-display-title">Настройки</h1>
         </div>
+        {currentLabel ? <span className="sig-page-head-note">{currentLabel}</span> : null}
       </div>
       <div className="sig-settings-layout">
         <nav className="sig-settings-nav" aria-label="Разделы настроек">

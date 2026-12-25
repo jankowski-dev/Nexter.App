@@ -1367,7 +1367,16 @@ html[data-design='signal'][data-ui='v2'][data-ui-scope='trading-finance']
   background: var(--nx-primary-soft) !important;
 }
 
-/* Expanded order action button label kept, styled softly */
+/* Expanded order action button label kept, styled softly.
+   Signal's token row reserves ~18px less trailing chrome than the old chevron,
+   so align the order action's right edge with the row-level close button. */
+html[data-design='signal'][data-ui='v2'][data-ui-scope='trading-finance']
+  #main
+  .st-overview
+  .toc-order-actions {
+  padding-right: 13px !important;
+}
+
 html[data-design='signal'][data-ui='v2'][data-ui-scope='trading-finance']
   #main
   .st-overview
@@ -4197,4 +4206,37 @@ html[data-design='signal'] .drawer-panel .st-token-drawer .grid-cols-5 > div {
     justify-content: flex-start;
     width: 100%;
   }
+}
+
+/* Trading journal toolbar soft fields mirror Finance journal controls. */
+html[data-design='signal'][data-ui='v2'][data-ui-scope='trading-finance']
+  #main
+  .st-shell:has(.st-journal-panel)
+  .st-head-actions
+  input.ui-input[aria-label='Поиск по журналу'] {
+  height: 34px !important;
+  padding: 0 11px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: var(--signal-field) !important;
+  font-family: var(--nx-font-sans);
+  font-size: 12.5px !important;
+  box-shadow: none !important;
+}
+
+html[data-design='signal'][data-ui='v2'][data-ui-scope='trading-finance']
+  #main
+  .st-shell:has(.st-journal-panel)
+  .st-head-actions
+  .ui2-menu-trigger {
+  height: 34px !important;
+  padding: 0 10px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: var(--signal-field) !important;
+  color: var(--nx-text-2) !important;
+  font-family: var(--nx-font-sans);
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
 }

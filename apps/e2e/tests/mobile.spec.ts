@@ -57,7 +57,7 @@ test('mobile navigation and dialogs', async ({ page }) => {
 
   await tradingLink.click();
   await expect(page).toHaveURL(/\/trading$/);
-  await expect(page.getByRole('heading', { name: 'Trading' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Обзор' })).toBeVisible();
 
   await page.goto('/finance/statistics?view=crypto');
   await expect(page).toHaveURL(/\/trading\/statistics$/);

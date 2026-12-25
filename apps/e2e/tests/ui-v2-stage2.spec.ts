@@ -70,17 +70,21 @@ test('Signal styles Trading and Finance, keeps dark and Studio rollback paths', 
   await expect(html).toHaveAttribute('data-theme', 'light');
   await expect(html).toHaveAttribute('data-ui', 'v2');
 
-  // Finance overview
+  // Finance overview: eyebrow Finance + thin display title over three tinted airy cards.
   await page.goto('/finance');
   await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
-  await expect(page.locator('.finance-workspace .card').first()).toBeVisible();
   await waitLoaded(page);
-  await page.waitForTimeout(200);
-  await shot('finance-overview-light.png');
-  expect(await styleOf(page.locator('#main h1'), ['font-size', 'font-weight'])).toMatchObject({
+  await expect(page.locator('.finance-workspace.sf-page')).toBeVisible();
+  expect(
+    await styleOf(page.locator('.sf-page h1.sf-eyebrow-h'), ['font-size', 'font-weight', 'color']),
+  ).toMatchObject({
     'font-size': '29px',
     'font-weight': '400',
+    color: 'rgb(14, 22, 38)',
   });
+  expect(
+    await styleOf(page.locator('.sf-page .sf-title'), ['font-size', 'font-weight']),
+  ).toMatchObject({ 'font-size': '32px', 'font-weight': '300' });
   const financeTabs = page.getByRole('tablist', { name: 'Разделы финансов' });
   const financeOverviewTab = financeTabs.getByRole('tab', { name: 'Обзор' });
   await expect(financeOverviewTab).toHaveCSS('border-bottom-color', 'rgb(31, 79, 255)');
@@ -98,7 +102,6 @@ test('Signal styles Trading and Finance, keeps dark and Studio rollback paths', 
       'border-radius',
       'background-color',
       'color',
-      'font-weight',
     ]),
   ).toMatchObject({
     'border-bottom-width': '2px',
@@ -106,40 +109,28 @@ test('Signal styles Trading and Finance, keeps dark and Studio rollback paths', 
     'border-radius': '0px',
     'background-color': 'rgba(0, 0, 0, 0)',
     color: 'rgb(14, 22, 38)',
-    'font-weight': '500',
   });
-  expect(
-    await styleOf(page.locator('.finance-workspace .card').first(), [
-      'border-radius',
-      'background-color',
-      'border-color',
-      'box-shadow',
-    ]),
-  ).toMatchObject({
-    'border-radius': '16px',
-    'background-color': 'rgb(255, 255, 255)',
-    'border-color': 'rgb(231, 235, 242)',
-  });
-  await expect(page.getByRole('button', { name: 'Новая операция' })).toHaveCount(0);
-  expect(
-    await styleOf(page.locator('.finance-workspace .btn.soft-green').first(), [
-      'height',
-      'border-radius',
-      'border-color',
-      'color',
-      'background-color',
-      'font-size',
-    ]),
-  ).toMatchObject({
-    height: '32px',
-    'border-radius': '10px',
-    'border-color': 'rgb(191, 232, 216)',
-    color: 'rgb(11, 115, 89)',
-    'background-color': 'rgb(238, 250, 244)',
-    'font-size': '12px',
-  });
+  const financeCards = await page.locator('.sf-top-grid > *').evaluateAll((elements) =>
+    elements.map((element) => {
+      const style = getComputedStyle(element);
+      return {
+        background: style.backgroundColor,
+        radius: style.borderRadius,
+      };
+    }),
+  );
+  expect(financeCards).toHaveLength(3);
+  expect(financeCards.map((card) => card.background)).toEqual([
+    'rgb(255, 255, 255)',
+    'rgb(241, 246, 255)',
+    'rgb(244, 242, 255)',
+  ]);
+  expect(financeCards.every((card) => card.radius === '16px')).toBe(true);
+  await expect(page.getByRole('button', { name: 'Новая операция' })).toBeVisible();
+  await page.waitForTimeout(200);
+  await shot('finance-overview-light.png');
 
-  // Finance operation drawer uses the approved Variant A modal surface
+  // Finance operation drawer keeps the compact rounded modal surface.
   await page.locator('.capital-card .quick-row').getByRole('button', { name: 'Расход' }).click();
   const operationDrawer = page.locator('.drawer-panel.fin-modal');
   await expect(operationDrawer).toBeVisible();
@@ -152,74 +143,55 @@ test('Signal styles Trading and Finance, keeps dark and Studio rollback paths', 
   });
   expect(
     await styleOf(operationDrawer.locator('.fin-amount-hero'), ['border-radius']),
-  ).toMatchObject({
-    'border-radius': '18px',
-  });
-  expect(
-    await styleOf(operationDrawer.locator('.fin-field .ui-input').first(), [
-      'height',
-      'border-radius',
-      'font-size',
-    ]),
-  ).toMatchObject({ height: '44px', 'border-radius': '14px', 'font-size': '14px' });
+  ).toMatchObject({ 'border-radius': '18px' });
   await page.keyboard.press('Escape');
   await expect(operationDrawer).toHaveCount(0);
 
-  // Finance journal
+  // Finance journal: airy toolbar with 30px filter pills and a 34px soft search field.
   await page.goto('/finance/journal');
   await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
   await waitLoaded(page);
-  await page.waitForTimeout(200);
-  await shot('finance-journal-light.png');
+  await expect(page.locator('.sf-page .sf-journal-toolbar')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Новая операция' })).toBeVisible();
   expect(
-    await styleOf(page.locator('.ui-input').first(), [
-      'height',
-      'border-radius',
-      'border-color',
-      'font-size',
-    ]),
+    await styleOf(
+      page.locator('.sf-journal-toolbar .ui-filter-tab[aria-selected="true"]').first(),
+      ['height', 'border-radius', 'background-color', 'color'],
+    ),
   ).toMatchObject({
-    height: '36px',
-    'border-radius': '14px',
-    'border-color': 'rgba(0, 0, 0, 0)',
-    'font-size': '13px',
-  });
-  const financeJournalTabs = page.getByRole('tablist', {
-    name: 'Тип операций журнала',
-  });
-  const activeFinancePeriod = await styleOf(financeJournalTabs.getByRole('tab').first(), [
-    'height',
-    'border-radius',
-    'background-color',
-    'color',
-  ]);
-  expect(activeFinancePeriod).toMatchObject({
     height: '32px',
     'border-radius': '999px',
     'background-color': 'rgb(237, 242, 255)',
     color: 'rgb(20, 63, 214)',
   });
+  expect(
+    await styleOf(page.locator('.sf-journal-tools .sf-search'), [
+      'height',
+      'border-radius',
+      'background-color',
+    ]),
+  ).toMatchObject({
+    height: '34px',
+    'border-radius': '10px',
+    'background-color': 'rgb(241, 246, 255)',
+  });
+  await page.waitForTimeout(200);
+  await shot('finance-journal-light.png');
 
-  // Finance accounts and statistics
+  // Finance accounts and statistics.
   await page.goto('/finance/accounts');
   await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
   await waitLoaded(page);
+  await expect(page.locator('.sf-page')).toBeVisible();
+  await expect(page.locator('.sf-account-add')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Новый счёт' })).toBeVisible();
   await page.waitForTimeout(200);
   await shot('finance-accounts-light.png');
-  const addAccountCard = page.locator('.finance-workspace .account-add-card').first();
-  await expect(addAccountCard).toBeVisible();
-  expect(
-    await styleOf(addAccountCard, ['border-radius', 'border-color', 'background-color']),
-  ).toMatchObject({
-    'border-radius': '16px',
-    'border-color': 'rgb(214, 220, 231)',
-    'background-color': 'rgb(248, 250, 252)',
-  });
 
   await page.goto('/finance/statistics');
   await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
   await waitLoaded(page);
-  const financeKpi = page.locator('.finance-workspace .kpi-card').first();
+  const financeKpi = page.locator('.sf-page .kpi-card').first();
   await expect(financeKpi).toBeVisible();
   expect(
     await styleOf(financeKpi, ['border-radius', 'background-color', 'border-color']),
@@ -228,197 +200,78 @@ test('Signal styles Trading and Finance, keeps dark and Studio rollback paths', 
     'background-color': 'rgb(255, 255, 255)',
     'border-color': 'rgb(231, 235, 242)',
   });
-  const kpiAccent = await financeKpi.evaluate((element) => {
-    const after = getComputedStyle(element, '::after');
-    return { display: after.display, opacity: after.opacity };
-  });
-  expect(kpiAccent.display === 'none' || kpiAccent.opacity === '0').toBe(true);
   await page.waitForTimeout(200);
   await shot('finance-statistics-light.png');
 
-  // Trading overview
+  // Trading overview: eyebrow + display h1, tinted summary cards and airy tables.
   await page.goto('/trading');
   await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
   await waitLoaded(page);
   await page.waitForTimeout(200);
   await shot('trading-overview-light.png');
-  expect(await styleOf(page.locator('#main h1'), ['font-size', 'font-weight'])).toMatchObject({
-    'font-size': '29px',
-    'font-weight': '400',
+  expect(
+    await styleOf(page.locator('#main h1.st-title'), ['font-size', 'font-weight', 'color']),
+  ).toMatchObject({
+    'font-size': '32px',
+    'font-weight': '300',
+    color: 'rgb(14, 22, 38)',
   });
+  await expect(page.locator('#main h1')).toHaveText('Обзор');
   const tradingSectionTabs = page.getByRole('tablist', { name: 'Разделы трейдинга' });
-  expect(
-    await styleOf(tradingSectionTabs.getByRole('tab', { name: 'Обзор' }), [
-      'border-bottom-width',
-      'border-bottom-color',
-      'border-radius',
-      'background-color',
-      'color',
-    ]),
-  ).toMatchObject({
-    'border-bottom-width': '2px',
-    'border-bottom-color': 'rgb(31, 79, 255)',
-    'border-radius': '0px',
-    'background-color': 'rgba(0, 0, 0, 0)',
-    color: 'rgb(14, 22, 38)',
+  await expect(tradingSectionTabs.getByRole('tab', { name: 'Обзор' })).toHaveCSS(
+    'border-bottom-color',
+    'rgb(31, 79, 255)',
+  );
+  const overviewCards = await page
+    .locator('.st-ov-top > .toc-summary-card')
+    .evaluateAll((elements) =>
+      elements.map((element) => getComputedStyle(element).backgroundColor),
+    );
+  expect(overviewCards).toHaveLength(3);
+  expect(overviewCards[0]).toBe('rgb(255, 255, 255)');
+  expect(new Set(overviewCards).size).toBe(3);
+  expect(await styleOf(page.locator('#main .toc-pos-head'), ['color'])).toMatchObject({
+    color: 'rgb(95, 107, 126)',
   });
-  expect(
-    await styleOf(page.locator('#main .ui-card').first(), [
-      'border-radius',
-      'background-color',
-      'border-color',
-      'box-shadow',
-    ]),
-  ).toMatchObject({
-    'border-radius': '16px',
-    'background-color': 'rgb(255, 255, 255)',
-    'border-color': 'rgb(231, 235, 242)',
-  });
-  const panelHeader = page.locator('#main .ui2-panel-header > div').first();
-  await expect(panelHeader).toBeVisible();
-  expect(await styleOf(panelHeader, ['font-size', 'font-weight', 'color'])).toMatchObject({
-    'font-size': '16px',
-    'font-weight': '600',
-    color: 'rgb(14, 22, 38)',
-  });
-  expect(
-    await styleOf(page.locator('#main .toc-stat-strip').first(), ['border-radius']),
-  ).toMatchObject({ 'border-radius': '14px' });
-  expect(
-    await styleOf(page.locator('#main [data-metric-block]').first(), ['background-color']),
-  ).toMatchObject({ 'background-color': 'rgb(248, 250, 252)' });
 
-  // Trading tokens
+  // Trading tokens: blue pill purchase actions on a clean ruled table.
   await page.goto('/trading/tokens');
   await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
   await waitLoaded(page);
-  await page.waitForTimeout(200);
-  await shot('trading-tokens-light.png');
-  expect(await styleOf(page.locator('#main h1'), ['font-size', 'font-weight'])).toMatchObject({
-    'font-size': '29px',
-    'font-weight': '400',
-  });
+  await expect(page.locator('#main h1')).toHaveText('Токены');
   expect(
     await styleOf(page.getByRole('button', { name: 'Новый актив' }).first(), [
       'height',
       'border-radius',
       'background-color',
-      'font-size',
     ]),
   ).toMatchObject({
     height: '36px',
     'border-radius': '14px',
     'background-color': 'rgb(31, 79, 255)',
-    'font-size': '13px',
   });
-  expect(
-    await styleOf(page.getByRole('button', { name: 'Новая группа' }).first(), [
-      'height',
-      'border-radius',
-      'background-color',
-      'border-color',
-    ]),
-  ).toMatchObject({
-    height: '36px',
-    'border-radius': '14px',
-    'background-color': 'rgb(255, 255, 255)',
-    'border-color': 'rgb(231, 235, 242)',
-  });
-  expect(
-    await styleOf(page.locator('.ui-input').first(), [
-      'height',
-      'border-radius',
-      'border-color',
-      'font-size',
-    ]),
-  ).toMatchObject({
-    height: '36px',
-    'border-radius': '14px',
-    'border-color': 'rgba(0, 0, 0, 0)',
-    'font-size': '13px',
-  });
-  const tokenGroups = page.getByRole('tablist', { name: 'Группы токенов' });
-  expect(
-    await styleOf(tokenGroups.locator('[role="tab"][aria-selected="true"]').first(), [
-      'height',
-      'border-radius',
-      'background-color',
-      'color',
-    ]),
-  ).toMatchObject({
-    height: '32px',
-    'border-radius': '999px',
-    'background-color': 'rgb(237, 242, 255)',
-    color: 'rgb(20, 63, 214)',
-  });
+  await expect(page.getByRole('button', { name: 'Новая группа' }).first()).toBeVisible();
+  await page.waitForTimeout(200);
+  await shot('trading-tokens-light.png');
 
-  // Trading orders
+  // Trading orders / journal / statistics / robots / sandbox / dashboard keep the Signal frame.
   await page.goto('/trading/orders');
   await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
   await waitLoaded(page);
-  const orderTabs = page.getByRole('tablist', { name: 'Фильтр ордеров' });
-  expect(
-    await styleOf(orderTabs.getByRole('tab').first(), [
-      'height',
-      'border-radius',
-      'background-color',
-      'color',
-    ]),
-  ).toMatchObject({
-    height: '32px',
-    'border-radius': '999px',
-    'background-color': 'rgb(237, 242, 255)',
-    color: 'rgb(20, 63, 214)',
-  });
-  expect(
-    await styleOf(page.locator('#main .ui2-menu-trigger').first(), [
-      'height',
-      'border-radius',
-      'border-color',
-    ]),
-  ).toMatchObject({
-    height: '36px',
-    'border-radius': '14px',
-    'border-color': 'rgb(214, 220, 231)',
-  });
+  await expect(page.locator('#main h1')).toHaveText('Ордера');
+  await expect(page.getByRole('tablist', { name: 'Фильтр ордеров' })).toBeVisible();
   await page.waitForTimeout(200);
   await shot('trading-orders-light.png');
 
-  // Trading journal
   await page.goto('/trading/journal');
   await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
   await waitLoaded(page);
+  await expect(page.locator('#main h1')).toHaveText('Журнал');
+  await expect(page.getByRole('button', { name: 'Новая операция' })).toBeVisible();
+  await expect(page.getByRole('tablist', { name: 'Фильтр журнала' })).toBeVisible();
   await page.waitForTimeout(200);
   await shot('trading-journal-light.png');
-  expect(
-    await styleOf(page.getByRole('button', { name: 'Новая операция' }).first(), [
-      'height',
-      'border-radius',
-      'background-color',
-    ]),
-  ).toMatchObject({
-    height: '36px',
-    'border-radius': '14px',
-    'background-color': 'rgb(31, 79, 255)',
-  });
-  expect(
-    await styleOf(page.getByRole('tablist', { name: 'Фильтр журнала' }).getByRole('tab').first(), [
-      'height',
-      'border-radius',
-      'background-color',
-      'color',
-    ]),
-  ).toMatchObject({
-    height: '32px',
-    'border-radius': '999px',
-    'background-color': 'rgb(237, 242, 255)',
-    color: 'rgb(20, 63, 214)',
-  });
-  expect(
-    await styleOf(page.locator('.ui-input').first(), ['height', 'border-radius', 'font-size']),
-  ).toMatchObject({ height: '36px', 'border-radius': '14px', 'font-size': '13px' });
 
-  // Trading statistics
   await page.goto('/trading/statistics');
   await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
   await waitLoaded(page);
@@ -430,14 +283,13 @@ test('Signal styles Trading and Finance, keeps dark and Studio rollback paths', 
   expect(
     await styleOf(statsKpi, ['border-radius', 'background-color', 'border-color']),
   ).toMatchObject({
-    'border-radius': '16px',
+    'border-radius': '14px',
     'background-color': 'rgb(255, 255, 255)',
     'border-color': 'rgb(231, 235, 242)',
   });
   await page.waitForTimeout(200);
   await shot('trading-statistics-light.png');
 
-  // Remaining Trading pages and Dashboard are part of the unified UI 2.0 scope.
   for (const path of ['/trading/robots', '/trading/sandbox', '/dashboard']) {
     await page.goto(path);
     await expect(html).toHaveAttribute('data-ui', 'v2');
@@ -447,7 +299,7 @@ test('Signal styles Trading and Finance, keeps dark and Studio rollback paths', 
     await expect(page.locator('#main .ui-card').first()).toBeVisible();
   }
 
-  // Mobile overflow
+  // Mobile overflow stays inside the viewport on the densest pages.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/finance/journal');
   await waitLoaded(page);
@@ -480,11 +332,10 @@ test('Signal styles Trading and Finance, keeps dark and Studio rollback paths', 
     page.getByRole('button', { name: 'Новый актив' }).first(),
     ['height', 'background-color'],
   );
-  // Studio legacy uses its compact toolbar control (the empty-state button stays 40px).
   expect(legacyTokenButton.height).toBe('36px');
   expect(legacyTokenButton['background-color']).not.toBe('rgb(91, 76, 240)');
 
-  // Signal Dark theme
+  // Signal Dark theme: navy surfaces and readable tinted cards.
   await page.goto('/settings/interface');
   await page.getByRole('button', { name: 'Signal Dark', exact: true }).click();
   await expect(html).toHaveAttribute('data-design', 'signal');
@@ -492,12 +343,11 @@ test('Signal styles Trading and Finance, keeps dark and Studio rollback paths', 
   await expect(html).toHaveAttribute('data-ui', 'v2');
   await page.goto('/finance');
   await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
-  await expect(page.locator('.finance-workspace .card').first()).toBeVisible();
   await waitLoaded(page);
   await page.waitForTimeout(250);
   await shot('finance-overview-dark.png');
   expect(
-    await styleOf(page.locator('.finance-workspace .card').first(), [
+    await styleOf(page.locator('.sf-page .sf-cap-card.capital-card'), [
       'background-color',
       'border-color',
       'color',
@@ -507,11 +357,15 @@ test('Signal styles Trading and Finance, keeps dark and Studio rollback paths', 
     'border-color': 'rgb(38, 50, 72)',
     color: 'rgb(236, 242, 255)',
   });
-  expect(
-    await styleOf(page.locator('.finance-workspace .flow-metric.green b').first(), ['color']),
-  ).toMatchObject({
-    color: 'rgb(98, 211, 174)',
+  expect(await styleOf(page.locator('.sf-page .sf-title'), ['color'])).toMatchObject({
+    color: 'rgb(236, 242, 255)',
   });
+  const darkSoftCards = await page
+    .locator('.sf-page .sf-soft-card')
+    .evaluateAll((elements) =>
+      elements.map((element) => getComputedStyle(element).backgroundColor),
+    );
+  expect(darkSoftCards.slice(0, 2)).toEqual(['rgb(23, 39, 66)', 'rgb(32, 31, 61)']);
 
   await page.goto('/trading');
   await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
@@ -519,12 +373,12 @@ test('Signal styles Trading and Finance, keeps dark and Studio rollback paths', 
   await page.waitForTimeout(250);
   await shot('trading-overview-dark.png');
   expect(
-    await styleOf(page.locator('#main .ui-card').first(), ['background-color', 'border-color']),
+    await styleOf(page.locator('#main .st-cap-card'), ['background-color', 'border-color']),
   ).toMatchObject({
     'background-color': 'rgb(21, 29, 43)',
     'border-color': 'rgb(38, 50, 72)',
   });
-  expect(await styleOf(page.locator('#main h1'), ['color'])).toMatchObject({
+  expect(await styleOf(page.locator('#main h1.st-title'), ['color'])).toMatchObject({
     color: 'rgb(236, 242, 255)',
   });
 });

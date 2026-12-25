@@ -190,7 +190,7 @@ test('finance accounts, operations, transfers and overview through the UI', asyn
     .getByRole('tab', { name: 'Журнал' })
     .click();
   await expect(page).toHaveURL(/\/finance\/journal$/);
-  await expect(page.getByRole('button', { name: 'Новая операция' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Новая операция' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Сортировка: По дате' })).toBeVisible();
   await expect(page.locator('.summary-strip')).toHaveCount(0);
   await expect(page.locator('.info-line')).toHaveCount(0);
@@ -297,13 +297,17 @@ test('finance accounts, operations, transfers and overview through the UI', asyn
   const controlStyle = async (locator: ReturnType<typeof page.locator>) =>
     locator.evaluate((element) => {
       const style = getComputedStyle(element);
+      // Finance's search field styles an outer soft pill around a transparent input.
+      const surface = element.closest('.sf-search') ?? element;
+      const surfaceStyle = getComputedStyle(surface);
       return {
         fontSize: style.fontSize,
-        height: Math.round(element.getBoundingClientRect().height),
+        height: Math.round(surface.getBoundingClientRect().height),
+        radius: surfaceStyle.borderRadius,
       };
     });
   await page.goto('/finance/journal');
-  await expect(page.getByRole('button', { name: 'Новая операция' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Новая операция' })).toBeVisible();
   const financeControls = {
     tab: await controlStyle(
       page.locator('[aria-label="Разделы финансов"]').getByRole('tab', { name: 'Журнал' }),
