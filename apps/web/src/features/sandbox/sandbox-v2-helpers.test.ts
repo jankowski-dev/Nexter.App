@@ -3,6 +3,7 @@ import type { BotStrategyTemplate, SandboxPreset, SandboxReplaySummary } from '@
 import {
   sandboxV2ExitReasonLabel,
   sandboxV2FilterReplays,
+  sandboxV2HashForScreen,
   sandboxV2JournalCounts,
   sandboxV2JournalKpis,
   sandboxV2PresetParamEntries,
@@ -10,6 +11,7 @@ import {
   sandboxV2RepeatPreset,
   sandboxV2RepeatValues,
   sandboxV2ReportSections,
+  sandboxV2RouteFromHash,
   sandboxV2StrategyParamEntries,
   sandboxV2ValidationStep,
 } from './sandbox-v2-helpers';
@@ -42,6 +44,33 @@ function replay(overrides: Partial<SandboxReplaySummary>): SandboxReplaySummary 
 }
 
 describe('sandbox v2 helpers', () => {
+  it('routes sandbox sub-screens through URL hashes for back/forward navigation', () => {
+    expect(sandboxV2RouteFromHash(undefined)).toEqual({ screen: 'journal', replayId: null });
+    expect(sandboxV2RouteFromHash('')).toEqual({ screen: 'journal', replayId: null });
+    expect(sandboxV2RouteFromHash('#journal')).toEqual({ screen: 'journal', replayId: null });
+    expect(sandboxV2RouteFromHash('#strategies')).toEqual({
+      screen: 'library',
+      replayId: null,
+    });
+    expect(sandboxV2RouteFromHash('#library')).toEqual({ screen: 'library', replayId: null });
+    expect(sandboxV2RouteFromHash('#wizard')).toEqual({ screen: 'wizard', replayId: null });
+    expect(sandboxV2RouteFromHash('#tokens')).toEqual({ screen: 'tokens', replayId: null });
+    expect(sandboxV2RouteFromHash('#report/replay-1')).toEqual({
+      screen: 'report',
+      replayId: 'replay-1',
+    });
+    expect(sandboxV2RouteFromHash('#report')).toEqual({ screen: 'journal', replayId: null });
+    expect(sandboxV2RouteFromHash('#unknown')).toEqual({ screen: 'journal', replayId: null });
+    expect(sandboxV2HashForScreen('journal')).toBe('#journal');
+    expect(sandboxV2HashForScreen('library')).toBe('#strategies');
+    expect(sandboxV2HashForScreen('wizard')).toBe('#wizard');
+    expect(sandboxV2HashForScreen('tokens')).toBe('#tokens');
+    expect(sandboxV2HashForScreen('report', 'replay-1')).toBe('#report/replay-1');
+    for (const screen of ['journal', 'library', 'wizard', 'tokens'] as const) {
+      expect(sandboxV2RouteFromHash(sandboxV2HashForScreen(screen)).screen).toBe(screen);
+    }
+  });
+
   it('filters archived, status groups, favorites and search', () => {
     const replays = [
       replay({

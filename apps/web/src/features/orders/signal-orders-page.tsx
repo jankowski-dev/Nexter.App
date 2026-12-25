@@ -1,11 +1,12 @@
-import { fetchAccounts, fetchTradeGroup, fetchTradeGroups } from '@/lib/api';
+import { fetchAccounts, fetchTradeGroup } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import type { Account, Asset, TradeGroupSummary, TradeGroupView } from '@nexter/contracts';
+import type { Account, Asset, TradeGroupSummary } from '@nexter/contracts';
 import { TokenTradeDrawer } from '../trade/token-trade-drawer';
 import { TradeGroupDrawer } from '../operations/trade-group-drawer';
 import { tokenNetworkLabel } from '../watchlist/token-block';
+import { fetchAllOrders } from './signal-orders-query';
 import {
   fmt,
   fmtDateShort,
@@ -24,28 +25,6 @@ import {
 
 type OrderFilter = 'all' | 'active' | 'closed' | 'loss' | 'profit';
 type OrderSort = 'date_desc' | 'date_asc' | 'pl_desc' | 'pl_asc' | 'invested_desc';
-
-async function fetchGroupsForView(view: TradeGroupView): Promise<TradeGroupSummary[]> {
-  const all: TradeGroupSummary[] = [];
-  let cursor: string | undefined;
-  for (let page = 0; page < 50; page += 1) {
-    const response = await fetchTradeGroups({ view, limit: 100, cursor });
-    all.push(...response.data);
-    if (!response.page.hasMore || !response.page.nextCursor) break;
-    cursor = response.page.nextCursor;
-  }
-  return all;
-}
-
-async function fetchAllOrders(): Promise<TradeGroupSummary[]> {
-  const [active, closed] = await Promise.all([
-    fetchGroupsForView('active'),
-    fetchGroupsForView('closed'),
-  ]);
-  const map = new Map<string, TradeGroupSummary>();
-  for (const group of [...active, ...closed]) map.set(group.id, group);
-  return [...map.values()];
-}
 
 function orderQty(group: TradeGroupSummary): number {
   return num(group.status === 'closed' ? group.initialAmount : group.remainingAmount);
@@ -437,7 +416,11 @@ export function SignalOrdersPage() {
 
   return (
     <>
-      <SignalPageFrame active="orders" title="Ордера">
+      <SignalPageFrame
+        active="orders"
+        title="Ордера"
+        counts={{ orders: orders.data ? activeRows.length : undefined }}
+      >
         <div className="fa-toolbar">
           <div className="fa-pill-row">
             {filters.map((item) => (

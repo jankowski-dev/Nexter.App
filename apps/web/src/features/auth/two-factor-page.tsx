@@ -72,7 +72,7 @@ export function TwoFactorPage() {
                 inputMode="numeric"
                 pattern="[0-9]{6}"
                 maxLength={6}
-                autoComplete="one-time-code"
+                autoComplete="off"
                 placeholder="••••••"
                 value={code}
                 onChange={(event) => {
@@ -143,7 +143,7 @@ export function TwoFactorPage() {
 
       <div className="text-center text-sm">
         <Link className="hover:text-zinc-900" to="/recovery">
-          Использовать recovery code
+          Использовать код восстановления
         </Link>
       </div>
     </div>

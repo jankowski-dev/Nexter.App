@@ -11,24 +11,43 @@ import { useAppLock } from '@/lib/app-lock';
 import { useSignalDesign } from '@/lib/design';
 import {
   DEFAULT_ACCENT_COLORS,
+  SIGNAL_ACCENTS,
+  SIGNAL_ACCENT_OPTIONS,
+  SIGNAL_DENSITY_LABELS,
+  SIGNAL_DENSITY_OPTIONS,
   idleLockOptions,
   readAccentColors,
   readIdleLockMinutes,
   readServerUiV2Enabled,
+  readSignalPreferences,
   readTheme,
   readUiVersion,
+  resetAppearance,
+  subscribeSignalPreferences,
   subscribeUiPreference,
   writeAccentColors,
   writeIdleLockMinutes,
+  writeSignalPreference,
   writeTheme,
   writeUiVersion,
+  type SignalAccent,
+  type SignalDensity,
+  type SignalMotion,
+  type SignalPreferences,
+  type SignalToggle,
   type ThemePreference,
   type UiVersion,
 } from '@/lib/ui-preferences';
 import { useWallet } from '@/lib/wallet-context';
 import { useEffect, useState } from 'react';
 import { toRussianError } from '@/lib/error-messages';
-import { SetRow, SignalLoading, SignalSaveBar } from './signal-settings-ui';
+import {
+  SetRow,
+  SignalIcon,
+  SignalLoading,
+  SignalSaveBar,
+  SignalSwitch,
+} from './signal-settings-ui';
 
 function PollingSettingsCard() {
   const settings = useSettings();
@@ -220,6 +239,113 @@ function SignalPollingRows() {
   );
 }
 
+export interface SignalInterfacePreferencesProps {
+  theme: ThemePreference;
+  preferences: SignalPreferences;
+  onDensityChange: (value: SignalDensity) => void;
+  onAccentChange: (value: SignalAccent) => void;
+  onTickerChange: (value: SignalToggle) => void;
+  onLiveChange: (value: SignalToggle) => void;
+  onMotionChange: (value: SignalMotion) => void;
+  onReset: () => void;
+}
+
+export function SignalInterfacePreferences({
+  theme,
+  preferences,
+  onDensityChange,
+  onAccentChange,
+  onTickerChange,
+  onLiveChange,
+  onMotionChange,
+  onReset,
+}: SignalInterfacePreferencesProps) {
+  const densityLabel = SIGNAL_DENSITY_LABELS[preferences.density];
+  const accent = SIGNAL_ACCENTS[preferences.accent];
+  const themeLabel = theme === 'signal-dark' ? 'Тёмная' : 'Светлая';
+
+  return (
+    <>
+      <SetRow title="Плотность" desc="Расстояние между строками, карточками и отступами страниц">
+        <div className="fa-seg" role="group" aria-label="Плотность">
+          {SIGNAL_DENSITY_OPTIONS.map((option) => {
+            const active = preferences.density === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                className={active ? 'active' : undefined}
+                aria-pressed={active}
+                onClick={() => onDensityChange(option.value)}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+      </SetRow>
+
+      <SetRow title="Акцент" desc="Цвет главного действия, активных вкладок и фокус-рингов">
+        <div className="fa-swatch-row">
+          {SIGNAL_ACCENT_OPTIONS.map((option) => {
+            const palette = SIGNAL_ACCENTS[option];
+            const active = preferences.accent === option;
+            return (
+              <button
+                key={option}
+                type="button"
+                className={`fa-swatch${active ? ' active' : ''}`}
+                style={{ background: palette.base }}
+                aria-label={`Акцент ${palette.label}`}
+                aria-pressed={active}
+                onClick={() => onAccentChange(option)}
+              />
+            );
+          })}
+          <span className="fa-small fa-muted">{accent.label}</span>
+        </div>
+      </SetRow>
+
+      <SetRow title="Тикер в шапке" desc="Бегущая строка курсов криптовалют в верхней панели">
+        <SignalSwitch
+          checked={preferences.ticker === 'on'}
+          onChange={(checked) => onTickerChange(checked ? 'on' : 'off')}
+          label="Тикер в шапке"
+        />
+      </SetRow>
+
+      <SetRow
+        title="Автообновление котировок"
+        desc="Автоматически обновлять котировки в тикере шапки"
+      >
+        <SignalSwitch
+          checked={preferences.live === 'on'}
+          onChange={(checked) => onLiveChange(checked ? 'on' : 'off')}
+          label="Автообновление котировок"
+        />
+      </SetRow>
+
+      <SetRow title="Уменьшить анимации" desc="Отключить переходы и анимации модалок и панелей">
+        <SignalSwitch
+          checked={preferences.motion === 'reduce'}
+          onChange={(checked) => onMotionChange(checked ? 'reduce' : 'normal')}
+          label="Уменьшить анимации"
+        />
+      </SetRow>
+
+      <div className="fa-main-action-bar" style={{ marginTop: 12 }}>
+        <button type="button" className="fa-btn" onClick={onReset}>
+          <SignalIcon name="refresh" size={13} />
+          Сбросить оформление
+        </button>
+        <span className="fa-small fa-muted">
+          Текущая тема: {themeLabel} · плотность: {densityLabel}
+        </span>
+      </div>
+    </>
+  );
+}
+
 export function InterfaceSettingsPage() {
   const appLock = useAppLock();
   const wallet = useWallet();
@@ -229,6 +355,9 @@ export function InterfaceSettingsPage() {
   const [uiVersion, setUiVersion] = useState<UiVersion>(() => readUiVersion());
   const [idleMinutes, setIdleMinutes] = useState(() => readIdleLockMinutes());
   const [accentColors, setAccentColors] = useState(() => readAccentColors());
+  const [signalPreferences, setSignalPreferences] = useState<SignalPreferences>(() =>
+    readSignalPreferences(),
+  );
   const [colorsSaved, setColorsSaved] = useState(false);
 
   useEffect(() => subscribeUiPreference('nexter-theme', () => setTheme(readTheme())), []);
@@ -245,6 +374,10 @@ export function InterfaceSettingsPage() {
   );
   useEffect(
     () => subscribeUiPreference('nexter-positive-color', () => setAccentColors(readAccentColors())),
+    [],
+  );
+  useEffect(
+    () => subscribeSignalPreferences(() => setSignalPreferences(readSignalPreferences())),
     [],
   );
 
@@ -273,6 +406,14 @@ export function InterfaceSettingsPage() {
   function changeIdleMinutes(next: number) {
     writeIdleLockMinutes(next);
     setIdleMinutes(next);
+  }
+
+  function resetInterfaceAppearance() {
+    resetAppearance();
+    setTheme(readTheme());
+    setAccentColors(readAccentColors());
+    setSignalPreferences(readSignalPreferences());
+    setColorsSaved(true);
   }
 
   if (signal) {
@@ -386,6 +527,17 @@ export function InterfaceSettingsPage() {
             </button>
           </div>
         </SetRow>
+
+        <SignalInterfacePreferences
+          theme={theme}
+          preferences={signalPreferences}
+          onDensityChange={(value) => writeSignalPreference('density', value)}
+          onAccentChange={(value) => writeSignalPreference('accent', value)}
+          onTickerChange={(value) => writeSignalPreference('ticker', value)}
+          onLiveChange={(value) => writeSignalPreference('live', value)}
+          onMotionChange={(value) => writeSignalPreference('motion', value)}
+          onReset={resetInterfaceAppearance}
+        />
 
         <SetRow
           title="Акцентные цвета"

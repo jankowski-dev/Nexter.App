@@ -9,6 +9,7 @@ import { fetchFinanceStatistics, fetchFinanceSummary } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
 import { currentFinanceMonth } from './finance-period';
 import { savingsPercent, formatFinanceRangeLabel } from './finance-view-model';
+import { signalStatisticsAverages } from './signal-finance-helpers';
 import {
   SignalIcon,
   SignalKpi,
@@ -46,7 +47,6 @@ function buildBreakdownSegments(
 ): BreakdownSegment[] {
   const categoryById = new Map(categories.map((category) => [category.id, category]));
   const sorted = items
-    .filter((item) => Number(item.amountBase) > 0)
     .slice()
     .sort((left, right) => Number(right.amountBase) - Number(left.amountBase));
   const top = sorted.slice(0, 6);
@@ -145,13 +145,18 @@ export function SignalFinanceStatistics({
   const totals = data.totals;
   const rangeLabel =
     data.from && data.to ? formatFinanceRangeLabel(data) : `${anchor.slice(0, 4)} год`;
+  const operationsRangeLabel = formatFinanceRangeLabel(data);
   const savings = savingsPercent(totals.incomeBase, totals.netBase);
   const operationsCount = totals.incomeCount + totals.expenseCount;
-  const csvFrom = data.from && data.to ? `${data.from} — ${data.to}` : '—';
+  const averages = signalStatisticsAverages({
+    bucketKind: data.bucketKind,
+    totals,
+    metrics: data.metrics,
+    bucketCount: data.buckets.length,
+  });
   const todayExpense = todayStats.data?.totals.expenseBase ?? '0.00';
   const creditRepaid = data.metrics.creditRepaidBase;
   const creditRepaidNumber = Number(creditRepaid);
-  const avgDayLabel = 'день';
   const todayCardLabel = ['day', 'month'].includes(preset)
     ? 'Сегодня / погашения'
     : 'Сегодня потрачено';
@@ -232,16 +237,26 @@ export function SignalFinanceStatistics({
           icon="percent"
           tone="lav"
         />
-        <SignalKpi label="Операций" value={operationsCount} sub={csvFrom} icon="list" tone="ice" />
         <SignalKpi
-          label={`Средний доход / ${avgDayLabel}`}
-          value={`${financeNumber(data.metrics.avgIncomePerDay, 0)} BYN`}
+          label="Операций"
+          value={operationsCount}
+          sub={operationsRangeLabel}
+          icon="list"
+          tone="ice"
+        />
+        <SignalKpi
+          label={averages.incomeLabel}
+          value={
+            averages.incomeValue == null ? '—' : `${financeNumber(averages.incomeValue, 0)} BYN`
+          }
           icon="arrowDown"
           tone="mint"
         />
         <SignalKpi
-          label={`Средний расход / ${avgDayLabel}`}
-          value={`${financeNumber(data.metrics.avgExpensePerDay, 0)} BYN`}
+          label={averages.expenseLabel}
+          value={
+            averages.expenseValue == null ? '—' : `${financeNumber(averages.expenseValue, 0)} BYN`
+          }
           icon="arrowUp"
           tone="rose"
         />

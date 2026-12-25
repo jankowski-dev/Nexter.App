@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, eq, gte, lte } from 'drizzle-orm';
+import { and, asc, eq, gte, lte, sql } from 'drizzle-orm';
 import { healthMeasurements, type HealthMeasurementRecord, type Database } from '@nexter/db';
 import type {
   HealthMeasurement,
@@ -47,6 +47,34 @@ function assertDate(date: string): void {
   if (!isIsoDate(date)) {
     throw new BadRequestException({ code: 'VALIDATION_ERROR', message: 'Некорректная дата' });
   }
+}
+
+function optionalUpdateSet(input: {
+  sleepHours?: number | null;
+  waistCm?: number | null;
+  chestCm?: number | null;
+  hipsCm?: number | null;
+  armCm?: number | null;
+  note?: string | null;
+}) {
+  return {
+    sleepHours:
+      input.sleepHours === undefined
+        ? sql`${healthMeasurements.sleepHours}`
+        : decimal(input.sleepHours),
+    waistCm:
+      input.waistCm === undefined ? sql`${healthMeasurements.waistCm}` : decimal(input.waistCm),
+    chestCm:
+      input.chestCm === undefined ? sql`${healthMeasurements.chestCm}` : decimal(input.chestCm),
+    hipsCm: input.hipsCm === undefined ? sql`${healthMeasurements.hipsCm}` : decimal(input.hipsCm),
+    armCm: input.armCm === undefined ? sql`${healthMeasurements.armCm}` : decimal(input.armCm),
+    note:
+      input.note === undefined
+        ? sql`${healthMeasurements.note}`
+        : input.note?.trim()
+          ? input.note.trim()
+          : null,
+  };
 }
 
 function assignOptional(
@@ -106,6 +134,7 @@ export class HealthMeasurementsService {
     date: string,
     input: HealthMeasurementUpsertRequest,
     meta: HealthMeta,
+    options: { requireExisting?: boolean } = {},
   ): Promise<HealthMeasurement> {
     const { today } = await resolveOwnerToday(this.db, userId);
     if (date > today) {
@@ -114,32 +143,41 @@ export class HealthMeasurementsService {
         message: 'Дата не может быть позже сегодняшней.',
       });
     }
-    const [existing] = await this.db
-      .select()
-      .from(healthMeasurements)
-      .where(and(eq(healthMeasurements.userId, userId), eq(healthMeasurements.measuredOn, date)))
-      .limit(1);
-    const optional = assignOptional(input, existing ?? null);
-    const values = {
-      weightKg: decimal(input.weightKg) as string,
-      ...optional,
-      updatedAt: new Date(),
-    };
 
     return this.db.transaction(async (tx) => {
-      let row: HealthMeasurementRecord | undefined;
-      if (existing) {
-        [row] = await tx
-          .update(healthMeasurements)
-          .set(values)
-          .where(eq(healthMeasurements.id, existing.id))
-          .returning();
-      } else {
-        [row] = await tx
-          .insert(healthMeasurements)
-          .values({ userId, measuredOn: date, ...values })
-          .returning();
+      const [existing] = await tx
+        .select()
+        .from(healthMeasurements)
+        .where(and(eq(healthMeasurements.userId, userId), eq(healthMeasurements.measuredOn, date)))
+        .limit(1);
+      if (options.requireExisting && !existing) {
+        throw new NotFoundException({
+          code: 'HEALTH_MEASUREMENT_NOT_FOUND',
+          message: 'Замер не найден',
+        });
       }
+
+      const now = new Date();
+      const insertValues = {
+        weightKg: decimal(input.weightKg) as string,
+        ...assignOptional(input, null),
+        updatedAt: now,
+      };
+      // Omitted optional fields keep the stored column value even when a concurrent
+      // request inserts the same date between our read and the upsert.
+      const updateValues = {
+        weightKg: decimal(input.weightKg) as string,
+        ...optionalUpdateSet(input),
+        updatedAt: now,
+      };
+      const [row] = await tx
+        .insert(healthMeasurements)
+        .values({ userId, measuredOn: date, ...insertValues })
+        .onConflictDoUpdate({
+          target: [healthMeasurements.userId, healthMeasurements.measuredOn],
+          set: updateValues,
+        })
+        .returning();
       if (!row) throw new Error('Failed to save measurement');
       const contract = toContract(row);
       await this.audit.log(
@@ -179,7 +217,7 @@ export class HealthMeasurementsService {
     const targetDate = input.date ?? originalDate;
     assertDate(targetDate);
     if (targetDate === originalDate) {
-      return this.saveAt(userId, originalDate, input, meta);
+      return this.saveAt(userId, originalDate, input, meta, { requireExisting: true });
     }
 
     const { today } = await resolveOwnerToday(this.db, userId);
@@ -198,7 +236,10 @@ export class HealthMeasurementsService {
       )
       .limit(1);
     if (!source) {
-      throw new NotFoundException({ code: 'NOT_FOUND', message: 'Замер не найден' });
+      throw new NotFoundException({
+        code: 'HEALTH_MEASUREMENT_NOT_FOUND',
+        message: 'Замер не найден',
+      });
     }
     const [target] = await this.db
       .select()
@@ -222,7 +263,7 @@ export class HealthMeasurementsService {
         [row] = await tx
           .update(healthMeasurements)
           .set(values)
-          .where(eq(healthMeasurements.id, target.id))
+          .where(and(eq(healthMeasurements.id, target.id), eq(healthMeasurements.userId, userId)))
           .returning();
       } else {
         [row] = await tx
@@ -231,7 +272,9 @@ export class HealthMeasurementsService {
           .returning();
       }
       if (!row) throw new Error('Failed to move measurement');
-      await tx.delete(healthMeasurements).where(eq(healthMeasurements.id, source.id));
+      await tx
+        .delete(healthMeasurements)
+        .where(and(eq(healthMeasurements.id, source.id), eq(healthMeasurements.userId, userId)));
       const contract = toContract(row);
       await this.audit.log(
         {

@@ -58,6 +58,31 @@ const CIRC_LABELS: Record<(typeof HEALTH_MEASUREMENT_CIRCUMFERENCE_KEYS)[number]
   armCm: 'Плечо',
 };
 
+export const WORKOUT_HISTORY_WINDOW_DAYS = 4;
+
+export function statisticsWindowStart(today: string, period: HealthPeriod): string | null {
+  if (period === 'all') return null;
+  const days = period === '7d' ? 7 : period === '30d' ? 30 : period === '90d' ? 90 : 365;
+  return addDays(today, -(days - 1));
+}
+
+/**
+ * Query bounds for statistics: non-all periods only need rows from the range
+ * start onward (plus the 4-day workout history needed to resolve a day).
+ * `all` stays unbounded.
+ */
+export function statisticsQueryBounds(
+  today: string,
+  period: HealthPeriod,
+): { from: string | null; workoutsFrom: string | null; to: string } {
+  const from = statisticsWindowStart(today, period);
+  return {
+    from,
+    workoutsFrom: from ? addDays(from, -WORKOUT_HISTORY_WINDOW_DAYS) : null,
+    to: today,
+  };
+}
+
 function rangeFor(input: ComputeHealthStatisticsInput): {
   start: string;
   end: string;
@@ -65,10 +90,14 @@ function rangeFor(input: ComputeHealthStatisticsInput): {
   truncated: boolean;
 } {
   const today = input.today;
+  const measurementDates = input.measurements
+    .map((item) => item.date)
+    .filter((value) => Boolean(value) && value <= today)
+    .sort();
   let start: string;
   if (input.period === 'all') {
     const candidates: string[] = [];
-    if (input.measurements.length) candidates.push(input.measurements[0]!.date);
+    if (measurementDates.length) candidates.push(measurementDates[0]!);
     input.habits.forEach((habit) => {
       if (habit.startDate) candidates.push(habit.startDate);
     });
@@ -78,11 +107,9 @@ function rangeFor(input: ComputeHealthStatisticsInput): {
     start = valid[0] || today;
     if (start > today) start = today;
   } else {
-    const days =
-      input.period === '7d' ? 7 : input.period === '30d' ? 30 : input.period === '90d' ? 90 : 365;
-    start = addDays(today, -(days - 1));
+    start = statisticsWindowStart(today, input.period) ?? today;
   }
-  const dataStart = input.measurements.length ? input.measurements[0]!.date : null;
+  const dataStart = measurementDates[0] ?? null;
   return {
     start,
     end: today,
@@ -109,10 +136,24 @@ export function computeHealthStatistics(input: ComputeHealthStatisticsInput): He
   const goalW = profile.weightGoalKg;
   const startW =
     profile.startWeightKg ?? (all[0] ? all[0].weightKg : null) ?? currentWeight ?? goalW;
-  const weightProgress =
-    currentWeight != null && startW > goalW
-      ? roundTo(clamp(((startW - currentWeight) / (startW - goalW)) * 100, 0, 100), 1)
-      : 0;
+  let weightProgress = 0;
+  if (currentWeight != null) {
+    if (startW < goalW) {
+      // Gain goal: progress from start up to the target.
+      weightProgress = roundTo(
+        clamp(((currentWeight - startW) / (goalW - startW)) * 100, 0, 100),
+        1,
+      );
+    } else if (startW > goalW) {
+      // Loss goal: progress from start down to the target.
+      weightProgress = roundTo(
+        clamp(((startW - currentWeight) / (startW - goalW)) * 100, 0, 100),
+        1,
+      );
+    } else if (currentWeight === goalW) {
+      weightProgress = 100;
+    }
+  }
   const toGoal = currentWeight != null ? roundTo(Math.max(0, currentWeight - goalW), 2) : null;
 
   /* Sleep */
@@ -146,12 +187,21 @@ export function computeHealthStatistics(input: ComputeHealthStatisticsInput): He
   const plannedDates = rangeDays.filter(
     (date) => date <= today && patternFocusFor(input.weeklyPattern, date) !== 'rest',
   );
+  const plannedSet = new Set(plannedDates);
   const historyByDate: Record<string, WorkoutStoredRow | undefined> = {};
   input.workoutDays.forEach((row) => {
     historyByDate[row.date] = row;
   });
+  // Rest-day rows (for example a light stretch stored on a Sunday) are not part
+  // of the scheduled workout plan, so they never count toward completion.
   const doneRows = input.workoutDays
-    .filter((row) => row.status === 'done' && row.date >= range.start && row.date <= range.end)
+    .filter(
+      (row) =>
+        row.status === 'done' &&
+        row.date >= range.start &&
+        row.date <= range.end &&
+        plannedSet.has(row.date),
+    )
     .sort((a, b) => a.date.localeCompare(b.date));
   let workoutMinutes = 0;
   let workoutKcal = 0;
@@ -199,7 +249,7 @@ export function computeHealthStatistics(input: ComputeHealthStatisticsInput): He
     ? Math.round(habitRates.reduce((sum, rate) => sum + rate, 0) / habitRates.length)
     : 0;
 
-  /* Nutrition */
+  /* Nutrition: averages use days with at least one logged (done) meal. */
   const recipesById = new Map(input.recipes.map((recipe) => [recipe.id, recipe]));
   const entriesByDate = new Map<string, StatsMealEntry[]>();
   input.mealEntries.forEach((entry) => {

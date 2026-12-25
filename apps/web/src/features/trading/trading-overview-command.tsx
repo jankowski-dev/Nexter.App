@@ -1,6 +1,6 @@
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { useSignalDesign } from '@/lib/design';
-import { fetchTradingBot, fetchTradingBots, fetchWatchlist } from '@/lib/api';
+import { fetchTradingBot, fetchTradingBots, fetchWatchlist, fetchWatchlistGroups } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
@@ -22,10 +22,11 @@ import {
 } from './trading-overview-command-model';
 import { CommandPositionsCard } from './trading-overview-command-positions';
 import { SignalOverviewPage } from './signal-overview-page';
+import { fetchSignalMarketToday, signalMarketTodayQueryKey } from './signal-market';
 
 function useBotsOverview() {
   const bots = useQuery({
-    queryKey: ['trading-bots', 'today', 'overview'],
+    queryKey: ['trading-bots'],
     queryFn: () => fetchTradingBots(false),
     staleTime: 60_000,
   });
@@ -97,6 +98,21 @@ export function TradingOverviewCommand({
     queryKey: ['overview-market'],
     queryFn: () => fetchWatchlist(false),
     staleTime: 60_000,
+    enabled: !signal,
+  });
+  const signalGroups = useQuery({
+    queryKey: ['watchlist-groups'],
+    queryFn: fetchWatchlistGroups,
+    staleTime: 60_000,
+    enabled: signal,
+  });
+  const signalDefaultGroupId =
+    signalGroups.data?.groups.find((group) => group.isDefault)?.id ?? defaultGroupId;
+  const signalMarket = useQuery({
+    queryKey: signalMarketTodayQueryKey(signalDefaultGroupId),
+    queryFn: () => fetchSignalMarketToday(signalDefaultGroupId),
+    enabled: signal && !signalGroups.isPending,
+    staleTime: 60_000,
   });
   const summary = useMemo(
     () =>
@@ -113,6 +129,7 @@ export function TradingOverviewCommand({
     [positions],
   );
   const marketEntries = useMemo(() => market.data?.data ?? [], [market.data]);
+  const signalMarketEntries = useMemo(() => signalMarket.data?.data ?? [], [signalMarket.data]);
 
   if (summariesPending) {
     return <LoadingRows rows={10} />;
@@ -126,7 +143,9 @@ export function TradingOverviewCommand({
     );
   }
 
-  const marketLoading = market.isPending;
+  const marketLoading = signal
+    ? signalGroups.isPending || signalMarket.isPending
+    : market.isPending;
 
   if (signal) {
     return (
@@ -138,11 +157,10 @@ export function TradingOverviewCommand({
         depositsUsd={depositsUsd}
         closedPnlTodayUsd={closedPnlTodayUsd}
         priceUpdatedAt={priceUpdatedAt}
-        defaultGroupId={defaultGroupId}
         bots={botsOverview.summary.bots}
-        marketEntries={marketEntries}
+        marketEntries={signalMarketEntries}
         marketLoading={marketLoading}
-        marketError={market.isError}
+        marketError={signalGroups.isError || signalMarket.isError}
         onBuyTarget={onBuyTarget}
         onOpenMarketToken={onOpenMarketToken}
         onSellOrders={onSellOrders}

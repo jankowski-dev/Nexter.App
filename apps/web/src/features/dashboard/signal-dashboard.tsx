@@ -3,9 +3,13 @@ import { TokenTradeDrawer } from '../trade/token-trade-drawer';
 import { closedTradePnl } from '../notifications/notification-pnl';
 import { sumSelectedAccountsByn } from './dashboard-utils';
 import {
+  fetchSignalMarketToday,
+  signalMarketTodayEntries,
+  signalMarketTodayQueryKey,
+} from '../trading/signal-market';
+import {
   fetchEquitySeries,
   fetchTradingBots,
-  fetchWatchlist,
   fetchWatchlistGroups,
   updateWatchlist,
 } from '@/lib/api';
@@ -41,6 +45,18 @@ const amountFormatter = new Intl.NumberFormat('ru-RU', {
   maximumFractionDigits: 2,
 });
 
+const amountFormatter0 = new Intl.NumberFormat('ru-RU', {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+});
+
+const bynFormatter0 = new Intl.NumberFormat('ru-RU', {
+  style: 'currency',
+  currency: 'BYN',
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+});
+
 const clockFormatter = new Intl.DateTimeFormat('ru-RU', {
   hour: '2-digit',
   minute: '2-digit',
@@ -58,15 +74,62 @@ export function formatAmount(value: string | number | null | undefined): string 
   if (value === null || value === undefined || value === '') return '—';
   const number = typeof value === 'number' ? value : Number(value);
   if (!Number.isFinite(number)) return '—';
-  return amountFormatter.format(number);
+  return amountFormatter.format(number).replace('-', '−');
 }
 
-export function formatSignedByn(value: string | null | undefined): string {
+/** Mock finance precision for income/expense and monthly flow: whole BYN. */
+export function formatAmount0(value: string | number | null | undefined): string {
+  if (value === null || value === undefined || value === '') return '—';
+  const number = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(number)) return '—';
+  return amountFormatter0.format(number).replace('-', '−');
+}
+
+export function formatSignedByn(value: string | null | undefined, digits: 0 | 2 = 2): string {
   if (value === null || value === undefined || value === '') return '—';
   const number = Number(value);
   if (!Number.isFinite(number)) return '—';
-  const formatted = formatByn(value);
-  return number > 0 ? `+${formatted}` : formatted;
+  const formatted =
+    digits === 0 ? bynFormatter0.format(Math.abs(number)) : formatByn(Math.abs(number));
+  const sign = number > 0 ? '+' : number < 0 ? '−' : '';
+  return `${sign}${formatted}`;
+}
+
+export function formatTodayExpenseLine(
+  todayExpenseBase: string | null | undefined,
+  daysLeftInMonth: number,
+): string {
+  return `Сегодня потрачено ${formatAmount(todayExpenseBase ?? '0.00')} BYN · до конца месяца ${daysLeftInMonth} дн.`;
+}
+
+export const DASHBOARD_RANGE_TABS: ReadonlyArray<{ value: EquitySeriesRange; label: string }> = [
+  { value: 'week', label: '7д' },
+  { value: 'day', label: '30д' },
+  { value: 'quarter', label: '90д' },
+  { value: 'month', label: '1г' },
+];
+
+export function dashboardRangeLabel(range: EquitySeriesRange): string {
+  switch (range) {
+    case 'week':
+      return 'за 7 дней';
+    case 'day':
+      return 'за 30 дней';
+    case 'quarter':
+      return 'за 90 дней';
+    case 'month':
+      return 'за год';
+    case 'hour':
+      return 'за 24 часа';
+  }
+}
+
+export function dashboardTaskMetaSuffix(done: boolean, overdue: boolean, next: boolean): string {
+  const parts: string[] = [];
+  if (done) parts.push('выполнено');
+  else if (overdue) parts.push('просрочена');
+  if (!done && next) parts.push('следующая');
+  return parts.length > 0 ? ` · ${parts.join(' · ')}` : '';
 }
 
 export function computeCapitalTotals(
@@ -372,8 +435,8 @@ export interface SignalDashboardProps {
   notificationsLoading: boolean;
   notificationsError?: string;
   onRetryNotifications: () => void;
-  onClearNotifications: () => void;
-  clearingNotifications: boolean;
+  onReadAllNotifications: () => void;
+  readingNotifications: boolean;
   onOpenAllNotifications: () => void;
   onNewOperation: () => void;
   error?: string | null;
@@ -412,8 +475,8 @@ export function SignalDashboard(props: SignalDashboardProps) {
     notificationsLoading,
     notificationsError,
     onRetryNotifications,
-    onClearNotifications,
-    clearingNotifications,
+    onReadAllNotifications,
+    readingNotifications,
     onNewOperation,
     error,
   } = props;
@@ -444,8 +507,8 @@ export function SignalDashboard(props: SignalDashboardProps) {
   });
   const defaultGroupId = groupsQuery.data?.groups.find((group) => group.isDefault)?.id ?? null;
   const marketQuery = useQuery({
-    queryKey: ['dashboard-market', defaultGroupId],
-    queryFn: () => fetchWatchlist(false, undefined, defaultGroupId ?? undefined, 12),
+    queryKey: signalMarketTodayQueryKey(defaultGroupId),
+    queryFn: () => fetchSignalMarketToday(defaultGroupId),
     enabled: !groupsQuery.isPending,
     staleTime: 60_000,
   });
@@ -455,7 +518,7 @@ export function SignalDashboard(props: SignalDashboardProps) {
       updateWatchlist(id, { groupIds }),
     onSuccess: (updated) => {
       setMarketToken(updated);
-      void queryClient.invalidateQueries({ queryKey: ['dashboard-market'] });
+      void queryClient.invalidateQueries({ queryKey: ['signal-market-today'] });
     },
   });
   const swapMutation = useMutation({
@@ -463,7 +526,7 @@ export function SignalDashboard(props: SignalDashboardProps) {
       updateWatchlist(id, { swapEnabled }),
     onSuccess: (updated) => {
       setMarketToken(updated);
-      void queryClient.invalidateQueries({ queryKey: ['dashboard-market'] });
+      void queryClient.invalidateQueries({ queryKey: ['signal-market-today'] });
     },
   });
 
@@ -496,7 +559,7 @@ export function SignalDashboard(props: SignalDashboardProps) {
   }, [hasSeries, shiftedSeries]);
   const seriesMin = hasSeries ? Math.min(...shiftedSeries) : null;
   const seriesMax = hasSeries ? Math.max(...shiftedSeries) : null;
-  const rangeLabel = range === 'hour' ? 'за 24 часа' : range === 'month' ? 'за год' : 'за 30 дней';
+  const rangeLabel = dashboardRangeLabel(range);
 
   const bots = botsQuery.data?.data ?? [];
   const runningBots = bots.filter((bot) => bot.status === 'running').length;
@@ -526,9 +589,10 @@ export function SignalDashboard(props: SignalDashboardProps) {
     new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate(),
   );
 
-  const marketEntries = (marketQuery.data?.data ?? []).slice(0, 7);
+  const marketEntries = signalMarketTodayEntries(marketQuery.data?.data ?? []);
   const doneToday = tasks.filter((task) => task.status === 'done').length;
   const todayTasks = tasks.slice(0, 5);
+  const nextTaskId = tasks.find((task) => task.status !== 'done')?.id ?? null;
 
   const sortedNotes = useMemo(
     () =>
@@ -553,7 +617,7 @@ export function SignalDashboard(props: SignalDashboardProps) {
   function refreshAfterTrade() {
     void queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
     void queryClient.invalidateQueries({ queryKey: ['portfolio-token-summaries'] });
-    void queryClient.invalidateQueries({ queryKey: ['dashboard-market'] });
+    void queryClient.invalidateQueries({ queryKey: ['signal-market-today'] });
   }
 
   return (
@@ -568,33 +632,19 @@ export function SignalDashboard(props: SignalDashboardProps) {
             {formatDashboardDate(now)} · данные на {updatedLabel} · {monthLabel}
           </div>
           <div className="range-tabs" role="tablist" aria-label="Период">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={range === 'hour'}
-              className={range === 'hour' ? 'active' : ''}
-              onClick={() => setRange('hour')}
-            >
-              24ч
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={range === 'day'}
-              className={range === 'day' ? 'active' : ''}
-              onClick={() => setRange('day')}
-            >
-              30д
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={range === 'month'}
-              className={range === 'month' ? 'active' : ''}
-              onClick={() => setRange('month')}
-            >
-              1г
-            </button>
+            {DASHBOARD_RANGE_TABS.map((item) => (
+              <button
+                key={item.value}
+                type="button"
+                role="tab"
+                data-range={item.value}
+                aria-selected={range === item.value}
+                className={range === item.value ? 'active' : ''}
+                onClick={() => setRange(item.value)}
+              >
+                {item.label}
+              </button>
+            ))}
           </div>
         </div>
       </div>
@@ -682,7 +732,7 @@ export function SignalDashboard(props: SignalDashboardProps) {
               <div className="fa-dash-stats">
                 <div className="fa-dash-stat">
                   <small>Крипто-портфель</small>
-                  <b>{formatAmount(equityUsd)} $</b>
+                  <b>{formatAmount(summary?.equityUsd)} $</b>
                 </div>
                 <div className="fa-dash-stat">
                   <small>
@@ -704,7 +754,7 @@ export function SignalDashboard(props: SignalDashboardProps) {
                           : undefined,
                     )}
                   >
-                    {formatSignedUsd(summary?.totalPnlUsd ?? '0.00')}
+                    {formatSignedUsd(summary?.totalPnlUsd)}
                     {summary?.roiPct ? ` · ${formatPct(summary.roiPct)}` : ''}
                   </b>
                 </div>
@@ -719,7 +769,7 @@ export function SignalDashboard(props: SignalDashboardProps) {
                           : undefined,
                     )}
                   >
-                    {formatSignedByn(finance?.netBase ?? '0.00')}
+                    {formatSignedByn(finance?.netBase ?? '0.00', 0)}
                   </b>
                 </div>
               </div>
@@ -769,7 +819,7 @@ export function SignalDashboard(props: SignalDashboardProps) {
                   marginTop: 3,
                 }}
               >
-                {formatAmount(equityUsd)}{' '}
+                {formatAmount(summary?.equityUsd)}{' '}
                 <small style={{ fontSize: 12, color: 'var(--muted)' }}>$</small>
               </div>
               <div className="fa-small" style={{ marginTop: 5 }}>
@@ -782,7 +832,7 @@ export function SignalDashboard(props: SignalDashboardProps) {
                         : undefined,
                   )}
                 >
-                  {formatSignedUsd(summary?.totalPnlUsd ?? '0.00')}
+                  {formatSignedUsd(summary?.totalPnlUsd)}
                 </span>{' '}
                 <span className="fa-muted">PL за всё время</span>
               </div>
@@ -827,7 +877,7 @@ export function SignalDashboard(props: SignalDashboardProps) {
                             : undefined,
                       )}
                     >
-                      {formatSignedByn(finance?.netBase ?? '0.00')}
+                      {formatSignedByn(finance?.netBase ?? '0.00', 0)}
                     </span>{' '}
                     <span className="fa-muted">чистый поток</span>
                   </>
@@ -992,10 +1042,11 @@ export function SignalDashboard(props: SignalDashboardProps) {
             <button
               type="button"
               className="fa-btn sm"
-              onClick={onClearNotifications}
-              disabled={clearingNotifications || notifications.length === 0}
+              data-testid="dashboard-read-all"
+              onClick={onReadAllNotifications}
+              disabled={readingNotifications || notifications.length === 0}
             >
-              {clearingNotifications ? 'Очищаю…' : 'Прочитать все'}
+              {readingNotifications ? 'Отмечаю…' : 'Прочитать все'}
             </button>
           </div>
           {notificationsLoading ? (
@@ -1104,7 +1155,7 @@ export function SignalDashboard(props: SignalDashboardProps) {
                       <b>{task.title}</b>
                       <small>
                         {time}
-                        {done ? ' · выполнено' : overdue ? ' · просрочена' : ''}
+                        {dashboardTaskMetaSuffix(done, overdue, !done && task.id === nextTaskId)}
                       </small>
                     </button>
                     <span className="meta">{time}</span>
@@ -1147,13 +1198,13 @@ export function SignalDashboard(props: SignalDashboardProps) {
                 <div>
                   <small className="fa-small fa-muted">Доходы</small>
                   <div className="fa-strong pos" style={{ fontSize: 15 }}>
-                    +{formatAmount(finance?.incomeBase ?? '0')} BYN
+                    +{formatAmount0(finance?.incomeBase ?? '0')} BYN
                   </div>
                 </div>
                 <div>
                   <small className="fa-small fa-muted">Расходы</small>
                   <div className="fa-strong neg" style={{ fontSize: 15 }}>
-                    −{formatAmount(finance?.expenseBase ?? '0')} BYN
+                    −{formatAmount0(finance?.expenseBase ?? '0')} BYN
                   </div>
                 </div>
               </div>
@@ -1187,7 +1238,7 @@ export function SignalDashboard(props: SignalDashboardProps) {
                 )}
               </div>
               <div className="fa-small fa-muted" style={{ marginTop: 6 }}>
-                До конца месяца {daysLeftInMonth} дн.
+                {formatTodayExpenseLine(finance?.todayExpenseBase, daysLeftInMonth)}
               </div>
             </>
           )}

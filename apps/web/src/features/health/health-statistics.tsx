@@ -21,7 +21,7 @@ import {
   upsertHealthMeasurement,
 } from './health-api';
 import { buildSleepChart, buildWeightChart } from './health-charts';
-import { daysBetween, fmtDateDots, fmtDayShort, todayIso } from './health-dates';
+import { daysBetween, fmtDateDots, fmtDayShort } from './health-dates';
 import { formatNumber, formatSigned, percent, plural } from './health-format';
 import { HealthIcon } from './health-icons';
 import {
@@ -30,7 +30,13 @@ import {
   type MeasurementSubmit,
 } from './health-measurement-drawers';
 import { healthKeys } from './health-queries';
-import { HealthProgress, HealthNotice, useHealthNotice } from './health-ui';
+import { HealthProgress, HealthNotice, formatCm, useHealthNotice } from './health-ui';
+import { useHealthToday } from './health-today';
+import {
+  measurementsNewestFirst,
+  statsDataNote,
+  statsRangeLabel,
+} from './health-statistics-helpers';
 import { HealthSectionFrame } from './health-frame';
 import { cn } from '@/lib/utils';
 
@@ -270,11 +276,9 @@ function CircumferenceRows({ rows }: { rows: readonly HealthCircumferenceStat[] 
       {rows.map((row) => (
         <div className="health-circ-row" key={row.key} data-circ-key={row.key}>
           <span className="health-circ-label">{row.label}</span>
-          <span className="health-circ-val">
-            {row.current === null ? '—' : `${formatNumber(row.current, 0)} см`}
-          </span>
+          <span className="health-circ-val">{formatCm(row.current)}</span>
           {row.delta !== null ? (
-            <span className={deltaClass(row.delta, true)}>{formatSigned(row.delta, 1)}</span>
+            <span className={deltaClass(row.delta, true)}>{formatSigned(row.delta, 1)} см</span>
           ) : null}
         </div>
       ))}
@@ -284,7 +288,7 @@ function CircumferenceRows({ rows }: { rows: readonly HealthCircumferenceStat[] 
 
 export function HealthStatisticsPage() {
   const queryClient = useQueryClient();
-  const today = todayIso();
+  const today = useHealthToday();
   const [period, setPeriod] = useState<HealthPeriod>('30d');
   const [drawer, setDrawer] = useState<StatisticsDrawer>(null);
   const [drawerError, setDrawerError] = useState<string | null>(null);
@@ -293,6 +297,7 @@ export function HealthStatisticsPage() {
   const statsQuery = useQuery({
     queryKey: healthKeys.statistics(period),
     queryFn: () => fetchHealthStatistics(period),
+    placeholderData: (previous) => previous,
   });
   const measurementsQuery = useQuery({
     queryKey: healthKeys.measurements,
@@ -351,6 +356,13 @@ export function HealthStatisticsPage() {
   const profile = profileQuery.data ?? null;
   const loading = statsQuery.isPending || measurementsQuery.isPending || profileQuery.isPending;
   const loadError = statsQuery.error ?? measurementsQuery.error ?? profileQuery.error;
+  const rangeMeta = stats
+    ? {
+        label: statsRangeLabel(stats.range),
+        days: rangeDayCount(stats.range),
+        dataNote: statsDataNote(stats.range),
+      }
+    : null;
 
   function retryAll(): void {
     if (statsQuery.isError) void statsQuery.refetch();
@@ -405,15 +417,9 @@ export function HealthStatisticsPage() {
     const habits = stats.habits;
     const nutrition = stats.nutrition;
 
-    const rangeDays = rangeDayCount(stats.range);
-    const rangeLabel = `${fmtDayShort(stats.range.start)} — ${fmtDayShort(stats.range.end)}`;
-    const dataNote =
-      stats.range.truncated && stats.range.dataStart
-        ? `данные с ${fmtDayShort(stats.range.dataStart)}`
-        : null;
-
-    const periodRecords = measurements.filter(
-      (item) => item.date >= stats.range.start && item.date <= stats.range.end,
+    const rangeLabel = statsRangeLabel(stats.range);
+    const periodRecords = measurementsNewestFirst(
+      measurements.filter((item) => item.date >= stats.range.start && item.date <= stats.range.end),
     );
 
     const weightDeltaText =
@@ -431,26 +437,6 @@ export function HealthStatisticsPage() {
 
     return (
       <>
-        <div className="health-toolbar-row">
-          <SegmentedControl<HealthPeriod>
-            value={period}
-            options={PERIODS.map((item) => ({ value: item.value, label: item.label }))}
-            onChange={(next) => setPeriod(next)}
-            ariaLabel="Период статистики"
-          />
-          <div className="health-period-meta">
-            <span className="health-period-range">
-              {rangeLabel} · {rangeDays} {plural(rangeDays, 'день', 'дня', 'дней')}
-            </span>
-            {dataNote ? (
-              <span className="health-data-note" data-health-data-note="true">
-                <HealthIcon name="info" className="h-3.5 w-3.5" />
-                {dataNote}
-              </span>
-            ) : null}
-          </div>
-        </div>
-
         {statsQuery.isFetching && !statsQuery.isPending ? (
           <div className="health-refetching" role="status">
             Обновляю статистику…
@@ -540,7 +526,7 @@ export function HealthStatisticsPage() {
                 {workouts.pct}% по плану
               </span>
             </div>
-            <HealthProgress value={workouts.pct} tone="sage" label="Выполнение плана тренировок" />
+            <HealthProgress value={workouts.pct} tone="peach" label="Выполнение плана тренировок" />
             <div className="health-kpi-foot">
               <span>
                 в плане {workouts.planned} {plural(workouts.planned, 'день', 'дня', 'дней')}
@@ -601,7 +587,7 @@ export function HealthStatisticsPage() {
               label="Средние калории к цели"
             />
             <div className="health-kpi-foot">
-              <span>средние за период</span>
+              <span>среднее по внесённым приёмам</span>
               <span>
                 план {nutrition.planDays} {plural(nutrition.planDays, 'день', 'дня', 'дней')}
               </span>
@@ -702,18 +688,10 @@ export function HealthStatisticsPage() {
                           ) : null}
                         </td>
                         <td className="num">{formatNumber(record.weightKg, 1)} кг</td>
-                        <td className="num">
-                          {record.waistCm === null ? '—' : `${formatNumber(record.waistCm, 0)} см`}
-                        </td>
-                        <td className="num">
-                          {record.chestCm === null ? '—' : `${formatNumber(record.chestCm, 0)} см`}
-                        </td>
-                        <td className="num">
-                          {record.hipsCm === null ? '—' : `${formatNumber(record.hipsCm, 0)} см`}
-                        </td>
-                        <td className="num">
-                          {record.armCm === null ? '—' : `${formatNumber(record.armCm, 0)} см`}
-                        </td>
+                        <td className="num">{formatCm(record.waistCm)}</td>
+                        <td className="num">{formatCm(record.chestCm)}</td>
+                        <td className="num">{formatCm(record.hipsCm)}</td>
+                        <td className="num">{formatCm(record.armCm)}</td>
                         <td className="num">
                           {record.sleepHours === null
                             ? '—'
@@ -799,6 +777,27 @@ export function HealthStatisticsPage() {
     <HealthSectionFrame activeTab="statistics" actions={actions}>
       <div className="health-stack">
         <HealthNotice notice={notice.notice} onDismiss={notice.clear} />
+        <div className="health-toolbar-row">
+          <SegmentedControl<HealthPeriod>
+            value={period}
+            options={PERIODS.map((item) => ({ value: item.value, label: item.label }))}
+            onChange={(next) => setPeriod(next)}
+            ariaLabel="Период статистики"
+          />
+          <div className="health-period-meta">
+            {rangeMeta ? (
+              <span className="health-period-range">
+                {rangeMeta.label} · {rangeMeta.days} {plural(rangeMeta.days, 'день', 'дня', 'дней')}
+              </span>
+            ) : null}
+            {rangeMeta?.dataNote ? (
+              <span className="health-data-note" data-health-data-note="true">
+                <HealthIcon name="info" className="h-3.5 w-3.5" />
+                {rangeMeta.dataNote}
+              </span>
+            ) : null}
+          </div>
+        </div>
         {renderContent()}
       </div>
     </HealthSectionFrame>

@@ -33,7 +33,7 @@ test.beforeAll(async () => {
 async function setupOwner(page: Page): Promise<void> {
   const email = `playwright-ui-v2-overview-${Date.now()}@example.com`;
   await page.goto('/setup');
-  await page.getByLabel('Setup token').fill(setupToken);
+  await page.getByLabel('Токен настройки').fill(setupToken);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Пароль (минимум 12 символов)').fill(password);
   await page.getByLabel('Повторите пароль').fill(password);
@@ -291,7 +291,7 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   await expect(marketPanel.getByRole('heading', { name: 'Рынок сегодня' })).toBeVisible();
   const marketTiles = marketPanel.locator('.fa-market-tile');
   await expect(marketTiles).toHaveCount(7);
-  await expect(marketTiles.first()).toContainText('BASED');
+  await expect(marketTiles.first()).toContainText('USDC');
   const marketTileTops = await marketTiles.evaluateAll((elements) =>
     elements.map((element) => Math.round(element.getBoundingClientRect().top)),
   );
@@ -302,7 +302,7 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   );
   expect(truncatedMarketText).toBe(false);
   await marketTiles.first().click();
-  const tokenDialog = page.getByRole('dialog', { name: 'Токен BASED' });
+  const tokenDialog = page.getByRole('dialog', { name: 'Токен USDC' });
   await expect(tokenDialog).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);

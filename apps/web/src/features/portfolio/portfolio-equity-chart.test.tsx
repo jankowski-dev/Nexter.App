@@ -9,10 +9,12 @@ import {
 } from './portfolio-equity-chart';
 
 describe('portfolio equity chart helpers', () => {
-  it('formats hour, day and month labels deterministically', () => {
+  it('formats hour, week, day, quarter and month labels deterministically', () => {
     const date = new Date(2026, 10, 25, 10, 5);
     expect(equitySeriesLabel(date, 'hour')).toBe('10:05');
+    expect(equitySeriesLabel(date, 'week')).toBe('25.11');
     expect(equitySeriesLabel(date, 'day')).toBe('25.11');
+    expect(equitySeriesLabel(date, 'quarter')).toBe('25.11');
     expect(equitySeriesLabel(date, 'month')).toBe('ноя 26');
   });
 
@@ -95,6 +97,39 @@ describe('portfolio equity chart helpers', () => {
 
     expect(updated.points).toHaveLength(2);
     expect(updated.points.at(-1)?.equityUsd).toBe('1269.74');
+  });
+
+  it('replaces the current snapshot for week and quarter daily series too', () => {
+    for (const range of ['week', 'quarter'] as const) {
+      const series = {
+        range,
+        granularity: 'day' as const,
+        valuation: 'daily-snapshots' as const,
+        note: 'Ежедневные снимки капитала.',
+        points: [
+          {
+            date: '2026-11-27T10:00:00.000Z',
+            cashUsd: '0',
+            positionsValueUsd: '1250',
+            equityUsd: '1250',
+          },
+          {
+            date: '2026-11-28T12:00:00.000Z',
+            cashUsd: '0.28',
+            positionsValueUsd: '1300',
+            equityUsd: '1300.23',
+          },
+        ],
+      };
+      const updated = withLiveEquityPoint(series, {
+        date: '2026-11-28T12:30:00.000Z',
+        cashUsd: '0.28',
+        positionsValueUsd: '1269.46',
+        equityUsd: '1269.74',
+      });
+      expect(updated.points).toHaveLength(2);
+      expect(updated.points.at(-1)?.equityUsd).toBe('1269.74');
+    }
   });
 
   it('renders the live point as the current capital and explains the note', () => {

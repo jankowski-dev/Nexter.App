@@ -100,6 +100,16 @@ describe.runIf(canRun)('Health feature flag off (e2e)', () => {
 
   it('keeps liveness/readiness, status and legacy habits while hiding data routes', async () => {
     await request(app.getHttpServer()).get('/health').expect(200);
+    const browserHealth = await request(app.getHttpServer())
+      .get('/health')
+      .set('Accept', 'text/html')
+      .expect(302);
+    expect(browserHealth.headers.location).toBe('/health/nutrition');
+    const probeHealth = await request(app.getHttpServer())
+      .get('/health')
+      .set('Accept', '*/*')
+      .expect(200);
+    expect(probeHealth.body).toMatchObject({ status: 'ok', version: expect.any(String) });
     await request(app.getHttpServer()).get('/ready').expect(200);
     await request(app.getHttpServer()).get('/api/v1/health/status').expect(401);
 
@@ -107,7 +117,17 @@ describe.runIf(canRun)('Health feature flag off (e2e)', () => {
     const csrf = await setupOwner(agent);
 
     const status = await agent.get('/api/v1/health/status').expect(200);
-    expect(status.body).toEqual({ enabled: false, version: 'health-v1' });
+    expect(status.body).toEqual({
+      enabled: false,
+      version: 'health-v1',
+      today: new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Europe/Minsk',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(new Date()),
+      timezone: 'Europe/Minsk',
+    });
     expect(status.headers['cache-control']).toBe('no-store');
 
     const catalog = await agent.get('/api/v1/health/catalog').expect(404);

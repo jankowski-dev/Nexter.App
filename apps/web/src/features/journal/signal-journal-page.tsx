@@ -1,10 +1,11 @@
-import { fetchAccounts, fetchAssets, fetchTransactions } from '@/lib/api';
+import { fetchAccounts, fetchAssets } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, type KeyboardEvent } from 'react';
 import type { Account, Asset, Transaction } from '@nexter/contracts';
 import { ManualOperationDialog } from '../operations/manual-operation-dialog';
 import { TradeGroupDrawer } from '../operations/trade-group-drawer';
+import { fetchAllTransactions } from './signal-journal-query';
 import {
   fmt,
   fmtClock,
@@ -58,18 +59,6 @@ interface JournalOp {
   icon: string;
   signTone: '' | 'pos' | 'neg';
   transaction: Transaction;
-}
-
-async function fetchAllTransactions(): Promise<Transaction[]> {
-  const all: Transaction[] = [];
-  let cursor: string | undefined;
-  for (let page = 0; page < 50; page += 1) {
-    const response = await fetchTransactions({ limit: 100, cursor });
-    all.push(...response.transactions);
-    if (!response.page.hasMore || !response.page.nextCursor) break;
-    cursor = response.page.nextCursor;
-  }
-  return all;
 }
 
 function kindFor(transaction: Transaction): JournalKind {
@@ -433,6 +422,7 @@ export function SignalJournalPage() {
       <SignalPageFrame
         active="journal"
         title="Журнал"
+        counts={{ journal: transactions.data ? counts.all : undefined }}
         actions={
           <button type="button" className="fa-btn primary" onClick={() => setManualOpen(true)}>
             <SignalIcon name="plus" size={14} /> Новая операция

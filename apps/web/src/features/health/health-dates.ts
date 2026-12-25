@@ -191,6 +191,16 @@ export function fmtDayLongYear(iso: string): string {
   return `${parts.d} ${MONTHS_GEN[parts.m - 1] ?? ''} ${parts.y}`.trim();
 }
 
+/** Short range label; adds years only when the range crosses a calendar year. */
+export function fmtDateRange(startIso: string, endIso: string): string {
+  const start = partsOf(startIso);
+  const end = partsOf(endIso);
+  if (start.y !== end.y) {
+    return `${fmtDayShort(startIso)} ${start.y} — ${fmtDayShort(endIso)} ${end.y}`;
+  }
+  return `${fmtDayShort(startIso)} — ${fmtDayShort(endIso)}`;
+}
+
 export function fmtMonthShort(iso: string): string {
   return MONTHS_SHORT[partsOf(iso).m - 1] ?? '';
 }

@@ -1,11 +1,12 @@
 import { Test } from '@nestjs/testing';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import cookie from '@fastify/cookie';
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { generateSync } from 'otplib';
 import request from 'supertest';
-import { createDb, type Database } from '@nexter/db';
+import { createDb, users, type Database } from '@nexter/db';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { CryptoService } from '../src/modules/auth/crypto.service';
 import { AllExceptionsFilter } from '../src/shared/errors/all-exceptions.filter';
 import { assertDisposableTestDatabase } from './helpers/test-database';
 
@@ -147,7 +148,12 @@ describe.runIf(canRun)('Health data API (e2e)', () => {
     await setupOwner(agent);
 
     const status = await agent.get('/api/v1/health/status').expect(200);
-    expect(status.body).toEqual({ enabled: true, version: 'health-v1' });
+    expect(status.body).toEqual({
+      enabled: true,
+      version: 'health-v1',
+      today: isoInMinsk(new Date()),
+      timezone: OWNER_TZ,
+    });
     expect(status.headers['cache-control']).toBe('no-store');
 
     const catalog = await agent.get('/api/v1/health/catalog').expect(200);
@@ -158,6 +164,22 @@ describe.runIf(canRun)('Health data API (e2e)', () => {
     expect(catalog.body.habitIcons).toHaveLength(9);
     expect(catalog.body.habitColors).toHaveLength(6);
     expect(catalog.body.weekdayKeys).toEqual(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']);
+  });
+
+  it('redirects browser HTML requests to nutrition and serves liveness JSON to probes', async () => {
+    const html = await request(app.getHttpServer())
+      .get('/health')
+      .set('Accept', 'text/html,application/xhtml+xml')
+      .expect(302);
+    expect(html.headers.location).toBe('/health/nutrition');
+
+    const probe = await request(app.getHttpServer())
+      .get('/health')
+      .set('Accept', '*/*')
+      .expect(200);
+    expect(probe.body).toMatchObject({ status: 'ok', version: expect.any(String) });
+    expect(typeof probe.body.uptime).toBe('number');
+    expect(typeof probe.body.timestamp).toBe('string');
   });
 
   it('gets defaults and patches Health profile targets with strict audit', async () => {
@@ -177,6 +199,17 @@ describe.runIf(canRun)('Health data API (e2e)', () => {
     });
 
     await agent.patch('/api/v1/health/profile').set('x-csrf-token', csrf).send({}).expect(400);
+    // Profile sleep is stored with one decimal; coarser precision is rejected, not rounded.
+    await agent
+      .patch('/api/v1/health/profile')
+      .set('x-csrf-token', csrf)
+      .send({ sleepHours: 7.25 })
+      .expect(400);
+    await agent
+      .patch('/api/v1/health/profile')
+      .set('x-csrf-token', csrf)
+      .send({ weightGoalKg: 82.125 })
+      .expect(400);
 
     const updated = await agent
       .patch('/api/v1/health/profile')
@@ -414,6 +447,55 @@ describe.runIf(canRun)('Health data API (e2e)', () => {
       waistCm: 90.5,
     });
 
+    // Values with more precision than the stored numeric scale are rejected, not rounded.
+    await agent
+      .put('/api/v1/health/measurements/2026-01-12')
+      .set('x-csrf-token', csrf)
+      .send({ weightKg: 83.456 })
+      .expect(400);
+    await agent
+      .put('/api/v1/health/measurements/2026-01-12')
+      .set('x-csrf-token', csrf)
+      .send({ weightKg: 83.4, sleepHours: 7.125 })
+      .expect(400);
+    await agent
+      .patch('/api/v1/health/measurements/2026-01-11')
+      .set('x-csrf-token', csrf)
+      .send({ weightKg: 83.2, waistCm: 90.123 })
+      .expect(400);
+
+    // Same-date PATCH requires an existing row; it must not insert.
+    const missingPatch = await agent
+      .patch('/api/v1/health/measurements/2026-01-09')
+      .set('x-csrf-token', csrf)
+      .send({ weightKg: 84 })
+      .expect(404);
+    expect(missingPatch.body).toMatchObject({
+      error: { code: 'HEALTH_MEASUREMENT_NOT_FOUND' },
+    });
+    const missingMove = await agent
+      .patch('/api/v1/health/measurements/2026-01-09')
+      .set('x-csrf-token', csrf)
+      .send({ date: '2026-01-11', weightKg: 84 })
+      .expect(404);
+    expect(missingMove.body).toMatchObject({
+      error: { code: 'HEALTH_MEASUREMENT_NOT_FOUND' },
+    });
+
+    // Same-date PATCH clears explicit nulls and keeps omitted optional fields.
+    const patched = await agent
+      .patch('/api/v1/health/measurements/2026-01-11')
+      .set('x-csrf-token', csrf)
+      .send({ weightKg: 83.2, waistCm: null })
+      .expect(200);
+    expect(patched.body).toMatchObject({
+      date: '2026-01-11',
+      weightKg: 83.2,
+      sleepHours: 7.4,
+      waistCm: null,
+      note: null,
+    });
+
     const list = await agent
       .get('/api/v1/health/measurements?from=2026-01-01&to=2026-01-31')
       .expect(200);
@@ -534,6 +616,55 @@ describe.runIf(canRun)('Health data API (e2e)', () => {
     expect(skipped.body.entries.find((e: { slot: string }) => e.slot === 'dinner').status).toBe(
       'skipped',
     );
+
+    // Done/skipped slots lock both slot and day rerolls; nothing is written or audited.
+    const actionsBeforeLocked = await auditActions();
+    const lockedDay = await agent
+      .post('/api/v1/health/nutrition/days/2026-12-20/reroll')
+      .set('x-csrf-token', csrf)
+      .expect(409);
+    expect(lockedDay.body).toMatchObject({
+      error: {
+        code: 'HEALTH_MEAL_LOCKED',
+        message: 'Приём пищи уже отмечен — изменение недоступно',
+      },
+    });
+    const lockedSlot = await agent
+      .post('/api/v1/health/nutrition/days/2026-12-20/slots/lunch/reroll')
+      .set('x-csrf-token', csrf)
+      .expect(409);
+    expect(lockedSlot.body).toMatchObject({ error: { code: 'HEALTH_MEAL_LOCKED' } });
+    const lockedSkippedSlot = await agent
+      .post('/api/v1/health/nutrition/days/2026-12-20/slots/dinner/reroll')
+      .set('x-csrf-token', csrf)
+      .expect(409);
+    expect(lockedSkippedSlot.body).toMatchObject({ error: { code: 'HEALTH_MEAL_LOCKED' } });
+    expect(await auditActions()).toEqual(actionsBeforeLocked);
+    const dayAfterLocked = await agent.get('/api/v1/health/nutrition/days/2026-12-20').expect(200);
+    expect(
+      dayAfterLocked.body.entries.find((e: { slot: string }) => e.slot === 'lunch'),
+    ).toMatchObject({ recipeId: replaceLunch.id, status: 'done' });
+
+    // Planned slots still reroll on a day that already has a logged meal.
+    const breakfastBefore = skipped.body.entries.find(
+      (e: { slot: string }) => e.slot === 'breakfast',
+    );
+    const plannedReroll = await agent
+      .post('/api/v1/health/nutrition/days/2026-12-20/slots/breakfast/reroll')
+      .set('x-csrf-token', csrf)
+      .expect(200);
+    expect(
+      plannedReroll.body.entries.find((e: { slot: string }) => e.slot === 'breakfast'),
+    ).toMatchObject({ status: 'planned' });
+    expect(
+      plannedReroll.body.entries.find((e: { slot: string }) => e.slot === 'breakfast').recipeId,
+    ).not.toBe(breakfastBefore.recipeId);
+    expect(
+      plannedReroll.body.entries.find((e: { slot: string }) => e.slot === 'lunch'),
+    ).toMatchObject({ recipeId: replaceLunch.id, status: 'done' });
+    expect(
+      plannedReroll.body.entries.find((e: { slot: string }) => e.slot === 'dinner').status,
+    ).toBe('skipped');
 
     const badSlot = await agent.get('/api/v1/health/nutrition/days/2026-12-20').expect(200);
     await agent
@@ -680,6 +811,25 @@ describe.runIf(canRun)('Health data API (e2e)', () => {
       Object.fromEntries(workout03.items.map((item: { id: string }) => [item.id, true])),
     );
 
+    // Completed or skipped days lock both rerolls and preset changes until returned to plan.
+    const actionsBeforeLocked = await auditActions();
+    const lockedReroll = await agent
+      .post('/api/v1/health/workouts/days/2026-12-21/reroll')
+      .set('x-csrf-token', csrf)
+      .expect(409);
+    expect(lockedReroll.body).toMatchObject({
+      error: {
+        code: 'HEALTH_WORKOUT_LOCKED',
+        message: 'Верните тренировку в план, чтобы изменить упражнения',
+      },
+    });
+    const lockedPreset = await agent
+      .put('/api/v1/health/workouts/days/2026-12-21/preset')
+      .set('x-csrf-token', csrf)
+      .send({ presetId: 'workout-04' })
+      .expect(409);
+    expect(lockedPreset.body).toMatchObject({ error: { code: 'HEALTH_WORKOUT_LOCKED' } });
+
     // Completed checklist is locked until returned to plan.
     const locked = await agent
       .patch(`/api/v1/health/workouts/days/2026-12-21/items/${itemId}`)
@@ -687,6 +837,7 @@ describe.runIf(canRun)('Health data API (e2e)', () => {
       .send({ done: false })
       .expect(409);
     expect(locked.body).toMatchObject({ error: { code: 'HEALTH_WORKOUT_LOCKED' } });
+    expect(await auditActions()).toEqual(actionsBeforeLocked);
 
     const planned = await agent
       .patch('/api/v1/health/workouts/days/2026-12-21/status')
@@ -694,6 +845,32 @@ describe.runIf(canRun)('Health data API (e2e)', () => {
       .send({ status: 'planned' })
       .expect(200);
     expect(planned.body).toMatchObject({ status: 'planned', itemsDone: {} });
+
+    const skippedDay = await agent
+      .patch('/api/v1/health/workouts/days/2026-12-21/status')
+      .set('x-csrf-token', csrf)
+      .send({ status: 'skipped' })
+      .expect(200);
+    expect(skippedDay.body).toMatchObject({ status: 'skipped', presetId: 'workout-03' });
+    const actionsBeforeSkippedLocked = await auditActions();
+    const skippedReroll = await agent
+      .post('/api/v1/health/workouts/days/2026-12-21/reroll')
+      .set('x-csrf-token', csrf)
+      .expect(409);
+    expect(skippedReroll.body).toMatchObject({ error: { code: 'HEALTH_WORKOUT_LOCKED' } });
+    const skippedPreset = await agent
+      .put('/api/v1/health/workouts/days/2026-12-21/preset')
+      .set('x-csrf-token', csrf)
+      .send({ presetId: 'workout-04' })
+      .expect(409);
+    expect(skippedPreset.body).toMatchObject({ error: { code: 'HEALTH_WORKOUT_LOCKED' } });
+    expect(await auditActions()).toEqual(actionsBeforeSkippedLocked);
+    const replanned = await agent
+      .patch('/api/v1/health/workouts/days/2026-12-21/status')
+      .set('x-csrf-token', csrf)
+      .send({ status: 'planned' })
+      .expect(200);
+    expect(replanned.body).toMatchObject({ status: 'planned', itemsDone: {} });
 
     const restPlanned = await agent
       .patch('/api/v1/health/workouts/days/2026-12-13/status')
@@ -722,6 +899,18 @@ describe.runIf(canRun)('Health data API (e2e)', () => {
     const future = nextNonRestFutureDate();
     const futureBefore = await agent.get(`/api/v1/health/workouts/days/${future}`).expect(200);
     expect(futureBefore.body.isRest).toBe(false);
+    const futurePreset = (
+      await agent.get('/api/v1/health/catalog').expect(200)
+    ).body.workoutPresets.find(
+      (preset: { id: string }) => preset.id === futureBefore.body.presetId,
+    );
+    const futureItemId = futurePreset.items[0].id as string;
+    const futureItem = await agent
+      .patch(`/api/v1/health/workouts/days/${future}/items/${futureItemId}`)
+      .set('x-csrf-token', csrf)
+      .send({ done: true })
+      .expect(400);
+    expect(futureItem.body).toMatchObject({ error: { code: 'HEALTH_WORKOUT_FUTURE_DATE' } });
     const futurePlanned = await agent
       .patch(`/api/v1/health/workouts/days/${future}/status`)
       .set('x-csrf-token', csrf)
@@ -855,6 +1044,228 @@ describe.runIf(canRun)('Health data API (e2e)', () => {
     const defaulted = await agent.get('/api/v1/health/statistics').expect(200);
     expect(defaulted.body.period).toBe('30d');
     await agent.get('/api/v1/health/statistics?period=century').expect(400);
+  });
+
+  it('isolates habits, nutrition, workouts and measurements between owners', async () => {
+    const owner = request.agent(app.getHttpServer());
+    const ownerCsrf = await setupOwner(owner);
+
+    const catalog = await owner.get('/api/v1/health/catalog').expect(200);
+    const today = isoInMinsk(new Date());
+
+    // Owner habit and log.
+    const habit = await owner
+      .post('/api/v1/health/habits')
+      .set('x-csrf-token', ownerCsrf)
+      .send({ name: 'Привычка владельца', schedule: 'daily', startDate: today })
+      .expect(201);
+    const habitId = habit.body.id as string;
+    await owner
+      .put(`/api/v1/health/habits/${habitId}/logs/${today}`)
+      .set('x-csrf-token', ownerCsrf)
+      .send({ done: true })
+      .expect(200);
+
+    // Owner measurement.
+    await owner
+      .put('/api/v1/health/measurements/2026-01-10')
+      .set('x-csrf-token', ownerCsrf)
+      .send({ weightKg: 83.4, sleepHours: 7.1, waistCm: 91 })
+      .expect(200);
+
+    // Owner nutrition: pick a breakfast recipe different from the generated default.
+    const initialMealDay = await owner.get(`/api/v1/health/nutrition/days/${today}`).expect(200);
+    const defaultBreakfastId = initialMealDay.body.entries.find(
+      (entry: { slot: string }) => entry.slot === 'breakfast',
+    ).recipeId as string;
+    const breakfastRecipes = (catalog.body.recipes as Array<{ id: string; slot: string }>).filter(
+      (recipe) => recipe.slot === 'breakfast',
+    );
+    const ownerBreakfast = breakfastRecipes.find((recipe) => recipe.id !== defaultBreakfastId);
+    const secondBreakfast = breakfastRecipes.find(
+      (recipe) => recipe.id !== defaultBreakfastId && recipe.id !== ownerBreakfast?.id,
+    );
+    if (!ownerBreakfast || !secondBreakfast) throw new Error('Breakfast catalog is incomplete');
+    await owner
+      .patch(`/api/v1/health/nutrition/days/${today}/slots/breakfast`)
+      .set('x-csrf-token', ownerCsrf)
+      .send({ recipeId: ownerBreakfast.id, status: 'done' })
+      .expect(200);
+
+    // Owner workout: choose a preset different from the generated default and check one item.
+    const todayWeekday = new Date(`${today}T00:00:00.000Z`).getUTCDay();
+    const workoutDate = todayWeekday === 0 ? addDaysIso(today, -1) : today;
+    const initialWorkout = await owner
+      .get(`/api/v1/health/workouts/days/${workoutDate}`)
+      .expect(200);
+    const defaultPresetId = initialWorkout.body.presetId as string;
+    const presets = catalog.body.workoutPresets as Array<{
+      id: string;
+      items: Array<{ id: string }>;
+    }>;
+    const alternatePreset = presets.find(
+      (preset) => preset.id !== defaultPresetId && preset.items.length > 0,
+    );
+    const defaultPreset = presets.find((preset) => preset.id === defaultPresetId);
+    if (!alternatePreset || !defaultPreset?.items[0]) {
+      throw new Error('Workout catalog is incomplete');
+    }
+    const ownerItemId = alternatePreset.items[0]!.id;
+    await owner
+      .put(`/api/v1/health/workouts/days/${workoutDate}/preset`)
+      .set('x-csrf-token', ownerCsrf)
+      .send({ presetId: alternatePreset.id })
+      .expect(200);
+    await owner
+      .patch(`/api/v1/health/workouts/days/${workoutDate}/items/${ownerItemId}`)
+      .set('x-csrf-token', ownerCsrf)
+      .send({ done: true })
+      .expect(200);
+
+    // The users table is a singleton; drop its guard for this test only so a
+    // genuine second owner can authenticate and attempt cross-owner access.
+    await db.execute(sql`drop index if exists users_singleton_unique`);
+    const secondEmail = `health-e2e-second-${Date.now()}@example.com`;
+    const crypto = app.get(CryptoService);
+    const passwordHash = await crypto.hashPassword(password);
+    const [second] = await db
+      .insert(users)
+      .values({ email: secondEmail, passwordHash })
+      .returning({ id: users.id });
+    if (!second) throw new Error('second owner insert returned no row');
+
+    try {
+      const secondAgent = request.agent(app.getHttpServer());
+      const login = await secondAgent
+        .post('/api/v1/auth/login')
+        .send({ email: secondEmail, password })
+        .expect(200);
+      const secondSetup = await secondAgent
+        .post('/api/v1/auth/2fa/setup')
+        .set('x-csrf-token', csrfFrom(login))
+        .expect(200);
+      const secondEnabled = await secondAgent
+        .post('/api/v1/auth/2fa/enable')
+        .set('x-csrf-token', csrfFrom(login))
+        .send({ code: generateSync({ secret: secondSetup.body.secret as string }) })
+        .expect(200);
+      const secondCsrf = csrfFrom(secondEnabled);
+
+      // Habits: second owner sees no rows and cannot update or log the first owner's habit.
+      const secondHabits = await secondAgent.get('/api/v1/health/habits').expect(200);
+      expect(secondHabits.body.data).toEqual([]);
+      const foreignHabitPatch = await secondAgent
+        .patch(`/api/v1/health/habits/${habitId}`)
+        .set('x-csrf-token', secondCsrf)
+        .send({ name: 'Чужое имя' })
+        .expect(404);
+      expect(foreignHabitPatch.body).toMatchObject({ error: { code: 'NOT_FOUND' } });
+      const foreignHabitLog = await secondAgent
+        .put(`/api/v1/health/habits/${habitId}/logs/${today}`)
+        .set('x-csrf-token', secondCsrf)
+        .send({ done: false })
+        .expect(404);
+      expect(foreignHabitLog.body).toMatchObject({ error: { code: 'NOT_FOUND' } });
+      const ownerHabits = await owner.get('/api/v1/health/habits').expect(200);
+      expect(ownerHabits.body.data).toHaveLength(1);
+      expect(ownerHabits.body.data[0]).toMatchObject({
+        id: habitId,
+        name: 'Привычка владельца',
+        logs: [today],
+      });
+
+      // Measurements: second owner has no rows and PATCH does not create or see the owner's row.
+      const ownerMeasurementsBefore = await owner
+        .get('/api/v1/health/measurements?from=2026-01-01&to=2026-01-31')
+        .expect(200);
+      expect(ownerMeasurementsBefore.body.data).toHaveLength(1);
+      const secondOwnList = await secondAgent
+        .get('/api/v1/health/measurements?from=2026-01-01&to=2026-01-31')
+        .expect(200);
+      expect(secondOwnList.body.data).toEqual([]);
+      const foreignMeasurementPatch = await secondAgent
+        .patch('/api/v1/health/measurements/2026-01-10')
+        .set('x-csrf-token', secondCsrf)
+        .send({ weightKg: 80 })
+        .expect(404);
+      expect(foreignMeasurementPatch.body).toMatchObject({
+        error: { code: 'HEALTH_MEASUREMENT_NOT_FOUND' },
+      });
+      const ownerMeasurement = await owner
+        .get('/api/v1/health/measurements?from=2026-01-01&to=2026-01-31')
+        .expect(200);
+      expect(ownerMeasurement.body.data).toEqual([
+        expect.objectContaining({
+          date: '2026-01-10',
+          weightKg: 83.4,
+          sleepHours: 7.1,
+          waistCm: 91,
+        }),
+      ]);
+
+      // Nutrition: second owner gets its own generated plan and PATCH does not modify the owner's.
+      const secondMealDay = await secondAgent
+        .get(`/api/v1/health/nutrition/days/${today}`)
+        .expect(200);
+      expect(
+        secondMealDay.body.entries.find((entry: { slot: string }) => entry.slot === 'breakfast'),
+      ).toMatchObject({ recipeId: defaultBreakfastId, status: 'planned' });
+      const secondMealPatch = await secondAgent
+        .patch(`/api/v1/health/nutrition/days/${today}/slots/breakfast`)
+        .set('x-csrf-token', secondCsrf)
+        .send({ recipeId: secondBreakfast.id, status: 'skipped' })
+        .expect(200);
+      expect(
+        secondMealPatch.body.entries.find((entry: { slot: string }) => entry.slot === 'breakfast'),
+      ).toMatchObject({ recipeId: secondBreakfast.id, status: 'skipped' });
+      const ownerMealAfter = await owner.get(`/api/v1/health/nutrition/days/${today}`).expect(200);
+      expect(
+        ownerMealAfter.body.entries.find((entry: { slot: string }) => entry.slot === 'breakfast'),
+      ).toMatchObject({ recipeId: ownerBreakfast.id, status: 'done' });
+
+      // Workouts: second owner resolves its own day and cannot toggle or overwrite the owner's preset.
+      const secondWorkout = await secondAgent
+        .get(`/api/v1/health/workouts/days/${workoutDate}`)
+        .expect(200);
+      expect(secondWorkout.body).toMatchObject({
+        presetId: defaultPresetId,
+        itemsDone: {},
+      });
+      const foreignWorkoutItem = await secondAgent
+        .patch(`/api/v1/health/workouts/days/${workoutDate}/items/${ownerItemId}`)
+        .set('x-csrf-token', secondCsrf)
+        .send({ done: true })
+        .expect(400);
+      expect(foreignWorkoutItem.body).toMatchObject({
+        error: { code: 'HEALTH_WORKOUT_ITEM_NOT_FOUND' },
+      });
+      const ownItemId = defaultPreset.items[0]!.id;
+      await secondAgent
+        .patch(`/api/v1/health/workouts/days/${workoutDate}/items/${ownItemId}`)
+        .set('x-csrf-token', secondCsrf)
+        .send({ done: true })
+        .expect(200);
+      const ownerWorkoutAfter = await owner
+        .get(`/api/v1/health/workouts/days/${workoutDate}`)
+        .expect(200);
+      expect(ownerWorkoutAfter.body).toMatchObject({
+        presetId: alternatePreset.id,
+        itemsDone: { [ownerItemId]: true },
+      });
+    } finally {
+      // Deleting the temporary multi-owner fixture updates audit_log.user_id
+      // through ON DELETE SET NULL; the append-only trigger must be paused in
+      // the test database for that cleanup only and is always restored below.
+      await db.execute(sql`alter table audit_log disable trigger audit_log_no_mutation`);
+      try {
+        await db.delete(users).where(eq(users.id, second.id));
+      } finally {
+        await db.execute(sql`alter table audit_log enable trigger audit_log_no_mutation`);
+        await db.execute(
+          sql`create unique index if not exists users_singleton_unique on users ((true))`,
+        );
+      }
+    }
   });
 
   it('keeps nexter_app grants minimal for Health tables', async () => {

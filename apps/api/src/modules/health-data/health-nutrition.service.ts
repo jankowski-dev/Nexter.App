@@ -1,5 +1,5 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
-import { and, asc, eq, lt } from 'drizzle-orm';
+import { BadRequestException, ConflictException, Inject, Injectable } from '@nestjs/common';
+import { and, asc, eq, gte, lt } from 'drizzle-orm';
 import { healthMealPlanEntries, type Database, type DbExecutor } from '@nexter/db';
 import {
   HEALTH_MEAL_SLOTS,
@@ -11,7 +11,7 @@ import {
 } from '@nexter/contracts';
 import { AuditService } from '../../shared/audit/audit.service';
 import { DB } from '../../shared/db/db.module';
-import { isIsoDate, resolveOwnerToday } from './health-date';
+import { addDays, isIsoDate, resolveOwnerToday } from './health-date';
 import { pickRecipe, type MealPlanByDate } from './health-nutrition.logic';
 import { HealthCatalogService } from './health-catalog.service';
 
@@ -40,6 +40,17 @@ function isMealSlot(value: string): value is HealthMealSlot {
 
 function normalizeStatus(value: string): HealthMealStatus {
   return value === 'done' || value === 'skipped' ? value : 'planned';
+}
+
+const MEAL_LOCKED_MESSAGE = 'Приём пищи уже отмечен — изменение недоступно';
+
+function assertMealUnlocked(status: HealthMealStatus): void {
+  if (status === 'done' || status === 'skipped') {
+    throw new ConflictException({
+      code: 'HEALTH_MEAL_LOCKED',
+      message: MEAL_LOCKED_MESSAGE,
+    });
+  }
 }
 
 function emptyEntries(): Record<HealthMealSlot, EntryState> {
@@ -103,6 +114,7 @@ export class HealthNutritionService {
       .where(
         and(
           eq(healthMealPlanEntries.userId, userId),
+          gte(healthMealPlanEntries.planDate, addDays(beforeDate, -14)),
           lt(healthMealPlanEntries.planDate, beforeDate),
         ),
       )
@@ -209,6 +221,7 @@ export class HealthNutritionService {
   async rerollDay(userId: string, date: string, meta: HealthMeta): Promise<HealthMealPlanDay> {
     this.assertDate(date);
     const { state, history } = await this.loadState(this.db, userId, date);
+    HEALTH_MEAL_SLOTS.forEach((slot) => assertMealUnlocked(state.entries[slot].status));
     const before = toDayContract(date, state.entries);
     const nextDaySalt = state.daySalt + 1;
     const recipes = this.catalog.recipes();
@@ -264,6 +277,7 @@ export class HealthNutritionService {
     this.assertSlot(slot);
     const { state, history } = await this.loadState(this.db, userId, date);
     const current = state.entries[slot];
+    assertMealUnlocked(current.status);
     const before = toDayContract(date, state.entries);
     const nextSlotSalt = current.slotSalt + 1;
     const recipe = pickRecipe({

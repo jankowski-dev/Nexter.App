@@ -53,6 +53,53 @@ export function groupMonthlyEquityPoints(points: EquityCurvePoint[]): EquityCurv
   return [...byMonth.values()].sort((left, right) => left.date.localeCompare(right.date));
 }
 
+export function equitySeriesPlan(range: Exclude<EquitySeriesRange, 'hour'>): {
+  lookbackDays: number | null;
+  granularity: 'day' | 'month';
+  note: string;
+} {
+  switch (range) {
+    case 'week':
+      return {
+        lookbackDays: 7,
+        granularity: 'day',
+        note: 'Ежедневные снимки капитала за последние 7 дней.',
+      };
+    case 'day':
+      return {
+        lookbackDays: 30,
+        granularity: 'day',
+        note: 'Ежедневные снимки капитала за последние 30 дней.',
+      };
+    case 'quarter':
+      return {
+        lookbackDays: 90,
+        granularity: 'day',
+        note: 'Ежедневные снимки капитала за последние 90 дней.',
+      };
+    case 'month':
+      return {
+        lookbackDays: null,
+        granularity: 'month',
+        note: 'Последний дневной снимок каждого месяца.',
+      };
+  }
+}
+
+export function equitySeriesSince(
+  range: Exclude<EquitySeriesRange, 'hour'>,
+  now = new Date(),
+): string {
+  const plan = equitySeriesPlan(range);
+  const from = new Date(now);
+  if (plan.lookbackDays !== null) {
+    from.setUTCDate(from.getUTCDate() - plan.lookbackDays);
+  } else {
+    from.setUTCMonth(from.getUTCMonth() - 12);
+  }
+  return from.toISOString().slice(0, 10);
+}
+
 @Injectable()
 export class ReportingService {
   constructor(
@@ -814,28 +861,19 @@ export class ReportingService {
       };
     }
 
-    const from = new Date();
-    if (range === 'day') {
-      from.setUTCDate(from.getUTCDate() - 30);
-    } else {
-      from.setUTCMonth(from.getUTCMonth() - 12);
-    }
+    const plan = equitySeriesPlan(range);
+    const from = equitySeriesSince(range);
     const rows = await this.db
       .select()
       .from(portfolioSnapshots)
-      .where(
-        and(
-          eq(portfolioSnapshots.userId, userId),
-          gte(portfolioSnapshots.snapshotDate, from.toISOString().slice(0, 10)),
-        ),
-      )
+      .where(and(eq(portfolioSnapshots.userId, userId), gte(portfolioSnapshots.snapshotDate, from)))
       .orderBy(asc(portfolioSnapshots.snapshotDate));
 
     if (rows.length === 0) {
       const point = await this.currentEquityPoint(userId);
       return {
         range,
-        granularity: range,
+        granularity: plan.granularity,
         valuation: 'daily-snapshots',
         note: 'Снимков пока нет: показана текущая оценка капитала.',
         points: [point],
@@ -851,12 +889,9 @@ export class ReportingService {
 
     return {
       range,
-      granularity: range,
+      granularity: plan.granularity,
       valuation: 'daily-snapshots',
-      note:
-        range === 'month'
-          ? 'Последний дневной снимок каждого месяца.'
-          : 'Ежедневные снимки капитала за последние 30 дней.',
+      note: plan.note,
       points: range === 'month' ? groupMonthlyEquityPoints(points) : points,
     };
   }

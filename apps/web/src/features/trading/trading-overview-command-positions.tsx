@@ -20,7 +20,6 @@ import {
 } from '@/lib/format';
 import { formatTokenAmountForPrice } from '@/lib/token-amount';
 import { cn } from '@/lib/utils';
-import { useSignalDesign } from '@/lib/design';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Decimal } from 'decimal.js';
 import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
@@ -52,12 +51,6 @@ const positionFilters: ReadonlyArray<{ value: CommandPositionFilter; label: stri
   { value: 'active', label: 'Активные' },
   { value: 'losing', label: 'Убыточные' },
   { value: 'profitable', label: 'Прибыльные' },
-];
-
-const signalPositionFilters: ReadonlyArray<{ value: CommandPositionFilter; label: string }> = [
-  { value: 'all', label: 'Все' },
-  { value: 'profitable', label: 'Прибыльные' },
-  { value: 'losing', label: 'Убыточные' },
 ];
 
 function positionPnlPercent(item: PortfolioTokenSummary): number | null {
@@ -217,7 +210,6 @@ export function CommandPortfolioTokenRow({
   hidden = false,
   onToggleHidden,
   hidePending = false,
-  sharePct = 0,
   onBuy,
   onOpenOrder,
   onSellOrders,
@@ -228,12 +220,10 @@ export function CommandPortfolioTokenRow({
   hidden?: boolean;
   onToggleHidden?: () => void;
   hidePending?: boolean;
-  sharePct?: number;
   onBuy: (asset: Asset) => void;
   onOpenOrder: (group: TradeGroupSummary) => void;
   onSellOrders: (groups: TradeGroupSummary[]) => void;
 }) {
-  const signal = useSignalDesign();
   const queryClient = useQueryClient();
   const [expanded, setExpanded] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -348,271 +338,124 @@ export function CommandPortfolioTokenRow({
             toggleExpanded();
           }
         }}
-        className={cn('toc-pos-row', signal && 'st-pos-row')}
+        className={cn('toc-pos-row')}
       >
-        {signal ? (
-          <>
-            <div className="toc-pos-token st-pos-token">
-              <TokenIcon
-                logoUrl={logoFallback ?? item.asset.logoUrl}
-                symbol={item.asset.symbol}
-                className="h-9 w-9 shrink-0 text-[10px]"
-              />
-              <div className="min-w-0">
-                <b>{item.asset.symbol}</b>
-                <span>
-                  {item.asset.name} · {item.openOrdersCount}{' '}
-                  {pluralizeRu(item.openOrdersCount, 'ордер', 'ордера', 'ордеров')}
-                </span>
-              </div>
-            </div>
+        <div className="toc-pos-token">
+          <TokenIcon
+            logoUrl={logoFallback ?? item.asset.logoUrl}
+            symbol={item.asset.symbol}
+            className="h-10 w-10 shrink-0 text-[11px]"
+          />
+          <div className="min-w-0">
+            <b>{item.asset.symbol}</b>
+            <span>
+              {item.asset.name} · {item.asset.chainCode}
+            </span>
+          </div>
+        </div>
 
-            <div
-              className="toc-pos-cell st-pos-cell st-pos-qty"
-              data-label="Количество"
-              title={`${formatTokenAmountForPrice(item.remainingAmount, price)} ${item.asset.symbol}`}
-            >
-              <b>{formatTokenAmountForPrice(item.remainingAmount, price)}</b>
-            </div>
-
-            <div
-              className="toc-pos-cell toc-pos-avg st-pos-cell"
-              data-label="Средняя"
-              title={`Средняя цена: ${formatUsd(item.breakEvenPriceUsd ?? '0')}`}
-            >
-              <b>{item.breakEvenPriceUsd ? formatPrice(item.breakEvenPriceUsd) : '—'}</b>
-            </div>
-
-            <div className="toc-pos-cell toc-pos-price st-pos-cell" data-label="Текущая">
-              <b>{formatPrice(price)}</b>
-              <small className={item.change24hPct ? priceTone : undefined}>
-                {item.change24hPct ? formatPct(item.change24hPct) : '—'}
+        <div className="toc-pos-pl">
+          <div className="toc-pos-pl-top">
+            <span className={pnlTone(item.totalPnlUsd)}>{formatSignedUsd(item.totalPnlUsd)}</span>
+            {percent !== null ? (
+              <small className={isPositive || percent === 0 ? 'text-positive' : 'text-negative'}>
+                {formatPct(percent.toFixed(2))}
               </small>
-            </div>
-
-            <div
-              className="toc-pos-cell st-pos-cell"
-              data-label="Стоимость"
-              title={`Стоимость: ${formatUsd(item.currentValueUsd)}`}
-            >
-              <b>{formatUsd(item.currentValueUsd)}</b>
-            </div>
-
-            <div className="toc-pos-pl st-pos-pl" data-label="PL">
-              <div className="toc-pos-pl-top">
-                <span className={pnlTone(item.totalPnlUsd)}>
-                  {formatSignedUsd(item.totalPnlUsd)}
-                </span>
-                {percent !== null ? (
-                  <small
-                    className={
-                      percent > 0 ? 'text-positive' : percent < 0 ? 'text-negative' : undefined
-                    }
-                  >
-                    {formatPct(percent.toFixed(2))}
-                  </small>
-                ) : null}
-              </div>
-            </div>
-
-            <div className="st-pos-share" data-label="Доля">
-              <span className="st-share-track" aria-hidden="true">
-                <i style={{ width: `${Math.min(100, Math.max(0, sharePct)).toFixed(1)}%` }} />
-              </span>
-              <small>{sharePct.toFixed(1)}%</small>
-            </div>
-
-            <div className="toc-pos-actions">
-              {onToggleHidden ? (
-                <span
-                  className="toc-forget-toggle"
-                  title={
-                    hidden
-                      ? 'Позиция забыта и скрыта из активных — нажмите, чтобы вернуть'
-                      : 'Скрыть позицию из активных и сводных карточек Обзора'
-                  }
-                  onClick={(event) => event.stopPropagation()}
-                  onKeyDown={(event) => event.stopPropagation()}
-                >
-                  <Switch
-                    checked={hidden}
-                    onChange={() => onToggleHidden()}
-                    label={`Забыть позицию ${item.asset.symbol}`}
-                    disabled={hidePending}
-                  />
-                  <span className="toc-forget-text">Забыть</span>
-                </span>
-              ) : null}
-              {selectedGroups.length > 0 ? (
-                <Button
-                  variant="danger"
-                  className="toc-row-btn"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onSellOrders(selectedGroups);
-                  }}
-                >
-                  Продать · {selectedGroups.length}
-                </Button>
-              ) : (
-                <>
-                  <Button
-                    variant="info"
-                    className="toc-row-btn"
-                    aria-label={`Купить ${item.asset.symbol}`}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onBuy(item.asset);
-                    }}
-                  >
-                    Купить
-                  </Button>
-                  <Button
-                    variant="danger"
-                    className="toc-row-btn toc-btn-soft-danger"
-                    aria-label={`Закрыть ${item.asset.symbol}`}
-                    title={closeError ?? undefined}
-                    disabled={closing}
-                    onClick={(event) => void handleClosePosition(event)}
-                  >
-                    {closing ? 'Загрузка…' : 'Закрыть'}
-                  </Button>
-                </>
-              )}
-              <span className={cn('toc-pos-chevron', expanded && 'is-expanded')} aria-hidden="true">
-                <ChevronDownIcon className="h-4 w-4" />
-              </span>
-            </div>
-            {closeError ? (
-              <span className="sr-only" role="alert">
-                {closeError}
-              </span>
             ) : null}
-          </>
-        ) : (
-          <>
-            <div className="toc-pos-token">
-              <TokenIcon
-                logoUrl={logoFallback ?? item.asset.logoUrl}
-                symbol={item.asset.symbol}
-                className="h-10 w-10 shrink-0 text-[11px]"
+          </div>
+          <CompactPnlBar percent={percent} />
+        </div>
+
+        <div className="toc-pos-cell toc-pos-price" data-label="Курс">
+          <b>{formatPrice(price)}</b>
+          <small className={item.change24hPct ? priceTone : 'text-zinc-500'}>
+            {item.change24hPct ? formatPct(item.change24hPct) : '—'}
+          </small>
+        </div>
+
+        <div className="toc-pos-cell" data-label="Кол-во">
+          <b
+            title={`${formatTokenAmountForPrice(item.remainingAmount, price)} ${item.asset.symbol}`}
+          >
+            {formatTokenAmountForPrice(item.remainingAmount, price)}
+          </b>
+        </div>
+        <div
+          className="toc-pos-cell"
+          data-label="Инвестировано"
+          title={`Инвестировано: ${formatUsd(item.investedUsd)}`}
+        >
+          <b>{formatUsd(item.investedUsd)}</b>
+        </div>
+        <div
+          className="toc-pos-cell"
+          data-label="Капитал"
+          title={`Капитал: ${formatUsd(item.currentValueUsd)}`}
+        >
+          <b>{formatUsd(item.currentValueUsd)}</b>
+        </div>
+
+        <div className="toc-pos-actions">
+          {onToggleHidden ? (
+            <span
+              className="toc-forget-toggle"
+              title={
+                hidden
+                  ? 'Позиция забыта и скрыта из активных — нажмите, чтобы вернуть'
+                  : 'Скрыть позицию из активных и сводных карточек Обзора'
+              }
+              onClick={(event) => event.stopPropagation()}
+              onKeyDown={(event) => event.stopPropagation()}
+            >
+              <Switch
+                checked={hidden}
+                onChange={() => onToggleHidden()}
+                label={`Забыть позицию ${item.asset.symbol}`}
+                disabled={hidePending}
               />
-              <div className="min-w-0">
-                <b>{item.asset.symbol}</b>
-                <span>
-                  {item.asset.name} · {item.asset.chainCode}
-                </span>
-              </div>
-            </div>
-
-            <div className="toc-pos-pl">
-              <div className="toc-pos-pl-top">
-                <span className={pnlTone(item.totalPnlUsd)}>
-                  {formatSignedUsd(item.totalPnlUsd)}
-                </span>
-                {percent !== null ? (
-                  <small
-                    className={isPositive || percent === 0 ? 'text-positive' : 'text-negative'}
-                  >
-                    {formatPct(percent.toFixed(2))}
-                  </small>
-                ) : null}
-              </div>
-              <CompactPnlBar percent={percent} />
-            </div>
-
-            <div className="toc-pos-cell toc-pos-price" data-label="Курс">
-              <b>{formatPrice(price)}</b>
-              <small className={item.change24hPct ? priceTone : 'text-zinc-500'}>
-                {item.change24hPct ? formatPct(item.change24hPct) : '—'}
-              </small>
-            </div>
-
-            <div className="toc-pos-cell" data-label="Кол-во">
-              <b
-                title={`${formatTokenAmountForPrice(item.remainingAmount, price)} ${item.asset.symbol}`}
+              <span className="toc-forget-text">Забыть</span>
+            </span>
+          ) : null}
+          {selectedGroups.length > 0 ? (
+            <Button
+              variant="danger"
+              className="toc-row-btn"
+              onClick={(event) => {
+                event.stopPropagation();
+                onSellOrders(selectedGroups);
+              }}
+            >
+              Продать · {selectedGroups.length}
+            </Button>
+          ) : (
+            <>
+              <Button
+                variant="info"
+                className="toc-row-btn"
+                aria-label={`Купить ${item.asset.symbol}`}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onBuy(item.asset);
+                }}
               >
-                {formatTokenAmountForPrice(item.remainingAmount, price)}
-              </b>
-            </div>
-            <div
-              className="toc-pos-cell"
-              data-label="Инвестировано"
-              title={`Инвестировано: ${formatUsd(item.investedUsd)}`}
-            >
-              <b>{formatUsd(item.investedUsd)}</b>
-            </div>
-            <div
-              className="toc-pos-cell"
-              data-label="Капитал"
-              title={`Капитал: ${formatUsd(item.currentValueUsd)}`}
-            >
-              <b>{formatUsd(item.currentValueUsd)}</b>
-            </div>
-
-            <div className="toc-pos-actions">
-              {onToggleHidden ? (
-                <span
-                  className="toc-forget-toggle"
-                  title={
-                    hidden
-                      ? 'Позиция забыта и скрыта из активных — нажмите, чтобы вернуть'
-                      : 'Скрыть позицию из активных и сводных карточек Обзора'
-                  }
-                  onClick={(event) => event.stopPropagation()}
-                  onKeyDown={(event) => event.stopPropagation()}
-                >
-                  <Switch
-                    checked={hidden}
-                    onChange={() => onToggleHidden()}
-                    label={`Забыть позицию ${item.asset.symbol}`}
-                    disabled={hidePending}
-                  />
-                  <span className="toc-forget-text">Забыть</span>
-                </span>
-              ) : null}
-              {selectedGroups.length > 0 ? (
-                <Button
-                  variant="danger"
-                  className="toc-row-btn"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onSellOrders(selectedGroups);
-                  }}
-                >
-                  Продать · {selectedGroups.length}
-                </Button>
-              ) : (
-                <>
-                  <Button
-                    variant="info"
-                    className="toc-row-btn"
-                    aria-label={`Купить ${item.asset.symbol}`}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onBuy(item.asset);
-                    }}
-                  >
-                    Купить
-                  </Button>
-                  <Button
-                    variant="danger"
-                    className="toc-row-btn toc-btn-soft-danger"
-                    aria-label={`Закрыть ${item.asset.symbol}`}
-                    title={closeError ?? undefined}
-                    disabled={closing}
-                    onClick={(event) => void handleClosePosition(event)}
-                  >
-                    {closing ? 'Загрузка…' : 'Закрыть'}
-                  </Button>
-                </>
-              )}
-              <span className={cn('toc-pos-chevron', expanded && 'is-expanded')} aria-hidden="true">
-                <ChevronDownIcon className="h-4 w-4" />
-              </span>
-            </div>
-          </>
-        )}
+                Купить
+              </Button>
+              <Button
+                variant="danger"
+                className="toc-row-btn toc-btn-soft-danger"
+                aria-label={`Закрыть ${item.asset.symbol}`}
+                title={closeError ?? undefined}
+                disabled={closing}
+                onClick={(event) => void handleClosePosition(event)}
+              >
+                {closing ? 'Загрузка…' : 'Закрыть'}
+              </Button>
+            </>
+          )}
+          <span className={cn('toc-pos-chevron', expanded && 'is-expanded')} aria-hidden="true">
+            <ChevronDownIcon className="h-4 w-4" />
+          </span>
+        </div>
       </div>
 
       <div className={cn('toc-orders-wrap', expanded && 'is-expanded')} aria-hidden={!expanded}>
@@ -677,8 +520,7 @@ export function CommandPositionsCard({
   onSellOrders: (groups: TradeGroupSummary[]) => void;
 }) {
   const queryClient = useQueryClient();
-  const signal = useSignalDesign();
-  const [filter, setFilter] = useState<CommandPositionFilter>(signal ? 'all' : 'active');
+  const [filter, setFilter] = useState<CommandPositionFilter>('active');
   const [pendingAssetId, setPendingAssetId] = useState<string | null>(null);
   const [visibilityError, setVisibilityError] = useState<string | null>(null);
   const visibility = useMutation({
@@ -711,14 +553,6 @@ export function CommandPositionsCard({
         : activeVisible.map((item) => ({ item, hidden: false as const })),
     [activeVisible, filter, hiddenSummaries],
   );
-  const positionsTotal = useMemo(
-    () =>
-      [...summaries, ...hiddenSummaries].reduce(
-        (total, item) => total.plus(new Decimal(item.currentValueUsd || '0')),
-        new Decimal(0),
-      ),
-    [hiddenSummaries, summaries],
-  );
   const activeOrdersCount = summaries.reduce((total, item) => total + item.openOrdersCount, 0);
   const subtitle = `${activeOrdersCount} ${pluralizeRu(
     activeOrdersCount,
@@ -732,41 +566,23 @@ export function CommandPositionsCard({
 
   return (
     <Card id="trading-positions" className="toc-card toc-positions-card">
-      {signal ? (
-        <div className="st-section-head st-positions-head">
-          <div className="min-w-0">
-            <h2 className="st-section-title toc-card-title">Позиции и ордера</h2>
-            <div className="st-section-sub">{subtitle}</div>
-          </div>
+      <CommandCardHeader
+        icon={<OmIcon name="pie" className="h-[18px] w-[18px]" />}
+        tone="primary"
+        title="Позиции и ордера"
+        subtitle={subtitle}
+        action={
           <div className="toc-positions-tools">
             <SegmentedControl
               value={filter}
               onChange={setFilter}
-              options={signalPositionFilters}
+              options={positionFilters}
               ariaLabel="Фильтр позиций"
               size="sm"
             />
           </div>
-        </div>
-      ) : (
-        <CommandCardHeader
-          icon={<OmIcon name="pie" className="h-[18px] w-[18px]" />}
-          tone="primary"
-          title="Позиции и ордера"
-          subtitle={subtitle}
-          action={
-            <div className="toc-positions-tools">
-              <SegmentedControl
-                value={filter}
-                onChange={setFilter}
-                options={positionFilters}
-                ariaLabel="Фильтр позиций"
-                size="sm"
-              />
-            </div>
-          }
-        />
-      )}
+        }
+      />
 
       {visibilityError ? (
         <div className="toc-visibility-error" role="alert">
@@ -777,28 +593,13 @@ export function CommandPositionsCard({
       <div className="toc-pos-scroll">
         <div className="toc-pos-table">
           <div className="toc-pos-head" aria-hidden="true">
-            {signal ? (
-              <>
-                <span>Актив</span>
-                <span>Количество</span>
-                <span>Средняя</span>
-                <span>Текущая</span>
-                <span>Стоимость</span>
-                <span>PL</span>
-                <span>Доля</span>
-                <span />
-              </>
-            ) : (
-              <>
-                <span />
-                <span />
-                <span>Курс</span>
-                <span>Кол-во</span>
-                <span>Инвестировано</span>
-                <span>Капитал</span>
-                <span />
-              </>
-            )}
+            <span />
+            <span />
+            <span>Курс</span>
+            <span>Кол-во</span>
+            <span>Инвестировано</span>
+            <span>Капитал</span>
+            <span />
           </div>
 
           {!hasAny ? (
@@ -824,14 +625,6 @@ export function CommandPositionsCard({
                   }
                   logoFallback={logoByAsset?.get(item.asset.id) ?? null}
                   marketPriceUsd={marketPriceByAsset?.get(item.asset.id) ?? item.priceUsd}
-                  sharePct={
-                    positionsTotal.gt(0)
-                      ? new Decimal(item.currentValueUsd || '0')
-                          .div(positionsTotal)
-                          .mul(100)
-                          .toNumber()
-                      : 0
-                  }
                   onBuy={(asset) => onBuy(asset, marketPriceByAsset?.get(asset.id) ?? null)}
                   onOpenOrder={onOpenOrder}
                   onSellOrders={onSellOrders}

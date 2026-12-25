@@ -129,6 +129,22 @@ Constraints:
 - Do not drop Health tables/columns without a separate approved destructive migration and an
   encrypted pre-deploy backup (backup/restore plan per `docs/runbooks/railway.md`).
 
+## Remediation notes (2026-12-25)
+
+- Health habits reuse the existing Dashboard `habits` table (`scheduleMode`, `scheduleDays`, `icon`,
+  `color`, `note`, soft-archive) with `health_habit_logs` for check-ins. A habit created, renamed,
+  rescheduled or archived in `Здоровье → Привычки` is the same row shown by Dashboard/Workspace
+  habits, and vice versa; Health never deletes habit rows. Legacy `/api/v1/habits` remains.
+- `GET /api/v1/health/status` also returns the owner-local `today` (ISO date) and `timezone`
+  resolved from Settings, so the SPA does not depend on the browser clock. It stays reachable
+  with `HEALTH_ENABLED=false` and exposes no health metrics.
+- `health_measurements_user_date_idx` and `health_meal_plan_entries_user_date_idx` duplicate the
+  leading columns of their unique indexes. They are intentionally left in place to avoid a
+  migration; treat them as a future cleanup candidate in a dedicated migration batch.
+- Rerolls/preset changes on done or skipped days return `409 HEALTH_WORKOUT_LOCKED` /
+  `409 HEALTH_MEAL_LOCKED` without writes or audit rows; measurement PATCH requires an existing
+  row (`404 HEALTH_MEASUREMENT_NOT_FOUND`) while PUT stays an upsert.
+
 ## References
 
 - Code: `apps/api/src/modules/health-data/*`, `packages/contracts/src/health-data.ts`,

@@ -6,6 +6,12 @@ import { useConfirm } from '@/lib/confirm';
 import { toRussianError } from '@/lib/error-messages';
 import { financeJournalRows, type FinanceJournalRow } from './finance-view-model';
 import {
+  SIGNAL_JOURNAL_FILTERS,
+  matchesSignalJournalFilter,
+  signalJournalCounts,
+  type SignalJournalFilter,
+} from './signal-finance-helpers';
+import {
   SIGNAL_JOURNAL_QUERY_KEY,
   SignalIcon,
   SignalPageHead,
@@ -14,16 +20,7 @@ import {
   signalTransferLabel,
 } from './signal-finance-shared';
 
-type SignalJournalFilter = 'all' | 'income' | 'expense' | 'transfer' | 'cancelled';
 type SignalJournalSort = 'date_desc' | 'date_asc' | 'amount_desc' | 'amount_asc';
-
-const FILTERS: ReadonlyArray<{ value: SignalJournalFilter; label: string }> = [
-  { value: 'all', label: 'Все' },
-  { value: 'income', label: 'Доходы' },
-  { value: 'expense', label: 'Расходы' },
-  { value: 'transfer', label: 'Переводы' },
-  { value: 'cancelled', label: 'Отменённые' },
-];
 
 const SORTS: ReadonlyArray<{ value: SignalJournalSort; label: string }> = [
   { value: 'date_desc', label: 'Сначала новые' },
@@ -84,35 +81,13 @@ export function SignalFinanceJournal({
     [allRows],
   );
 
-  const counts = useMemo(() => {
-    const result: Record<SignalJournalFilter, number> = {
-      all: 0,
-      income: 0,
-      expense: 0,
-      transfer: 0,
-      cancelled: 0,
-    };
-    for (const row of allRows) {
-      if (row.archived) {
-        result.cancelled += 1;
-      } else {
-        result.all += 1;
-        result[row.type] += 1;
-      }
-    }
-    return result;
-  }, [allRows]);
+  const counts = useMemo(() => signalJournalCounts(allRows), [allRows]);
 
   const visibleRows = useMemo(() => {
     const query = search.trim().toLowerCase();
     const filtered = allRows
       .filter((row) => {
-        if (filter === 'cancelled') {
-          if (!row.archived) return false;
-        } else {
-          if (row.archived) return false;
-          if (filter !== 'all' && row.type !== filter) return false;
-        }
+        if (!matchesSignalJournalFilter(row, filter)) return false;
         if (month !== 'all' && row.date.slice(0, 7) !== month) return false;
         if (!query) return true;
         const categoryName = row.transaction?.categoryId
@@ -221,7 +196,7 @@ export function SignalFinanceJournal({
       {tabs}
       <div className="fa-toolbar">
         <div className="fa-pill-row" role="tablist" aria-label="Тип операций журнала">
-          {FILTERS.map((item) => (
+          {SIGNAL_JOURNAL_FILTERS.map((item) => (
             <button
               key={item.value}
               type="button"
@@ -326,7 +301,7 @@ export function SignalFinanceJournal({
   );
 }
 
-function JournalSignalRow({
+export function JournalSignalRow({
   row,
   accountById,
   categoryById,
@@ -392,45 +367,51 @@ function JournalSignalRow({
   const amountClass = isTransfer ? '' : isIncome ? 'pos' : isExpense ? 'neg' : '';
 
   return (
-    <div
-      className={`fa-list-row journal-row${row.archived ? ' sf-archived' : ''}`}
-      role="button"
-      tabIndex={0}
-      onClick={() => onEdit(row)}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          onEdit(row);
-        }
-      }}
-    >
-      <span className={`fa-ic-square ${color}`}>
-        <SignalIcon name={iconName} size={14} />
-      </span>
-      <span className="fa-list-main journal-main">
-        <b>{row.title}</b>
-        <small>
-          {categoryName} · {accountName} · {dateText}
-          {comment ? ` · ${comment}` : ''}
-        </small>
-      </span>
-      <span className="fa-list-val journal-amount">
-        <b className={amountClass}>{valueText}</b>
-        <small>{secondLine}</small>
-      </span>
-      <span className="fa-list-val fa-hide-md journal-cell account-cell">
-        <small>{fourthLine}</small>
-      </span>
+    <div className={`fa-list-row journal-row${row.archived ? ' sf-archived' : ''}`}>
+      <button
+        type="button"
+        className="journal-row-main"
+        onClick={() => onEdit(row)}
+        style={{
+          flex: 1,
+          minWidth: 0,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 11,
+          padding: 0,
+          border: 0,
+          background: 'transparent',
+          color: 'inherit',
+          font: 'inherit',
+          textAlign: 'left',
+          cursor: 'pointer',
+        }}
+      >
+        <span className={`fa-ic-square ${color}`}>
+          <SignalIcon name={iconName} size={14} />
+        </span>
+        <span className="fa-list-main journal-main">
+          <b>{row.title}</b>
+          <small>
+            {categoryName} · {accountName} · {dateText}
+            {comment ? ` · ${comment}` : ''}
+          </small>
+        </span>
+        <span className="fa-list-val journal-amount">
+          <b className={amountClass}>{valueText}</b>
+          <small>{secondLine}</small>
+        </span>
+        <span className="fa-list-val fa-hide-md journal-cell account-cell">
+          <small>{fourthLine}</small>
+        </span>
+      </button>
       <span className="sf-row-actions">
         <button
           type="button"
           className="icon-btn"
           aria-label="Изменить"
           title="Изменить"
-          onClick={(event) => {
-            event.stopPropagation();
-            onEdit(row);
-          }}
+          onClick={() => onEdit(row)}
         >
           <SignalIcon name="edit" size={16} />
         </button>
@@ -439,10 +420,7 @@ function JournalSignalRow({
           className="icon-btn"
           aria-label={row.archived ? 'Вернуть' : 'Отменить'}
           title={row.archived ? 'Вернуть' : 'Отменить'}
-          onClick={(event) => {
-            event.stopPropagation();
-            onToggleArchive(row);
-          }}
+          onClick={() => onToggleArchive(row)}
         >
           <SignalIcon name={row.archived ? 'refresh' : 'archive'} size={16} />
         </button>

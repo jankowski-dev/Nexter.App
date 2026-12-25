@@ -6,7 +6,7 @@ import { Drawer } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
-import { SearchIcon, SortIcon, TrashIcon } from '@/components/ui/icons';
+import { SortIcon, TrashIcon } from '@/components/ui/icons';
 import { TokenIcon } from '@/components/token-icon';
 import { selectDrawerEntry } from './drawer-entry';
 import { GroupChecklist } from './group-checklist';
@@ -49,6 +49,7 @@ import {
   SignalTokenAvatar,
   tokenColor,
 } from '../trading/signal-trading-ui';
+import { fetchWatchlistTotalCount } from '../trading/use-signal-trading-counts';
 
 function isValidIconValue(value: string): boolean {
   const trimmed = value.trim();
@@ -145,6 +146,12 @@ export function WatchlistPage({
   const runtime = useRuntimeSettings();
 
   const groups = useQuery({ queryKey: ['watchlist-groups'], queryFn: fetchWatchlistGroups });
+  const tokenTotal = useQuery({
+    queryKey: ['watchlist', 'total-count'],
+    queryFn: fetchWatchlistTotalCount,
+    staleTime: 60_000,
+    enabled: signal,
+  });
   const portfolioSummaries = useQuery({
     queryKey: ['portfolio-token-summaries'],
     queryFn: fetchPortfolioTokenSummaries,
@@ -505,53 +512,12 @@ export function WatchlistPage({
 
       {!watchlist.isPending && !watchlist.isError ? (
         entries.length === 0 ? (
-          signal ? (
-            <Card className="st-panel st-empty-panel">
-              <div className="st-empty">
-                <span className="st-empty-icon" aria-hidden="true">
-                  <SearchIcon className="h-5 w-5" />
-                </span>
-                <b>Список пуст</b>
-                <span>Найди токен по контракту и добавь его в группу.</span>
-                <Button className="mt-2 h-9 px-3.5 text-xs" onClick={openAddToken}>
-                  Новый актив
-                </Button>
-              </div>
-            </Card>
-          ) : (
-            <Card>
-              <CardTitle>Список пуст</CardTitle>
-              <CardDescription>Найди токен по контракту и добавь его в группу.</CardDescription>
-              <Button className="mt-4" onClick={openAddToken}>
-                Новый актив
-              </Button>
-            </Card>
-          )
-        ) : signal ? (
-          <Card className="st-panel st-token-panel">
-            <div className="st-token-head" aria-hidden="true">
-              <span>Токен</span>
-              <span>Цена</span>
-              <span>24ч</span>
-              <span className="st-token-col-7d">7д</span>
-              <span className="st-token-col-30d">30д</span>
-              <span className="st-token-col-90d">3 мес</span>
-              <span>1г / кап.</span>
-              <span />
-            </div>
-            <div className="st-token-list">
-              {sortedEntries.map((entry) => {
-                return (
-                  <WatchlistTokenRow
-                    key={entry.id}
-                    entry={entry}
-                    canBuy={!entry.groupId || entry.groupId === defaultGroup?.id}
-                    onOpen={openDrawer}
-                    onBuy={buyEntry}
-                  />
-                );
-              })}
-            </div>
+          <Card>
+            <CardTitle>Список пуст</CardTitle>
+            <CardDescription>Найди токен по контракту и добавь его в группу.</CardDescription>
+            <Button className="mt-4" onClick={openAddToken}>
+              Новый актив
+            </Button>
           </Card>
         ) : (
           <div className="space-y-2">
@@ -619,13 +585,11 @@ export function WatchlistPage({
   const signalPortfolioSymbols = new Set(
     (portfolioSummaries.data?.data ?? []).map((item) => item.asset.symbol),
   );
-  const signalAllCount = groupsToRender.reduce(
-    (total, group) => total + (group.entryCount || 0),
-    0,
-  );
+  const signalAllCount =
+    tokenTotal.data ?? groupsToRender.reduce((total, group) => total + (group.entryCount || 0), 0);
 
   const signalPage = (
-    <SignalPageFrame active="tokens" title="Токены">
+    <SignalPageFrame active="tokens" title="Токены" counts={{ tokens: tokenTotal.data }}>
       <div className="fa-toolbar">
         <div className="fa-pill-row">
           <button

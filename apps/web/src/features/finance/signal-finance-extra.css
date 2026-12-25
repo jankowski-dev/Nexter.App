@@ -1,8 +1,4 @@
 /* Small additions for real finance affordances on top of signal-mock.css. */
-html[data-design='signal'] .fa-page .fa-list-row[role='button'] {
-  cursor: pointer;
-}
-
 html[data-design='signal'] .fa-page .sf-row-actions {
   display: inline-flex;
   align-items: center;

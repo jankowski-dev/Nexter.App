@@ -15,6 +15,56 @@ import { sandboxReplaySettingFields } from './sandbox-replay-settings';
 
 export type SandboxV2WizardStep = 1 | 2 | 3 | 4;
 
+export type SandboxV2Screen = 'journal' | 'library' | 'wizard' | 'tokens' | 'report';
+
+export interface SandboxV2HashRoute {
+  screen: SandboxV2Screen;
+  replayId: string | null;
+}
+
+/**
+ * Hash-based sub-route for the Signal sandbox screens so browser back/forward
+ * switches between journal, strategies, wizard, coverage and a report.
+ * `#strategies` matches the mock deep-link; legacy `#replay`/unknown fall back
+ * to the journal.
+ */
+export function sandboxV2RouteFromHash(hash: string | undefined): SandboxV2HashRoute {
+  const raw = (hash ?? '').trim().replace(/^#/, '');
+  if (!raw) return { screen: 'journal', replayId: null };
+  const [head, ...rest] = raw.split('/');
+  const replayId = rest.join('/') || null;
+  switch (head) {
+    case 'strategies':
+    case 'library':
+      return { screen: 'library', replayId: null };
+    case 'wizard':
+      return { screen: 'wizard', replayId: null };
+    case 'tokens':
+      return { screen: 'tokens', replayId: null };
+    case 'report':
+      return replayId ? { screen: 'report', replayId } : { screen: 'journal', replayId: null };
+    case 'journal':
+    default:
+      return { screen: 'journal', replayId: null };
+  }
+}
+
+export function sandboxV2HashForScreen(screen: SandboxV2Screen, replayId?: string | null): string {
+  switch (screen) {
+    case 'library':
+      return '#strategies';
+    case 'wizard':
+      return '#wizard';
+    case 'tokens':
+      return '#tokens';
+    case 'report':
+      return replayId ? `#report/${replayId}` : '#report';
+    case 'journal':
+    default:
+      return '#journal';
+  }
+}
+
 /**
  * Routes a replay form validation message to the wizard step that owns it.
  * Setting labels are checked before the token keyword so «Экспозиция на токен»

@@ -51,6 +51,7 @@ import type {
 import { AuditService } from '../../shared/audit/audit.service';
 import { DB } from '../../shared/db/db.module';
 import { Decimal, decimal } from '../../shared/money/decimal';
+import { isoDateInTimeZone, resolveOwnerTimezone } from '../accounting/report-period';
 import { financeBaseAmount, roundFinanceAmount } from './finance-money';
 import { buildFinanceStatistics } from './finance-statistics';
 
@@ -164,6 +165,31 @@ function shiftMonth(month: string, delta: number): string {
 
 function currentMonth(): string {
   return new Date().toISOString().slice(0, 7);
+}
+
+/**
+ * Today's expense in BYN base for the owner-local date: posted expenses plus
+ * transfers into credit accounts (principal repayments), matching month totals.
+ */
+export function computeTodayExpenseBase(
+  today: string,
+  source: {
+    transactions: readonly Pick<FinanceTransaction, 'kind' | 'occurredOn' | 'baseAmount'>[];
+    creditRepayments: readonly Pick<FinanceTransfer, 'occurredOn' | 'fromBaseAmount'>[];
+  },
+): string {
+  let total = new Decimal(0);
+  for (const transaction of source.transactions) {
+    if (transaction.kind === 'expense' && transaction.occurredOn === today) {
+      total = total.plus(decimal(transaction.baseAmount));
+    }
+  }
+  for (const transfer of source.creditRepayments) {
+    if (transfer.occurredOn === today) {
+      total = total.plus(decimal(transfer.fromBaseAmount));
+    }
+  }
+  return total.toFixed(2);
 }
 
 @Injectable()
@@ -1026,6 +1052,11 @@ export class FinanceService {
     });
 
     const monthTotals = new Map<string, FinanceMonthTotal>();
+    const ownerTimezone = await resolveOwnerTimezone(this.db, userId);
+    const todayExpenseBase = computeTodayExpenseBase(isoDateInTimeZone(new Date(), ownerTimezone), {
+      transactions,
+      creditRepayments,
+    });
     const ensureMonth = (key: string): FinanceMonthTotal => {
       const existing = monthTotals.get(key);
       if (existing) return existing;
@@ -1164,6 +1195,7 @@ export class FinanceService {
       incomeBase: selected.incomeBase,
       expenseBase: selected.expenseBase,
       netBase: selected.netBase,
+      todayExpenseBase,
       assetsBase: assetsBase.toFixed(2),
       liabilitiesBase: liabilitiesBase.toFixed(2),
       netWorthBase: assetsBase.minus(liabilitiesBase).toFixed(2),

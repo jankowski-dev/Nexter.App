@@ -1,15 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { healthCatalogSchema } from '@nexter/contracts';
+import type { Database } from '@nexter/db';
 import {
   HEALTH_MEAL_SLOTS,
   HEALTH_RECIPES,
   HEALTH_WEEKLY_PATTERN,
   HEALTH_WORKOUT_PRESETS,
 } from './health-content';
-import { addDays, dayList } from './health-date';
+import { addDays, dayList, isoDateInTimeZone, resolveOwnerToday } from './health-date';
 import { adherenceFor, bestStreak, currentStreak, scheduledOn } from './health-habits.logic';
 import { makeDefaultDay, pickRecipe, type MealPlanByDate } from './health-nutrition.logic';
-import { computeHealthStatistics } from './health-statistics.logic';
+import {
+  computeHealthStatistics,
+  statisticsQueryBounds,
+  statisticsWindowStart,
+} from './health-statistics.logic';
 import {
   allItemsDone,
   lightPreset,
@@ -52,6 +57,50 @@ describe('health static catalog', () => {
         weekdayKeys: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'],
       }).recipes,
     ).toHaveLength(50);
+  });
+});
+
+describe('health owner-local date', () => {
+  function stubTimezoneDb(timezone: string | null): Database {
+    return {
+      select: () => ({
+        from: () => ({
+          where: () => ({
+            limit: async () => (timezone ? [{ timezone }] : []),
+          }),
+        }),
+      }),
+    } as unknown as Database;
+  }
+
+  it('rolls today at the owner-timezone midnight, not UTC midnight', async () => {
+    const now = new Date('2026-12-25T23:30:00.000Z');
+    expect(isoDateInTimeZone(now, 'UTC')).toBe('2026-12-25');
+
+    // UTC+14 is already the next calendar day.
+    await expect(
+      resolveOwnerToday(stubTimezoneDb('Pacific/Kiritimati'), 'u1', now),
+    ).resolves.toEqual({ today: '2026-12-26', timezone: 'Pacific/Kiritimati' });
+    // UTC+3 (default owner zone) is also already past midnight.
+    await expect(resolveOwnerToday(stubTimezoneDb('Europe/Minsk'), 'u1', now)).resolves.toEqual({
+      today: '2026-12-26',
+      timezone: 'Europe/Minsk',
+    });
+    // UTC-8 is still the previous local day.
+    await expect(
+      resolveOwnerToday(stubTimezoneDb('America/Los_Angeles'), 'u1', now),
+    ).resolves.toEqual({ today: '2026-12-25', timezone: 'America/Los_Angeles' });
+
+    // Just after UTC midnight, a negative offset still reports the previous day.
+    const afterUtcMidnight = new Date('2026-12-26T02:30:00.000Z');
+    expect(isoDateInTimeZone(afterUtcMidnight, 'UTC')).toBe('2026-12-26');
+    await expect(
+      resolveOwnerToday(stubTimezoneDb('America/Los_Angeles'), 'u1', afterUtcMidnight),
+    ).resolves.toEqual({ today: '2026-12-25', timezone: 'America/Los_Angeles' });
+    await expect(resolveOwnerToday(stubTimezoneDb(null), 'u1', afterUtcMidnight)).resolves.toEqual({
+      today: '2026-12-26',
+      timezone: 'Europe/Minsk',
+    });
   });
 });
 
@@ -370,5 +419,166 @@ describe('health statistics', () => {
     expect(stats.range.truncated).toBe(false);
     expect(stats.weight.start).toBe(90);
     expect(stats.sleep.avg).toBeNull();
+  });
+
+  it('computes weight progress for gain goals and clamps to 0..100', () => {
+    const gain = { ...profile, weightGoalKg: 90, startWeightKg: 80 };
+    const statsAt = (weightKg: number) =>
+      computeHealthStatistics({
+        today: '2026-12-20',
+        period: '30d',
+        profile: gain,
+        measurements: [
+          {
+            date: '2026-12-15',
+            weightKg,
+            sleepHours: null,
+            waistCm: null,
+            chestCm: null,
+            hipsCm: null,
+            armCm: null,
+          },
+        ],
+        habits: [],
+        mealEntries: [],
+        workoutDays: [],
+        weeklyPattern: HEALTH_WEEKLY_PATTERN,
+        workoutPresets: HEALTH_WORKOUT_PRESETS,
+        recipes: HEALTH_RECIPES,
+      });
+
+    expect(statsAt(84).weight.progress).toBe(40);
+    expect(statsAt(95).weight.progress).toBe(100);
+    expect(statsAt(78).weight.progress).toBe(0);
+    expect(statsAt(90).weight.progress).toBe(100);
+
+    // Loss goals keep the original direction.
+    const loss = { ...profile, weightGoalKg: 80, startWeightKg: 90 };
+    const lossStats = computeHealthStatistics({
+      today: '2026-12-20',
+      period: '30d',
+      profile: loss,
+      measurements: [
+        {
+          date: '2026-12-15',
+          weightKg: 85,
+          sleepHours: null,
+          waistCm: null,
+          chestCm: null,
+          hipsCm: null,
+          armCm: null,
+        },
+      ],
+      habits: [],
+      mealEntries: [],
+      workoutDays: [],
+      weeklyPattern: HEALTH_WEEKLY_PATTERN,
+      workoutPresets: HEALTH_WORKOUT_PRESETS,
+      recipes: HEALTH_RECIPES,
+    });
+    expect(lossStats.weight.progress).toBe(50);
+  });
+
+  it('does not count done rest-day rows toward workout completion', () => {
+    const stats = computeHealthStatistics({
+      today: '2026-12-20',
+      period: '7d',
+      profile,
+      measurements: [],
+      habits: [],
+      mealEntries: [],
+      workoutDays: [
+        {
+          date: '2026-12-20', // Sunday is a rest day in the weekly pattern
+          presetId: 'workout-13',
+          status: 'done',
+          isLight: true,
+          itemsDone: {},
+          salt: 0,
+        },
+        {
+          date: '2026-12-17',
+          presetId: 'workout-03',
+          status: 'done',
+          isLight: false,
+          itemsDone: {},
+          salt: 0,
+        },
+      ],
+      weeklyPattern: HEALTH_WEEKLY_PATTERN,
+      workoutPresets: HEALTH_WORKOUT_PRESETS,
+      recipes: HEALTH_RECIPES,
+    });
+    const thursdayPreset = HEALTH_WORKOUT_PRESETS.find((preset) => preset.id === 'workout-03')!;
+    expect(stats.workouts).toMatchObject({
+      done: 1,
+      planned: 6,
+      pct: 17,
+      minutes: thursdayPreset.durationMin,
+      kcal: thursdayPreset.kcal,
+    });
+    expect(stats.workouts.done).toBeLessThanOrEqual(stats.workouts.planned);
+  });
+
+  it('computes window starts and query bounds for 7d, 30d, 90d, year and all', () => {
+    const today = '2026-12-20';
+    expect(statisticsWindowStart(today, '7d')).toBe('2026-12-14');
+    expect(statisticsWindowStart(today, '30d')).toBe('2026-11-21');
+    expect(statisticsWindowStart(today, '90d')).toBe(addDays(today, -89));
+    expect(statisticsWindowStart(today, 'year')).toBe(addDays(today, -364));
+    expect(statisticsWindowStart(today, 'all')).toBeNull();
+
+    expect(statisticsQueryBounds(today, '7d')).toEqual({
+      from: '2026-12-14',
+      workoutsFrom: '2026-12-10',
+      to: today,
+    });
+    expect(statisticsQueryBounds(today, '90d').workoutsFrom).toBe(addDays(today, -93));
+    expect(statisticsQueryBounds(today, 'year')).toEqual({
+      from: addDays(today, -364),
+      workoutsFrom: addDays(today, -368),
+      to: today,
+    });
+    expect(statisticsQueryBounds(today, 'all')).toEqual({
+      from: null,
+      workoutsFrom: null,
+      to: today,
+    });
+
+    for (const period of ['7d', '30d', '90d', 'year'] as const) {
+      const stats = computeHealthStatistics({
+        today,
+        period,
+        profile,
+        measurements: [],
+        habits: [],
+        mealEntries: [],
+        workoutDays: [],
+        weeklyPattern: HEALTH_WEEKLY_PATTERN,
+        workoutPresets: HEALTH_WORKOUT_PRESETS,
+        recipes: HEALTH_RECIPES,
+      });
+      expect(stats.range).toEqual({
+        start: statisticsWindowStart(today, period),
+        end: today,
+        dataStart: null,
+        truncated: false,
+      });
+    }
+
+    const stats90 = computeHealthStatistics({
+      today,
+      period: '90d',
+      profile,
+      measurements,
+      habits,
+      mealEntries: [],
+      workoutDays: [],
+      weeklyPattern: HEALTH_WEEKLY_PATTERN,
+      workoutPresets: HEALTH_WORKOUT_PRESETS,
+      recipes: HEALTH_RECIPES,
+    });
+    expect(stats90.range.start).toBe(addDays(today, -89));
+    expect(stats90.range.end).toBe(today);
   });
 });

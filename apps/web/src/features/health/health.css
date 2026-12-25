@@ -411,7 +411,8 @@
   transition: width 0.25s ease;
 }
 
-.health-fill-primary {
+.health-fill-primary,
+.health-fill-cobalt {
   background: var(--h-primary);
 }
 
@@ -421,7 +422,8 @@
   background: var(--h-success-strong);
 }
 
-.health-fill-lav {
+.health-fill-lav,
+.health-fill-lavender {
   background: color-mix(in srgb, var(--h-primary) 72%, var(--h-danger) 28%);
 }
 
@@ -429,8 +431,24 @@
   background: var(--h-warning-strong);
 }
 
-.health-fill-peach {
+.health-fill-peach,
+.health-fill-warning,
+.health-fill-coral {
   background: color-mix(in srgb, var(--h-warning-strong) 65%, var(--h-danger) 35%);
+}
+
+.health-fill-rose,
+.health-fill-danger {
+  background: var(--h-danger-strong);
+}
+
+.health-fill-ice {
+  background: var(--h-primary-strong);
+}
+
+/* Best-streak bars inherit the habit colour variables from .health-tone-*. */
+.health-fill-tone {
+  background: var(--h-strong, var(--h-primary));
 }
 
 .health-empty-inline {

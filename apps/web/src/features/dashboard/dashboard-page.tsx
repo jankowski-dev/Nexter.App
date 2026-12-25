@@ -6,7 +6,6 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { Drawer } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
 import {
-  clearNotifications,
   createHabit,
   fetchDashboardSummary,
   fetchFinanceAccounts,
@@ -17,19 +16,19 @@ import {
   fetchNotes,
   fetchNotifications,
   fetchTasks,
+  markAllNotificationsRead,
   refreshFinanceFxRates,
   updateHabit,
   updateNote,
   updateTask,
 } from '@/lib/api';
-import { useConfirm } from '@/lib/confirm';
 import { useSignalDesign } from '@/lib/design';
 import { cn } from '@/lib/utils';
 import { toRussianError } from '@/lib/error-messages';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
-import type { Habit, Note, Task } from '@nexter/contracts';
+import type { Habit, Note, NotificationsResponse, Task } from '@nexter/contracts';
 import { TaskCompactRow } from '../tasks/task-row';
 import { TaskDialog } from '../tasks/task-dialog';
 import { NoteDrawer } from '../notes/note-drawer';
@@ -64,7 +63,6 @@ function habitDays(startedOn: string): number {
 
 export function DashboardPage() {
   const queryClient = useQueryClient();
-  const confirm = useConfirm();
   const signal = useSignalDesign();
   const { open: openNotifications } = useNotificationsPanel();
   const [taskDrawer, setTaskDrawer] = useState<{ task: Task | null } | null>(null);
@@ -182,15 +180,31 @@ export function DashboardPage() {
     },
     onError: (err) => setError(toRussianError(err, 'Не удалось удалить задачу')),
   });
-  const clearAllNotifications = useMutation({
-    mutationFn: clearNotifications,
+  const readAllNotifications = useMutation({
+    mutationFn: markAllNotificationsRead,
     onSuccess: () => {
-      queryClient.setQueryData(['dashboard-notifications'], { data: [], unreadCount: 0 });
+      queryClient.setQueryData<NotificationsResponse | undefined>(
+        ['dashboard-notifications'],
+        (current) =>
+          current
+            ? {
+                ...current,
+                unreadCount: 0,
+                data: current.data.map((notification) =>
+                  notification.readAt
+                    ? notification
+                    : { ...notification, readAt: new Date().toISOString() },
+                ),
+              }
+            : current,
+      );
+      queryClient.setQueryData(['notifications-unread-count'], { count: 0 });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard-notifications'] });
       void queryClient.invalidateQueries({ queryKey: ['notifications'] });
       void queryClient.invalidateQueries({ queryKey: ['notifications-unread-count'] });
       setError(null);
     },
-    onError: (err) => setError(toRussianError(err, 'Не удалось очистить уведомления')),
+    onError: (err) => setError(toRussianError(err, 'Не удалось отметить уведомления прочитанными')),
   });
   const saveHabit = useMutation({
     mutationFn: () => {
@@ -239,17 +253,6 @@ export function DashboardPage() {
     setHabitName(habit?.name ?? '');
     setHabitStartedOn(habit?.startedOn ?? localDateKey());
     setError(null);
-  }
-
-  function clearNotificationsWithConfirm() {
-    void confirm({
-      title: 'Очистить уведомления?',
-      description: 'Все уведомления будут скрыты из списка.',
-      confirmLabel: 'Очистить',
-      variant: 'danger',
-    }).then((confirmed) => {
-      if (confirmed) clearAllNotifications.mutate();
-    });
   }
 
   const taskRows = tasks.data?.data ?? [];
@@ -457,8 +460,8 @@ export function DashboardPage() {
               : undefined
           }
           onRetryNotifications={() => void notifications.refetch()}
-          onClearNotifications={clearNotificationsWithConfirm}
-          clearingNotifications={clearAllNotifications.isPending}
+          onReadAllNotifications={() => readAllNotifications.mutate()}
+          readingNotifications={readAllNotifications.isPending}
           onOpenAllNotifications={openNotifications}
           onNewOperation={() => setManualOperationOpen(true)}
           error={error}
@@ -554,9 +557,7 @@ export function DashboardPage() {
                   ? toRussianError(notifications.error, 'Не удалось загрузить уведомления')
                   : undefined
               }
-              onClear={clearNotificationsWithConfirm}
               onOpenAll={openNotifications}
-              clearing={clearAllNotifications.isPending}
               onRetry={() => void notifications.refetch()}
             />
           </div>

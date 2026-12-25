@@ -119,7 +119,9 @@ export function formatSignedUsd(value: string | null | undefined): string {
   if (!Number.isFinite(number)) return '—';
   if (number === 0) return formatUsd('0');
 
-  return `${number > 0 ? '+' : ''}${formatUsd(value)}`;
+  // Display sign matches the approved mock (U+2212 minus); numbers stay untouched.
+  const formatted = formatUsd(value).replace(/^-/, '−');
+  return `${number > 0 ? '+' : ''}${formatted}`;
 }
 
 export function formatPct(value: string | null | undefined): string {

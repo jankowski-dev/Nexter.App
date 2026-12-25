@@ -5,6 +5,7 @@ import { NexterLogo } from '@/components/nexter-logo';
 import { LockIcon, LogoutIcon, WalletIcon } from '@/components/shell-icons';
 import { NotificationBell } from '@/features/notifications/notification-bell';
 import { useAppLock } from '@/lib/app-lock';
+import { useSignalPreferences } from '@/lib/ui-preferences';
 import { useWallet } from '@/lib/wallet-context';
 import { cn } from '@/lib/utils';
 import { Link } from '@tanstack/react-router';
@@ -103,6 +104,9 @@ export function SignalShell({
 }) {
   const wallet = useWallet();
   const appLock = useAppLock();
+  const signalPreferences = useSignalPreferences();
+  const reduceMotion = signalPreferences.motion === 'reduce';
+  const showTicker = signalPreferences.ticker !== 'off';
   const navigation = visibleMainNavigation();
   const mobileTrackRef = useRef<HTMLDivElement>(null);
   const mobileActiveRef = useRef<HTMLAnchorElement>(null);
@@ -118,13 +122,14 @@ export function SignalShell({
       (activeRect.left - trackRect.left) -
       (track.clientWidth - activeRect.width) / 2;
     const reduced =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      reduceMotion ||
+      (typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     track.scrollTo({
       left: Math.max(0, target),
       behavior: reduced ? 'auto' : 'smooth',
     });
-  }, [pathname]);
+  }, [pathname, reduceMotion]);
 
   return (
     <div className="signal-app min-h-dvh">
@@ -142,7 +147,11 @@ export function SignalShell({
             aria-label="Nexter System"
             className="signal-rail-logo group relative flex items-center justify-center"
           >
-            <NexterLogo refreshing={refreshing} continuous className="signal-rail-morph" />
+            <NexterLogo
+              refreshing={refreshing && !reduceMotion}
+              continuous={!reduceMotion}
+              className="signal-rail-morph"
+            />
             <SignalRailTooltip text="Nexter System" />
           </Link>
 
@@ -186,7 +195,7 @@ export function SignalShell({
 
         <div className="signal-column flex min-w-0 flex-1 flex-col">
           <header className="signal-topbar relative sticky top-0 z-40 flex items-center">
-            <HeaderTicker className="signal-ticker" />
+            {showTicker ? <HeaderTicker className="signal-ticker" /> : null}
             <span className="sr-only" role="status" aria-live="polite">
               {refreshing ? 'Синхронизация данных' : ''}
             </span>
@@ -200,10 +209,6 @@ export function SignalShell({
                 className="signal-top-btn signal-chain-btn"
                 labelClassName="hidden md:inline"
               />
-              <span className="signal-demo-pill" title="Демо-режим">
-                <i aria-hidden="true" />
-                Демо
-              </span>
               <SignalClock />
               <button
                 type="button"

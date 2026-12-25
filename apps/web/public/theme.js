@@ -2,6 +2,44 @@
   var root = document.documentElement;
   var theme = 'signal';
   var uiV2 = true;
+  var density = 'comfortable';
+  var accent = 'cobalt';
+  var ticker = 'on';
+  var motion = 'normal';
+  var ACCENTS = {
+    cobalt: {
+      base: '#1f4fff',
+      deep: '#143fd6',
+      soft: '#edf2ff',
+      ice: '#f1f6ff',
+      darkSoft: '#1b2c52',
+      darkIce: '#172742',
+    },
+    sage: {
+      base: '#2f7a57',
+      deep: '#245f44',
+      soft: '#eaf6f0',
+      ice: '#eef8f3',
+      darkSoft: '#163128',
+      darkIce: '#142b24',
+    },
+    rose: {
+      base: '#b84a66',
+      deep: '#983a53',
+      soft: '#fdeef2',
+      ice: '#fff2f5',
+      darkSoft: '#3a1e2b',
+      darkIce: '#341a26',
+    },
+    amber: {
+      base: '#9a6a17',
+      deep: '#7f5511',
+      soft: '#fbf3e2',
+      ice: '#fdf7ec',
+      darkSoft: '#332811',
+      darkIce: '#2d230f',
+    },
+  };
   try {
     var positive = localStorage.getItem('nexter-positive-color');
     var negative = localStorage.getItem('nexter-negative-color');
@@ -27,10 +65,51 @@
         // Storage may be unavailable; keep the normalized theme for this load.
       }
     }
+    var storedDensity = localStorage.getItem('nexter-signal-density');
+    if (
+      storedDensity === 'comfortable' ||
+      storedDensity === 'standard' ||
+      storedDensity === 'dense'
+    ) {
+      density = storedDensity;
+    }
+    var storedAccent = localStorage.getItem('nexter-signal-accent');
+    if (
+      storedAccent === 'cobalt' ||
+      storedAccent === 'sage' ||
+      storedAccent === 'rose' ||
+      storedAccent === 'amber'
+    ) {
+      accent = storedAccent;
+    }
+    var storedTicker = localStorage.getItem('nexter-signal-ticker');
+    if (storedTicker === 'on' || storedTicker === 'off') {
+      ticker = storedTicker;
+    }
+    var storedMotion = localStorage.getItem('nexter-signal-motion');
+    if (storedMotion === 'normal' || storedMotion === 'reduce') {
+      motion = storedMotion;
+    }
     var uiVersion = localStorage.getItem('nexter-ui-version');
     uiV2 = theme !== 'studio' || (uiVersion === 'v2' && window.__NEXTER_UI_V2_ENABLED__ !== false);
   } catch (_) {
     // Storage may be unavailable; keep Signal White defaults.
+  }
+
+  var dark = theme === 'signal-dark';
+  if (theme !== 'studio') {
+    var palette = ACCENTS[accent] || ACCENTS.cobalt;
+    root.dataset.density = density;
+    root.dataset.motion = motion;
+    root.dataset.ticker = ticker;
+    root.dataset.accent = accent;
+    root.style.setProperty('--cobalt', palette.base);
+    root.style.setProperty('--cobalt-deep', palette.deep);
+    root.style.setProperty('--cobalt-soft', dark ? palette.darkSoft : palette.soft);
+    root.style.setProperty('--ice', dark ? palette.darkIce : palette.ice);
+    root.style.setProperty('--fa-accent', palette.base);
+    root.style.setProperty('--fa-accent-deep', palette.deep);
+    root.style.setProperty('--fa-accent-soft', palette.soft);
   }
 
   if (uiV2) {
@@ -77,7 +156,6 @@
     return;
   }
 
-  var dark = theme === 'signal-dark';
   root.dataset.theme = dark ? 'dark' : 'light';
   root.dataset.design = 'signal';
   if (meta) meta.setAttribute('content', dark ? '#0e1420' : '#f3f5f9');

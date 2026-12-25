@@ -24,8 +24,6 @@ import { toRussianError } from '@/lib/error-messages';
 import { useConfirm } from '@/lib/confirm';
 import { useUi2Scope } from '@/lib/ui-v2';
 import { useSignalDesign } from '@/lib/design';
-import { formatSignedUsd, formatUsd } from '@/lib/format';
-import { OmIcon } from '@/components/ui/om-icons';
 import { TradingSectionLayout } from '../trading/trading-section-layout';
 import { useRuntimeSettings, useTokenSettings } from '../settings/use-settings';
 import { WorkspaceMenu } from '../workspace/workspace-menu';
@@ -664,45 +662,21 @@ export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
           onRetry={() => void bots.refetch()}
         />
       ) : allBots.length === 0 ? (
-        signal ? (
-          <Card className="st-panel">
-            <div className="st-empty">
-              <span className="st-empty-icon" aria-hidden="true">
-                <OmIcon name="shield-check" className="h-5 w-5" />
-              </span>
-              <b>Роботов пока нет</b>
-              <span>Добавьте робота, выберите встроенную стратегию, токены и бюджет.</span>
-              <Button className="mt-2 h-9 px-3.5 text-xs" onClick={openCreateBot}>
-                Добавить робота
-              </Button>
-            </div>
-          </Card>
-        ) : (
-          <Card>
-            <CardTitle>Роботов пока нет</CardTitle>
-            <CardDescription>
-              Добавьте робота, выберите встроенную стратегию, токены и бюджет.
-            </CardDescription>
-            <Button className="mt-4" onClick={openCreateBot}>
-              Добавить робота
-            </Button>
-          </Card>
-        )
+        <Card>
+          <CardTitle>Роботов пока нет</CardTitle>
+          <CardDescription>
+            Добавьте робота, выберите встроенную стратегию, токены и бюджет.
+          </CardDescription>
+          <Button className="mt-4" onClick={openCreateBot}>
+            Добавить робота
+          </Button>
+        </Card>
       ) : sortedBots.length === 0 ? (
-        signal ? (
-          <Card className="st-panel">
-            <div className="st-empty">
-              <b>Ничего не найдено.</b>
-              <span>Измените поисковый запрос или выберите другой фильтр.</span>
-            </div>
-          </Card>
-        ) : (
-          <Card>
-            <p className="text-sm text-zinc-600">Ничего не найдено.</p>
-          </Card>
-        )
+        <Card>
+          <p className="text-sm text-zinc-600">Ничего не найдено.</p>
+        </Card>
       ) : (
-        <div className={signal ? 'st-bots-grid' : 'space-y-2'}>
+        <div className="space-y-2">
           {sortedBots.map((bot) => (
             <BotCard
               key={bot.id}
@@ -726,6 +700,7 @@ export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
         <SignalPageFrame
           active="robots"
           title="Роботы"
+          counts={{ robots: bots.data ? allBots.length : undefined }}
           actions={
             <button type="button" className="fa-btn primary" onClick={openCreateBot}>
               <SignalIcon name="plus" size={14} /> Добавить робота
@@ -977,48 +952,7 @@ export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
         >
           <div className="space-y-4">
             {notice}
-            {signal && allBots.length > 0 ? (
-              <div className="st-bots-kpi">
-                <div className="st-bot-kpi-card">
-                  <small>Роботов</small>
-                  <b>{allBots.length}</b>
-                  <span>
-                    {botsKpi.running} работают · {botsKpi.stopped} остановлены
-                  </span>
-                </div>
-                <div className="st-bot-kpi-card">
-                  <small>Бюджет</small>
-                  <b>{formatUsd(botsKpi.budget.toFixed(2))}</b>
-                  <span>суммарный лимит</span>
-                </div>
-                <div className="st-bot-kpi-card">
-                  <small>Капитал</small>
-                  <b>{formatUsd(botsKpi.capital.toFixed(2))}</b>
-                  <span>текущая оценка</span>
-                </div>
-                <div className="st-bot-kpi-card">
-                  <small>PL за всё время</small>
-                  <b
-                    className={
-                      botsKpi.pnl.gt(0) ? 'st-pos' : botsKpi.pnl.lt(0) ? 'st-neg' : undefined
-                    }
-                  >
-                    {formatSignedUsd(botsKpi.pnl.toFixed(2))}
-                  </b>
-                  <span>бумажный результат</span>
-                </div>
-              </div>
-            ) : null}
             {listContent}
-            {signal ? (
-              <div className="st-inline-note">
-                <OmIcon name="info" className="h-4 w-4" />
-                <span>
-                  Paper-торговля использует только сохранённые котировки и не отправляет ордера на
-                  биржу. Запуск и остановка робота меняют только локальное paper-состояние.
-                </span>
-              </div>
-            ) : null}
           </div>
         </TradingSectionLayout>
       ) : (

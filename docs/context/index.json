@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "Nexter",
-  "updatedAt": "2026-12-25T18:55:26Z",
+  "updatedAt": "2026-12-26T01:30:00Z",
   "owner": "single-owner private finance app",
   "production": {
     "url": "https://nexter.up.railway.app",
@@ -55,7 +55,27 @@
     "webBundle": "assets/index-e5Z1XPh-.js",
     "webCss": "assets/index-IbdFCAfU.css"
   },
-  "localFollowUp": null,
+  "localFollowUp": {
+    "date": "2026-12-26",
+    "name": "Signal / Health audit remediation",
+    "branch": "fix/signal-audit-remediation",
+    "codeCommit": "3e2e6ec",
+    "status": "local, not pushed/deployed; awaiting Playwright run + owner approval + fresh backup",
+    "plan": "docs/superpowers/plans/2026-12-25-signal-audit-remediation.md",
+    "spec": "docs/superpowers/specs/2026-12-25-signal-page-redesign-design.md",
+    "migration": "none (68 migrations unchanged)",
+    "verification": {
+      "web": "113 files / 594 tests passed",
+      "api": "77 files passed / 28 skipped; 409 passed / 222 skipped (full suite); post-edit targeted 4 files / 28 tests",
+      "contracts": "10 files / 73 tests passed",
+      "formatCheck": "passed",
+      "typecheck": "passed (root + e2e)",
+      "build": "passed; health-page-D_X91Gvd.js / health-page-B1_DsFVy.css split chunk",
+      "lint": "0 errors, 3 pre-existing theme.js warnings",
+      "playwright": "not run locally (no test DB/server); required before deploy"
+    },
+    "rollback": "do not deploy; production remains b442ca18-013c-48ae-a914-6937a8ec9636 (d2f89b4); origin/main unchanged"
+  },
   "uiV2": {
     "localStorageKey": "nexter-ui-version",
     "values": ["legacy", "v2"],

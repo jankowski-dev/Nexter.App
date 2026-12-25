@@ -20,6 +20,7 @@ import {
 import { toRussianError } from '@/lib/error-messages';
 import type { FinanceOperationKind } from './finance-operation';
 import { currentFinanceMonth } from './finance-period';
+import { signalTransferHint } from './signal-finance-helpers';
 import { SignalFinanceCategoryModal } from './signal-finance-category-modal';
 import {
   SIGNAL_TRANSFER_TYPES,
@@ -446,6 +447,10 @@ export function SignalFinanceOperationModal({
   );
   const effectiveTransferKind: FinanceTransferKind =
     toAccount?.kind === 'credit' ? 'credit' : transferKind;
+  const transferHintFor = (kind: FinanceTransferKind): string =>
+    kind === 'exchange' && sameCurrency
+      ? 'Перевод между своими счетами; в расходах не учитывается'
+      : signalTransferHint(kind);
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -765,16 +770,18 @@ export function SignalFinanceOperationModal({
                     <div className="m-transfer-types">
                       {SIGNAL_TRANSFER_TYPES.map((type) => {
                         const disabled = toAccount?.kind === 'credit' && type.id !== 'credit';
+                        const active = effectiveTransferKind === type.id;
                         return (
                           <button
                             key={type.id}
                             type="button"
-                            className={`m-type-card${effectiveTransferKind === type.id ? ' active' : ''}`}
+                            className={`m-type-card${active ? ' active' : ''}`}
+                            aria-pressed={active}
                             disabled={disabled}
                             title={
                               disabled
                                 ? 'Для перевода на кредитный счёт доступно только погашение'
-                                : undefined
+                                : transferHintFor(type.id)
                             }
                             onClick={() => setTransferKind(type.id)}
                           >
@@ -782,6 +789,13 @@ export function SignalFinanceOperationModal({
                           </button>
                         );
                       })}
+                    </div>
+                    <div
+                      className="m-hint"
+                      data-testid="signal-transfer-hint"
+                      style={{ marginTop: 8 }}
+                    >
+                      {transferHintFor(effectiveTransferKind)}
                     </div>
                   </section>
                 ) : (

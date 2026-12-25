@@ -6,7 +6,7 @@ import { EmptyState, ErrorState, LoadingRows } from '@/components/ui/states';
 import { useConfirm } from '@/lib/confirm';
 import { toRussianError } from '@/lib/error-messages';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import type {
   HealthHabit,
   HealthHabitCreateRequest,
@@ -18,7 +18,8 @@ import {
   setHealthHabitLog,
   updateHealthHabit,
 } from './health-api';
-import { fmtDayMonth, fmtDayShort, todayIso, weekdayFull, weekdayShort } from './health-dates';
+import { fmtDateRange, fmtDayMonth, fmtDayShort, weekdayFull, weekdayShort } from './health-dates';
+import { useHealthToday } from './health-today';
 import { plural } from './health-format';
 import { HabitEditorDrawer, scheduleFromDraft, type HabitDraft } from './health-habit-drawer';
 import {
@@ -77,7 +78,7 @@ function HabitWeekChecks({ habit, today }: { habit: HealthHabit; today: string }
 export function HealthHabitsPage() {
   const queryClient = useQueryClient();
   const confirm = useConfirm();
-  const today = todayIso();
+  const today = useHealthToday();
   const [filter, setFilter] = useState<HabitFilter>('active');
   const [editor, setEditor] = useState<HabitEditor>(null);
   const [editorError, setEditorError] = useState<string | null>(null);
@@ -177,8 +178,6 @@ export function HealthHabitsPage() {
 
   const pendingLogId = logMutation.isPending ? logMutation.variables?.habit.id : null;
   const pendingArchiveId = archiveMutation.isPending ? archiveMutation.variables?.habit.id : null;
-
-  const activeForStats = useMemo(() => activeHabits, [allHabits]);
 
   function openEditor(next: HabitEditor): void {
     setEditorError(null);
@@ -293,6 +292,7 @@ export function HealthHabitsPage() {
       );
     }
 
+    const activeForStats = activeHabits;
     const progress = todayProgress(activeForStats, today);
     const history = historyDays(today, 30);
     const firstHistoryDay = history[0]!;
@@ -362,11 +362,7 @@ export function HealthHabitsPage() {
               </span>
               <b>{progress.pct}%</b>
             </div>
-            <HealthProgress
-              value={progress.pct}
-              tone="success"
-              label="Выполнение привычек сегодня"
-            />
+            <HealthProgress value={progress.pct} tone="sage" label="Выполнение привычек сегодня" />
           </div>
         </Card>
 
@@ -392,7 +388,7 @@ export function HealthHabitsPage() {
                 <div>
                   <h3 className="health-card-title">История за 30 дней</h3>
                   <span className="health-muted">
-                    {fmtDayShort(firstHistoryDay)} — {fmtDayShort(today)} · отметки по дням
+                    {fmtDateRange(firstHistoryDay, today)} · отметки по дням
                   </span>
                 </div>
                 <div className="health-history-legend">
@@ -493,7 +489,7 @@ export function HealthHabitsPage() {
                       {avg7}
                       <small>%</small>
                     </div>
-                    <HealthProgress value={avg7} tone="success" label="Приверженность за 7 дней" />
+                    <HealthProgress value={avg7} tone="sage" label="Приверженность за 7 дней" />
                     <span className="health-muted">средняя приверженность</span>
                   </div>
                   <div className="health-ach-stat" data-ach-stat="30d">
@@ -502,11 +498,7 @@ export function HealthHabitsPage() {
                       {avg30}
                       <small>%</small>
                     </div>
-                    <HealthProgress
-                      value={avg30}
-                      tone="success"
-                      label="Приверженность за 30 дней"
-                    />
+                    <HealthProgress value={avg30} tone="sage" label="Приверженность за 30 дней" />
                     <span className="health-muted">
                       {activeForStats.length}{' '}
                       {plural(activeForStats.length, 'привычка', 'привычки', 'привычек')}

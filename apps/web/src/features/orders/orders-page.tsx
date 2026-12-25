@@ -6,8 +6,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { Card, CardTitle } from '@/components/ui/card';
 import { fetchAccounts, fetchTradeGroups } from '@/lib/api';
-import { useSignalDesign, useStudioDesign } from '@/lib/design';
-import { pluralizeRu } from '@/lib/format';
+import { useStudioDesign } from '@/lib/design';
 import { useUi2Scope } from '@/lib/ui-v2';
 import { toRussianError } from '@/lib/error-messages';
 import { filterBySearch } from '@/lib/search';
@@ -105,7 +104,6 @@ export function OrdersPage({
   sectionTabs?: ReactNode;
 }) {
   const studio = useStudioDesign();
-  const signal = useSignalDesign();
   const ui2 = useUi2Scope();
   const [filter, setFilter] = useState<OrderFilter>('closed');
   const [sort, setSort] = useState<OrderSort>('date');
@@ -212,73 +210,31 @@ export function OrdersPage({
       ) : null}
 
       {!groups.isPending && !groups.isError ? (
-        signal ? (
-          <Card className="st-panel st-orders-panel">
-            <div className="st-panel-head">
-              <div className="min-w-0">
-                <h2 className="st-section-title">{viewTitles[filter]}</h2>
-                <div className="st-section-sub">
-                  {visibleRows.length}{' '}
-                  {pluralizeRu(visibleRows.length, 'сделка', 'сделки', 'сделок')}
-                  {search ? ' · найдено по запросу' : ''}
-                </div>
-              </div>
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle>{viewTitles[filter]}</CardTitle>
+            <span className="text-xs text-zinc-500">{visibleRows.length}</span>
+          </div>
+          {visibleRows.length === 0 ? (
+            <p className="mt-4 text-sm text-zinc-600">
+              {search ? 'Ничего не найдено.' : 'Ордеров нет.'}
+            </p>
+          ) : (
+            <div className="mt-4 space-y-2">
+              {visibleRows.map((group) => (
+                <TradeGroupBlock
+                  key={group.id}
+                  group={group}
+                  logos={logos}
+                  onOpen={openGroup}
+                  showStatus
+                  showClosedDate
+                  live={false}
+                />
+              ))}
             </div>
-            {visibleRows.length === 0 ? (
-              <div className="st-empty">
-                <span className="st-empty-icon" aria-hidden="true">
-                  <FolderIcon className="h-5 w-5" />
-                </span>
-                <b>{search ? 'Ничего не найдено.' : 'Ордеров нет.'}</b>
-                <span>
-                  {search
-                    ? 'Измените поисковый запрос или выберите другой фильтр.'
-                    : 'Закрытые сделки появятся здесь после продажи.'}
-                </span>
-              </div>
-            ) : (
-              <div className="st-orders-list">
-                {visibleRows.map((group) => (
-                  <TradeGroupBlock
-                    key={group.id}
-                    group={group}
-                    logos={logos}
-                    onOpen={openGroup}
-                    showStatus
-                    showClosedDate
-                    live={false}
-                  />
-                ))}
-              </div>
-            )}
-          </Card>
-        ) : (
-          <Card>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle>{viewTitles[filter]}</CardTitle>
-              <span className="text-xs text-zinc-500">{visibleRows.length}</span>
-            </div>
-            {visibleRows.length === 0 ? (
-              <p className="mt-4 text-sm text-zinc-600">
-                {search ? 'Ничего не найдено.' : 'Ордеров нет.'}
-              </p>
-            ) : (
-              <div className="mt-4 space-y-2">
-                {visibleRows.map((group) => (
-                  <TradeGroupBlock
-                    key={group.id}
-                    group={group}
-                    logos={logos}
-                    onOpen={openGroup}
-                    showStatus
-                    showClosedDate
-                    live={false}
-                  />
-                ))}
-              </div>
-            )}
-          </Card>
-        )
+          )}
+        </Card>
       ) : null}
     </>
   );

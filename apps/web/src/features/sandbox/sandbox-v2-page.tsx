@@ -5,12 +5,13 @@ import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { toRussianError } from '@/lib/error-messages';
 import { useAutoDismissNotice } from '@/lib/use-auto-dismiss-notice';
 import { useSignalDesign } from '@/lib/design';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { BotStrategyTemplate, SandboxPreset, SandboxReplayDetail } from '@nexter/contracts';
 import { TradingSectionLayout } from '../trading/trading-section-layout';
 import { SignalIcon, SignalPageFrame } from '../trading/signal-trading-ui';
 import {
   useSandboxPresets,
+  useSandboxReplays,
   useSandboxStatus,
   useSandboxStrategies,
   useSandboxTokens,
@@ -22,14 +23,15 @@ import { SandboxV2Report } from './sandbox-v2-report';
 import { SandboxV2Tokens } from './sandbox-v2-tokens';
 import { SandboxV2Wizard } from './sandbox-v2-wizard';
 import {
+  sandboxV2HashForScreen,
   sandboxV2PresetValues,
   sandboxV2RepeatPreset,
   sandboxV2RepeatValues,
+  sandboxV2RouteFromHash,
   type SandboxV2PresetLink,
+  type SandboxV2Screen,
 } from './sandbox-v2-helpers';
 import { SandboxV2Notice } from './sandbox-v2-ui';
-
-type SandboxV2Screen = 'journal' | 'wizard' | 'report' | 'tokens' | 'library';
 
 const EMPTY_TEMPLATES: BotStrategyTemplate[] = [];
 
@@ -39,9 +41,14 @@ export function SandboxV2Page({ sectionTabs }: { sectionTabs?: ReactNode }) {
   const tokensQuery = useSandboxTokens(enabled);
   const strategies = useSandboxStrategies();
   const presets = useSandboxPresets({ includeArchived: true });
+  const replays = useSandboxReplays({ includeArchived: true, limit: 100, offset: 0 }, enabled);
 
-  const [screen, setScreen] = useState<SandboxV2Screen>('journal');
-  const [selectedReplayId, setSelectedReplayId] = useState<string | null>(null);
+  const initialRoute = useMemo(
+    () => sandboxV2RouteFromHash(typeof window === 'undefined' ? undefined : window.location.hash),
+    [],
+  );
+  const [screen, setScreen] = useState<SandboxV2Screen>(initialRoute.screen);
+  const [selectedReplayId, setSelectedReplayId] = useState<string | null>(initialRoute.replayId);
   const [tokensReturn, setTokensReturn] = useState<'journal' | 'wizard'>('journal');
   const [wizardValues, setWizardValues] = useState<SandboxReplayFormValues>(() =>
     sandboxReplayFormDefaults(),
@@ -53,11 +60,39 @@ export function SandboxV2Page({ sectionTabs }: { sectionTabs?: ReactNode }) {
 
   useAutoDismissNotice(flashNotice, () => setFlashNotice(null), 8000);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    function syncFromHash(): void {
+      const route = sandboxV2RouteFromHash(window.location.hash);
+      setScreen(route.screen);
+      if (route.screen === 'report' && route.replayId) setSelectedReplayId(route.replayId);
+    }
+    window.addEventListener('hashchange', syncFromHash);
+    window.addEventListener('popstate', syncFromHash);
+    return () => {
+      window.removeEventListener('hashchange', syncFromHash);
+      window.removeEventListener('popstate', syncFromHash);
+    };
+  }, []);
+
   const templates = strategies.data?.data ?? EMPTY_TEMPLATES;
   const symbolByKey = useMemo(
     () => new Map((tokensQuery.data?.tokens ?? []).map((token) => [token.tokenKey, token.symbol])),
     [tokensQuery.data],
   );
+  const replayCount = replays.data?.total ?? replays.data?.replays.length ?? 0;
+
+  function navigateScreen(next: SandboxV2Screen, replayIdOverride?: string | null): void {
+    const nextReplayId =
+      next === 'report' ? (replayIdOverride ?? selectedReplayId) : selectedReplayId;
+    setScreen(next);
+    if (next === 'report' && nextReplayId) setSelectedReplayId(nextReplayId);
+    if (typeof window === 'undefined') return;
+    const hash = sandboxV2HashForScreen(next, next === 'report' ? nextReplayId : undefined);
+    if (window.location.hash !== hash) {
+      window.history.pushState(null, '', hash);
+    }
+  }
 
   const modeBadge = <Badge tone="info">historical-paper · виртуальные деньги</Badge>;
   const signalTitle: Record<SandboxV2Screen, string> = {
@@ -72,14 +107,15 @@ export function SandboxV2Page({ sectionTabs }: { sectionTabs?: ReactNode }) {
       <button
         type="button"
         className={`fa-tab${screen === 'journal' ? ' active' : ''}`}
-        onClick={() => setScreen('journal')}
+        onClick={() => navigateScreen('journal')}
       >
         Журнал прогонов
+        <span className="cnt">{replayCount}</span>
       </button>
       <button
         type="button"
         className={`fa-tab${screen === 'library' ? ' active' : ''}`}
-        onClick={() => setScreen('library')}
+        onClick={() => navigateScreen('library')}
       >
         Стратегии и пресеты
         <span className="cnt">{presets.data?.presets.length ?? 0}</span>
@@ -104,7 +140,7 @@ export function SandboxV2Page({ sectionTabs }: { sectionTabs?: ReactNode }) {
   const signalActions =
     screen === 'journal' ? (
       <>
-        <button type="button" className="fa-btn" onClick={() => setScreen('library')}>
+        <button type="button" className="fa-btn" onClick={() => navigateScreen('library')}>
           <SignalIcon name="grid" size={14} /> Пресеты
         </button>
         <button type="button" className="fa-btn" onClick={() => openTokens('journal')}>
@@ -115,11 +151,11 @@ export function SandboxV2Page({ sectionTabs }: { sectionTabs?: ReactNode }) {
         </button>
       </>
     ) : screen === 'library' ? (
-      <button type="button" className="fa-btn" onClick={() => setScreen('journal')}>
+      <button type="button" className="fa-btn" onClick={() => navigateScreen('journal')}>
         Журнал прогонов
       </button>
     ) : screen === 'wizard' || screen === 'tokens' ? (
-      <button type="button" className="fa-btn" onClick={() => setScreen('journal')}>
+      <button type="button" className="fa-btn" onClick={() => navigateScreen('journal')}>
         Журнал прогонов
       </button>
     ) : null;
@@ -177,7 +213,7 @@ export function SandboxV2Page({ sectionTabs }: { sectionTabs?: ReactNode }) {
 
   function openTokens(returnTo: 'journal' | 'wizard'): void {
     setTokensReturn(returnTo);
-    setScreen('tokens');
+    navigateScreen('tokens');
   }
 
   function openNewWizard(): void {
@@ -185,7 +221,7 @@ export function SandboxV2Page({ sectionTabs }: { sectionTabs?: ReactNode }) {
     setWizardStep(1);
     setWizardPreset(null);
     setFlashNotice(null);
-    setScreen('wizard');
+    navigateScreen('wizard');
   }
 
   function runPreset(preset: SandboxPreset, template: BotStrategyTemplate): void {
@@ -196,7 +232,7 @@ export function SandboxV2Page({ sectionTabs }: { sectionTabs?: ReactNode }) {
     setWizardPreset({ id: preset.id, name: preset.name });
     setWizardStep(1);
     setFlashNotice(null);
-    setScreen('wizard');
+    navigateScreen('wizard');
   }
 
   function repeatReplay(detail: SandboxReplayDetail): void {
@@ -204,18 +240,17 @@ export function SandboxV2Page({ sectionTabs }: { sectionTabs?: ReactNode }) {
     setWizardPreset(sandboxV2RepeatPreset(detail, presets.data?.presets ?? []));
     setWizardStep(1);
     setFlashNotice(null);
-    setScreen('wizard');
+    navigateScreen('wizard');
   }
 
   function handleCreated(replay: SandboxReplayDetail): void {
-    setSelectedReplayId(replay.id);
     setFlashNotice('Прогон поставлен в очередь. Отчёт появится после завершения.');
-    setScreen('report');
+    navigateScreen('report', replay.id);
   }
 
   function closeReport(): void {
     setFlashNotice(null);
-    setScreen('journal');
+    navigateScreen('journal');
   }
 
   const wizardPresetName = wizardPreset
@@ -238,19 +273,19 @@ export function SandboxV2Page({ sectionTabs }: { sectionTabs?: ReactNode }) {
           setWizardPreset(preset ? { id: preset.id, name: preset.name } : null)
         }
         onOpenTokens={() => openTokens('wizard')}
-        onCancel={() => setScreen('journal')}
+        onCancel={() => navigateScreen('journal')}
         onCreated={handleCreated}
       />
     );
   } else if (screen === 'tokens') {
     content = (
       <SandboxV2Tokens
-        onBack={() => setScreen(tokensReturn)}
+        onBack={() => navigateScreen(tokensReturn)}
         fromWizard={tokensReturn === 'wizard'}
       />
     );
   } else if (screen === 'library') {
-    content = <SandboxV2Library onBack={() => setScreen('journal')} onRunPreset={runPreset} />;
+    content = <SandboxV2Library onBack={() => navigateScreen('journal')} onRunPreset={runPreset} />;
   } else if (screen === 'report' && selectedReplayId) {
     content = (
       <SandboxV2Report
@@ -280,12 +315,11 @@ export function SandboxV2Page({ sectionTabs }: { sectionTabs?: ReactNode }) {
         <SandboxV2Journal
           onNewReplay={openNewWizard}
           onOpenReplay={(replay) => {
-            setSelectedReplayId(replay.id);
             setFlashNotice(null);
-            setScreen('report');
+            navigateScreen('report', replay.id);
           }}
           onOpenTokens={() => openTokens('journal')}
-          onOpenLibrary={() => setScreen('library')}
+          onOpenLibrary={() => navigateScreen('library')}
         />
       </>
     );
