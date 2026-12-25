@@ -12,6 +12,8 @@ import {
 import { formatTaskDue, isTaskOverdue } from '@/lib/tasks';
 import { useSignalDesign, useStudioDesign } from '@/lib/design';
 import type { Task, TaskStatus } from '@nexter/contracts';
+import { SignalIcon } from '../workspace/signal-icons';
+import { stampLabel } from '../workspace/signal-utils';
 
 export const taskStatusLabels: Record<TaskStatus, string> = {
   open: 'Открыта',
@@ -54,6 +56,14 @@ export function TaskCompactRow({
         : overdue
           ? 'overdue'
           : 'open';
+    const badgeLabel = done
+      ? 'Выполнена'
+      : task.status === 'cancelled'
+        ? 'Отменена'
+        : overdue
+          ? 'Просрочена'
+          : 'Открыта';
+    const dueText = task.dueAt ? `${formatTaskDue(task.dueAt, task.dueHasTime)}` : 'Без срока';
     return (
       <div
         data-task-id={task.id}
@@ -67,10 +77,10 @@ export function TaskCompactRow({
             onClick={onToggleStatus}
             disabled={busy}
             className={`ws-check ${done ? 'on' : ''}`}
-            aria-label={done ? 'Вернуть в работу' : 'Завершить задачу'}
+            aria-label={done ? 'Вернуть задачу в работу' : 'Завершить задачу'}
             title={done ? 'Вернуть в работу' : 'Завершить'}
           >
-            {done ? <CheckIcon className="h-3 w-3" /> : null}
+            {done ? <SignalIcon name="check" size={12} /> : null}
           </button>
         ) : null}
         <button
@@ -81,27 +91,20 @@ export function TaskCompactRow({
         >
           <span className="ws-task-row-line">
             <span className="ws-task-row-title">{task.title}</span>
-            <span className={`ws-badge ${tone}`}>
-              {done
-                ? 'Выполнена'
-                : task.status === 'cancelled'
-                  ? 'Отменена'
-                  : overdue
-                    ? 'Просрочена'
-                    : 'Открыта'}
-            </span>
+            <span className={`ws-badge ${tone}`}>{badgeLabel}</span>
           </span>
           <span className="ws-task-row-meta">
-            <span className="inline-flex items-center gap-1">
-              <CalendarIcon className="h-3.5 w-3.5" />
-              {formatTaskDue(task.dueAt, task.dueHasTime)}
-            </span>
+            <SignalIcon name="clock" size={11} />
+            {dueText}
             {attachments > 0 ? (
-              <span className="inline-flex items-center gap-1">
-                <PaperclipIcon className="h-3.5 w-3.5" />
+              <>
+                <span className="sep">·</span>
+                <SignalIcon name="paperclip" size={11} />
                 {attachments}
-              </span>
+              </>
             ) : null}
+            <span className="sep">·</span>
+            {stampLabel(task.updatedAt)}
           </span>
         </button>
         {onDelete ? (
@@ -113,7 +116,7 @@ export function TaskCompactRow({
             onClick={onDelete}
             disabled={busy}
           >
-            <TrashIcon />
+            <SignalIcon name="trash" size={15} />
           </button>
         ) : null}
       </div>

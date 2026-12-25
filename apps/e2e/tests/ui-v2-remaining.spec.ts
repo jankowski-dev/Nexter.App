@@ -140,8 +140,11 @@ test('UI 2.0 covers Dashboard, Robots, Sandbox, Import, trade detail, borderless
 
   // Notes from Dashboard: title/body must be borderless on hover and focus.
   await page.locator('[data-note-row]').first().click();
-  const noteDrawer = page.locator('.drawer-panel');
+  const noteDrawer = page.locator('.ws-note-canvas');
   await expect(noteDrawer).toBeVisible();
+  if ((await noteDrawer.locator('textarea[aria-label="Текст заметки"]').count()) === 0) {
+    await noteDrawer.getByRole('button', { name: 'Редактировать' }).click();
+  }
   const noteTitle = noteDrawer.locator('input[aria-label="Заголовок заметки"]');
   await noteTitle.hover();
   await noteTitle.focus();
@@ -185,13 +188,13 @@ test('UI 2.0 covers Dashboard, Robots, Sandbox, Import, trade detail, borderless
   await page.goto('/workspace/tasks');
   await waitLoaded(page);
   await page.getByRole('button', { name: 'Новая задача' }).first().click();
-  const taskDrawer = page.locator('.drawer-panel');
+  const taskDrawer = page.locator('.ws-task-drawer');
   await expect(taskDrawer).toBeVisible();
-  const taskTitle = taskDrawer.locator('input[aria-label="Название"]');
+  const taskTitle = taskDrawer.locator('input[aria-label="Название задачи"]');
   await taskTitle.hover();
   await taskTitle.focus();
   const taskFieldStyles = await taskDrawer.evaluate((panel) => {
-    const title = panel.querySelector('input[aria-label="Название"]') as HTMLElement;
+    const title = panel.querySelector('input[aria-label="Название задачи"]') as HTMLElement;
     const body = panel.querySelector('textarea[aria-label="Описание"]') as HTMLElement;
     const read = (element: HTMLElement) => {
       const style = getComputedStyle(element);

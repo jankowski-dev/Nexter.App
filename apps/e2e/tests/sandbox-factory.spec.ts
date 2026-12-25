@@ -39,15 +39,14 @@ test('creates a strategy preset and configures one strategy for a replay', async
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/trading/sandbox');
-  await expect(page.getByRole('tab', { name: 'Песочница' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
-  await expect(page.getByRole('heading', { name: 'Журнал экспериментов' })).toBeVisible();
-  await expect(page.locator('.sandbox-v2.sandbox-v2--journal')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Песочница', exact: true })).toBeVisible();
+  await expect(page.locator('.fa-page')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Журнал прогонов/ }).first()).toBeVisible();
 
-  await page.getByRole('button', { name: /Библиотека стратегий/ }).click();
-  await expect(page.getByRole('heading', { name: 'Библиотека стратегий' })).toBeVisible();
+  await page.getByRole('button', { name: /^Стратегии и пресеты/ }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Стратегии и пресеты', exact: true }),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Новый пресет' }).first().click();
   const presetDrawer = page.getByRole('dialog', { name: 'Новый пресет' });
   await expect(presetDrawer).toBeVisible();
@@ -60,13 +59,13 @@ test('creates a strategy preset and configures one strategy for a replay', async
   await expect(presetCard).toBeVisible();
   await expect(presetCard).toContainText('Черновик');
 
-  await page.getByRole('button', { name: 'Журнал', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Журнал экспериментов' })).toBeVisible();
+  await page
+    .locator('.fa-tabs')
+    .getByRole('button', { name: /^Журнал прогонов/ })
+    .click();
+  await expect(page.getByRole('heading', { name: 'Песочница', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Новый прогон' }).first().click();
-  await expect(page.getByRole('heading', { name: 'Новый эксперимент' })).toBeVisible();
-  await expect(
-    page.getByText(/^Один прогон проверяет одну стратегию на сохранённых/),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Новый прогон', exact: true })).toBeVisible();
   const strategyTile = page.getByTestId('sandbox-v2-strategy-dca_dip');
   await expect(strategyTile).toBeVisible();
   await strategyTile.click();

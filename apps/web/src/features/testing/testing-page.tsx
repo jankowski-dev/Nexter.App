@@ -31,7 +31,7 @@ import { useRuntimeSettings, useTokenSettings } from '../settings/use-settings';
 import { WorkspaceMenu } from '../workspace/workspace-menu';
 import { filterBySearch } from '@/lib/search';
 import { useAutoDismissNotice } from '@/lib/use-auto-dismiss-notice';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Decimal } from 'decimal.js';
 import { useEffect, useState, type ReactNode } from 'react';
 import type {
@@ -44,15 +44,34 @@ import { BotDetailDrawer } from './bot-detail-drawer';
 import { BotFormDrawer, type BotFormState, type StaticProjection } from './bot-form-drawer';
 import { fetchSandboxPresets } from '../sandbox/sandbox-api';
 import { BotCard } from './bot-card';
+import { BotUptimeText } from './bot-uptime';
 import { StrategyIcon } from './strategy-icon';
+import {
+  fmt,
+  num,
+  signed,
+  SignalIcon,
+  SignalPageFrame,
+  SignalSearchInput,
+  SignalTokenAvatar,
+  tokenColor,
+} from '../trading/signal-trading-ui';
 import { formatStrategyParamValue, formToParams, paramsToForm } from './strategy-params';
 
-type Sort = 'pnl' | 'equity' | 'profitFactor';
+type Sort =
+  'pnl' | 'equity' | 'profitFactor' | 'today_desc' | 'total_desc' | 'budget_desc' | 'name';
 
 const sortOptions: Array<{ value: Sort; label: string }> = [
   { value: 'pnl', label: 'По PL' },
   { value: 'equity', label: 'По капиталу' },
   { value: 'profitFactor', label: 'По профит-фактору' },
+];
+
+const signalSortOptions: Array<{ value: Sort; label: string }> = [
+  { value: 'today_desc', label: 'По PL за сегодня' },
+  { value: 'total_desc', label: 'По PL за всё время' },
+  { value: 'budget_desc', label: 'По бюджету' },
+  { value: 'name', label: 'По имени' },
 ];
 
 type BotStatusFilter = 'all' | 'running' | 'stopped' | 'draft';
@@ -101,6 +120,16 @@ function emptyBotForm(
 }
 
 function compareBots(a: BotSummary, b: BotSummary, sort: Sort): number {
+  if (sort === 'name') return a.name.localeCompare(b.name);
+  if (sort === 'today_desc') {
+    return new Decimal(b.todayStats.plUsd).comparedTo(a.todayStats.plUsd);
+  }
+  if (sort === 'total_desc') {
+    return new Decimal(b.stats.totalPnlUsd).comparedTo(a.stats.totalPnlUsd);
+  }
+  if (sort === 'budget_desc') {
+    return new Decimal(b.budgetUsd).comparedTo(a.budgetUsd);
+  }
   if (sort === 'profitFactor') {
     const left = a.stats.profitFactor;
     const right = b.stats.profitFactor;
@@ -120,7 +149,7 @@ export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
   const signal = useSignalDesign();
   const queryClient = useQueryClient();
   const confirm = useConfirm();
-  const [sort, setSort] = useState<Sort>('pnl');
+  const [sort, setSort] = useState<Sort>(signal ? 'today_desc' : 'pnl');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<BotStatusFilter>('all');
   const [botDialogOpen, setBotDialogOpen] = useState(false);
@@ -147,6 +176,24 @@ export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
     queryKey: ['trading-bots'],
     queryFn: () => fetchTradingBots(false),
     refetchInterval: 15_000,
+  });
+  const botDetails = useQueries({
+    queries: ((bots.data?.data ?? []) as BotSummary[]).map((bot) => ({
+      queryKey: ['trading-bot', bot.id],
+      queryFn: () => fetchTradingBot(bot.id),
+      enabled: signal,
+      staleTime: 30_000,
+    })),
+  });
+  const tokensByBotId = new Map<string, string[]>();
+  ((bots.data?.data ?? []) as BotSummary[]).forEach((bot, index) => {
+    const detail = botDetails[index]?.data;
+    if (detail) {
+      tokensByBotId.set(
+        bot.id,
+        detail.tokens.filter((token) => token.enabled !== false).map((token) => token.symbol),
+      );
+    }
   });
   const watchlistGroups = useQuery({
     queryKey: ['watchlist-groups'],
@@ -222,9 +269,11 @@ export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
   const filteredBots = allBots.filter(
     (bot) => statusFilter === 'all' || bot.status === statusFilter,
   );
-  const sortedBots = filterBySearch(filteredBots, search, (bot) => [bot.name]).sort((a, b) =>
-    compareBots(a, b, sort),
-  );
+  const sortedBots = filterBySearch(filteredBots, search, (bot) => [
+    bot.name,
+    bot.strategy.name,
+    ...(tokensByBotId.get(bot.id) ?? []),
+  ]).sort((a, b) => compareBots(a, b, sort));
   const botsKpi = allBots.reduce(
     (acc, bot) => ({
       budget: acc.budget.plus(new Decimal(bot.stats.budgetUsd || '0')),
@@ -673,7 +722,252 @@ export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
 
   return (
     <>
-      {ui2 ? (
+      {signal ? (
+        <SignalPageFrame
+          active="robots"
+          title="Роботы"
+          actions={
+            <button type="button" className="fa-btn primary" onClick={openCreateBot}>
+              <SignalIcon name="plus" size={14} /> Добавить робота
+            </button>
+          }
+        >
+          {notice ? (
+            <div className="fa-inline-note warn" role="alert">
+              <SignalIcon name="info" size={14} />
+              <span>{actionError}</span>
+            </div>
+          ) : null}
+          <div className="fa-summary-strip">
+            <div className="fa-kpi">
+              <small>Роботов</small>
+              <b>{allBots.length}</b>
+              <span className="sub">
+                {botsKpi.running} работают · {botsKpi.stopped} остановлены
+              </span>
+            </div>
+            <div className="fa-kpi">
+              <small>Бюджет</small>
+              <b>{fmt(num(botsKpi.budget.toString()), 0)} $</b>
+              <span className="sub">суммарный лимит</span>
+            </div>
+            <div className="fa-kpi">
+              <small>Капитал</small>
+              <b>{fmt(num(botsKpi.capital.toString()))} $</b>
+              <span className="sub">текущая оценка</span>
+            </div>
+            <div className="fa-kpi">
+              <small>PL за всё время</small>
+              <b className={botsKpi.pnl.gt(0) ? 'pos' : botsKpi.pnl.lt(0) ? 'neg' : undefined}>
+                {signed(num(botsKpi.pnl.toString()))} $
+              </b>
+              <span className="sub">бумажный результат</span>
+            </div>
+          </div>
+          <div className="fa-toolbar">
+            <div className="fa-pill-row">
+              {statusFilterOptions.map((item) => {
+                const count = allBots.filter(
+                  (bot) => item.value === 'all' || bot.status === item.value,
+                ).length;
+                return (
+                  <button
+                    key={item.value}
+                    type="button"
+                    className={`fa-pill${statusFilter === item.value ? ' active' : ''}`}
+                    aria-pressed={statusFilter === item.value}
+                    data-testid={`robots-tab-${item.value}`}
+                    onClick={() => setStatusFilter(item.value)}
+                  >
+                    {item.label}
+                    <span className="c">{count}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <span className="fa-spacer" />
+            <SignalSearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder="Поиск робота или стратегии…"
+              ariaLabel="Поиск роботов"
+            />
+            <select
+              className="fa-select"
+              aria-label="Сортировка роботов"
+              value={sort}
+              onChange={(event) => setSort(event.target.value as Sort)}
+            >
+              {signalSortOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {bots.isPending ? (
+            <div className="fa-bot-grid">
+              <div className="fa-empty" style={{ gridColumn: '1 / -1' }}>
+                Загрузка роботов…
+              </div>
+            </div>
+          ) : bots.isError ? (
+            <div className="fa-bot-grid">
+              <div className="fa-empty" role="alert" style={{ gridColumn: '1 / -1' }}>
+                <b>Не удалось загрузить роботов</b>
+                {toRussianError(bots.error, 'Повторите позже')}{' '}
+                <button type="button" className="text-link" onClick={() => void bots.refetch()}>
+                  Повторить
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="fa-bot-grid">
+              {sortedBots.map((bot) => {
+                const running = bot.status === 'running';
+                const stopped = bot.status === 'stopped';
+                const today = num(bot.todayStats.plUsd);
+                const total = num(bot.stats.totalPnlUsd);
+                const budget = num(bot.budgetUsd);
+                const todayReturnPct = budget > 0 ? (today / budget) * 100 : 0;
+                const tokens = tokensByBotId.get(bot.id) ?? [];
+                const timeout = bot.evaluationTimeframe || '1h';
+                const statusLabel = running ? 'работает' : stopped ? 'остановлен' : 'черновик';
+                return (
+                  <div key={bot.id} className="fa-bot-card">
+                    <div className="head">
+                      <span
+                        className={`fa-ic-square ${running ? 'mint' : stopped ? 'rose' : 'lav'}`}
+                        style={{ width: 36, height: 36 }}
+                      >
+                        <SignalIcon name="robot" size={17} />
+                      </span>
+                      <div style={{ minWidth: 0 }}>
+                        <h4>{bot.name}</h4>
+                        <small>
+                          {bot.strategy.name} · {statusLabel} · {timeout} ·{' '}
+                          <BotUptimeText startedAt={bot.startedAt} running={running} />
+                        </small>
+                      </div>
+                      <div className="pl">
+                        <b className={today >= 0 ? 'pos' : 'neg'}>{signed(today)} $</b>
+                        <small>сегодня · {signed(todayReturnPct)}%</small>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      {tokens.map((symbol) => (
+                        <span
+                          key={symbol}
+                          className="fa-pill"
+                          style={{ height: 25, pointerEvents: 'none' }}
+                        >
+                          <SignalTokenAvatar symbol={symbol} color={tokenColor(symbol)} /> {symbol}
+                        </span>
+                      ))}
+                      <span className="fa-badge neutral" style={{ marginLeft: 'auto' }}>
+                        {timeout}
+                      </span>
+                    </div>
+                    <div className="metric-row">
+                      <div>
+                        <small>Бюджет</small>
+                        <b>{fmt(budget, 0)} $</b>
+                      </div>
+                      <div>
+                        <small>Капитал</small>
+                        <b>{fmt(num(bot.stats.equityUsd))} $</b>
+                      </div>
+                      <div>
+                        <small>PL всего</small>
+                        <b className={total >= 0 ? 'pos' : 'neg'}>{signed(total)} $</b>
+                      </div>
+                      <div>
+                        <small>PF</small>
+                        <b>
+                          {bot.stats.profitFactor !== null ? fmt(num(bot.stats.profitFactor)) : '—'}
+                        </b>
+                      </div>
+                      <div>
+                        <small>Позиций</small>
+                        <b>{bot.stats.openPositions}</b>
+                      </div>
+                      <div>
+                        <small>Сделок</small>
+                        <b>{bot.stats.tradesCount}</b>
+                      </div>
+                      <div>
+                        <small>Доля прибыльных</small>
+                        <b>
+                          {bot.stats.winRate !== null ? `${fmt(num(bot.stats.winRate))}%` : '—'}
+                        </b>
+                      </div>
+                      <div>
+                        <small>Сеть</small>
+                        <b>BSC</b>
+                      </div>
+                    </div>
+                    <div className="fa-main-action-bar">
+                      <button
+                        type="button"
+                        className="fa-btn sm"
+                        aria-label={`Открыть робота ${bot.name}`}
+                        onClick={() => openBotDetail(bot.id)}
+                      >
+                        Открыть
+                      </button>
+                      <button
+                        type="button"
+                        className="fa-btn sm"
+                        onClick={() => void openEditBot(bot)}
+                      >
+                        Изменить
+                      </button>
+                      <button
+                        type="button"
+                        className={`fa-btn sm ${running ? '' : 'soft'}`}
+                        disabled={busy}
+                        onClick={() =>
+                          running ? stopMutation.mutate(bot.id) : startMutation.mutate(bot.id)
+                        }
+                      >
+                        {running ? 'Остановить' : 'Запустить'}
+                      </button>
+                      <span className="fa-spacer" style={{ flex: 1 }} />
+                      <span className={`fa-badge ${running ? 'pos' : stopped ? 'neg' : 'lav'}`}>
+                        {running ? 'Работает' : stopped ? 'Остановлен' : 'Черновик'}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+              {sortedBots.length === 0 ? (
+                <div className="fa-empty" style={{ gridColumn: '1 / -1' }}>
+                  {allBots.length === 0 ? (
+                    <>
+                      <b>Роботов пока нет</b>
+                      Добавьте робота, выберите встроенную стратегию, токены и бюджет.
+                    </>
+                  ) : (
+                    <>
+                      <b>Роботы не найдены</b>
+                      Измените фильтр или создайте нового paper-робота.
+                    </>
+                  )}
+                </div>
+              ) : null}
+            </div>
+          )}
+
+          <div className="fa-inline-note">
+            <SignalIcon name="info" size={14} />
+            <span>
+              Paper-торговля использует только сохранённые котировки и не отправляет ордера на
+              биржу. Запуск и остановка робота меняют только локальное paper-состояние.
+            </span>
+          </div>
+        </SignalPageFrame>
+      ) : ui2 ? (
         <TradingSectionLayout
           pageTitle="Роботы"
           sectionTabs={sectionTabs}

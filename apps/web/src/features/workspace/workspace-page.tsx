@@ -6,14 +6,28 @@ import { useSignalDesign, useStudioDesign } from '@/lib/design';
 import { useUi2Scope } from '@/lib/ui-v2';
 import { cn } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { FilesPage } from '../files/files-page';
 import { NotesPage } from '../notes/notes-page';
 import { TasksPage } from '../tasks/tasks-page';
 import { VaultPage } from '../vault/vault-page';
+import { SignalIcon, type SignalIconName } from './signal-icons';
 import { workspaceTabIcons, workspaceTabs, type WorkspaceTab } from './workspace-tabs';
-import './signal-workspace.css';
+
+const signalTabPaths: Record<WorkspaceTab, string> = {
+  tasks: '/workspace/tasks',
+  notes: '/workspace/notes',
+  secrets: '/workspace/secrets',
+  files: '/workspace/files',
+};
+
+const signalTabIcons: Record<WorkspaceTab, SignalIconName> = {
+  tasks: 'task',
+  notes: 'notebook',
+  secrets: 'shield',
+  files: 'folder',
+};
 
 export function WorkspacePage({ tab }: { tab: WorkspaceTab }) {
   const navigate = useNavigate();
@@ -69,23 +83,27 @@ export function WorkspacePage({ tab }: { tab: WorkspaceTab }) {
     });
 
   const sectionTabs = signal ? (
-    <Tabs
-      value={tab}
-      onChange={changeTab}
-      ariaLabel="Разделы рабочего пространства"
-      options={workspaceTabs.map((item) => ({
-        value: item.value,
-        label: (
-          <span className="ws-tab-label">
-            <NavIcon name={workspaceTabIcons[item.value]} className="ws-tab-ic" />
+    <nav className="fa-tabs ws-tabs" aria-label="Подразделы рабочего пространства" role="tablist">
+      {workspaceTabs.map((item) => {
+        const active = item.value === tab;
+        return (
+          <Link
+            key={item.value}
+            to={signalTabPaths[item.value]}
+            role="tab"
+            aria-selected={active}
+            data-ws-tab={item.value}
+            className={`fa-tab ws-tab ${active ? 'active' : ''}`}
+          >
+            <SignalIcon name={signalTabIcons[item.value]} size={14} className="ws-tab-ic" />
             <span>{item.label}</span>
-            <span className="cnt" aria-hidden="true">
+            <span className="cnt" aria-hidden="true" data-ws-count={item.value}>
               {counts[item.value] ?? '…'}
             </span>
-          </span>
-        ),
-      }))}
-    />
+          </Link>
+        );
+      })}
+    </nav>
   ) : ui2 ? (
     <Tabs
       value={tab}
@@ -97,12 +115,12 @@ export function WorkspacePage({ tab }: { tab: WorkspaceTab }) {
     <SegmentedControl
       value={tab}
       onChange={changeTab}
-      options={workspaceTabs.map((tab) => ({
-        ...tab,
+      options={workspaceTabs.map((item) => ({
+        ...item,
         label: (
           <span className="inline-flex items-center gap-1.5">
-            <NavIcon name={workspaceTabIcons[tab.value]} className="h-4 w-4" />
-            {tab.label}
+            <NavIcon name={workspaceTabIcons[item.value]} className="h-4 w-4" />
+            {item.label}
           </span>
         ),
       }))}
@@ -113,8 +131,27 @@ export function WorkspacePage({ tab }: { tab: WorkspaceTab }) {
     />
   );
 
+  if (signal) {
+    return (
+      <>
+        {tab === 'tasks' ? (
+          <TasksPage search={search} onSearch={setSearch} sectionTabs={sectionTabs} />
+        ) : null}
+        {tab === 'notes' ? (
+          <NotesPage search={search} onSearch={setSearch} sectionTabs={sectionTabs} />
+        ) : null}
+        {tab === 'secrets' ? (
+          <VaultPage search={search} onSearch={setSearch} sectionTabs={sectionTabs} />
+        ) : null}
+        {tab === 'files' ? (
+          <FilesPage search={search} onSearch={setSearch} sectionTabs={sectionTabs} />
+        ) : null}
+      </>
+    );
+  }
+
   return (
-    <div className={cn(signal ? 'ws-page' : 'space-y-4', studio && 'studio-workspace')}>
+    <div className={cn('space-y-4', studio && 'studio-workspace')}>
       {tab === 'tasks' ? (
         <TasksPage search={search} onSearch={setSearch} sectionTabs={sectionTabs} />
       ) : null}

@@ -21,7 +21,7 @@ import {
   buildCommandPortfolioSummary,
 } from './trading-overview-command-model';
 import { CommandPositionsCard } from './trading-overview-command-positions';
-import { SignalJournalOperationsCard, SignalOverviewCapitalCard } from './signal-trading-overview';
+import { SignalOverviewPage } from './signal-overview-page';
 
 function useBotsOverview() {
   const bots = useQuery({
@@ -130,35 +130,24 @@ export function TradingOverviewCommand({
 
   if (signal) {
     return (
-      <div className="toc-root st-overview">
-        <div className="st-ov-top">
-          <SignalOverviewCapitalCard summary={summary} updatedAt={priceUpdatedAt} />
-          <CommandTradingCard summary={summary} />
-          <CommandBotsCard summary={botsOverview.summary} loading={botsOverview.loading} />
-        </div>
-
-        <CommandPositionsCard
-          summaries={summaries}
-          hiddenSummaries={hiddenSummaries}
-          logoByAsset={logoByAsset}
-          marketPriceByAsset={positionByAsset}
-          onBuy={(asset, marketPriceUsd) => onBuyTarget(asset, marketPriceUsd)}
-          onOpenOrder={onOpenOrder}
-          onSellOrders={onSellOrders}
-        />
-
-        <CommandMarketCard
-          entries={marketEntries}
-          defaultGroupId={defaultGroupId}
-          isLoading={marketLoading}
-          isError={market.isError}
-          onRetry={() => void market.refetch()}
-          onOpen={onOpenMarketToken}
-          onBuy={(entry) => onBuyTarget(entry.asset, entry.priceUsd)}
-        />
-
-        <SignalJournalOperationsCard />
-      </div>
+      <SignalOverviewPage
+        summaries={summaries}
+        hiddenSummaries={hiddenSummaries}
+        positions={positions}
+        cashUsd={cashUsd}
+        depositsUsd={depositsUsd}
+        closedPnlTodayUsd={closedPnlTodayUsd}
+        priceUpdatedAt={priceUpdatedAt}
+        defaultGroupId={defaultGroupId}
+        bots={botsOverview.summary.bots}
+        marketEntries={marketEntries}
+        marketLoading={marketLoading}
+        marketError={market.isError}
+        onBuyTarget={onBuyTarget}
+        onOpenMarketToken={onOpenMarketToken}
+        onSellOrders={onSellOrders}
+        onOpenOrder={onOpenOrder}
+      />
     );
   }
 

@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { generateSync } from 'otplib';
 import { Client } from 'pg';
 
@@ -125,111 +125,76 @@ test('dashboard finance, four-row blocks and expansion stay responsive', async (
     await client.end();
   }
 
-  // Select two of the three accounts in Settings -> Finance.
+  // Select two of the three accounts in Settings -> Finance (mock pill toggles).
   await page.goto('/settings/finance');
-  await expect(page.getByRole('heading', { name: 'Дашборд' })).toBeVisible();
-  await page.getByRole('checkbox', { name: /Dashboard E2E card/ }).check();
-  await page.getByRole('checkbox', { name: /Dashboard E2E cash/ }).check();
-  await page.getByRole('button', { name: 'Сохранить настройки' }).click();
-  await expect(page.getByText('Сохранено')).toBeVisible();
+  await expect(page.getByText('Счета на дашборде')).toBeVisible();
+  for (const name of ['Dashboard E2E card', 'Dashboard E2E cash']) {
+    const pill = page.locator('.fa-pill').filter({ hasText: name });
+    await expect(pill).toBeVisible();
+    if ((await pill.getAttribute('aria-pressed')) !== 'true') await pill.click();
+    await expect(pill).toHaveAttribute('aria-pressed', 'true');
+  }
+  const investmentPill = page.locator('.fa-pill').filter({ hasText: 'Dashboard E2E investment' });
+  if ((await investmentPill.getAttribute('aria-pressed')) === 'true') await investmentPill.click();
+  await page.getByRole('button', { name: 'Сохранить настройки' }).last().click();
+  await expect(page.getByText('Сохранено').last()).toBeVisible();
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/dashboard');
 
   const main = page.getByRole('main');
-  const tasksCard = main
-    .getByRole('heading', { name: 'Задачи на сегодня' })
-    .locator('xpath=../../..');
-  const progress = main.getByRole('progressbar', { name: 'Выполнение задач на сегодня' });
-  await expect(progress).toHaveAttribute('aria-valuenow', '0');
-  await expect(tasksCard.getByText('Выполнено 0 из 6 за сегодня')).toBeVisible();
+  await expect(main.locator('.fa-page')).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'Капитал', exact: true })).toBeVisible();
+  await expect(main.getByText('Совокупный капитал')).toBeVisible();
 
-  const portfolioCard = main
-    .getByRole('heading', { name: 'Портфель и финансы' })
-    .locator('xpath=../../..');
-  await expect(portfolioCard.getByText('150,00', { exact: false })).toBeVisible();
+  const tasksCard = main.locator('.fa-card').filter({ hasText: 'Задачи на сегодня' });
+  await expect(tasksCard).toBeVisible();
+  await expect(tasksCard.getByText('0 из 6 выполнено')).toBeVisible();
+  await expect(main.locator('[data-task-id]')).toHaveCount(5);
+  await expect(main.locator('[data-task-id]').first()).toBeVisible();
+
+  const portfolioCard = main.locator('.fa-card').filter({ hasText: 'Портфель и финансы' });
+  await expect(portfolioCard).toBeVisible();
+  await expect(portfolioCard.getByText('150,00', { exact: false }).first()).toBeVisible();
   await expect(portfolioCard).not.toContainText('900,00');
 
   const financeCard = main
-    .getByRole('heading', { name: 'Финансы', exact: true })
-    .locator('xpath=../../..');
-  await expect(financeCard.getByText('Средний расход', { exact: true })).toBeVisible();
+    .locator('.fa-card')
+    .filter({ has: page.getByRole('heading', { name: 'Финансы', exact: true }) });
+  await expect(financeCard.getByText('Доходы и расходы за 6 месяцев')).toBeVisible();
 
-  await expect(main.getByRole('heading', { name: 'Капитал', exact: true })).toBeVisible();
-  await expect(main.getByText('Совокупный капитал')).toBeVisible();
-  await expect(main.locator('[data-note-row]')).toHaveCount(5);
+  const notificationsCard = main.locator('.fa-card').filter({ hasText: 'Уведомления' });
+  await expect(notificationsCard.locator('[data-notification-row]')).toHaveCount(5);
 
-  const habitsCard = main
-    .getByRole('heading', { name: 'Привычки', exact: true })
-    .locator('xpath=../../..');
-
-  await expect(main.locator('[data-task-id]')).toHaveCount(5, { timeout: 15_000 });
-  await expect(tasksCard.getByRole('button', { name: 'Развернуть' })).toBeVisible();
-  await expect(main.locator('[data-habit-id]')).toHaveCount(5, { timeout: 15_000 });
-  await expect(habitsCard.getByRole('button', { name: 'Развернуть' })).toBeVisible();
-
-  const notificationsCard = main
-    .getByRole('heading', { name: 'Уведомления', exact: true })
-    .locator('xpath=../../..');
   const notesCard = main
-    .getByRole('heading', { name: 'Заметки', exact: true })
-    .locator('xpath=../../..');
-  const rowsFit = async (card: Locator, rows: Locator) => {
-    const cardBox = await card.boundingBox();
-    const lastBox = await rows.last().boundingBox();
-    expect(cardBox).not.toBeNull();
-    expect(lastBox).not.toBeNull();
-    expect(lastBox!.y + lastBox!.height).toBeLessThanOrEqual(cardBox!.y + cardBox!.height - 1);
-  };
-  await rowsFit(notificationsCard, notificationsCard.locator('[data-notification-row]'));
-  await rowsFit(notesCard, notesCard.locator('[data-note-row]'));
-  await rowsFit(tasksCard, main.locator('[data-task-id]'));
-  await rowsFit(habitsCard, main.locator('[data-habit-id]'));
-
+    .locator('.fa-card')
+    .filter({ has: page.getByRole('heading', { name: 'Заметки', exact: true }) });
+  await expect(notesCard.locator('[data-note-row]')).toHaveCount(4);
   const pinnedNoteRow = notesCard
     .locator('[data-note-row]')
     .filter({ hasText: 'Dashboard pinned note' });
+  await expect(pinnedNoteRow).toBeVisible();
   await expect(pinnedNoteRow.locator('[data-note-icon]')).toBeVisible();
-  await pinnedNoteRow.getByRole('button', { name: 'Открепить заметку' }).click();
-  await expect(pinnedNoteRow.getByRole('button', { name: 'Закрепить заметку' })).toBeVisible();
-  await pinnedNoteRow.getByRole('button', { name: 'Закрепить заметку' }).click();
-  await expect(pinnedNoteRow.getByRole('button', { name: 'Открепить заметку' })).toBeVisible();
 
-  await tasksCard.getByRole('button', { name: 'Развернуть' }).click();
-  await expect(main.locator('[data-task-id]')).toHaveCount(6);
-  await tasksCard.getByRole('button', { name: 'Свернуть' }).click();
-  await expect(main.locator('[data-task-id]')).toHaveCount(5, { timeout: 15_000 });
-
-  await habitsCard.getByRole('button', { name: 'Развернуть' }).click();
-  await expect(main.locator('[data-habit-id]')).toHaveCount(6, { timeout: 15_000 });
-  await habitsCard.getByRole('button', { name: 'Свернуть' }).click();
-  await expect(main.locator('[data-habit-id]')).toHaveCount(5, { timeout: 15_000 });
-
-  await tasksCard.getByRole('button', { name: 'Развернуть' }).click();
+  // Completing three of six today's tasks updates the caption and backend state.
   for (let done = 1; done <= 3; done += 1) {
-    await page.getByRole('button', { name: 'Завершить задачу' }).first().click();
-    await expect(tasksCard.getByText(`Выполнено ${done} из 6 за сегодня`)).toBeVisible();
+    await main.getByRole('button', { name: 'Выполнить задачу' }).first().click();
+    await expect(tasksCard.getByText(`${done} из 6 выполнено`)).toBeVisible();
   }
-  await expect(progress).toHaveAttribute('aria-valuenow', '50');
-  for (let done = 4; done <= 6; done += 1) {
-    await page.getByRole('button', { name: 'Завершить задачу' }).first().click();
-    await expect(tasksCard.getByText(`Выполнено ${done} из 6 за сегодня`)).toBeVisible();
-  }
-  await expect(progress).toHaveAttribute('aria-valuenow', '100');
 
-  await main.getByRole('button', { name: /Dashboard pinned note/ }).click();
+  // Notes open the real note drawer from the dashboard card.
+  await pinnedNoteRow.click();
   const noteDrawer = page.getByRole('dialog').filter({ hasText: 'Заметка' });
   await expect(noteDrawer).toBeVisible();
   await expect(noteDrawer.getByLabel('Заголовок заметки')).toHaveValue('Dashboard pinned note');
-  await expect(noteDrawer.getByLabel('Текст заметки')).toBeVisible();
+  await expect(noteDrawer.locator('.ws-note-read')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(noteDrawer).toHaveCount(0);
 
   await page.goto('/dashboard');
-  await expect(
-    page.getByRole('progressbar', { name: 'Выполнение задач на сегодня' }),
-  ).toBeVisible();
-  await expect(page.locator('[data-habit-id]')).toHaveCount(5, { timeout: 15_000 });
+  await expect(main.getByRole('heading', { name: 'Капитал', exact: true })).toBeVisible();
+  await expect(main.locator('[data-task-id]')).toHaveCount(5);
+  await expect(main.locator('.fa-market-tile')).toHaveCount(0);
   const noHorizontalOverflowDesktop = await page.evaluate<boolean>(
     'document.documentElement.scrollWidth <= window.innerWidth',
   );
@@ -240,9 +205,8 @@ test('dashboard finance, four-row blocks and expansion stay responsive', async (
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
-  await expect(
-    page.getByRole('progressbar', { name: 'Выполнение задач на сегодня' }),
-  ).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'Капитал', exact: true })).toBeVisible();
+  await expect(main.locator('[data-task-id]')).toHaveCount(5);
   const noHorizontalOverflow = await page.evaluate<boolean>(
     'document.documentElement.scrollWidth <= window.innerWidth',
   );

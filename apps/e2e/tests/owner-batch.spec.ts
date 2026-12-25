@@ -139,7 +139,7 @@ test('owner batch: finance modal concepts, capital settings, journal entry drawe
   await expect(html).toHaveAttribute('data-ui', 'v2');
   await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
 
-  // Finance overview cleanup + quick actions.
+  // Finance overview: real totals and the primary create action.
   await page.goto('/finance');
   await waitLoaded(page);
   await expect(page.locator('.capital-card')).toContainText('5 350,00');
@@ -150,81 +150,73 @@ test('owner batch: finance modal concepts, capital settings, journal entry drawe
   await page.waitForTimeout(200);
   await shot('finance-overview-ui2.png');
 
-  // Finance operation modal (expense) — Variant A.
-  await page.locator('.capital-card .quick-row').getByRole('button', { name: 'Расход' }).click();
-  const operationModal = page.locator('.drawer-panel.fin-modal');
+  // Finance operation modal (expense) in the airy mock modal shell.
+  await page.getByRole('button', { name: 'Новая операция' }).click();
+  const operationModal = page.locator('.modal.fin-operation-modal');
   await expect(operationModal).toBeVisible();
-  await expect(operationModal.locator('.fin-title')).toHaveText('Новая операция');
-  await expect(operationModal.locator('.fin-amount-hero')).toBeVisible();
-  await page.waitForTimeout(250);
-  const amountStyles = await operationModal.evaluate((panel) => {
-    const input = panel.querySelector('.fin-amount-hero .ui-input') as HTMLElement;
-    const style = getComputedStyle(input);
-    const modal = getComputedStyle(panel as HTMLElement);
-    return {
-      fontSize: style.fontSize,
-      borderTopWidth: style.borderTopWidth,
-      backgroundColor: style.backgroundColor,
-      modalRadius: modal.borderRadius,
-    };
-  });
-  expect(amountStyles).toMatchObject({
-    fontSize: '36px',
-    borderTopWidth: '0px',
-    backgroundColor: 'rgba(0, 0, 0, 0)',
-    modalRadius: '24px',
-  });
-  await operationModal.getByRole('button', { name: 'Категория: Без категории' }).click();
+  await expect(operationModal.getByLabel('Сумма')).toBeVisible();
+  await operationModal.getByRole('button', { name: /^Категория:/ }).click();
   await expect(operationModal.getByRole('listbox', { name: 'Категории' })).toBeVisible();
   await operationModal.getByRole('option', { name: /Продукты/ }).click();
   await expect(operationModal.getByRole('button', { name: 'Категория: Продукты' })).toBeVisible();
   await page.waitForTimeout(150);
   await shot('finance-modal-operation-ui2.png');
 
-  await operationModal.getByRole('button', { name: 'Перевод', exact: true }).click();
-  await expect(operationModal.locator('.fin-amount-hero--receive')).toBeVisible();
+  await operationModal.getByRole('tab', { name: 'Перевод', exact: true }).click();
+  await expect(operationModal.getByLabel('Откуда', { exact: true })).toBeVisible();
+  await expect(operationModal.getByLabel('Куда', { exact: true })).toBeVisible();
   await page.waitForTimeout(150);
   await shot('finance-modal-transfer-ui2.png');
   await page.keyboard.press('Escape');
   await expect(operationModal).toHaveCount(0);
 
-  // Finance accounts: summary block removed, new account modal Variant A.
+  // Finance accounts: new account modal.
   await page.goto('/finance/accounts');
   await waitLoaded(page);
   await expect(page.locator('.accounts-summary')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Новая операция' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Новый счёт' }).click();
-  const accountModal = page.locator('.drawer-panel.fin-modal');
-  await expect(accountModal.locator('.fin-title')).toHaveText('Новый счёт');
-  await expect(accountModal.locator('.fin-kind-card.is-active')).toContainText('Карта');
-  await expect(accountModal.locator('.fin-currency-tab.is-active')).toHaveText('BYN');
+  const accountModal = page.locator('.fin-account-modal');
+  await expect(accountModal).toBeVisible();
+  await expect(accountModal.getByLabel('Название счёта')).toBeVisible();
+  await expect(accountModal.locator('.m-kind-tile.active')).toContainText('Карта');
+  await expect(accountModal.getByRole('button', { name: 'BYN', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await page.waitForTimeout(150);
   await shot('finance-modal-account-ui2.png');
   await page.keyboard.press('Escape');
   await expect(accountModal).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Получить кредит' }).click();
-  const creditModal = page.locator('.drawer-panel.fin-modal');
-  await expect(creditModal.locator('.fin-title')).toHaveText('Получить кредит');
-  await expect(creditModal.locator('.fin-seg-card.is-active')).toContainText('Новый кредит');
+  await page.getByRole('button', { name: 'Получить кредит' }).first().click();
+  const creditModal = page.locator('.fin-credit-modal');
+  await expect(creditModal).toBeVisible();
+  await expect(creditModal.getByRole('tab', { name: 'Новый кредит' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
   await page.waitForTimeout(150);
   await shot('finance-modal-credit-ui2.png');
   await page.keyboard.press('Escape');
   await expect(creditModal).toHaveCount(0);
 
-  // Category modal Variant A.
+  // Category modal: create a category with a mock swatch.
   await page.getByTestId('finance-categories-tab').click();
-  await page.getByRole('button', { name: '+ Категория' }).first().click();
-  const categoryModal = page.locator('.drawer-panel.fin-modal');
-  await expect(categoryModal.locator('.fin-title')).toHaveText('Новая категория');
-  await categoryModal.locator('.fin-name-input').fill('Кафе');
-  await categoryModal.getByRole('button', { name: 'Цвет категории: Серый' }).click();
-  await categoryModal.getByRole('option', { name: 'Оранжевый' }).click();
-  await expect(categoryModal.locator('.fin-cat-preview')).toContainText('Кафе');
+  await page.getByRole('button', { name: 'Новая категория' }).first().click();
+  const categoryModal = page.locator('.fin-category-modal');
+  await expect(categoryModal).toBeVisible();
+  await categoryModal.getByLabel('Название категории').fill('Кафе');
+  await categoryModal
+    .getByRole('button', { name: /^Цвет #/ })
+    .nth(1)
+    .click();
+  await expect(categoryModal.getByLabel('Название категории')).toHaveValue('Кафе');
   await page.waitForTimeout(150);
   await shot('finance-modal-category-ui2.png');
-  await page.keyboard.press('Escape');
+  await categoryModal.getByRole('button', { name: 'Создать категорию' }).click();
   await expect(categoryModal).toHaveCount(0);
+  await expect(page.getByText('Кафе').first()).toBeVisible();
 
   // Capital settings block in Settings → Finance.
   await page.goto('/settings/finance');
@@ -248,22 +240,19 @@ test('owner batch: finance modal concepts, capital settings, journal entry drawe
   await expect(page.locator('.summary-strip')).toHaveCount(0);
   await expect(page.locator('.info-line')).toHaveCount(0);
 
-  // Trading Journal: entry drawer redesign and asset picker.
+  // Trading Journal: mock detail modal and the existing operation dialog asset picker.
   await page.goto('/trading/journal');
   await waitLoaded(page);
-  await page.getByRole('tab', { name: 'Ввод', exact: true }).click();
-  const journalRow = page.locator('.ui2-journal-row').first();
+  const journalRow = page.locator('.fa-list-row').first();
   await expect(journalRow).toBeVisible();
   await journalRow.click();
-  const entryDrawer = page.locator('.journal-entry-drawer');
-  await expect(entryDrawer).toBeVisible();
-  await expect(entryDrawer).toContainText('Сумма проводок');
-  await expect(entryDrawer).toContainText('Проводки');
-  await expect(entryDrawer).toContainText('Детали операции');
+  const entryModal = page.locator('.overlay .modal').filter({ hasText: 'Проводки' });
+  await expect(entryModal).toBeVisible();
+  await expect(entryModal).toContainText('Проводки');
   await page.waitForTimeout(150);
   await shot('journal-entry-drawer-ui2.png');
-  await page.keyboard.press('Escape');
-  await expect(entryDrawer).toHaveCount(0);
+  await entryModal.locator('.modal-x').click();
+  await expect(entryModal).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Новая операция' }).click();
   const manualModal = page.locator('.om-journal-modal');
@@ -286,12 +275,12 @@ test('owner batch: finance modal concepts, capital settings, journal entry drawe
   await page.keyboard.press('Escape');
   await expect(manualModal).toHaveCount(0);
 
-  // Mobile: Finance modals and entry drawer fit within 390px.
+  // Mobile: Finance modals fit within 390px without horizontal overflow.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/finance');
   await waitLoaded(page);
-  await page.locator('.capital-card .quick-row').getByRole('button', { name: 'Расход' }).click();
-  const mobileModal = page.locator('.drawer-panel.fin-modal');
+  await page.getByRole('button', { name: 'Новая операция' }).click();
+  const mobileModal = page.locator('.fin-operation-modal');
   await expect(mobileModal).toBeVisible();
   expect(
     await mobileModal.evaluate((panel) => panel.scrollWidth - panel.clientWidth),

@@ -2,6 +2,7 @@ import { NexterLogo } from '@/components/nexter-logo';
 import { Outlet } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { isSignalTheme, readTheme, subscribeUiPreference } from '@/lib/ui-preferences';
+import { DesignProvider } from '@/lib/design';
 import { AuthVisualProvider } from '@/features/auth/auth-visual';
 import { SignalAuthLayout } from './signal-auth-layout';
 
@@ -225,5 +226,9 @@ export function AuthLayout() {
     [],
   );
 
-  return <AuthVisualProvider>{signal ? <SignalAuthLayout /> : <AuthFrame />}</AuthVisualProvider>;
+  return (
+    <DesignProvider skin={signal ? 'signal' : 'studio'}>
+      <AuthVisualProvider>{signal ? <SignalAuthLayout /> : <AuthFrame />}</AuthVisualProvider>
+    </DesignProvider>
+  );
 }

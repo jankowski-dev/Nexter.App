@@ -205,26 +205,24 @@ test('Signal and studio appearances toggle, persist, keep dark visuals and retur
 
   const darkVisuals = await page.evaluate(() => {
     const main = document.querySelector('.signal-main') as HTMLElement | null;
-    const panel = document.querySelector('#main .sig-settings-panel') as HTMLElement | null;
-    const card = document.querySelector('#main .sig-settings-panel .ui-card') as HTMLElement | null;
+    const panel = document.querySelector('#main .fa-set-panel') as HTMLElement | null;
+    const title = document.querySelector('#main .fa-set-panel h2') as HTMLElement | null;
     const mainStyle = main ? getComputedStyle(main) : null;
     const panelStyle = panel ? getComputedStyle(panel) : null;
-    const cardStyle = card ? getComputedStyle(card) : null;
+    const titleStyle = title ? getComputedStyle(title) : null;
     return {
       mainBackground: mainStyle?.backgroundColor ?? '',
       panelBackground: panelStyle?.backgroundColor ?? '',
-      cardBackground: cardStyle?.backgroundColor ?? '',
-      cardBorder: cardStyle?.borderTopColor ?? '',
-      cardColor: cardStyle?.color ?? '',
+      panelBorder: panelStyle?.borderColor ?? '',
+      titleColor: titleStyle?.color ?? '',
       bgToken: getComputedStyle(document.documentElement).getPropertyValue('--nx-bg').trim(),
     };
   });
   expect(darkVisuals.bgToken).toBe('#0e1420');
   expect(darkVisuals.mainBackground).toBe('rgb(14, 20, 32)');
   expect(darkVisuals.panelBackground).toBe('rgb(21, 29, 43)');
-  expect(darkVisuals.cardBackground).toBe('rgba(0, 0, 0, 0)');
-  expect(darkVisuals.cardBorder).toBe('rgb(38, 50, 72)');
-  expect(darkVisuals.cardColor).toBe('rgb(236, 242, 255)');
+  expect(darkVisuals.panelBorder).toBe('rgb(38, 50, 72)');
+  expect(darkVisuals.titleColor).toBe('rgb(236, 242, 255)');
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/workspace/notes');

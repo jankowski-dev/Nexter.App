@@ -18,7 +18,6 @@ import { useQuery } from '@tanstack/react-query';
 import { Decimal } from 'decimal.js';
 import { TokenGroupPicker } from './token-groups';
 import { TokenPriceChart } from './token-price-chart';
-import '../trading/signal-trading.css';
 
 function changeValueTone(value: string | null): string {
   if (!value) return 'text-zinc-500';

@@ -70,11 +70,11 @@ test('bot create modal has no backtest action and the detail drawer keeps teleme
   });
 
   await page.goto('/trading');
-  await page.getByRole('tab', { name: 'Роботы', exact: true }).click();
+  await page.getByRole('link', { name: /^Роботы/ }).click();
   await expect(page.getByRole('heading', { name: 'Статистика роботов' })).toHaveCount(0);
-  await expect(page.getByTestId('robots-tab-all')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('robots-tab-all')).toHaveAttribute('aria-pressed', 'true');
   for (const label of ['Все роботы', 'Работают', 'Остановлены', 'Черновики']) {
-    await expect(page.getByRole('tab', { name: new RegExp(`^${label}`) })).toBeVisible();
+    await expect(page.getByRole('button', { name: new RegExp(`^${label}`) })).toBeVisible();
   }
   await page.getByRole('button', { name: 'Добавить робота' }).first().click();
 
@@ -113,18 +113,15 @@ test('bot create modal has no backtest action and the detail drawer keeps teleme
   expect(created.status()).toBe(201);
 
   await page.reload();
-  await page.getByRole('tab', { name: 'Роботы', exact: true }).click();
+  await page.getByRole('link', { name: /^Роботы/ }).click();
 
-  await expect(page.getByRole('button', { name: 'Настройки робота Telemetry bot' })).toBeVisible();
-  await expect(
-    page.getByRole('button', { name: 'Дублировать робота Telemetry bot' }),
-  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Открыть робота Telemetry bot' })).toBeVisible();
 
   await page.getByTestId('robots-tab-running').click();
-  await expect(page.getByTestId('robots-tab-running')).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByText('Ничего не найдено.')).toBeVisible();
+  await expect(page.getByTestId('robots-tab-running')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('Роботы не найдены')).toBeVisible();
   await page.getByTestId('robots-tab-all').click();
-  await expect(page.getByTestId('robots-tab-all')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('robots-tab-all')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: 'Открыть робота Telemetry bot' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Открыть робота Telemetry bot' }).click();
@@ -261,7 +258,7 @@ test('bot create modal has no backtest action and the detail drawer keeps teleme
   await expect(page.locator('html')).toHaveAttribute('data-design', 'signal');
   await expect(page.locator('html')).toHaveAttribute('data-ui', 'v2');
   await page.goto('/trading');
-  await page.getByRole('tab', { name: 'Роботы', exact: true }).click();
+  await page.getByRole('link', { name: /^Роботы/ }).click();
   await page.getByRole('button', { name: 'Открыть робота Telemetry bot', exact: true }).click();
   const ui2Detail = page.getByRole('dialog', { name: 'Telemetry bot', exact: true });
   await expect(ui2Detail).toBeVisible();

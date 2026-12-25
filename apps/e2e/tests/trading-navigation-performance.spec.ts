@@ -41,10 +41,10 @@ async function setupOwner(page: Page): Promise<void> {
 }
 
 const TAB_CONTENT: Record<string, { label: string; path: string; ready: string }> = {
-  overview: { label: 'Обзор', path: '/trading', ready: '.toc-root' },
-  tokens: { label: 'Токены', path: '/trading/tokens', ready: 'text=Список пуст' },
-  orders: { label: 'Ордера', path: '/trading/orders', ready: 'text=Закрытые ордера' },
-  journal: { label: 'Журнал', path: '/trading/journal', ready: 'text=Операций нет.' },
+  overview: { label: 'Обзор', path: '/trading', ready: '.fa-page' },
+  tokens: { label: 'Токены', path: '/trading/tokens', ready: '.fa-page' },
+  orders: { label: 'Ордера', path: '/trading/orders', ready: '.fa-page' },
+  journal: { label: 'Журнал', path: '/trading/journal', ready: '.fa-page' },
   statistics: {
     label: 'Статистика',
     path: '/trading/statistics',
@@ -53,12 +53,12 @@ const TAB_CONTENT: Record<string, { label: string; path: string; ready: string }
   robots: {
     label: 'Роботы',
     path: '/trading/robots',
-    ready: '[data-trading-content] .ui-card',
+    ready: '.fa-page',
   },
   sandbox: {
     label: 'Песочница',
     path: '/trading/sandbox',
-    ready: '[data-trading-content] .ui-card',
+    ready: '.fa-page',
   },
 };
 
@@ -81,7 +81,18 @@ async function clickTab(
   };
   page.on('request', onRequest);
   const started = Date.now();
-  await page.getByRole('tab', { name: target.label, exact: true }).click();
+  const tabLink = page
+    .locator('[data-trading-tabs-row]')
+    .getByRole('link', { name: new RegExp(`^${target.label}`) });
+  if ((await tabLink.count()) > 0) {
+    await tabLink.click();
+  } else {
+    // Sandbox uses its own sub-tabs (mock layout); return via the main Trading rail link.
+    await page
+      .getByRole('navigation', { name: 'Основная навигация' })
+      .getByRole('link', { name: 'Trading' })
+      .click();
+  }
   await waitReady(page, key);
   const ms = Date.now() - started;
   page.off('request', onRequest);

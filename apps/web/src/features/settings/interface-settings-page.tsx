@@ -8,6 +8,7 @@ import { useSettings, useUpdateSettings } from './use-settings';
 import { Select } from '@/components/ui/select';
 import { ChainToggle } from '@/components/chain-toggle';
 import { useAppLock } from '@/lib/app-lock';
+import { useSignalDesign } from '@/lib/design';
 import {
   DEFAULT_ACCENT_COLORS,
   idleLockOptions,
@@ -27,6 +28,7 @@ import {
 import { useWallet } from '@/lib/wallet-context';
 import { useEffect, useState } from 'react';
 import { toRussianError } from '@/lib/error-messages';
+import { SetRow, SignalLoading, SignalSaveBar } from './signal-settings-ui';
 
 function PollingSettingsCard() {
   const settings = useSettings();
@@ -125,9 +127,103 @@ function PollingSettingsCard() {
   );
 }
 
+function SignalPollingRows() {
+  const settings = useSettings();
+  const update = useUpdateSettings();
+  const [values, setValues] = useState<Record<string, string> | null>(null);
+
+  useEffect(() => {
+    if (!settings.data || values) return;
+    setValues({
+      dashboardPollSeconds: String(settings.data.dashboardPollSeconds),
+      portfolioPollSeconds: String(settings.data.portfolioPollSeconds),
+      watchlistPollSeconds: String(settings.data.watchlistPollSeconds),
+      reportsPollSeconds: String(settings.data.reportsPollSeconds),
+      notificationsPollSeconds: String(settings.data.notificationsPollSeconds),
+    });
+  }, [settings.data, values]);
+
+  if (settings.isPending || !values) return <SignalLoading label="Загружаю интервалы…" />;
+  if (settings.isError) {
+    return (
+      <div className="fa-inline-note warn" role="alert">
+        <span>{toRussianError(settings.error, 'Не удалось загрузить интервалы обновления')}</span>
+      </div>
+    );
+  }
+
+  const rows: Array<{ key: keyof typeof values; label: string; hint: string }> = [
+    {
+      key: 'dashboardPollSeconds',
+      label: 'Интервал дашборда',
+      hint: 'Как часто обновляется сводка на Dashboard · 5–300 секунд',
+    },
+    {
+      key: 'portfolioPollSeconds',
+      label: 'Интервал портфеля',
+      hint: 'Обновление текущих цен и стоимости портфеля · 5–300 секунд',
+    },
+    {
+      key: 'watchlistPollSeconds',
+      label: 'Интервал токенов',
+      hint: 'Обновление списка токенов и котировок · 5–600 секунд',
+    },
+    {
+      key: 'reportsPollSeconds',
+      label: 'Интервал статистики',
+      hint: 'Обновление отчётов и графиков · 5–600 секунд',
+    },
+    {
+      key: 'notificationsPollSeconds',
+      label: 'Интервал уведомлений',
+      hint: 'Как часто проверяются новые уведомления · 5–600 секунд',
+    },
+  ];
+
+  return (
+    <>
+      {rows.map((row) => (
+        <SetRow key={row.key} title={row.label} desc={row.hint}>
+          <input
+            className="fa-input"
+            style={{ width: 110 }}
+            inputMode="numeric"
+            aria-label={row.label}
+            autoComplete="off"
+            value={values[row.key]}
+            onChange={(event) =>
+              setValues((current) =>
+                current ? { ...current, [row.key]: event.target.value } : current,
+              )
+            }
+          />
+          <span className="fa-small fa-muted">сек</span>
+        </SetRow>
+      ))}
+      <SignalSaveBar
+        pending={update.isPending}
+        saved={update.isSuccess}
+        error={
+          update.isError ? toRussianError(update.error, 'Не удалось сохранить настройки') : null
+        }
+        onSave={() =>
+          update.mutate({
+            dashboardPollSeconds: Number(values.dashboardPollSeconds),
+            portfolioPollSeconds: Number(values.portfolioPollSeconds),
+            watchlistPollSeconds: Number(values.watchlistPollSeconds),
+            reportsPollSeconds: Number(values.reportsPollSeconds),
+            notificationsPollSeconds: Number(values.notificationsPollSeconds),
+          })
+        }
+      />
+    </>
+  );
+}
+
 export function InterfaceSettingsPage() {
   const appLock = useAppLock();
   const wallet = useWallet();
+  const signal = useSignalDesign();
   const settings = useSettings();
   const [theme, setTheme] = useState<ThemePreference>(() => readTheme());
   const [uiVersion, setUiVersion] = useState<UiVersion>(() => readUiVersion());
@@ -177,6 +273,206 @@ export function InterfaceSettingsPage() {
   function changeIdleMinutes(next: number) {
     writeIdleLockMinutes(next);
     setIdleMinutes(next);
+  }
+
+  if (signal) {
+    return (
+      <>
+        <h2>Интерфейс</h2>
+        <SetRow
+          noBorder
+          title="Оформление"
+          desc="Тема оболочки и поверхностей. Светлая — Signal Light, тёмная — Signal Dark."
+        >
+          <div className="fa-theme-row">
+            <button
+              type="button"
+              className={`theme-tile fa-theme-tile${theme === 'signal' ? ' active' : ''}`}
+              aria-label="Signal"
+              aria-pressed={theme === 'signal'}
+              onClick={() => changeTheme('signal')}
+            >
+              <span className="sw" style={{ background: '#f3f5f9' }}>
+                <i
+                  style={{
+                    position: 'absolute',
+                    inset: '7px 9px',
+                    background: '#fff',
+                    borderRadius: 5,
+                    display: 'block',
+                  }}
+                />
+                <i
+                  style={{
+                    position: 'absolute',
+                    left: 15,
+                    top: 15,
+                    width: 26,
+                    height: 5,
+                    background: '#1f4fff',
+                    borderRadius: 2,
+                    display: 'block',
+                  }}
+                />
+              </span>
+              <b>Светлая</b>
+              <small>{theme === 'signal' ? 'выбрана' : 'Signal Light'}</small>
+            </button>
+            <button
+              type="button"
+              className={`theme-tile fa-theme-tile${theme === 'signal-dark' ? ' active' : ''}`}
+              aria-label="Signal Dark"
+              aria-pressed={theme === 'signal-dark'}
+              onClick={() => changeTheme('signal-dark')}
+            >
+              <span className="sw" style={{ background: '#0e1420' }}>
+                <i
+                  style={{
+                    position: 'absolute',
+                    inset: '7px 9px',
+                    background: '#1b2536',
+                    borderRadius: 5,
+                    display: 'block',
+                  }}
+                />
+                <i
+                  style={{
+                    position: 'absolute',
+                    left: 15,
+                    top: 15,
+                    width: 26,
+                    height: 5,
+                    background: '#5b7cff',
+                    borderRadius: 2,
+                    display: 'block',
+                  }}
+                />
+              </span>
+              <b>Тёмная</b>
+              <small>{theme === 'signal-dark' ? 'выбрана' : 'Signal Dark'}</small>
+            </button>
+            <button
+              type="button"
+              className={`theme-tile fa-theme-tile${theme === 'studio' ? ' active' : ''}`}
+              aria-label="Студия"
+              aria-pressed={theme === 'studio'}
+              onClick={() => changeTheme('studio')}
+            >
+              <span className="sw" style={{ background: '#faf9ff' }}>
+                <i
+                  style={{
+                    position: 'absolute',
+                    inset: '7px 9px',
+                    background: '#f0edff',
+                    borderRadius: 5,
+                    display: 'block',
+                  }}
+                />
+                <i
+                  style={{
+                    position: 'absolute',
+                    left: 15,
+                    top: 15,
+                    width: 26,
+                    height: 5,
+                    background: '#6c4cf1',
+                    borderRadius: 2,
+                    display: 'block',
+                  }}
+                />
+              </span>
+              <b>Студия</b>
+              <small>{theme === 'studio' ? 'выбрана' : 'Studio'}</small>
+            </button>
+          </div>
+        </SetRow>
+
+        <SetRow
+          title="Акцентные цвета"
+          desc="Позитив и негатив используются для чисел, шкал и акцентных кнопок. Настройка хранится в этом браузере."
+        >
+          <div className="fa-swatch-row">
+            <input
+              type="color"
+              className="fa-swatch"
+              aria-label="Позитивный цвет"
+              value={accentColors.positive}
+              style={{ background: accentColors.positive }}
+              onChange={(event) => {
+                setAccentColors((current) => ({ ...current, positive: event.target.value }));
+                setColorsSaved(false);
+              }}
+            />
+            <span className="fa-small fa-muted">позитив</span>
+            <input
+              type="color"
+              className="fa-swatch"
+              aria-label="Негативный цвет"
+              value={accentColors.negative}
+              style={{ background: accentColors.negative }}
+              onChange={(event) => {
+                setAccentColors((current) => ({ ...current, negative: event.target.value }));
+                setColorsSaved(false);
+              }}
+            />
+            <span className="fa-small fa-muted">негатив</span>
+          </div>
+          <button
+            type="button"
+            className="fa-btn primary sm"
+            onClick={() => {
+              writeAccentColors(accentColors);
+              setColorsSaved(true);
+            }}
+          >
+            Сохранить цвета
+          </button>
+          <button
+            type="button"
+            className="fa-btn sm"
+            onClick={() => {
+              setAccentColors({ ...DEFAULT_ACCENT_COLORS });
+              writeAccentColors({ ...DEFAULT_ACCENT_COLORS });
+              setColorsSaved(true);
+            }}
+          >
+            Сбросить
+          </button>
+          {colorsSaved ? <span className="fa-small fa-muted">Сохранено</span> : null}
+        </SetRow>
+
+        <SetRow
+          title="UI 2.0"
+          desc="Signal всегда работает на UI 2.0. Переключатель действует только для Студии."
+        >
+          <span
+            className={`fa-badge ${
+              !signalTheme && !serverUiV2Enabled ? 'warn' : effectiveUiV2 ? 'pos' : 'neutral'
+            }`}
+          >
+            {!signalTheme && !serverUiV2Enabled
+              ? 'Недоступен'
+              : effectiveUiV2
+                ? 'Включён'
+                : 'Выключен'}
+          </span>
+        </SetRow>
+
+        <SetRow
+          title="Сеть кошелька"
+          desc="Выбирает сеть для WalletConnect, on-chain свапов и ручных операций."
+        >
+          <ChainToggle
+            value={wallet.chain}
+            onChange={wallet.selectChain}
+            className="fa-btn sm"
+            labelClassName=""
+          />
+        </SetRow>
+
+        <SignalPollingRows />
+      </>
+    );
   }
 
   return (

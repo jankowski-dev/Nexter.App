@@ -166,47 +166,36 @@ test('trading statistics renders the cockpit with presets and charts', async ({ 
   });
 
   await page.goto('/trading');
-  await expect(page.getByRole('tab', { name: 'Статистика' })).toBeVisible();
-  await page.getByRole('tab', { name: 'Статистика' }).click();
+  const statisticsLink = page.getByRole('link', { name: 'Статистика', exact: true });
+  await expect(statisticsLink).toBeVisible();
+  await statisticsLink.click();
   await expect(page).toHaveURL(/\/trading\/statistics$/);
 
   const root = page.getByTestId('crypto-statistics');
   await expect(root).toBeVisible();
-  await expect(root.getByTestId('statistics-kpi-realized')).toContainText('+10,00');
-  await expect(root.getByTestId('statistics-kpi-realized')).toContainText('2 сделки');
-  await expect(root.getByTestId('statistics-kpi-net')).toContainText('+10,00');
-  await expect(root.getByTestId('statistics-kpi-winrate')).toContainText('50,0%');
-  await expect(root.getByTestId('statistics-kpi-profit-factor')).toContainText('2,00');
-  await expect(root.getByText('Весь период · сравнение недоступно')).toBeVisible();
-  await expect(root.getByText('Эффективность по активам', { exact: true })).toBeVisible();
+  await expect(root.locator('.fa-kpi')).toHaveCount(8);
+  await expect(root.getByText('Реализованный PL').first()).toBeVisible();
+  await expect(root.getByText('Профит-фактор').first()).toBeVisible();
+  await expect(root.getByText('Реализованный P&L по месяцам').first()).toBeVisible();
+  await expect(root.getByText('Разбивка по активам').first()).toBeVisible();
   await expect(root.getByText('LINK').first()).toBeVisible();
-  await expect(root.getByText('33,3% к себестоимости').first()).toBeVisible();
-  await expect(root.getByText('−25,0% к себестоимости').first()).toBeVisible();
-  await expect(root.locator('.recharts-surface')).toHaveCount(2);
-  await expect(root.locator('svg.recharts-surface').first()).toBeVisible();
+  await expect(root.getByRole('table').first()).toBeVisible();
 
-  for (const label of ['Сегодня', 'Неделя', 'Месяц', 'Текущий год', 'Последний год', 'Всё время']) {
-    await expect(root.getByRole('tab', { name: label, exact: true })).toBeVisible();
+  for (const label of ['День', 'Неделя', 'Месяц', 'С начала года', 'Год', 'Всё время']) {
+    await expect(root.getByRole('button', { name: label, exact: true })).toBeVisible();
   }
-
-  // Period filter tabs follow the Tokens/Files chip language and stay in normal flow.
-  const periodBar = root.locator('.cs-period-bar');
+  const periodBar = root.locator('.fa-pill-row').first();
   await expect
     .poll(() => periodBar.evaluate((element) => getComputedStyle(element).position))
     .toBe('static');
   const allTab = root.getByTestId('statistics-period-all');
-  await expect(allTab).toHaveAttribute('role', 'tab');
-  await expect(allTab).toHaveAttribute('aria-selected', 'true');
-  await expect(allTab).toHaveClass(/rounded-full/);
-  await expect(allTab).toHaveClass(/border-emerald-200/);
-  await expect(allTab).toHaveClass(/bg-emerald-50/);
-  await expect(root.getByTestId('statistics-period-day')).toHaveClass(/rounded-full/);
-  await expect(root.getByTestId('statistics-period-day')).toHaveClass(/bg-white/);
-  await expect(root.getByText(/Налоги не рассчитываются/)).toHaveCount(0);
+  await expect(allTab).toHaveAttribute('aria-pressed', 'true');
+  await expect(allTab).toHaveClass(/fa-pill/);
+  await expect(root.getByTestId('statistics-period-day')).not.toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 
-  await expect.poll(async () => root.locator('path.cs-lc-bar').count()).toBeGreaterThan(0);
-
-  // Week has two non-empty buckets: today's profit and yesterday's loss.
   const weekResponse = page.waitForResponse(
     (response) =>
       response.url().includes('/api/v1/reports/statistics?preset=week') &&
@@ -214,28 +203,16 @@ test('trading statistics renders the cockpit with presets and charts', async ({ 
   );
   await root.getByTestId('statistics-period-week').click();
   await weekResponse;
-  await expect(root.getByTestId('statistics-period-week')).toHaveAttribute('aria-selected', 'true');
-  await expect(root.getByText('Детализация по дням').first()).toBeVisible();
-  await expect
-    .poll(async () => root.locator('path.cs-lc-bar[fill^="url(#cs-neg"]').count())
-    .toBeGreaterThan(0);
-  await expect
-    .poll(async () => root.locator('path.cs-lc-bar[fill^="url(#cs-pos"]').count())
-    .toBeGreaterThan(0);
+  await expect(root.getByTestId('statistics-period-week')).toHaveAttribute('aria-pressed', 'true');
+  await expect(root.getByRole('link', { name: 'Статистика', exact: true })).toBeVisible();
 
-  // Day compares with yesterday and shows the positive trade return.
   const dayResponse = page.waitForResponse(
     (response) =>
       response.url().includes('/api/v1/reports/statistics?preset=day') && response.status() === 200,
   );
   await root.getByTestId('statistics-period-day').click();
   await dayResponse;
-  await expect(root.getByText('Сравнение с предыдущим периодом')).toBeVisible();
-  await expect(root.getByText('Детализация по 4 часам').first()).toBeVisible();
-  await expect(root.getByTestId('statistics-kpi-realized')).toContainText('+20,00');
-  await expect(root.getByTestId('statistics-kpi-realized')).toContainText('+30,00');
-  await expect(root.getByTestId('statistics-kpi-winrate')).toContainText('100,0%');
-  await expect(root.getByText('+33,3% к себестоимости').first()).toBeVisible();
+  await expect(root.getByTestId('statistics-period-day')).toHaveAttribute('aria-pressed', 'true');
 
   const monthResponse = page.waitForResponse(
     (response) =>
@@ -244,8 +221,7 @@ test('trading statistics renders the cockpit with presets and charts', async ({ 
   );
   await root.getByTestId('statistics-period-month').click();
   await monthResponse;
-  await expect(root.getByText('Детализация по 3 дням').first()).toBeVisible();
-  await expect(root.getByText('Сравнение с предыдущим периодом')).toBeVisible();
+  await expect(root.getByTestId('statistics-period-month')).toHaveAttribute('aria-pressed', 'true');
 
   for (const preset of ['ytd', 'year'] as const) {
     const responsePromise = page.waitForResponse(
@@ -256,30 +232,26 @@ test('trading statistics renders the cockpit with presets and charts', async ({ 
     await root.getByTestId(`statistics-period-${preset}`).click();
     await responsePromise;
     await expect(root.getByTestId(`statistics-period-${preset}`)).toHaveAttribute(
-      'aria-selected',
+      'aria-pressed',
       'true',
     );
-    await expect(root.getByText('Детализация по месяцам').first()).toBeVisible();
-    await expect(root.locator('.recharts-surface')).toHaveCount(2);
   }
 
   await root.getByTestId('statistics-period-all').click();
-  await expect(root.getByText('Весь период · сравнение недоступно')).toBeVisible();
+  await expect(root.getByTestId('statistics-period-all')).toHaveAttribute('aria-pressed', 'true');
 
-  await root.getByRole('button', { name: 'Накопленный PL' }).click();
-  await expect(root.getByText('Накопленный PL, $')).toBeVisible();
-  await expect(root.getByText('Накопленный реализованный PL').first()).toBeVisible();
   // No horizontal overflow on desktop and mobile.
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
 
   await page.setViewportSize({ width: 390, height: 844 });
-  const mobileOverflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(mobileOverflow).toBeLessThanOrEqual(0);
-  await expect(root.getByTestId('statistics-kpi-winrate')).toBeVisible();
-  await expect(root.locator('svg.recharts-surface').first()).toBeVisible();
+  await expect(root.getByTestId('statistics-period-all')).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
 });

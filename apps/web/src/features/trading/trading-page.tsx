@@ -12,10 +12,13 @@ import { SectionTabs } from '@/components/section-tabs';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { LoadingRows } from '@/components/ui/states';
 import { Tabs } from '@/components/ui/tabs';
-import { useStudioDesign } from '@/lib/design';
+import { useSignalDesign, useStudioDesign } from '@/lib/design';
 import { useUi2Scope } from '@/lib/ui-v2';
 import { JournalPage, fetchAllJournalTransactions } from '../journal/journal-page';
+import { SignalJournalPage } from '../journal/signal-journal-page';
+import { SignalCryptoStatisticsPage } from '../statistics/signal-crypto-statistics-page';
 import { OrdersPage, fetchAllClosedGroups } from '../orders/orders-page';
+import { SignalOrdersPage } from '../orders/signal-orders-page';
 import { SandboxPage } from '../sandbox/sandbox-page';
 import { SandboxV2Page } from '../sandbox/sandbox-v2-page';
 import { TestingPage } from '../testing/testing-page';
@@ -137,6 +140,7 @@ export function TradingPage({ tab }: { tab: TradingTab }) {
     if (next === 'tokens') void prefetchTokensData(queryClient);
   }
   const studio = useStudioDesign();
+  const signal = useSignalDesign();
   const ui2 = useUi2Scope();
   const routeByTab: Record<
     TradingTab,
@@ -185,6 +189,28 @@ export function TradingPage({ tab }: { tab: TradingTab }) {
       variant={studio ? 'underline' : 'default'}
     />
   );
+
+  if (signal) {
+    if (tab === 'tokens') {
+      return <WatchlistPage embedded sectionTabs={sectionTabs} />;
+    }
+    if (tab === 'orders') {
+      return <SignalOrdersPage />;
+    }
+    if (tab === 'journal') {
+      return <SignalJournalPage />;
+    }
+    if (tab === 'robots') {
+      return <TestingPage sectionTabs={sectionTabs} />;
+    }
+    if (tab === 'sandbox') {
+      return <SandboxV2Page sectionTabs={sectionTabs} />;
+    }
+    if (tab === 'statistics') {
+      return <SignalCryptoStatisticsPage />;
+    }
+    return <TradingOverview />;
+  }
 
   if (ui2) {
     if (tab === 'tokens') {

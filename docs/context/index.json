@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "Nexter",
-  "updatedAt": "2026-12-25T14:36:00Z",
+  "updatedAt": "2026-12-25T18:30:00Z",
   "owner": "single-owner private finance app",
   "production": {
     "url": "https://nexter.up.railway.app",
@@ -35,17 +35,19 @@
     "signalShell": "apps/web/src/app/signal-shell.tsx",
     "healthApi": "apps/api/src/modules/health-data/health-data.controller.ts",
     "healthWeb": "apps/web/src/features/health/health-page.tsx",
-    "signalPageSpec": "docs/superpowers/specs/2026-12-25-signal-page-redesign-design.md"
+    "signalPageSpec": "docs/superpowers/specs/2026-12-25-signal-page-redesign-design.md",
+    "signalMockCss": "apps/web/src/signal-mock.css",
+    "signalMockOverridesCss": "apps/web/src/signal-mock-overrides.css"
   },
   "currentBatch": {
     "date": "2026-12-25",
     "name": "Airy Signal page-level redesign",
     "plan": "docs/superpowers/specs/2026-12-25-signal-page-redesign-design.md",
-    "status": "deployed and verified in production (2026-12-25)",
+    "status": "in-flight — literal mock port verified locally; push/deploy pending",
     "migration": "none (68 migrations unchanged)",
-    "preDeployBackup": "C:\\Users\\user\\nexter-backups\\nexter-2026-12-25T14-10-21-000Z.dump.enc",
-    "backupDumpSha256": "ffb5b632bef7a5d1179534a1eb534127a53196c4687af52f1088e0860b630822",
-    "backupEncryptedSha256": "7b27a5e3cc5a417d065d8448cdad0b5b713cbe11e4dca9cd0870bf91f19f2502",
+    "preDeployBackup": "C:\\Users\\user\\nexter-backups\\nexter-2026-12-25T18-10-10-000Z.dump.enc",
+    "backupDumpSha256": "6025cbe04388266ce65996d94430da776b3b21f84cee81e7688c9eec48a38bb8",
+    "backupEncryptedSha256": "8c61051842230fca0868ea60a7919391be4d71f444b0981288ab1c77159d367c",
     "rollbackDeployment": "54780a0c-aca9-4b4c-8a18-895fe78cfc59",
     "rollbackCodeCommit": "b4e721e",
     "codeCommit": "8f7f346",
@@ -53,7 +55,13 @@
     "webBundle": "assets/index-JPHDg5tY.js",
     "webCss": "assets/index-DrVblT5c.css"
   },
-  "localFollowUp": null,
+  "localFollowUp": {
+    "branch": "fix/signal-mock-fidelity",
+    "status": "verified locally; deploy pending",
+    "webBundle": "assets/index-e5Z1XPh-.js",
+    "webCss": "assets/index-IbdFCAfU.css",
+    "backup": "C:\\Users\\user\\nexter-backups\\nexter-2026-12-25T18-10-10-000Z.dump.enc"
+  },
   "uiV2": {
     "localStorageKey": "nexter-ui-version",
     "values": ["legacy", "v2"],

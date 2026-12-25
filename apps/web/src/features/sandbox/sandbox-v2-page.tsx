@@ -4,9 +4,11 @@ import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { toRussianError } from '@/lib/error-messages';
 import { useAutoDismissNotice } from '@/lib/use-auto-dismiss-notice';
+import { useSignalDesign } from '@/lib/design';
 import { useMemo, useState, type ReactNode } from 'react';
 import type { BotStrategyTemplate, SandboxPreset, SandboxReplayDetail } from '@nexter/contracts';
 import { TradingSectionLayout } from '../trading/trading-section-layout';
+import { SignalIcon, SignalPageFrame } from '../trading/signal-trading-ui';
 import {
   useSandboxPresets,
   useSandboxStatus,
@@ -47,6 +49,7 @@ export function SandboxV2Page({ sectionTabs }: { sectionTabs?: ReactNode }) {
   const [wizardStep, setWizardStep] = useState(1);
   const [wizardPreset, setWizardPreset] = useState<SandboxV2PresetLink | null>(null);
   const [flashNotice, setFlashNotice] = useState<string | null>(null);
+  const signal = useSignalDesign();
 
   useAutoDismissNotice(flashNotice, () => setFlashNotice(null), 8000);
 
@@ -57,11 +60,92 @@ export function SandboxV2Page({ sectionTabs }: { sectionTabs?: ReactNode }) {
   );
 
   const modeBadge = <Badge tone="info">historical-paper · виртуальные деньги</Badge>;
-  const frame = (content: ReactNode) => (
-    <TradingSectionLayout pageTitle="Песочница" sectionTabs={sectionTabs} headerActions={modeBadge}>
-      <div className="sandbox-v2-page">{content}</div>
-    </TradingSectionLayout>
+  const signalTitle: Record<SandboxV2Screen, string> = {
+    journal: 'Песочница',
+    library: 'Стратегии и пресеты',
+    wizard: 'Новый прогон',
+    tokens: 'Токены и покрытие',
+    report: 'Прогон',
+  };
+  const sandboxSubTabs = (
+    <nav className="fa-tabs" aria-label="Подразделы">
+      <button
+        type="button"
+        className={`fa-tab${screen === 'journal' ? ' active' : ''}`}
+        onClick={() => setScreen('journal')}
+      >
+        Журнал прогонов
+      </button>
+      <button
+        type="button"
+        className={`fa-tab${screen === 'library' ? ' active' : ''}`}
+        onClick={() => setScreen('library')}
+      >
+        Стратегии и пресеты
+        <span className="cnt">{presets.data?.presets.length ?? 0}</span>
+      </button>
+      <button
+        type="button"
+        className={`fa-tab${screen === 'wizard' ? ' active' : ''}`}
+        onClick={openNewWizard}
+      >
+        Новый прогон
+      </button>
+      <button
+        type="button"
+        className={`fa-tab${screen === 'tokens' ? ' active' : ''}`}
+        onClick={() => openTokens('journal')}
+      >
+        Токены и покрытие
+        <span className="cnt">{tokensQuery.data?.tokens.length ?? 0}</span>
+      </button>
+    </nav>
   );
+  const signalActions =
+    screen === 'journal' ? (
+      <>
+        <button type="button" className="fa-btn" onClick={() => setScreen('library')}>
+          <SignalIcon name="grid" size={14} /> Пресеты
+        </button>
+        <button type="button" className="fa-btn" onClick={() => openTokens('journal')}>
+          <SignalIcon name="chart" size={14} /> Покрытие
+        </button>
+        <button type="button" className="fa-btn primary" onClick={openNewWizard}>
+          <SignalIcon name="plus" size={14} /> Новый прогон
+        </button>
+      </>
+    ) : screen === 'library' ? (
+      <button type="button" className="fa-btn" onClick={() => setScreen('journal')}>
+        Журнал прогонов
+      </button>
+    ) : screen === 'wizard' || screen === 'tokens' ? (
+      <button type="button" className="fa-btn" onClick={() => setScreen('journal')}>
+        Журнал прогонов
+      </button>
+    ) : null;
+  const frame = (content: ReactNode) => {
+    if (signal) {
+      return (
+        <SignalPageFrame
+          active="sandbox"
+          title={signalTitle[screen]}
+          actions={signalActions ?? undefined}
+          tabs={sandboxSubTabs}
+        >
+          {content}
+        </SignalPageFrame>
+      );
+    }
+    return (
+      <TradingSectionLayout
+        pageTitle="Песочница"
+        sectionTabs={sectionTabs}
+        headerActions={modeBadge}
+      >
+        <div className="sandbox-v2-page">{content}</div>
+      </TradingSectionLayout>
+    );
+  };
 
   if (status.isPending) {
     return frame(<LoadingRows rows={4} />);

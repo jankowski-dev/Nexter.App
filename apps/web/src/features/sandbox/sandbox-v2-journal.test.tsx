@@ -136,33 +136,29 @@ beforeEach(() => {
 describe('sandbox v2 journal', () => {
   it('renders the journal header, KPIs, filters and empty state', () => {
     const html = renderJournal();
-    expect(html).toContain('Журнал экспериментов');
-    expect(html).toContain('Библиотека стратегий');
-    expect(html).toContain('Новый прогон');
-    expect(html).toContain('Всего прогонов');
+    expect(html).toContain('fa-page-content');
+    expect(html).toContain('fa-summary-strip');
+    expect(html).toContain('fa-kpi');
+    expect(html).toContain('Прогонов');
     expect(html).toContain('Средняя доходность');
-    expect(html).toContain('Лучший результат');
+    expect(html).toContain('Лучший прогон');
+    expect(html).toContain('Избранные');
     expect(html).toContain('Завершённые');
     expect(html).toContain('В работе');
     expect(html).toContain('Ошибки');
-    expect(html).toContain('Избранные');
-    expect(html).toContain('Прогонов пока нет');
-    expect(html).toContain('ui-card');
-    expect(html).toContain('sandbox-v2');
-    // Journal workspace polish: header glyph, unified KPI panel and board with toolbar.
-    expect(html).toContain('sandbox-v2-head-glyph');
-    expect(html).toContain('sandbox-v2-journal-stats');
-    expect(html).toContain('sandbox-v2-journal-board');
-    expect(html).toContain('История экспериментов');
-    expect(html).toContain('Показано 0 из 0');
+    expect(html).toContain('fa-toolbar');
+    expect(html).toContain('fa-pill');
+    expect(html).toContain('Прогонов не найдено');
+    expect(html).toContain('Запустите новый исторический прогон.');
+    expect(html).toContain('fa-inline-note');
   });
 
   it('shows loading KPIs without crashing while replay history is pending', () => {
     mockedReplays.mockReturnValue(replaysResult({ isPending: true, data: undefined }));
     const html = renderJournal();
-    expect(html).toContain('Журнал экспериментов');
-    expect(html).toContain('Загрузка');
-    expect(html).toContain('ui-card');
+    expect(html).toContain('fa-page-content');
+    expect(html).toContain('fa-summary-strip');
+    expect(html).toContain('Загрузка прогонов');
   });
 
   it('shows a Russian error with retry', () => {
@@ -223,13 +219,13 @@ describe('sandbox v2 journal', () => {
     expect(html).toContain('Импульсный пробой');
     expect(html).toContain('AAA');
     expect(html).toContain('Завершён');
-    expect(html).toContain('В очереди');
+    expect(html).toContain('В работе');
     expect(html).toContain('Ошибка');
     expect(html).toContain('Недостаточно свечей 1h');
-    expect(html).toContain('В избранное');
-    expect(html).toContain('Перспективный');
+    expect(html).toContain('Убрать из избранного');
+    expect(html).toContain('Хорошо');
     expect(html).toContain('+4,20%');
     expect(html).not.toContain('Старый архив');
-    expect(html).toContain('sandbox-v2-run');
+    expect(html).toContain('fa-run-card');
   });
 });

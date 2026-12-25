@@ -6,14 +6,19 @@ import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { createTask, fetchTasks, updateTask } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
 import { useSignalDesign } from '@/lib/design';
+import { localDateKey } from '@/lib/tasks';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import type { Task, TaskStatus } from '@nexter/contracts';
 import { TaskCalendar } from './task-calendar';
 import { TaskDialog } from './task-dialog';
 import { TaskCompactRow } from './task-row';
-import { WorkspaceToolbar } from '../workspace/workspace-toolbar';
+import { WorkspaceToolbar, WorkspaceViewToggle } from '../workspace/workspace-toolbar';
 import { WorkspaceHeader } from '../workspace/workspace-header';
+import { WorkspaceMenu } from '../workspace/workspace-menu';
+import { SignalIcon } from '../workspace/signal-icons';
+import { SignalConfirm } from '../workspace/signal-overlays';
+import { addDays, todayKey } from '../workspace/signal-utils';
 
 type TaskFilter = 'all' | 'open' | 'done';
 type TaskView = 'list' | 'calendar';
@@ -37,6 +42,12 @@ const taskSorts: ReadonlyArray<{ value: TaskSort; label: string }> = [
   { value: 'due', label: 'По дате' },
 ];
 
+const signalTaskSorts: ReadonlyArray<{ value: TaskSort; label: string }> = [
+  { value: 'due', label: 'По сроку' },
+  { value: 'updated', label: 'По изменению' },
+  { value: 'created', label: 'По созданию' },
+];
+
 interface TaskDrawerState {
   task: Task | null;
   initialDue?: string;
@@ -56,6 +67,20 @@ function monthRange(month: Date): { from: string; to: string } {
   return { from: start.toISOString(), to: end.toISOString() };
 }
 
+function compareTasks(sort: TaskSort, direction: 'asc' | 'desc') {
+  const multiplier = direction === 'asc' ? 1 : -1;
+  return (left: Task, right: Task): number => {
+    if (sort === 'due') {
+      if (!left.dueAt && !right.dueAt) return 0;
+      if (!left.dueAt) return 1;
+      if (!right.dueAt) return -1;
+      return left.dueAt.localeCompare(right.dueAt) * multiplier;
+    }
+    const field = sort === 'updated' ? 'updatedAt' : 'createdAt';
+    return left[field].localeCompare(right[field]) * multiplier;
+  };
+}
+
 export function TasksPage({
   search,
   onSearch,
@@ -72,21 +97,25 @@ export function TasksPage({
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
   );
   const [filter, setFilter] = useState<TaskFilter>('open');
-  const [sort, setSort] = useState<TaskSort>('updated');
-  const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
+  const [sort, setSort] = useState<TaskSort>(signal ? 'due' : 'updated');
+  const [direction, setDirection] = useState<'asc' | 'desc'>(signal ? 'asc' : 'desc');
   const [drawer, setDrawer] = useState<TaskDrawerState | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Task | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const range = view === 'calendar' ? monthRange(month) : null;
   const tasks = useQuery({
-    queryKey: ['tasks', view, search, range?.from ?? null, range?.to ?? null],
+    queryKey: signal
+      ? ['tasks', 'signal', search]
+      : ['tasks', view, search, range?.from ?? null, range?.to ?? null],
     queryFn: () =>
-      fetchTasks({
-        search: search || undefined,
-        ...(range ?? {}),
-        limit: view === 'calendar' ? 500 : 200,
-      }),
+      signal
+        ? fetchTasks({ search: search || undefined, limit: 500 })
+        : fetchTasks({
+            search: search || undefined,
+            ...(range ?? {}),
+            limit: view === 'calendar' ? 500 : 200,
+          }),
   });
 
   const invalidate = () => {
@@ -167,18 +196,12 @@ export function TasksPage({
   }
 
   const rows = tasks.data?.data ?? [];
-  const visibleRows = rows.filter((task) => filter === 'all' || task.status === filter);
-  const sortedRows = [...visibleRows].sort((left, right) => {
-    const multiplier = direction === 'asc' ? 1 : -1;
-    if (sort === 'due') {
-      if (!left.dueAt && !right.dueAt) return 0;
-      if (!left.dueAt) return 1;
-      if (!right.dueAt) return -1;
-      return left.dueAt.localeCompare(right.dueAt) * multiplier;
-    }
-    const field = sort === 'updated' ? 'updatedAt' : 'createdAt';
-    return left[field].localeCompare(right[field]) * multiplier;
+  const visibleRows = rows.filter((task) => {
+    if (filter === 'all') return true;
+    if (filter === 'done') return task.status === 'done';
+    return task.status !== 'done';
   });
+  const sortedRows = [...visibleRows].sort(compareTasks(sort, direction));
   const now = new Date();
 
   function changeSort(next: TaskSort): void {
@@ -190,12 +213,247 @@ export function TasksPage({
     setDirection('asc');
   }
 
+  function toggleDirection(): void {
+    setDirection((current) => (current === 'asc' ? 'desc' : 'asc'));
+  }
+
+  if (signal) {
+    const today = todayKey();
+    const openCount = rows.filter((task) => task.status !== 'done').length;
+    const doneCount = rows.filter((task) => task.status === 'done').length;
+    const filterOptions = [
+      { value: 'open' as const, label: 'Открытые', count: openCount },
+      { value: 'done' as const, label: 'Выполненные', count: doneCount },
+      { value: 'all' as const, label: 'Все задачи', count: rows.length },
+    ];
+    const controls = (
+      <div className="ws-controls">
+        <WorkspaceMenu
+          label="Фильтр"
+          signalIcon="filter"
+          icon={null}
+          value={filter}
+          options={filterOptions}
+          onChange={setFilter}
+        />
+        <WorkspaceMenu
+          label="Сортировка"
+          signalIcon="sortAsc"
+          icon={null}
+          value={sort}
+          options={signalTaskSorts}
+          onChange={changeSort}
+        />
+        <button
+          type="button"
+          className="ws-icon-btn ws-dir-btn"
+          data-dir={direction}
+          aria-label={direction === 'asc' ? 'По возрастанию' : 'По убыванию'}
+          title={direction === 'asc' ? 'По возрастанию' : 'По убыванию'}
+          onClick={toggleDirection}
+        >
+          <SignalIcon name={direction === 'asc' ? 'sortAsc' : 'sortDesc'} size={15} />
+        </button>
+        <WorkspaceViewToggle
+          value={view === 'calendar' ? 'grid' : 'list'}
+          onChange={(next) => setView(next === 'grid' ? 'calendar' : 'list')}
+        />
+      </div>
+    );
+
+    const groups = [
+      { id: 'overdue', label: 'Просрочено' },
+      { id: 'today', label: 'Сегодня' },
+      { id: 'tomorrow', label: 'Завтра' },
+      { id: 'week', label: 'На этой неделе' },
+      { id: 'later', label: 'Позже' },
+      { id: 'nodate', label: 'Без срока' },
+      { id: 'done', label: 'Выполнено' },
+    ].map((bucket) => {
+      let bucketRows: Task[];
+      if (bucket.id === 'done') {
+        bucketRows = rows.filter((task) => task.status === 'done');
+      } else {
+        const open = rows.filter((task) => task.status !== 'done');
+        bucketRows = open.filter((task) => {
+          const key = task.dueAt ? localDateKey(task.dueAt) : '';
+          switch (bucket.id) {
+            case 'overdue':
+              return Boolean(key) && key < today;
+            case 'today':
+              return key === today;
+            case 'tomorrow':
+              return key === addDays(today, 1);
+            case 'week':
+              return Boolean(key) && key > addDays(today, 1) && key <= addDays(today, 7);
+            case 'later':
+              return Boolean(key) && key > addDays(today, 7);
+            default:
+              return !key;
+          }
+        });
+      }
+      return {
+        ...bucket,
+        rows: bucketRows.sort(compareTasks(sort, direction)),
+      };
+    });
+    const visibleGroups = groups.filter((bucket) => {
+      if (filter === 'open') return bucket.id !== 'done' && bucket.rows.length > 0;
+      if (filter === 'done') return bucket.id === 'done' && bucket.rows.length > 0;
+      return bucket.rows.length > 0;
+    });
+
+    return (
+      <div
+        className={`fa-page ws-page ws-page-tasks ${
+          view === 'calendar' ? 'ws-view-calendar' : 'ws-view-list'
+        }`}
+      >
+        <WorkspaceHeader search={search} onSearch={onSearch} controls={controls} />
+        <WorkspaceToolbar
+          sectionTabs={sectionTabs}
+          action={
+            <button
+              type="button"
+              className="ws-btn primary"
+              aria-label="Новая задача"
+              onClick={() => openCreate(dateInputValue(new Date()))}
+            >
+              <SignalIcon name="plus" size={15} />
+              <span>Новая задача</span>
+            </button>
+          }
+        />
+
+        {error ? (
+          <p className="ws-inline-error" role="alert">
+            <SignalIcon name="warning" size={14} /> {error}
+          </p>
+        ) : null}
+
+        {tasks.isPending ? (
+          <div className="ws-cal-card">
+            <div className="ws-empty">
+              <span>Загрузка задач…</span>
+            </div>
+          </div>
+        ) : null}
+
+        {tasks.isError ? (
+          <div className="fa-empty ws-empty">
+            <SignalIcon name="warning" size={22} />
+            <b>Не удалось загрузить задачи</b>
+            <span>{toRussianError(tasks.error, 'Не удалось загрузить задачи')}</span>
+            <button type="button" className="ws-btn" onClick={() => void tasks.refetch()}>
+              Повторить
+            </button>
+          </div>
+        ) : null}
+
+        {!tasks.isPending && !tasks.isError ? (
+          view === 'calendar' ? (
+            <TaskCalendar
+              month={month}
+              tasks={visibleRows}
+              onPrevMonth={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
+              onNextMonth={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
+              onToday={() => {
+                const nowDate = new Date();
+                setMonth(new Date(nowDate.getFullYear(), nowDate.getMonth(), 1));
+              }}
+              onOpen={openView}
+              onCreate={(date) => openCreate(date)}
+              onMove={(task, date) => moveMutation.mutate({ task, date })}
+              onPaste={(task, date) => copyMutation.mutate({ task, date })}
+              onToggleStatus={(task) =>
+                statusMutation.mutate({
+                  task,
+                  status: task.status === 'done' ? 'open' : 'done',
+                })
+              }
+              busy={moveMutation.isPending || copyMutation.isPending || statusMutation.isPending}
+            />
+          ) : (
+            <div className="ws-task-groups">
+              {visibleGroups.length === 0 ? (
+                <div className="fa-empty ws-empty">
+                  <SignalIcon name="task" size={22} />
+                  <b>Задач нет</b>
+                  <span>Добавьте первую задачу или измените фильтр.</span>
+                </div>
+              ) : null}
+              {visibleGroups.map((bucket) => (
+                <section key={bucket.id}>
+                  <div className="ws-group-head">
+                    <span className="ws-group-label">{bucket.label}</span>
+                    <span className="ws-group-count">{bucket.rows.length}</span>
+                  </div>
+                  <div className="ws-task-list">
+                    {bucket.rows.map((task) => (
+                      <TaskCompactRow
+                        key={task.id}
+                        task={task}
+                        now={now}
+                        onOpen={() => openView(task)}
+                        onToggleStatus={() =>
+                          statusMutation.mutate({
+                            task,
+                            status: task.status === 'done' ? 'open' : 'done',
+                          })
+                        }
+                        onDelete={() => setDeleteTarget(task)}
+                        busy={statusMutation.isPending}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          )
+        ) : null}
+
+        <SignalConfirm
+          open={Boolean(deleteTarget)}
+          title="Удалить задачу?"
+          description={
+            deleteTarget?.seriesId
+              ? 'Все задачи этой серии переместятся в архив; вернуть можно будет всю серию.'
+              : 'Задача будет удалена без возможности восстановления.'
+          }
+          confirmLabel="Удалить"
+          cancelLabel="Отмена"
+          confirmAriaLabel="Подтвердить удаление задачи"
+          cancelAriaLabel="Отменить удаление задачи"
+          busy={deleteMutation.isPending}
+          error={error}
+          onConfirm={() => {
+            if (deleteTarget) deleteMutation.mutate(deleteTarget);
+          }}
+          onCancel={() => setDeleteTarget(null)}
+        />
+
+        {drawer ? (
+          <TaskDialog
+            task={drawer.task}
+            initialDue={drawer.initialDue}
+            onClose={closeDrawer}
+            onSaved={invalidate}
+            onDeleted={() => {
+              invalidate();
+              closeDrawer();
+            }}
+          />
+        ) : null}
+      </div>
+    );
+  }
+
   const filterTabs = (
     <FilterTabs
       value={filter}
       onChange={setFilter}
       ariaLabel="Фильтр задач"
-      className={signal ? 'ws-filters' : undefined}
       options={taskFilters.map((item) => ({
         ...item,
         icon: taskFilterIcons[item.value],
@@ -206,7 +464,7 @@ export function TasksPage({
   );
 
   return (
-    <div className={signal ? 'ws-section' : 'space-y-4'}>
+    <div className="space-y-4">
       <WorkspaceHeader
         search={search}
         onSearch={onSearch}
@@ -215,7 +473,6 @@ export function TasksPage({
         onSort={changeSort}
         view={view === 'calendar' ? 'grid' : 'list'}
         onView={(next) => setView(next === 'grid' ? 'calendar' : 'list')}
-        filter={signal ? filterTabs : undefined}
       />
       <WorkspaceToolbar
         sectionTabs={sectionTabs}
@@ -230,7 +487,7 @@ export function TasksPage({
         }
       />
 
-      {signal ? null : filterTabs}
+      {filterTabs}
 
       {error ? (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
@@ -250,8 +507,6 @@ export function TasksPage({
         view === 'calendar' ? (
           <TaskCalendar
             month={month}
-            // The calendar always shows every task in the month: completed rows stay visible
-            // in their own green tone instead of disappearing behind the status filter.
             tasks={rows}
             onPrevMonth={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
             onNextMonth={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
@@ -268,13 +523,7 @@ export function TasksPage({
             busy={moveMutation.isPending || copyMutation.isPending || statusMutation.isPending}
           />
         ) : (
-          <div className={signal ? 'tasks-collection ws-task-list' : 'tasks-collection space-y-2'}>
-            {signal && sortedRows.length === 0 ? (
-              <div className="ws-empty">
-                <b>Задач нет</b>
-                <span>Добавьте первую задачу или измените фильтр.</span>
-              </div>
-            ) : null}
+          <div className="tasks-collection space-y-2">
             {sortedRows.map((task) => (
               <TaskCompactRow
                 key={task.id}

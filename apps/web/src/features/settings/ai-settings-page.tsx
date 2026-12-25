@@ -13,10 +13,12 @@ import {
   updateSettings,
 } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
+import { useSignalDesign } from '@/lib/design';
 import { formatDateTime } from '@/lib/format';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { AUDIO_MAX_MB_MAX, AUDIO_MAX_MB_MIN, type AiTestResponse } from '@nexter/contracts';
+import { SetRow, SignalError, SignalIcon, SignalLoading, SignalNote } from './signal-settings-ui';
 
 const models = [
   { value: 'deepseek-flash', label: 'DeepSeek Flash — быстрая' },
@@ -27,6 +29,7 @@ const models = [
 
 export function AiSettingsPage() {
   const queryClient = useQueryClient();
+  const signal = useSignalDesign();
   const settings = useQuery({ queryKey: ['ai-settings'], queryFn: fetchAiSettings });
   const generalSettings = useQuery({ queryKey: ['settings'], queryFn: fetchSettings });
   const [enabled, setEnabled] = useState(false);
@@ -130,6 +133,297 @@ export function AiSettingsPage() {
     setNotice(null);
     setTest(null);
     setError(null);
+  }
+
+  if (signal) {
+    if (settings.isPending) {
+      return (
+        <>
+          <h2>DeepSeek</h2>
+          <SignalLoading label="Загружаю настройки DeepSeek…" />
+        </>
+      );
+    }
+    if (settings.isError || !settings.data) {
+      return (
+        <>
+          <h2>DeepSeek</h2>
+          <SignalError
+            message={toRussianError(settings.error, 'Не удалось загрузить настройки ИИ')}
+            onRetry={() => void settings.refetch()}
+          />
+        </>
+      );
+    }
+    const data = settings.data;
+    return (
+      <>
+        <h2>DeepSeek</h2>
+        {error ? (
+          <div className="fa-inline-note warn" role="alert" style={{ marginBottom: 10 }}>
+            <SignalIcon name="info" size={14} />
+            <span>{error}</span>
+          </div>
+        ) : null}
+        {notice ? (
+          <div className="fa-inline-note" style={{ marginBottom: 10 }}>
+            <SignalIcon name="check" size={14} />
+            <span>{notice}</span>
+          </div>
+        ) : null}
+
+        <SetRow
+          noBorder
+          title="Подключение"
+          desc="Провайдер DeepSeek. Ключ шифруется на сервере и никогда не возвращается в интерфейс."
+        >
+          <span className={`fa-badge ${data.enabled ? 'pos' : 'neutral'}`}>
+            {data.enabled ? 'Модуль включён' : 'Модуль выключен'}
+          </span>
+          <span className={`fa-badge ${data.hasApiKey ? 'pos' : 'neutral'}`}>
+            {data.hasApiKey ? 'Ключ сохранён' : 'Ключ не задан'}
+          </span>
+        </SetRow>
+
+        <SetRow
+          title="API-ключ"
+          desc="Хранится зашифрованным на сервере; новый ключ заменяет старый"
+        >
+          <input
+            className="fa-input"
+            style={{ width: 220 }}
+            type="password"
+            aria-label="API-ключ"
+            autoComplete="off"
+            value={apiKey}
+            onChange={(event) => {
+              setApiKey(event.target.value);
+              touch();
+            }}
+            placeholder={data.hasApiKey ? 'Сохранён — введите новый' : 'sk-...'}
+          />
+        </SetRow>
+
+        <SetRow title="ИИ-модуль" desc="Обработка заметок и аудио через DeepSeek">
+          <label
+            className="fa-small"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 7, cursor: 'pointer' }}
+          >
+            <input
+              type="checkbox"
+              aria-label="Включить ИИ-модуль"
+              checked={enabled}
+              onChange={(event) => {
+                setEnabled(event.target.checked);
+                touch();
+              }}
+            />
+            Включить ИИ-модуль
+          </label>
+        </SetRow>
+
+        <SetRow title="Модель" desc="Используется для заметок и расшифровки">
+          <select
+            className="fa-select"
+            aria-label="Модель DeepSeek"
+            value={model}
+            onChange={(event) => {
+              setModel(event.target.value);
+              touch();
+            }}
+          >
+            {models.map((item) => (
+              <option key={item.value} value={item.value}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </SetRow>
+
+        <SetRow title="Режим" desc="Режим рассуждения использует DeepSeek V4 Pro">
+          <select
+            className="fa-select"
+            aria-label="Режим мышления"
+            value={reasoning}
+            onChange={(event) => {
+              setReasoning(event.target.value as 'fast' | 'reasoning');
+              touch();
+            }}
+          >
+            <option value="fast">Быстрый</option>
+            <option value="reasoning">Рассуждение</option>
+          </select>
+        </SetRow>
+
+        <SetRow title="Temperature" desc="0–2. Чем выше, тем вариативнее ответы модели">
+          <input
+            className="fa-input"
+            style={{ width: 110 }}
+            type="number"
+            min={0}
+            max={2}
+            step={0.05}
+            aria-label="Temperature"
+            value={temperature}
+            onChange={(event) => {
+              setTemperature(event.target.value);
+              touch();
+            }}
+          />
+        </SetRow>
+
+        <SetRow title="Максимум токенов ответа" desc="256–8192 токенов на один запрос">
+          <input
+            className="fa-input"
+            style={{ width: 130 }}
+            type="number"
+            min={256}
+            max={8192}
+            step={128}
+            aria-label="Максимум токенов ответа"
+            value={maxTokens}
+            onChange={(event) => {
+              setMaxTokens(event.target.value);
+              touch();
+            }}
+          />
+        </SetRow>
+
+        <SetRow
+          title="Резервный режим"
+          desc="Если ИИ недоступен — сохранить сырой транскрипт; иначе аудиозаметка не создастся, а ошибка останется в журнале"
+        >
+          <label
+            className="fa-small"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 7, cursor: 'pointer' }}
+          >
+            <input
+              type="checkbox"
+              aria-label="Если ИИ недоступен — сохранить сырой транскрипт"
+              checked={fallbackToRaw}
+              onChange={(event) => {
+                setFallbackToRaw(event.target.checked);
+                touch();
+              }}
+            />
+            Сохранить сырой транскрипт
+          </label>
+        </SetRow>
+
+        <div className="fa-main-action-bar" style={{ marginTop: 12 }}>
+          <button
+            type="button"
+            className="fa-btn primary"
+            onClick={() => save.mutate()}
+            disabled={save.isPending}
+          >
+            <SignalIcon name="check" size={13} />
+            {save.isPending ? 'Сохраняю…' : 'Сохранить'}
+          </button>
+          <button
+            type="button"
+            className="fa-btn"
+            onClick={() => testMutation.mutate()}
+            disabled={testMutation.isPending || !data.hasApiKey || !data.enabled || dirty}
+            title={
+              dirty
+                ? 'Сначала сохраните изменения'
+                : !data.enabled
+                  ? 'Включите модуль и сохраните'
+                  : !data.hasApiKey
+                    ? 'Сначала сохраните API-ключ'
+                    : undefined
+            }
+          >
+            {testMutation.isPending ? 'Проверяю…' : 'Проверить подключение'}
+          </button>
+          {data.hasApiKey ? (
+            <button
+              type="button"
+              className="fa-btn"
+              style={{ color: 'var(--danger)' }}
+              onClick={() => removeKey.mutate()}
+              disabled={removeKey.isPending}
+            >
+              Удалить ключ
+            </button>
+          ) : null}
+          <span className="fa-small fa-muted">
+            {dirty ? 'Есть несохранённые изменения' : `Обновлено ${formatDateTime(data.updatedAt)}`}
+          </span>
+        </div>
+
+        {test ? (
+          <div className={`fa-inline-note${test.ok ? '' : ' warn'}`} style={{ marginTop: 10 }}>
+            <SignalIcon name={test.ok ? 'check' : 'info'} size={14} />
+            <span>
+              {test.ok
+                ? `Подключение работает · ${test.latencyMs} мс · ${test.model}`
+                : `Ошибка: ${test.error ?? 'неизвестная'}`}
+            </span>
+          </div>
+        ) : null}
+
+        <SetRow
+          title="Аудио"
+          desc="Максимальный размер аудиофайла для Viber-бота. Проверяется по исходному размеру аудио, а не по base64-копии. Допустимо от 1 до 20 МБ."
+        >
+          {generalSettings.isPending ? (
+            <SignalLoading label="Загружаю лимит…" />
+          ) : generalSettings.isError || !generalSettings.data ? (
+            <SignalError
+              message={toRussianError(generalSettings.error, 'Не удалось загрузить лимит аудио')}
+              onRetry={() => void generalSettings.refetch()}
+            />
+          ) : (
+            <>
+              <input
+                className="fa-input"
+                style={{ width: 110 }}
+                type="number"
+                min={AUDIO_MAX_MB_MIN}
+                max={AUDIO_MAX_MB_MAX}
+                step={1}
+                aria-label="Максимальный размер, МБ"
+                value={audioMaxMb}
+                onChange={(event) => {
+                  setAudioMaxMb(event.target.value);
+                  setAudioDirty(true);
+                  setError(null);
+                  setNotice(null);
+                }}
+              />
+              <span className="fa-small fa-muted">МБ</span>
+              <button
+                type="button"
+                className="fa-btn primary sm"
+                onClick={saveAudio}
+                disabled={saveAudioLimit.isPending || !audioDirty}
+              >
+                {saveAudioLimit.isPending ? 'Применяю…' : 'Применить лимит'}
+              </button>
+              <span className="fa-small fa-muted">
+                {audioDirty
+                  ? 'Есть несохранённые изменения'
+                  : `Обновлено ${formatDateTime(generalSettings.data.updatedAt)}`}
+              </span>
+            </>
+          )}
+        </SetRow>
+
+        <SetRow
+          title="Что будет использовать ИИ"
+          desc="Сейчас модуль готовит только аудиозаметки: расшифровка приходит из Viber-бота, ИИ делает summary и Markdown, оригинал аудио прикрепляется к заметке."
+        />
+
+        <div style={{ marginTop: 12 }}>
+          <SignalNote>
+            DeepSeek используется в Workspace → Заметки для улучшения текста и в аудио-заметках для
+            расшифровки. Ключ хранится зашифрованным на сервере.
+          </SignalNote>
+        </div>
+      </>
+    );
   }
 
   if (settings.isPending) {

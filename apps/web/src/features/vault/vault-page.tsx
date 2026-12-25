@@ -11,8 +11,13 @@ import { formatDateTime } from '@/lib/format';
 import { useSignalDesign, useStudioDesign } from '@/lib/design';
 import { useConfirm } from '@/lib/confirm';
 import { TitleSaveIcon } from '@/components/ui/save-status';
-import { WorkspaceToolbar, type WorkspaceView } from '../workspace/workspace-toolbar';
+import {
+  WorkspaceToolbar,
+  WorkspaceViewToggle,
+  type WorkspaceView,
+} from '../workspace/workspace-toolbar';
 import { WorkspaceHeader } from '../workspace/workspace-header';
+import { WorkspaceMenu } from '../workspace/workspace-menu';
 import { useRuntimeSettings } from '../settings/use-settings';
 import { filterBySearch } from '@/lib/search';
 import {
@@ -29,7 +34,12 @@ import {
 } from '@/lib/vault-crypto';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import type { VaultItem } from '@nexter/contracts';
+import { SignalIcon } from '../workspace/signal-icons';
+import { SignalConfirm, useSignalKeyHandler } from '../workspace/signal-overlays';
+import { hostOf, plural, stampLabel } from '../workspace/signal-utils';
+import { useBodyScrollLock } from '@/lib/use-body-scroll-lock';
 
 interface DecryptedItem {
   item: VaultItem;
@@ -104,6 +114,24 @@ function VaultPasswordInput({
   );
 }
 
+function strengthOf(password: string): { score: number; label: string } {
+  if (!password) return { score: 0, label: '—' };
+  let score = 0;
+  if (password.length >= 8) score += 1;
+  if (password.length >= 12) score += 1;
+  if (password.length >= 16) score += 1;
+  const groups = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((re) => re.test(password)).length;
+  if (groups >= 2) score += 1;
+  if (groups >= 3) score += 1;
+  if (groups >= 4) score += 1;
+  if (password.length < 8 || groups <= 1) score = Math.min(score, 1);
+  const level = score >= 5 ? 3 : score >= 3 ? 2 : 1;
+  return {
+    score: level,
+    label: level === 3 ? 'Надёжный' : level === 2 ? 'Средний' : 'Слабый',
+  };
+}
+
 export function VaultPage({
   search,
   onSearch,
@@ -144,10 +172,12 @@ export function VaultPage({
   const [notes, setNotes] = useState('');
   const [itemError, setItemError] = useState<string | null>(null);
   const [itemSaveState, setItemSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [signalConfirmArchive, setSignalConfirmArchive] = useState(false);
   const itemIdRef = useRef<string | null>(null);
   const savedSignatureRef = useRef<string | null>(null);
   const saveChainRef = useRef<Promise<unknown>>(Promise.resolve());
   const saveNowRef = useRef<() => Promise<boolean>>(() => Promise.resolve(true));
+  const dirtyRef = useRef(false);
 
   useEffect(() => {
     if (!dataKey || !vault.data) {
@@ -213,6 +243,7 @@ export function VaultPage({
     const signature = JSON.stringify(data);
     if (signature === savedSignatureRef.current) {
       setItemSaveState('saved');
+      dirtyRef.current = false;
       return true;
     }
 
@@ -232,6 +263,7 @@ export function VaultPage({
       savedSignatureRef.current = signature;
       setEditing({ item: saved, data });
       setItemSaveState('saved');
+      dirtyRef.current = false;
       invalidate();
       return true;
     } catch (err) {
@@ -259,10 +291,28 @@ export function VaultPage({
     return () => window.clearInterval(timer);
   }, [dialogOpen, runtime.autosaveIntervalSeconds, title]);
 
+  useEffect(() => {
+    if (!signal || !dialogOpen || !dirtyRef.current) return;
+    if (!title.trim() && !itemIdRef.current) return;
+    const timer = window.setTimeout(() => {
+      if (dirtyRef.current) void saveNowRef.current();
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [signal, dialogOpen, title, username, password, url, notes]);
+
+  useEffect(() => {
+    if (!signal || itemSaveState !== 'saved') return;
+    const timer = window.setTimeout(() => {
+      setItemSaveState((current) => (current === 'saved' ? 'idle' : current));
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [signal, itemSaveState]);
+
   const archiveMutation = useMutation({
     mutationFn: (item: VaultItem) => updateVaultItem(item.id, { archived: true }),
     onSuccess: () => {
       setError(null);
+      setSignalConfirmArchive(false);
       invalidate();
       closeItemDialog();
     },
@@ -327,10 +377,25 @@ export function VaultPage({
     }
   }
 
+  function lockVault(): void {
+    setDataKey(null);
+    setMasterPassword('');
+    setConfirmPassword('');
+    setUnlockError(null);
+    setMasterPassword('');
+    setShowMasterPassword(false);
+    closeItemDialog();
+  }
+
+  function markDirty(): void {
+    dirtyRef.current = true;
+  }
+
   function openCreate() {
     setItemSaveState('idle');
     itemIdRef.current = null;
     savedSignatureRef.current = null;
+    dirtyRef.current = false;
     setEditing(null);
     setTitle('');
     setUsername('');
@@ -346,6 +411,7 @@ export function VaultPage({
     setItemSaveState('idle');
     itemIdRef.current = row.item.id;
     savedSignatureRef.current = JSON.stringify(row.data);
+    dirtyRef.current = false;
     setEditing(row);
     setTitle(row.data.title);
     setUsername(row.data.username);
@@ -370,8 +436,10 @@ export function VaultPage({
   function closeItemDialog(): void {
     itemIdRef.current = null;
     savedSignatureRef.current = null;
+    dirtyRef.current = false;
     setItemSaveState('idle');
     setDialogOpen(false);
+    setConfirmPassword('');
     clearItemForm();
   }
 
@@ -380,7 +448,15 @@ export function VaultPage({
     if (saved) closeItemDialog();
   }
 
+  useBodyScrollLock(signal && dialogOpen);
+  useSignalKeyHandler(signal && dialogOpen && !signalConfirmArchive, (event) => {
+    if (event.key !== 'Escape') return false;
+    void attemptClose();
+    return true;
+  });
+
   async function copyPassword(value: string): Promise<void> {
+    if (!value) return;
     try {
       await navigator.clipboard.writeText(value);
       setItemError(null);
@@ -391,6 +467,10 @@ export function VaultPage({
 
   async function confirmArchiveItem(): Promise<void> {
     if (!editing) return;
+    if (signal) {
+      setSignalConfirmArchive(true);
+      return;
+    }
     const confirmed = await confirm({
       title: 'Удалить запись?',
       description: `Запись «${editing.data.title}» будет удалена из хранилища.`,
@@ -434,8 +514,592 @@ export function VaultPage({
     setDirection('asc');
   }
 
+  function toggleDirection(): void {
+    setDirection((current) => (current === 'asc' ? 'desc' : 'asc'));
+  }
+
+  if (signal) {
+    const updateLabel = (row: DecryptedItem) => stampLabel(row.item.updatedAt);
+    const passwordStrength = strengthOf(password);
+    const persisted = Boolean(itemIdRef.current || editing);
+    const saveTx =
+      itemSaveState === 'saving'
+        ? 'Сохраняю…'
+        : itemSaveState === 'saved'
+          ? 'Сохранено'
+          : 'Автосохранение';
+    const saveIc =
+      itemSaveState === 'saving' ? (
+        <span className="ws-spinner" />
+      ) : (
+        <SignalIcon name={itemSaveState === 'saved' ? 'check' : 'pencil'} size={13} />
+      );
+    const mode = !config ? 'setup' : unlocked ? 'unlocked' : 'locked';
+
+    return (
+      <div className={`fa-page ws-page ws-page-vault ws-vault-mode-${mode}`}>
+        <WorkspaceHeader search={search} onSearch={onSearch} controls={<></>} />
+        <WorkspaceToolbar
+          sectionTabs={sectionTabs}
+          action={
+            unlocked ? (
+              <button
+                type="button"
+                className="ws-btn primary"
+                aria-label="Новая запись"
+                onClick={openCreate}
+              >
+                <SignalIcon name="plus" size={15} />
+                <span>Новая запись</span>
+              </button>
+            ) : null
+          }
+        />
+
+        {error ? (
+          <p className="ws-inline-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        {decryptFailures > 0 ? (
+          <p className="ws-inline-error" role="alert">
+            <SignalIcon name="warning" size={14} />
+            Не удалось расшифровать записей: {decryptFailures}. Возможно, они созданы с другим
+            мастер-паролем или повреждены.
+          </p>
+        ) : null}
+
+        {!config ? (
+          <div className="ws-vault-stage">
+            <div className="ws-vault-panel" role="form" aria-label="Создание хранилища">
+              <div className="ws-vault-mark setup">
+                <SignalIcon name="shield" size={26} />
+              </div>
+              <div className="eyebrow">Секреты</div>
+              <h2 className="ws-vault-title">Новое хранилище</h2>
+              <p className="ws-vault-sub">
+                Придумайте мастер-пароль. Минимум 12 символов. Пароли шифруются в браузере и
+                хранятся на сервере только в зашифрованном виде.
+              </p>
+              <div className="ws-vault-warning">
+                <SignalIcon name="info" size={14} />
+                <span>Мастер-пароль не хранится на сервере — не потеряйте его.</span>
+              </div>
+              <div className="ws-vault-field">
+                <div className="ws-vault-input-wrap">
+                  <SignalIcon name="lock" size={16} />
+                  <input
+                    type={showMasterPassword ? 'text' : 'password'}
+                    value={masterPassword}
+                    onChange={(event) => {
+                      setMasterPassword(event.target.value);
+                      if (unlockError) setUnlockError(null);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') void setupVault();
+                    }}
+                    placeholder="Мастер-пароль"
+                    aria-label="Мастер-пароль"
+                    autoComplete="off"
+                  />
+                  <button
+                    type="button"
+                    className="ws-vault-eye"
+                    aria-label={showMasterPassword ? 'Скрыть пароль' : 'Показать пароль'}
+                    title={showMasterPassword ? 'Скрыть' : 'Показать'}
+                    onClick={() => setShowMasterPassword((value) => !value)}
+                  >
+                    <SignalIcon name={showMasterPassword ? 'eyeOff' : 'eye'} size={16} />
+                  </button>
+                </div>
+              </div>
+              <div className="ws-vault-field">
+                <div className="ws-vault-input-wrap">
+                  <SignalIcon name="lock" size={16} />
+                  <input
+                    type={showMasterPassword ? 'text' : 'password'}
+                    value={confirmPassword}
+                    onChange={(event) => setConfirmPassword(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') void setupVault();
+                    }}
+                    placeholder="Повторите пароль"
+                    aria-label="Повторите пароль"
+                    autoComplete="off"
+                  />
+                </div>
+              </div>
+              {unlockError ? (
+                <p className="ws-vault-error" role="alert">
+                  {unlockError}
+                </p>
+              ) : null}
+              <button
+                type="button"
+                className="ws-btn primary ws-vault-submit"
+                disabled={busy}
+                onClick={() => void setupVault()}
+              >
+                {busy ? (
+                  <>
+                    <span className="ws-spinner" />
+                    <span>Создаю хранилище…</span>
+                  </>
+                ) : (
+                  'Создать хранилище'
+                )}
+              </button>
+            </div>
+            <div className="ws-vault-demo-strip">
+              <SignalIcon name="shield" size={14} /> Пароли шифруются в браузере (AES-GCM) и не
+              покидают его в открытом виде.
+            </div>
+          </div>
+        ) : null}
+
+        {config && !unlocked ? (
+          <div className="ws-vault-stage">
+            <div className="ws-vault-panel" role="form" aria-label="Разблокировка хранилища">
+              <div className="ws-vault-mark">
+                <SignalIcon name="shieldLock" size={26} />
+              </div>
+              <div className="eyebrow">Секреты</div>
+              <h2 className="ws-vault-title">Хранилище паролей</h2>
+              <p className="ws-vault-sub">
+                Введите мастер-пароль, чтобы расшифровать записи на этом устройстве.
+              </p>
+              <div className="ws-vault-field">
+                <div className="ws-vault-input-wrap">
+                  <SignalIcon name="lock" size={16} />
+                  <input
+                    type={showMasterPassword ? 'text' : 'password'}
+                    value={masterPassword}
+                    onChange={(event) => {
+                      setMasterPassword(event.target.value);
+                      if (unlockError) setUnlockError(null);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') void unlockVault();
+                    }}
+                    placeholder="Мастер-пароль"
+                    aria-label="Мастер-пароль"
+                    autoComplete="off"
+                    autoFocus
+                  />
+                  <button
+                    type="button"
+                    className="ws-vault-eye"
+                    aria-label={showMasterPassword ? 'Скрыть пароль' : 'Показать пароль'}
+                    title={showMasterPassword ? 'Скрыть' : 'Показать'}
+                    onClick={() => setShowMasterPassword((value) => !value)}
+                  >
+                    <SignalIcon name={showMasterPassword ? 'eyeOff' : 'eye'} size={16} />
+                  </button>
+                </div>
+              </div>
+              {unlockError ? (
+                <p className="ws-vault-error" role="alert">
+                  {unlockError}
+                </p>
+              ) : null}
+              <button
+                type="button"
+                className="ws-btn primary ws-vault-submit"
+                disabled={busy || !masterPassword}
+                onClick={() => void unlockVault()}
+              >
+                {busy ? (
+                  <>
+                    <span className="ws-spinner" />
+                    <span>Расшифровываю…</span>
+                  </>
+                ) : (
+                  'Разблокировать'
+                )}
+              </button>
+              <div className="ws-vault-hint">
+                <SignalIcon name="info" size={14} />
+                <span>
+                  Мастер-пароль не хранится на сервере — записи расшифровываются локально.
+                </span>
+              </div>
+            </div>
+            <div className="ws-vault-demo-strip">
+              <SignalIcon name="shield" size={14} /> Записи расшифровываются локально и не покидают
+              браузер в открытом виде.
+            </div>
+          </div>
+        ) : null}
+
+        {config && unlocked ? (
+          <>
+            <div className="ws-vault-strip">
+              <div className="ws-vault-strip-main">
+                <span className="ws-vault-strip-ic">
+                  <SignalIcon name="shield" size={21} />
+                </span>
+                <div className="ws-vault-strip-copy">
+                  <div className="ws-vault-strip-title">Хранилище паролей</div>
+                  <div className="ws-vault-strip-meta">
+                    <span className="ws-badge ready">
+                      <SignalIcon name="lockOpen" size={11} /> Разблокировано
+                    </span>
+                    <span>{`${decrypted.length} ${plural(decrypted.length, 'запись', 'записи', 'записей')}`}</span>
+                  </div>
+                </div>
+              </div>
+              <button type="button" className="ws-btn" onClick={lockVault}>
+                <SignalIcon name="lock" size={14} />
+                <span>Заблокировать</span>
+              </button>
+            </div>
+            <div className="ws-vault-toolbar">
+              <div className="ws-controls ws-vault-controls">
+                <WorkspaceMenu
+                  label="Сортировка"
+                  signalIcon="sortAsc"
+                  icon={null}
+                  value={sort}
+                  options={[
+                    { value: 'updated' as const, label: 'По изменению' },
+                    { value: 'created' as const, label: 'По созданию' },
+                  ]}
+                  onChange={changeSort}
+                />
+                <button
+                  type="button"
+                  className="ws-icon-btn ws-dir-btn"
+                  data-dir={direction}
+                  aria-label={direction === 'asc' ? 'По возрастанию' : 'По убыванию'}
+                  title={direction === 'asc' ? 'По возрастанию' : 'По убыванию'}
+                  onClick={toggleDirection}
+                >
+                  <SignalIcon name={direction === 'asc' ? 'sortAsc' : 'sortDesc'} size={15} />
+                </button>
+                <WorkspaceViewToggle value={view} onChange={setView} />
+              </div>
+            </div>
+            {sortedItems.length ? (
+              <div className={view === 'grid' ? 'ws-vault-grid' : 'ws-vault-list'}>
+                {sortedItems.map((row) => {
+                  const host = hostOf(row.data.url);
+                  return (
+                    <article
+                      key={row.item.id}
+                      className={`ws-vault-item ${view === 'grid' ? 'grid' : ''}`}
+                      data-vault-id={row.item.id}
+                    >
+                      <button
+                        type="button"
+                        className="ws-vault-open"
+                        aria-label={`Открыть запись ${row.data.title || 'Без названия'}`}
+                        onClick={() => openEdit(row)}
+                      >
+                        <span className="ws-vault-tile">
+                          <SignalIcon name="key" size={17} />
+                        </span>
+                        <span className="ws-vault-main">
+                          <span className="ws-vault-item-title">
+                            {row.data.title || 'Без названия'}
+                          </span>
+                          <span className="ws-vault-login">
+                            {row.data.username || 'Логин не указан'}
+                          </span>
+                          <span className="ws-vault-meta">
+                            {host ? (
+                              <>
+                                <span>{host}</span>
+                                <span className="sep">·</span>
+                              </>
+                            ) : null}
+                            <span>{updateLabel(row)}</span>
+                          </span>
+                        </span>
+                      </button>
+                      <span className="ws-vault-actions">
+                        {row.data.password ? (
+                          <button
+                            type="button"
+                            className="ws-icon-btn"
+                            aria-label="Копировать пароль"
+                            title="Копировать пароль"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              void copyPassword(row.data.password);
+                            }}
+                          >
+                            <SignalIcon name="copy" size={15} />
+                          </button>
+                        ) : null}
+                        <span className="ws-vault-chev" aria-hidden="true">
+                          <SignalIcon name="chevron" size={16} />
+                        </span>
+                      </span>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="fa-empty ws-empty">
+                <SignalIcon name="shield" size={22} />
+                <b>{decrypted.length === 0 ? 'Хранилище пусто' : 'Ничего не найдено'}</b>
+                <span>
+                  {decrypted.length === 0
+                    ? 'Добавьте первую запись — логин, пароль и заметку.'
+                    : 'Измените поисковый запрос.'}
+                </span>
+                {decrypted.length === 0 ? (
+                  <button type="button" className="ws-btn primary" onClick={openCreate}>
+                    <SignalIcon name="plus" size={14} />
+                    <span>Новая запись</span>
+                  </button>
+                ) : null}
+              </div>
+            )}
+          </>
+        ) : null}
+
+        {dialogOpen
+          ? createPortal(
+              <div className="ws-layer ws-vault-layer">
+                <div
+                  className="ws-scrim"
+                  onClick={() => {
+                    if (!archiveMutation.isPending) void attemptClose();
+                  }}
+                />
+                <aside
+                  className="ws-drawer ws-vault-drawer"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="wsVaultDrawerLabel"
+                  tabIndex={-1}
+                >
+                  <header className="ws-vault-drawer-head">
+                    <div className="ws-vault-drawer-head-left">
+                      <span className="ws-vault-drawer-mark">
+                        <SignalIcon name="shield" size={18} />
+                      </span>
+                      <div className="ws-vault-drawer-titles">
+                        <span className="eyebrow" id="wsVaultDrawerLabel">
+                          Хранилище
+                        </span>
+                        <h2 className="ws-vault-drawer-title">
+                          {persisted ? 'Изменить запись' : 'Новая запись'}
+                        </h2>
+                      </div>
+                      <span
+                        className={`ws-save ${itemSaveState}`}
+                        data-ws-save-state={itemSaveState}
+                      >
+                        <span className="ws-save-ic">{saveIc}</span>
+                        <span className="ws-save-tx">{saveTx}</span>
+                      </span>
+                    </div>
+                    <div className="ws-drawer-head-actions">
+                      {persisted ? (
+                        <button
+                          type="button"
+                          className="ws-icon-btn"
+                          aria-label="Копировать пароль"
+                          title="Копировать пароль"
+                          onClick={() => void copyPassword(password)}
+                        >
+                          <SignalIcon name="copy" size={16} />
+                        </button>
+                      ) : null}
+                      {persisted ? (
+                        <button
+                          type="button"
+                          className="ws-icon-btn danger"
+                          aria-label="Удалить запись"
+                          title="Удалить"
+                          disabled={archiveMutation.isPending}
+                          onClick={() => void confirmArchiveItem()}
+                        >
+                          <SignalIcon name="trash" size={16} />
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        className="ws-icon-btn ws-drawer-x"
+                        aria-label="Закрыть"
+                        title="Закрыть"
+                        onClick={() => void attemptClose()}
+                      >
+                        <SignalIcon name="close" size={17} />
+                      </button>
+                    </div>
+                  </header>
+                  <div className="ws-drawer-body ws-scroll-region">
+                    <label className="ws-field">
+                      <span className="ws-field-label">Название</span>
+                      <input
+                        className="ws-input"
+                        type="text"
+                        value={title}
+                        onChange={(event) => {
+                          setTitle(event.target.value);
+                          if (itemError && event.target.value.trim()) setItemError(null);
+                          markDirty();
+                        }}
+                        placeholder="Например, Биржа или Сервис"
+                        aria-label="Название"
+                        autoComplete="off"
+                        maxLength={200}
+                        autoFocus={!persisted}
+                      />
+                    </label>
+                    <label className="ws-field">
+                      <span className="ws-field-label">Логин</span>
+                      <input
+                        className="ws-input"
+                        type="text"
+                        value={username}
+                        onChange={(event) => {
+                          setUsername(event.target.value);
+                          markDirty();
+                        }}
+                        placeholder="Логин или e-mail"
+                        aria-label="Логин"
+                        autoComplete="off"
+                        maxLength={200}
+                      />
+                    </label>
+                    <div className="ws-vault-pass-block">
+                      <div className="ws-field-label">Пароль</div>
+                      <div className="ws-vault-pass-row">
+                        <SignalIcon name="key" size={15} />
+                        <input
+                          type={showItemPassword ? 'text' : 'password'}
+                          className="ws-vault-pass-input"
+                          value={password}
+                          onChange={(event) => {
+                            setPassword(event.target.value);
+                            markDirty();
+                          }}
+                          aria-label="Пароль"
+                          autoComplete="off"
+                          spellCheck={false}
+                          maxLength={500}
+                        />
+                        <button
+                          type="button"
+                          className="ws-vault-eye"
+                          aria-label={showItemPassword ? 'Скрыть пароль' : 'Показать пароль'}
+                          title={showItemPassword ? 'Скрыть' : 'Показать'}
+                          onClick={() => setShowItemPassword((value) => !value)}
+                        >
+                          <SignalIcon name={showItemPassword ? 'eyeOff' : 'eye'} size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          className="ws-icon-btn"
+                          aria-label="Копировать пароль"
+                          title="Копировать пароль"
+                          onClick={() => void copyPassword(password)}
+                        >
+                          <SignalIcon name="copy" size={15} />
+                        </button>
+                      </div>
+                      <div
+                        className="ws-strength"
+                        data-ws-strength={passwordStrength.score}
+                        data-ws-strength-label={passwordStrength.label}
+                      >
+                        <div className="ws-strength-bars">
+                          <i className={passwordStrength.score >= 1 ? 'on' : ''} />
+                          <i className={passwordStrength.score >= 2 ? 'on' : ''} />
+                          <i className={passwordStrength.score >= 3 ? 'on' : ''} />
+                        </div>
+                        <span className="ws-strength-label">{passwordStrength.label}</span>
+                      </div>
+                      <button
+                        type="button"
+                        className="ws-btn soft sm ws-vault-generate"
+                        onClick={() => {
+                          setPassword(generatePassword(20));
+                          markDirty();
+                        }}
+                      >
+                        <SignalIcon name="refresh" size={14} />
+                        <span>Сгенерировать</span>
+                      </button>
+                    </div>
+                    <label className="ws-field">
+                      <span className="ws-field-label">Ссылка</span>
+                      <input
+                        className="ws-input"
+                        type="text"
+                        value={url}
+                        onChange={(event) => {
+                          setUrl(event.target.value);
+                          markDirty();
+                        }}
+                        placeholder="https://"
+                        aria-label="Ссылка"
+                        autoComplete="off"
+                        maxLength={2000}
+                      />
+                    </label>
+                    <label className="ws-field">
+                      <span className="ws-field-label">Заметка</span>
+                      <textarea
+                        className="ws-textarea"
+                        rows={4}
+                        value={notes}
+                        onChange={(event) => {
+                          setNotes(event.target.value);
+                          markDirty();
+                        }}
+                        aria-label="Заметки"
+                        maxLength={4000}
+                      />
+                    </label>
+                    <p
+                      className={`ws-inline-error ws-vault-error ${itemError ? '' : 'ws-hidden'}`}
+                      role="alert"
+                    >
+                      {itemError ?? ''}
+                    </p>
+                  </div>
+                  <footer className="ws-drawer-foot">
+                    <span className="ws-foot-hint">
+                      <SignalIcon name="info" size={13} /> Автосохранение при вводе и закрытии
+                    </span>
+                    <button
+                      type="button"
+                      className="ws-btn primary"
+                      onClick={() => void attemptClose()}
+                    >
+                      {persisted ? 'Готово' : 'Сохранить'}
+                    </button>
+                  </footer>
+                </aside>
+              </div>,
+              document.body,
+            )
+          : null}
+
+        <SignalConfirm
+          open={signalConfirmArchive}
+          title="Удалить запись?"
+          description={`Запись «${editing?.data.title || 'Без названия'}» будет удалена из хранилища.`}
+          confirmLabel="Удалить"
+          cancelLabel="Отмена"
+          busy={archiveMutation.isPending}
+          error={itemError}
+          onConfirm={() => {
+            if (editing) archiveMutation.mutate(editing.item);
+          }}
+          onCancel={() => setSignalConfirmArchive(false)}
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className={signal ? 'ws-section' : 'space-y-4'}>
+    <div className="space-y-4">
       <WorkspaceHeader
         search={search}
         onSearch={onSearch}
@@ -456,181 +1120,18 @@ export function VaultPage({
       />
 
       {error ? (
-        <div
-          className={
-            signal
-              ? 'ws-inline-error'
-              : 'rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700'
-          }
-        >
+        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
           {error}
         </div>
       ) : null}
       {decryptFailures > 0 ? (
-        <div
-          className={
-            signal
-              ? 'ws-inline-error'
-              : 'rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800'
-          }
-        >
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
           Не удалось расшифровать записей: {decryptFailures}. Возможно, они созданы с другим
           мастер-паролем или повреждены.
         </div>
       ) : null}
 
-      {signal && !config ? (
-        <div className="ws-vault-stage">
-          <div className="ws-vault-panel">
-            <span className="ws-vault-mark setup">
-              <SafeIcon className="h-6 w-6" />
-            </span>
-            <div className="ws-eyebrow">Секреты</div>
-            <h2 className="ws-vault-title">Создайте хранилище</h2>
-            <p className="ws-vault-sub">
-              Придумайте мастер-пароль. Пароли шифруются в браузере и хранятся на сервере только в
-              зашифрованном виде.
-            </p>
-            <div className="ws-vault-field">
-              <VaultPasswordInput
-                label="Мастер-пароль"
-                placeholder="Мастер-пароль"
-                value={masterPassword}
-                onChange={setMasterPassword}
-                autoComplete="off"
-                show={showMasterPassword}
-                onToggle={() => setShowMasterPassword((value) => !value)}
-              />
-            </div>
-            <div className="ws-vault-field">
-              <Input
-                aria-label="Повторите пароль"
-                placeholder="Повторите пароль"
-                className="ws-input"
-                type={showMasterPassword ? 'text' : 'password'}
-                autoComplete="off"
-                value={confirmPassword}
-                onChange={(event) => setConfirmPassword(event.target.value)}
-              />
-            </div>
-            {unlockError ? <p className="ws-vault-error">{unlockError}</p> : null}
-            <Button className="ws-vault-submit" onClick={() => void setupVault()} disabled={busy}>
-              {busy ? 'Создаю хранилище…' : 'Создать хранилище'}
-            </Button>
-            <div className="ws-vault-demo-strip">
-              <SafeIcon className="h-3.5 w-3.5" />
-              Мастер-пароль не сохраняется на сервере — не потеряйте его.
-            </div>
-          </div>
-        </div>
-      ) : null}
-
-      {signal && config && !unlocked ? (
-        <div className="ws-vault-stage">
-          <div className="ws-vault-panel">
-            <span className="ws-vault-mark">
-              <SafeIcon className="h-6 w-6" />
-            </span>
-            <div className="ws-eyebrow">Секреты</div>
-            <h2 className="ws-vault-title">Хранилище паролей</h2>
-            <p className="ws-vault-sub">
-              Введите мастер-пароль, чтобы расшифровать записи на этом устройстве.
-            </p>
-            <div className="ws-vault-field">
-              <VaultPasswordInput
-                label="Мастер-пароль"
-                placeholder="Мастер-пароль"
-                value={masterPassword}
-                onChange={setMasterPassword}
-                autoComplete="off"
-                autoFocus
-                show={showMasterPassword}
-                onToggle={() => setShowMasterPassword((value) => !value)}
-                onEnter={() => void unlockVault()}
-              />
-            </div>
-            {unlockError ? <p className="ws-vault-error">{unlockError}</p> : null}
-            <Button
-              className="ws-vault-submit"
-              onClick={() => void unlockVault()}
-              disabled={busy || !masterPassword}
-            >
-              {busy ? 'Расшифровываю…' : 'Разблокировать'}
-            </Button>
-            <div className="ws-vault-demo-strip">
-              <SafeIcon className="h-3.5 w-3.5" />
-              Записи расшифровываются локально и не покидают браузер в открытом виде.
-            </div>
-          </div>
-        </div>
-      ) : null}
-
-      {signal && config && unlocked ? (
-        <div
-          className={
-            view === 'grid'
-              ? 'secrets-collection ws-vault-grid'
-              : 'secrets-collection ws-vault-list'
-          }
-        >
-          {sortedItems.length === 0 ? (
-            <div className="ws-empty">
-              <SafeIcon className="h-6 w-6" />
-              <b>Записей нет</b>
-              <span>Добавьте первую запись кнопкой «Новая запись».</span>
-            </div>
-          ) : null}
-          {sortedItems.map((row) => (
-            <article
-              key={row.item.id}
-              className={`ws-vault-item ${view === 'grid' ? 'grid' : ''}`}
-              onClick={() => openEdit(row)}
-            >
-              <div className="ws-vault-open">
-                <span className="ws-vault-tile">
-                  <SafeIcon className="h-5 w-5" />
-                </span>
-                <div className="ws-vault-main">
-                  <span className="ws-vault-item-title">{row.data.title || 'Без названия'}</span>
-                  <span className="ws-vault-login">{row.data.username || 'Логин не указан'}</span>
-                  <span className="ws-vault-meta">
-                    <span>{formatDateTime(row.item.updatedAt)}</span>
-                    {row.data.url ? (
-                      <>
-                        <span className="sep">·</span>
-                        <span>{row.data.url}</span>
-                      </>
-                    ) : null}
-                  </span>
-                </div>
-              </div>
-              <div className="ws-vault-actions">
-                {row.data.password ? (
-                  <button
-                    type="button"
-                    className="ws-icon-btn"
-                    aria-label={`Копировать пароль ${row.data.title || ''}`.trim()}
-                    title="Копировать пароль"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      void copyPassword(row.data.password);
-                    }}
-                  >
-                    <CopyIcon className="h-4 w-4" />
-                  </button>
-                ) : null}
-                {row.data.url ? (
-                  <span className="ws-vault-open-hint" aria-hidden="true">
-                    <ChevronRightIcon className="h-4 w-4" />
-                  </span>
-                ) : null}
-              </div>
-            </article>
-          ))}
-        </div>
-      ) : null}
-
-      {!signal && !config ? (
+      {!config ? (
         <div className="ui2-vault-setup w-full max-w-md space-y-2">
           <VaultPasswordInput
             label="Мастер-пароль"
@@ -655,7 +1156,7 @@ export function VaultPage({
             {busy ? 'Создаю хранилище…' : 'Создать хранилище'}
           </Button>
         </div>
-      ) : !signal && !unlocked ? (
+      ) : !unlocked ? (
         <div className="ui2-vault-unlock w-full max-w-md">
           <div className="flex flex-col gap-2 sm:flex-row">
             <VaultPasswordInput
@@ -679,7 +1180,7 @@ export function VaultPage({
           </div>
           {unlockError ? <p className="mt-2 text-sm text-red-700">{unlockError}</p> : null}
         </div>
-      ) : !signal ? (
+      ) : (
         <div
           className={
             view === 'grid'
@@ -728,7 +1229,7 @@ export function VaultPage({
             </Card>
           ))}
         </div>
-      ) : null}
+      )}
 
       <Drawer
         open={dialogOpen}
@@ -778,7 +1279,10 @@ export function VaultPage({
             <Input
               className="mt-1"
               value={title}
-              onChange={(event) => setTitle(event.target.value)}
+              onChange={(event) => {
+                setTitle(event.target.value);
+                markDirty();
+              }}
               placeholder="Например, Биржа или Сервис"
               maxLength={200}
             />
@@ -788,7 +1292,10 @@ export function VaultPage({
             <Input
               className="mt-1"
               value={username}
-              onChange={(event) => setUsername(event.target.value)}
+              onChange={(event) => {
+                setUsername(event.target.value);
+                markDirty();
+              }}
               autoComplete="off"
               maxLength={200}
             />
@@ -799,7 +1306,10 @@ export function VaultPage({
               <div className="relative flex-1">
                 <Input
                   value={password}
-                  onChange={(event) => setPassword(event.target.value)}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    markDirty();
+                  }}
                   autoComplete="off"
                   aria-label="Пароль"
                   className="ui2-icon-input-right pr-10 font-mono"
@@ -818,7 +1328,10 @@ export function VaultPage({
               </div>
               <Button
                 variant="secondary"
-                onClick={() => setPassword(generatePassword())}
+                onClick={() => {
+                  setPassword(generatePassword());
+                  markDirty();
+                }}
                 type="button"
               >
                 Сгенерировать
@@ -830,7 +1343,10 @@ export function VaultPage({
             <Input
               className="mt-1"
               value={url}
-              onChange={(event) => setUrl(event.target.value)}
+              onChange={(event) => {
+                setUrl(event.target.value);
+                markDirty();
+              }}
               placeholder="https://"
               autoComplete="off"
               maxLength={2000}
@@ -841,7 +1357,10 @@ export function VaultPage({
             <Textarea
               className="mt-1"
               value={notes}
-              onChange={(event) => setNotes(event.target.value)}
+              onChange={(event) => {
+                setNotes(event.target.value);
+                markDirty();
+              }}
               maxLength={4000}
             />
           </label>

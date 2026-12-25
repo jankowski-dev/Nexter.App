@@ -1,11 +1,13 @@
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { fetchWatchlistGroups } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
+import { useSignalDesign } from '@/lib/design';
 import type { TokenSettings, WatchlistGroup } from '@nexter/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { SelectField, SettingsCard, SettingsPageShell, SettingsSaveBar } from './settings-form';
 import { useTokenSettings, useUpdateTokenSettings } from './use-settings';
+import { SetRow, SignalError, SignalLoading, SignalSaveBar } from './signal-settings-ui';
 
 export const DEFAULT_GROUP_OPTION = 'По умолчанию (Избранное)';
 
@@ -81,7 +83,71 @@ export function TokensSettingsView({
   );
 }
 
+function SignalTokensSettingsView({
+  groups,
+  values,
+  onBuyGroupChange,
+  onRobotGroupChange,
+  pending,
+  saved,
+  error,
+  onSave,
+}: {
+  groups: WatchlistGroup[];
+  values: TokensSettingsViewValues;
+  onBuyGroupChange: (value: string) => void;
+  onRobotGroupChange: (value: string) => void;
+  pending: boolean;
+  saved: boolean;
+  error: string | null;
+  onSave: () => void;
+}) {
+  const options = groupSelectOptions(groups);
+  return (
+    <>
+      <h2>Токены</h2>
+      <SetRow
+        noBorder
+        title="Группа для покупки"
+        desc="Кнопка «Купить» и серверная проверка покупки. Пустое значение — «Избранное»."
+      >
+        <select
+          className="fa-select"
+          aria-label="Группа для покупки"
+          value={values.buyGroupId}
+          onChange={(event) => onBuyGroupChange(event.target.value)}
+        >
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </SetRow>
+      <SetRow
+        title="Группа для роботов"
+        desc="Список токенов в настройке бота и серверная проверка"
+      >
+        <select
+          className="fa-select"
+          aria-label="Группа для роботов"
+          value={values.robotGroupId}
+          onChange={(event) => onRobotGroupChange(event.target.value)}
+        >
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </SetRow>
+      <SignalSaveBar pending={pending} saved={saved} error={error} onSave={onSave} />
+    </>
+  );
+}
+
 export function TokensSettingsPage() {
+  const signal = useSignalDesign();
   const tokenSettings = useTokenSettings();
   const watchlistGroups = useQuery({
     queryKey: ['watchlist-groups'],
@@ -89,14 +155,38 @@ export function TokensSettingsPage() {
     staleTime: 60_000,
   });
 
-  if (tokenSettings.isPending || watchlistGroups.isPending) return <LoadingRows rows={6} />;
+  if (tokenSettings.isPending || watchlistGroups.isPending) {
+    return signal ? (
+      <>
+        <h2>Токены</h2>
+        <SignalLoading label="Загружаю настройки токенов…" />
+      </>
+    ) : (
+      <LoadingRows rows={6} />
+    );
+  }
   if (tokenSettings.isError || watchlistGroups.isError) {
+    const message = toRussianError(
+      tokenSettings.error ?? watchlistGroups.error,
+      'Не удалось загрузить настройки токенов',
+    );
+    if (signal) {
+      return (
+        <>
+          <h2>Токены</h2>
+          <SignalError
+            message={message}
+            onRetry={() => {
+              void tokenSettings.refetch();
+              void watchlistGroups.refetch();
+            }}
+          />
+        </>
+      );
+    }
     return (
       <ErrorState
-        message={toRussianError(
-          tokenSettings.error ?? watchlistGroups.error,
-          'Не удалось загрузить настройки токенов',
-        )}
+        message={message}
         onRetry={() => {
           void tokenSettings.refetch();
           void watchlistGroups.refetch();
@@ -117,27 +207,33 @@ function TokensSettingsForm({
   groups: WatchlistGroup[];
   settings: TokenSettings;
 }) {
+  const signal = useSignalDesign();
   const update = useUpdateTokenSettings();
   const [values, setValues] = useState<TokensSettingsViewValues>({
     buyGroupId: settings.buyGroupId ?? '',
     robotGroupId: settings.robotGroupId ?? '',
   });
 
-  return (
-    <TokensSettingsView
-      groups={groups}
-      values={values}
-      onBuyGroupChange={(value) => setValues((current) => ({ ...current, buyGroupId: value }))}
-      onRobotGroupChange={(value) => setValues((current) => ({ ...current, robotGroupId: value }))}
-      pending={update.isPending}
-      saved={update.isSuccess}
-      error={update.isError ? toRussianError(update.error, 'Не удалось сохранить настройки') : null}
-      onSave={() =>
-        update.mutate({
-          buyGroupId: values.buyGroupId || null,
-          robotGroupId: values.robotGroupId || null,
-        })
-      }
-    />
+  const viewProps = {
+    groups,
+    values,
+    onBuyGroupChange: (value: string) =>
+      setValues((current) => ({ ...current, buyGroupId: value })),
+    onRobotGroupChange: (value: string) =>
+      setValues((current) => ({ ...current, robotGroupId: value })),
+    pending: update.isPending,
+    saved: update.isSuccess,
+    error: update.isError ? toRussianError(update.error, 'Не удалось сохранить настройки') : null,
+    onSave: () =>
+      update.mutate({
+        buyGroupId: values.buyGroupId || null,
+        robotGroupId: values.robotGroupId || null,
+      }),
+  };
+
+  return signal ? (
+    <SignalTokensSettingsView {...viewProps} />
+  ) : (
+    <TokensSettingsView {...viewProps} />
   );
 }
