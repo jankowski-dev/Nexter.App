@@ -2,7 +2,7 @@
 
 Append-only engineering journal (newest first). Each entry: date, batch, what was investigated/changed, verification, lessons/follow-ups.
 
-## 2026-12-25 — Airy Signal literal mock port (local verified, deployment pending)
+## 2026-12-25 — Airy Signal literal mock port (deployed)
 
 **Trigger:** owner rejected production PR #415 (`db8f53a3-9932-44f4-9016-8558fa5583bb`, `8f7f346`) after comparing it with the approved local mock: «на других страницах нечто похожее, не братан, давай делай как было изначально в локалке». Demand: literal mock, not inspired-by.
 
@@ -15,7 +15,7 @@ Append-only engineering journal (newest first). Each entry: date, batch, what wa
 
 **Verification:** format:check, lint (0 errors; 3 pre-existing `public/theme.js` warnings), typecheck, build green; full `pnpm test` web 107 files/536 tests, API 75/390 passed + 219 skipped, contracts 10/70, sandbox-core 27/294, strategies 3/54, db 2/2. Final build: `assets/index-e5Z1XPh-.js` 2,585,344 / `assets/index-IbdFCAfU.css` 854,569. Playwright: full run 33 tests passed before the 600 s command cap killed the run; rerun of remaining 5 UI specs (`ui-v2-stage1/2/2b/trading-overview/ui-v2`) passed 5/5 → 38/38 on final build. Local visual review of Dashboard, Trading tabs/drawers, Finance tabs/modals, Workspace tasks/notes/secrets/files, Settings and Login matched mock screenshots at desktop/mobile.
 
-**Backup:** fresh pre-deploy encrypted backup `nexter-2026-12-25T18-10-10-000Z.dump.enc` (115,222,255 bytes; dump SHA-256 `6025cbe…`, encrypted `8c6105…`; `pg_restore --list` 674 lines / 99 TABLE DATA; round-trip true; remote /tmp cleaned). Production remains the rejected intermediate deployment until push/deploy completes.
+**Backup:** fresh pre-deploy encrypted backup `nexter-2026-12-25T18-10-10-000Z.dump.enc` (115,222,255 bytes; dump SHA-256 `6025cbe…`, encrypted `8c6105…`; `pg_restore --list` 674 lines / 99 TABLE DATA; round-trip true; remote /tmp cleaned). PR #416 CI run `51830042336` green (29 steps), squash-merged to `main` as `d2f89b4`; Railway deployment `b442ca18-013c-48ae-a914-6937a8ec9636` reached `SUCCESS` at 2026-12-25T18:52:49Z. Production assets `assets/index-e5Z1XPh-.js` / `assets/index-IbdFCAfU.css` have SHA-256 `b4dd73291be9c52b83a6b208eb42295c0714812bace72e818819e09ab1e98847` / `83cab81d24f985f31aad4820b7f6bb6a20a933fcea0da6955bf11757209b96ea`, byte-identical to the local final build; `/health`, `/ready`, flags, asset immutability, 14 deep links and unauth 401 checks passed.
 
 ## 2026-12-25 — Airy Signal page-level redesign (deployed)
 

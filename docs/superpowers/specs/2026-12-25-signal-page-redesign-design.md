@@ -1,6 +1,6 @@
 # Airy Signal page-level redesign (2026-12-25)
 
-Status: local verification complete on branch `fix/signal-mock-fidelity`; production redeploy of the superseding literal-mock port is pending (previous deployment `db8f53a3-9932-44f4-9016-8558fa5583bb` / main `8f7f346` served the rejected intermediate design).
+Status: deployed and verified in production (2026-12-25, PR #416, main `d2f89b4`, Railway deployment `b442ca18-013c-48ae-a914-6937a8ec9636`, bundles `assets/index-e5Z1XPh-.js` / `assets/index-IbdFCAfU.css`, 68 migrations unchanged). This literal mock port supersedes the rejected intermediate PR #415 (`8f7f346` / `db8f53a3-9932-44f4-9016-8558fa5583bb`).
 
 ## Trigger
 
@@ -34,10 +34,13 @@ The first Signal + Health rollout (`b4e721e`) integrated the shell and tokens bu
 - Playwright acceptance against rebuilt web + disposable `nexter_e2e`: **38/38 passed**; E2E rewritten/updated to the literal mock DOM while keeping real-flow assertions (Dashboard, auth, files, finance, owner-batch, manual-flows, token groups/settings, trading overview command center, sandbox factory/V2, statistics, studio rollback, stage1/stage2, navigation performance, mobile, phase5/11, health, imports, logo, swap, bot/task flows).
 - Pre-deploy encrypted backup (2026-12-25): `C:\Users\user\nexter-backups\nexter-2026-12-25T18-10-10-000Z.dump.enc` (115,222,255 bytes; plaintext 115,222,220 bytes; xz 28,470,180 bytes; dump SHA-256 `6025cbe04388266ce65996d94430da776b3b21f84cee81e7688c9eec48a38bb8`; encrypted SHA-256 `8c61051842230fca0868ea60a7919391be4d71f444b0981288ab1c77159d367c`; `pg_restore --list` 674 lines / 99 TABLE DATA; round-trip true; remote temp files cleaned).
 
-## Deployment (to be completed)
+## Deployment and production verification
 
-- Code commit, merge/push to `main`, Railway deployment ID, production bundle hashes, `/health`/`/ready`/`ui-config.js`/deep-link checks and API 401 checks are recorded after rollout in `docs/context/changelog.md`, `docs/context/current-state.md` and `AGENTS.md`.
+- PR #416 (`fix/signal-mock-fidelity`, head `57b69ee`) passed CI run `51830042336` (all 29 steps) and was squash-merged to `main` as **`d2f89b4`** (`d2f89b4d0144f96c1afb42e224d5da5dae1c17bb`). Railway deployed **`b442ca18-013c-48ae-a914-6937a8ec9636`** (`SUCCESS`, created 2026-12-25T18:50:55.836Z).
+- Production serves **`assets/index-e5Z1XPh-.js`** (2,585,344 bytes, SHA-256 `b4dd73291be9c52b83a6b208eb42295c0714812bace72e818819e09ab1e98847`) and **`assets/index-IbdFCAfU.css`** (854,569 bytes, SHA-256 `83cab81d24f985f31aad4820b7f6bb6a20a933fcea0da6955bf11757209b96ea`) — byte-identical to the locally tested build. Assets return 200 with `Cache-Control: public, max-age=31536000, immutable`; the JS contains marker classes `fa-auth`, `fa-page`, `fin-overview-top`, `ws-cal-card`, `fa-theme-tile`, `fa-pos-panel`, `fa-pill`, and CSS contains `fa-page`, `fin-overview-top`, `ws-cal-card`.
+- `/health` 200 JSON for probes and 302 → `/health/nutrition` for browser HTML; `/health/nutrition` 200; `/ready` 200 `database:ok`; `/ui-config.js` and `/theme.js` 200 `Cache-Control: no-store` with `UI_V2`/`HEALTH` flags true.
+- Deep links `/login`, `/dashboard`, `/trading`, `/trading/tokens`, `/trading/orders`, `/trading/journal`, `/trading/statistics`, `/trading/robots`, `/trading/sandbox`, `/import`, `/finance`, `/workspace/tasks`, `/settings/interface`, `/health/nutrition` return 200 SPA shell; unauthenticated `/api/v1/settings` and `/api/v1/dashboard/summary` return 401. No migration was run (68 migrations remain). Verification recorded in `docs/context/changelog.md`, `docs/context/current-state.md` and `AGENTS.md`.
 
 ## Rollback
 
-- Code/UI: redeploy the prior Railway image `db8f53a3-9932-44f4-9016-8558fa5583bb` (main `8f7f346`, rejected intermediate design) or `54780a0c-aca9-4b4c-8a18-895fe78cfc59` (`b4e721e`, pre-page-level Signal/Health rollout); or redeploy the superseded commit. No migration/schema change belongs to this batch; the encrypted backup above covers unrelated data incidents.
+- Code/UI: redeploy the prior Railway image `db8f53a3-9932-44f4-9016-8558fa5583bb` (main `8f7f346`, rejected intermediate design) or the last pre-page-level image `54780a0c-aca9-4b4c-8a18-895fe78cfc59` (`b4e721e`, Signal/Health rollout); no migration/schema change belongs to this batch. The encrypted backup `nexter-2026-12-25T18-10-10-000Z.dump.enc` (C:\Users\user\nexter-backups\nexter-2026-12-25T18-10-10-000Z.dump.enc) covers unrelated data incidents.

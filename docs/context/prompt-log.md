@@ -6,7 +6,7 @@ Record of owner requests/batches, their interpretation and where outcomes are re
 
 - **Request gist:** owner compared production (after PR #415) with the local Airy Signal mock already refined over several days and rejected the deployed version: «так на других страницах нечто похожее, не братан, давай делай как было изначально в локалке, я ее несколько дней правил с тобой чтобы ты мне выкатил это старое говно? Давай исправляй».
 - **Interpretation:** stop adapting/approximating; replace every visible page with a literal port of `design-preview/ui-v3/airy-signal/*` markup and styles (`.fa-*`, `.fin-*`, `.ws-*`, `.fa-pill`, `.fa-tabs`, etc.), delete invented CSS, keep real API data/mutations/audit, Russian copy, Studio/Health/backend untouched, rebuild/verify E2E and redeploy with a fresh production backup.
-- **Outcome:** literal port implemented on `fix/signal-mock-fidelity`; web 107/536 tests and full workspace tests green; format/lint/typecheck/build green; Playwright 38/38 on final build across split run; fresh backup taken/verified; deployment/push in progress. See changelog and spec.
+- **Outcome:** literal port implemented on `fix/signal-mock-fidelity`; web 107/536 tests and full workspace tests green; format/lint/typecheck/build green; Playwright 38/38 on final build across split run; fresh backup verified. PR #416 passed CI and merged as `d2f89b4`; Railway deployment `b442ca18-013c-48ae-a914-6937a8ec9636` SUCCESS, production serves `assets/index-e5Z1XPh-.js` / `assets/index-IbdFCAfU.css` byte-identical to local tested build with `/health`/`/ready`/flags/deep-link checks green. See changelog and spec.
 
 ## 2026-12-25 — Airy Signal page-level redesign (owner feedback round)
 
