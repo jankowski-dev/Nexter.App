@@ -38,7 +38,6 @@ test.beforeAll(async () => {
 test('finance accounts, operations, transfers and overview through the UI', async ({ page }) => {
   const email = `playwright-finance-${Date.now()}@example.com`;
   await page.goto('/setup');
-  await page.getByRole('button', { name: 'Открыть форму' }).click();
   await page.getByLabel('Setup token').fill(setupToken);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Пароль (минимум 12 символов)').fill(password);

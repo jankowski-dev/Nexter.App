@@ -37,7 +37,6 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await page.setViewportSize({ width: 1440, height: 900 });
 
   await page.goto('/setup');
-  await page.getByRole('button', { name: 'Открыть форму' }).click();
   await page.getByLabel('Setup token').fill(setupToken);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Пароль (минимум 12 символов)').fill(password);

@@ -190,8 +190,10 @@ export function InterfaceSettingsPage() {
         <CardTitle hint="Тема применяется сразу и запоминается на этом устройстве.">
           Внешний вид
         </CardTitle>
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="sig-theme-options mt-4 flex flex-wrap gap-2">
           <Button
+            className="sig-theme-tile"
+            data-theme-option="signal"
             variant={theme === 'signal' ? 'primary' : 'secondary'}
             onClick={() => changeTheme('signal')}
             aria-pressed={theme === 'signal'}
@@ -199,6 +201,8 @@ export function InterfaceSettingsPage() {
             Signal
           </Button>
           <Button
+            className="sig-theme-tile"
+            data-theme-option="signal-dark"
             variant={theme === 'signal-dark' ? 'primary' : 'secondary'}
             onClick={() => changeTheme('signal-dark')}
             aria-pressed={theme === 'signal-dark'}
@@ -206,6 +210,8 @@ export function InterfaceSettingsPage() {
             Signal Dark
           </Button>
           <Button
+            className="sig-theme-tile"
+            data-theme-option="studio"
             variant={theme === 'studio' ? 'primary' : 'secondary'}
             onClick={() => changeTheme('studio')}
             aria-pressed={theme === 'studio'}

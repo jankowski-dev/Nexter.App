@@ -43,7 +43,6 @@ test('setup, TOTP, login and password change through the real UI', async ({ page
   const email = `playwright-${Date.now()}@example.com`;
 
   await page.goto('/setup');
-  await page.getByRole('button', { name: 'Открыть форму' }).click();
   await expect(page.getByRole('heading', { name: 'Первый запуск' })).toBeVisible();
 
   await page.getByLabel('Setup token').fill(setupToken);
@@ -72,7 +71,6 @@ test('setup, TOTP, login and password change through the real UI', async ({ page
 
   await page.getByRole('button', { name: 'Выйти' }).first().click();
   await expect(page).toHaveURL(/\/login$/);
-  await page.getByRole('button', { name: 'Открыть форму' }).click();
 
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Пароль').fill(password);
@@ -94,7 +92,6 @@ test('setup, TOTP, login and password change through the real UI', async ({ page
 
   await page.getByRole('button', { name: 'Выйти' }).first().click();
   await expect(page).toHaveURL(/\/login$/);
-  await page.getByRole('button', { name: 'Открыть форму' }).click();
 
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Пароль').fill(newPassword);

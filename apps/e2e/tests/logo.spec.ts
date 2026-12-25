@@ -44,7 +44,6 @@ test('auth logo is always animated and input does not alter it', async ({ page }
   const beforeInputB = await frameOf();
   expect(beforeInputB).not.toBe(beforeInputA);
 
-  await page.getByRole('button', { name: 'Открыть форму' }).click();
   const email = page.getByLabel('Email');
   await email.click();
   await email.pressSequentially('playwright@example.com', { delay: 25 });

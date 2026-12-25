@@ -31,7 +31,6 @@ test('Signal and studio appearances toggle, persist, keep dark visuals and retur
   const email = `playwright-studio-${Date.now()}@example.com`;
 
   await page.goto('/setup');
-  await page.getByRole('button', { name: 'Открыть форму' }).click();
   await page.getByLabel('Setup token').fill(setupToken);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Пароль (минимум 12 символов)').fill(password);

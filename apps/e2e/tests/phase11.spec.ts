@@ -39,7 +39,6 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   const habitStartedOn = new Date().toISOString().slice(0, 10);
 
   await page.goto('/setup');
-  await page.getByRole('button', { name: 'Открыть форму' }).click();
   await page.getByLabel('Setup token').fill(setupToken);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Пароль (минимум 12 символов)').fill(password);

@@ -1,7 +1,9 @@
 import { NexterLogo } from '@/components/nexter-logo';
 import { Outlet } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
+import { isSignalTheme, readTheme, subscribeUiPreference } from '@/lib/ui-preferences';
 import { AuthVisualProvider } from '@/features/auth/auth-visual';
+import { SignalAuthLayout } from './signal-auth-layout';
 
 const stars = [
   { x: 84, y: 138, r: 1.3, delay: '-0.4s', duration: '5.2s' },
@@ -216,9 +218,12 @@ function AuthFrame() {
 }
 
 export function AuthLayout() {
-  return (
-    <AuthVisualProvider>
-      <AuthFrame />
-    </AuthVisualProvider>
+  const [signal, setSignal] = useState(() => isSignalTheme(readTheme()));
+
+  useEffect(
+    () => subscribeUiPreference('nexter-theme', () => setSignal(isSignalTheme(readTheme()))),
+    [],
   );
+
+  return <AuthVisualProvider>{signal ? <SignalAuthLayout /> : <AuthFrame />}</AuthVisualProvider>;
 }

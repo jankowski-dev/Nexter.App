@@ -32,6 +32,7 @@ import { DataQualityPage } from '@/features/settings/data-quality-page';
 import { InterfaceSettingsPage } from '@/features/settings/interface-settings-page';
 import { SecuritySettingsPage } from '@/features/settings/security-settings-page';
 import { SettingsPage } from '@/features/settings/settings-page';
+import { SettingsRouteFrame } from '@/features/settings/signal-settings-frame';
 import { SystemStatusPage } from '@/features/settings/system-status-page';
 import { Button } from '@/components/ui/button';
 import { ApiError, fetchMe } from '@/lib/api';
@@ -384,133 +385,221 @@ const swapRoute = createRoute({
 const settingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings',
-  component: SettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="hub">
+      <SettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const securitySettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/security',
-  component: SecuritySettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="security">
+      <SecuritySettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const interfaceSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/interface',
-  component: InterfaceSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="interface">
+      <InterfaceSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const aiSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/ai',
-  component: AiSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="ai">
+      <AiSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const accountsSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/accounts',
-  component: AccountsSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="accounts">
+      <AccountsSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const auditSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/audit',
-  component: AuditSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="audit">
+      <AuditSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const systemSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/system',
-  component: SystemStatusPage,
+  component: () => (
+    <SettingsRouteFrame section="system">
+      <SystemStatusPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const dataQualityRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/data-quality',
-  component: DataQualityPage,
+  component: () => (
+    <SettingsRouteFrame section="data-quality">
+      <DataQualityPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const generalSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/general',
-  component: GeneralSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="general">
+      <GeneralSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const accountingSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/accounting',
-  component: AccountingSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="accounting">
+      <AccountingSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const financeSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/finance',
-  component: FinanceSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="finance">
+      <FinanceSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const marketSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/market',
-  component: MarketSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="market">
+      <MarketSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const tradingSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/trading',
-  component: TradingSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="trading">
+      <TradingSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const botsSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/bots',
-  component: BotsSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="bots">
+      <BotsSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const tokensSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/tokens',
-  component: TokensSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="tokens">
+      <TokensSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const strategiesSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/strategies',
-  component: StrategiesSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="strategies">
+      <StrategiesSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const tasksSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/tasks',
-  component: TasksSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="tasks">
+      <TasksSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const notificationsSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/notifications',
-  component: NotificationsSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="notifications">
+      <NotificationsSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const exportSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/export',
-  component: ExportSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="export">
+      <ExportSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const viberSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/viber',
-  component: ViberSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="viber">
+      <ViberSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const dataSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/data',
-  component: DataSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="data">
+      <DataSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const diagnosticsSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/diagnostics',
-  component: DiagnosticsSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="diagnostics">
+      <DiagnosticsSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const routeTree = rootRoute.addChildren([
