@@ -639,16 +639,18 @@ export function WatchlistPage({
           </>
         }
       >
-        <label className="block text-sm text-zinc-600">
-          Название группы
-          <Input
-            className="mt-1"
-            value={groupName}
-            onChange={(event) => setGroupName(event.target.value)}
-            placeholder="Наблюдение"
-          />
-        </label>
-        {groupError ? <p className="mt-2 text-sm text-red-700">{groupError}</p> : null}
+        <div className="st-drawer-form">
+          <label className="block text-sm text-zinc-600">
+            Название группы
+            <Input
+              className="mt-1"
+              value={groupName}
+              onChange={(event) => setGroupName(event.target.value)}
+              placeholder="Наблюдение"
+            />
+          </label>
+          {groupError ? <p className="mt-2 text-sm text-red-700">{groupError}</p> : null}
+        </div>
       </Drawer>
 
       <Drawer
@@ -662,7 +664,7 @@ export function WatchlistPage({
           </Button>
         }
       >
-        <div className="space-y-4">
+        <div className="st-drawer-form space-y-4">
           <div>
             <span className="block text-sm text-zinc-600">Сеть</span>
             <ChainToggle
@@ -775,7 +777,7 @@ export function WatchlistPage({
           </>
         }
       >
-        <div className="space-y-3">
+        <div className="st-drawer-form space-y-3">
           <div className="text-sm text-zinc-600">
             Актив: <span className="text-zinc-800">{editing?.asset.symbol}</span>
           </div>

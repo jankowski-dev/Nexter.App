@@ -4060,3 +4060,103 @@ html[data-design='signal'][data-ui='v2'][data-ui-scope='trading-finance']
     padding: 12px 14px !important;
   }
 }
+
+/* ============================================================
+   Trading drawers (token card, token edit/add, new group)
+   ============================================================ */
+html[data-design='signal'] .drawer-panel .st-drawer-form {
+  color: var(--nx-text);
+  font-family: var(--nx-font-sans);
+}
+
+html[data-design='signal'] .drawer-panel .st-drawer-form .text-zinc-900,
+html[data-design='signal'] .drawer-panel .st-drawer-form .text-zinc-800 {
+  color: var(--nx-text) !important;
+}
+
+html[data-design='signal'] .drawer-panel .st-drawer-form .text-zinc-700,
+html[data-design='signal'] .drawer-panel .st-drawer-form .text-zinc-600 {
+  color: var(--nx-text-2) !important;
+}
+
+html[data-design='signal'] .drawer-panel .st-drawer-form .text-zinc-500,
+html[data-design='signal'] .drawer-panel .st-drawer-form .text-zinc-400,
+html[data-design='signal'] .drawer-panel .st-drawer-form .text-zinc-300 {
+  color: var(--nx-text-3) !important;
+}
+
+html[data-design='signal'] .drawer-panel .st-drawer-form .border-zinc-200,
+html[data-design='signal'] .drawer-panel .st-drawer-form .border-zinc-100 {
+  border-color: var(--nx-border) !important;
+}
+
+html[data-design='signal'] .drawer-panel .st-drawer-form .bg-white {
+  background-color: var(--nx-surface) !important;
+}
+
+html[data-design='signal'] .drawer-panel .st-drawer-form .bg-zinc-50,
+html[data-design='signal'] .drawer-panel .st-drawer-form .bg-zinc-100 {
+  background-color: var(--nx-surface-2) !important;
+}
+
+html[data-design='signal'] .drawer-panel .st-drawer-form .text-positive {
+  color: var(--nx-success) !important;
+}
+
+html[data-design='signal'] .drawer-panel .st-drawer-form .text-negative {
+  color: var(--nx-danger) !important;
+}
+
+html[data-design='signal'] .drawer-panel .st-drawer-form .text-red-700 {
+  color: var(--nx-danger-strong) !important;
+}
+
+html[data-design='signal'] .drawer-panel .st-drawer-form .border-red-200 {
+  border-color: var(--nx-danger-border) !important;
+}
+
+html[data-design='signal'] .drawer-panel .st-drawer-form .bg-red-50 {
+  background-color: var(--nx-danger-soft) !important;
+}
+
+html[data-design='signal'] .drawer-panel .st-drawer-form .uppercase {
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+html[data-design='signal'] .drawer-panel .st-token-drawer > .space-y-5,
+html[data-design='signal'] .drawer-panel .st-token-drawer {
+  min-width: 0;
+}
+
+html[data-design='signal'] .drawer-panel .st-token-drawer .rounded-xl {
+  border-radius: var(--nx-radius-md) !important;
+}
+
+html[data-design='signal'] .drawer-panel .st-token-drawer .font-mono.text-xl {
+  font-family: var(--signal-font-display) !important;
+  font-size: 24px !important;
+  font-weight: 400 !important;
+  letter-spacing: -0.02em !important;
+}
+
+html[data-design='signal'] .drawer-panel .st-token-drawer .grid.w-full.rounded-xl {
+  border-radius: var(--nx-radius-md) !important;
+  background: var(--nx-surface-2) !important;
+}
+
+html[data-design='signal'] .drawer-panel .st-token-drawer .grid.w-full.rounded-xl > div {
+  border-color: var(--nx-border) !important;
+}
+
+html[data-design='signal'] .drawer-panel .st-token-drawer .grid.w-full.rounded-xl .font-mono {
+  font-size: 11.5px !important;
+}
+
+html[data-design='signal'] .drawer-panel .st-token-drawer .grid-cols-5 > div {
+  border-color: var(--nx-border) !important;
+  border-radius: var(--nx-radius-sm) !important;
+  background: var(--nx-surface-2) !important;
+}
