@@ -41,3 +41,8 @@ regexes = ['''auth:(public|skip-csrf|allow-pending-2fa)''']
 description = "CI-only base64 test encryption key"
 paths = ['''.github/workflows/ci\.yml''', '''scripts/smoke-static\.mjs''']
 regexes = ['''MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY''']
+
+[[allowlists]]
+description = "False positive: historical decisions.md prose flagged by generic-api-key (pre-existing commit f955e9e)"
+commits = ["f955e9eea956fb36fb541357a6faa133531a4e55"]
+paths = ['''docs/decisions\.md''']
