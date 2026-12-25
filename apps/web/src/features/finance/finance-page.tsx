@@ -10,6 +10,7 @@ import {
   fetchFinanceCategories,
   fetchFinanceDashboardAccounts,
   fetchFinanceFxRates,
+  fetchFinanceJournal,
   updateFinanceAccount,
   updateFinanceCategory,
   updateFinanceDashboardAccounts,
@@ -42,8 +43,23 @@ import type { FinanceJournalRow } from './finance-view-model';
 import type { FinanceJournalSort } from './finance-view-model';
 import { WorkspaceMenu } from '../workspace/workspace-menu';
 import { FinanceIcon } from './finance-icons';
+import { SignalFinanceAccountsPage, SignalFinanceCategoriesPage } from './signal-finance-accounts';
+import { SignalFinanceAccountModal } from './signal-finance-account-modal';
+import { SignalFinanceCategoryModal } from './signal-finance-category-modal';
+import { SignalFinanceCreditModal } from './signal-finance-credit-modal';
+import { SignalFinanceJournal } from './signal-finance-journal';
+import { SignalFinanceOperationModal } from './signal-finance-operation-modal';
+import { SignalFinanceOverview } from './signal-finance-overview';
+import {
+  SIGNAL_JOURNAL_QUERY_KEY,
+  SignalTabs,
+  sortSignalAccounts,
+  type SignalChromeCounts,
+  type SignalFinanceTabId,
+} from './signal-finance-shared';
+import { SignalFinanceStatistics } from './signal-finance-statistics';
 import './finance.css';
-import './signal-finance.css';
+import './signal-finance-extra.css';
 
 const journalSortOptions: ReadonlyArray<{ value: FinanceJournalSort; label: string }> = [
   { value: 'date', label: 'По дате' },
@@ -121,6 +137,11 @@ export function FinancePage({
     queryKey: ['finance-dashboard-accounts'],
     queryFn: fetchFinanceDashboardAccounts,
   });
+  const signalJournal = useQuery({
+    queryKey: SIGNAL_JOURNAL_QUERY_KEY,
+    queryFn: () => fetchFinanceJournal({ includeArchived: true, limit: 500 }),
+    enabled: signal,
+  });
 
   const accountRows = accounts.data?.accounts ?? [];
   const rateRows = fxRates.data?.rates ?? [];
@@ -157,6 +178,11 @@ export function FinancePage({
       queryClient.setQueryData(['finance-dashboard-accounts'], data);
       void queryClient.invalidateQueries({ queryKey: ['dashboard-finance'] });
     },
+  });
+  const toggleIncludeAccount = useMutation({
+    mutationFn: ({ account, included }: { account: FinanceAccount; included: boolean }) =>
+      updateFinanceAccount(account.id, { includeInCapital: included }),
+    onSuccess: invalidate,
   });
 
   function editRow(row: FinanceJournalRow): void {
@@ -283,8 +309,158 @@ export function FinancePage({
     />
   );
 
+  function navigateSignalTab(next: SignalFinanceTabId): void {
+    if (next === 'overview') {
+      void navigate({ to: '/finance/overview' });
+    } else if (next === 'journal') {
+      void navigate({ to: '/finance/journal' });
+    } else if (next === 'accounts') {
+      void navigate({ to: '/finance/accounts' });
+    } else if (next === 'categories') {
+      void navigate({ to: '/finance/accounts', search: { section: 'categories' } });
+    } else if (next === 'statistics') {
+      void navigate({ to: '/finance/statistics' });
+    }
+  }
+
+  if (signal) {
+    const signalAccountRows = sortSignalAccounts(accountRows);
+    const activeSignalTab: SignalFinanceTabId =
+      tab === 'accounts' && accountsSection === 'categories' ? 'categories' : tab;
+    const signalCounts: SignalChromeCounts = {
+      journal:
+        (signalJournal.data?.transactions.filter((item) => !item.archivedAt).length ?? 0) +
+        (signalJournal.data?.transfers.filter((item) => !item.archivedAt).length ?? 0),
+      accounts: accountRows.length,
+      categories: categoryRows.filter((category) => category.kind !== 'transfer').length,
+    };
+    const signalTabs = (
+      <SignalTabs active={activeSignalTab} counts={signalCounts} onNavigate={navigateSignalTab} />
+    );
+    return (
+      <>
+        {corePending ? (
+          <div className="fa-page">
+            <div className="fa-empty">Загрузка…</div>
+          </div>
+        ) : null}
+        {!corePending && coreError ? (
+          <div className="fa-page">
+            <div className="fa-empty">
+              <b>{toRussianError(coreError, 'Не удалось загрузить финансы')}</b>
+              <button
+                type="button"
+                className="fa-btn sm"
+                style={{ marginLeft: 8 }}
+                onClick={() => {
+                  void accounts.refetch();
+                  void categories.refetch();
+                }}
+              >
+                Повторить
+              </button>
+            </div>
+          </div>
+        ) : null}
+        {!corePending && !coreError && tab === 'overview' ? (
+          <SignalFinanceOverview
+            tabs={signalTabs}
+            accounts={signalAccountRows}
+            categories={categoryRows}
+            fxRates={rateRows}
+            onNavigate={navigateSignalTab}
+            onNewOperation={() => openNew('expense')}
+            onNewAccount={() => setAccountDialog({})}
+            onNewCredit={() => setCreditDialogOpen(true)}
+            onEditCategory={(category) => setCategoryDialog({ category })}
+            onEditRow={editRow}
+          />
+        ) : null}
+        {!corePending && !coreError && tab === 'journal' ? (
+          <SignalFinanceJournal
+            tabs={signalTabs}
+            accounts={signalAccountRows}
+            categories={categoryRows}
+            onNewOperation={() => openNew('expense')}
+            onEdit={editRow}
+          />
+        ) : null}
+        {!corePending && !coreError && tab === 'accounts' && accountsSection === 'categories' ? (
+          <SignalFinanceCategoriesPage
+            tabs={signalTabs}
+            categories={categoryRows}
+            onNewCategory={(kind) => setCategoryDialog({ kind })}
+            onEditCategory={(category) => setCategoryDialog({ category })}
+          />
+        ) : null}
+        {!corePending && !coreError && tab === 'accounts' && accountsSection !== 'categories' ? (
+          <SignalFinanceAccountsPage
+            tabs={signalTabs}
+            accounts={signalAccountRows}
+            fxRates={rateRows}
+            dashboardAccountIds={dashboardAccountIds}
+            dashboardReady={dashboardAccounts.isSuccess}
+            onNewAccount={() => setAccountDialog({})}
+            onEditAccount={(account) => setAccountDialog({ account })}
+            onArchiveAccount={(account) => void handleArchiveAccount(account)}
+            onNewCredit={() => setCreditDialogOpen(true)}
+            onToggleDashboard={handleToggleDashboard}
+            onToggleInclude={(account, included) =>
+              toggleIncludeAccount.mutate({ account, included })
+            }
+          />
+        ) : null}
+        {!corePending && !coreError && tab === 'statistics' ? (
+          <SignalFinanceStatistics tabs={signalTabs} categories={categoryRows} />
+        ) : null}
+
+        {operationDialog ? (
+          <SignalFinanceOperationModal
+            kind={operationDialog.kind}
+            transaction={operationDialog.transaction}
+            transfer={operationDialog.transfer}
+            accounts={signalAccountRows}
+            categories={categoryRows}
+            onClose={() => setOperationDialog(null)}
+            onSaved={invalidate}
+          />
+        ) : null}
+        {creditDialogOpen ? (
+          <SignalFinanceCreditModal
+            accounts={signalAccountRows}
+            fxRates={rateRows}
+            onClose={() => setCreditDialogOpen(false)}
+            onSaved={invalidate}
+          />
+        ) : null}
+        {accountDialog ? (
+          <SignalFinanceAccountModal
+            account={accountDialog.account}
+            accounts={signalAccountRows}
+            fxRates={rateRows}
+            onClose={() => setAccountDialog(null)}
+            onSaved={invalidate}
+          />
+        ) : null}
+        {categoryDialog ? (
+          <SignalFinanceCategoryModal
+            category={categoryDialog.category}
+            kind={categoryDialog.kind}
+            categories={categoryRows}
+            accountName={
+              signalAccountRows.find((account) => !account.archivedAt && account.kind !== 'credit')
+                ?.name
+            }
+            onClose={() => setCategoryDialog(null)}
+            onSaved={invalidate}
+          />
+        ) : null}
+      </>
+    );
+  }
+
   return (
-    <div className={signal ? 'finance-workspace sf-page' : 'finance-workspace space-y-4'}>
+    <div className="finance-workspace space-y-4">
       {signal ? (
         <header className="sf-head">
           <div className="sf-head-titles">

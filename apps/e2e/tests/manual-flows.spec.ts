@@ -161,9 +161,13 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
   await dialog.getByRole('button', { name: 'Сохранить' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await page.getByRole('tab', { name: 'Пополнение' }).click();
+  const journalPill = (label: string) =>
+    page.locator('.fa-pill').filter({ hasText: label }).first();
+  await journalPill('Пополнение').click();
+  await expect(journalPill('Пополнение')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('Пополнение', { exact: true }).first()).toBeVisible();
-  await page.getByRole('tab', { name: 'Вывод' }).click();
+  await journalPill('Вывод').click();
+  await expect(journalPill('Вывод')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('Вывод', { exact: true }).first()).toBeVisible();
 
   // The trade journal opens the sell drawer; the order detail is summary-only now.
@@ -240,16 +244,16 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
   await exchangeDialog.getByLabel('Количество USDT').fill('2');
   await exchangeDialog.getByRole('button', { name: 'Сохранить' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page.getByRole('tab', { name: 'Обмен' }).click();
+  await journalPill('Обмен').click();
+  await expect(journalPill('Обмен')).toHaveAttribute('aria-pressed', 'true');
   const exchangeRow = page.getByText('Обмен', { exact: true }).first();
   await expect(exchangeRow).toBeVisible();
   await expect(page.getByText(/BASED/).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Сортировка: По дате' }).click();
-  await page.getByRole('menuitemradio', { name: 'По сумме' }).click();
-  await expect(page.getByRole('button', { name: 'Сортировка: По сумме' })).toBeVisible();
-  await page.getByRole('tab', { name: 'Ввод' }).click();
-  await expect(page.getByRole('heading', { name: 'Ввод' })).toBeVisible();
-  await expect(page.getByText('Покупка').first()).toBeVisible();
+  await page.getByLabel('Сортировка журнала').selectOption('date_asc');
+  await expect(page.getByLabel('Сортировка журнала')).toHaveValue('date_asc');
+  await page.getByLabel('Сортировка журнала').selectOption('date_desc');
+  await journalPill('Все').click();
+  await expect(page.locator('.fa-list-row').filter({ hasText: 'Покупка' }).first()).toBeVisible();
 
   // Audit page shows the mutations created above.
   await page.goto('/settings/audit');

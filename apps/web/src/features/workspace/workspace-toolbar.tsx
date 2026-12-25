@@ -3,6 +3,7 @@ import { useSignalDesign, useStudioDesign } from '@/lib/design';
 import { useUi2Scope } from '@/lib/ui-v2';
 import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
+import { SignalIcon } from './signal-icons';
 
 export type WorkspaceView = 'list' | 'grid';
 
@@ -26,7 +27,7 @@ export function WorkspaceViewToggle({
           onClick={() => onChange('list')}
           className={cn('ws-seg-btn', value === 'list' && 'active')}
         >
-          <ListIcon />
+          <SignalIcon name="list" size={15} />
         </button>
         <button
           type="button"
@@ -36,7 +37,7 @@ export function WorkspaceViewToggle({
           onClick={() => onChange('grid')}
           className={cn('ws-seg-btn', value === 'grid' && 'active')}
         >
-          <GridIcon />
+          <SignalIcon name="grid" size={15} />
         </button>
       </div>
     );
@@ -109,8 +110,8 @@ export function WorkspaceToolbar({
   if (signal) {
     return (
       <div className="ws-tabs-row">
-        <div className="ws-tabs-wrap">{sectionTabs}</div>
-        {action ? <div className="ws-tabs-actions">{action}</div> : null}
+        {sectionTabs}
+        <div className="ws-tabs-actions">{action}</div>
       </div>
     );
   }

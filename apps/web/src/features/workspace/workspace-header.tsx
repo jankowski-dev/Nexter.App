@@ -1,12 +1,13 @@
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
-import { SearchIcon, SortIcon } from '@/components/ui/icons';
+import { SortIcon } from '@/components/ui/icons';
 import { useSignalDesign, useStudioDesign } from '@/lib/design';
 import { useUi2Scope } from '@/lib/ui-v2';
 import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
 import { WorkspaceMenu } from './workspace-menu';
 import { WorkspaceViewToggle, type WorkspaceView } from './workspace-toolbar';
+import { SignalIcon } from './signal-icons';
 
 export function WorkspaceHeader<TSort extends string>({
   search,
@@ -17,6 +18,7 @@ export function WorkspaceHeader<TSort extends string>({
   view,
   onView,
   filter,
+  controls,
 }: {
   search: string;
   onSearch: (value: string) => void;
@@ -26,6 +28,7 @@ export function WorkspaceHeader<TSort extends string>({
   view?: WorkspaceView;
   onView?: (value: WorkspaceView) => void;
   filter?: ReactNode;
+  controls?: ReactNode;
 }) {
   const studio = useStudioDesign();
   const signal = useSignalDesign();
@@ -44,14 +47,20 @@ export function WorkspaceHeader<TSort extends string>({
 
   if (signal) {
     return (
-      <div className="ws-head">
-        <h1 className="ws-title">Workspace</h1>
+      <div className="view-head ws-head">
+        <div className="ws-title-block">
+          <h1 className="display-title">Workspace</h1>
+        </div>
         <div className="ws-head-actions">
-          {filter ? <div className="ws-head-filter">{filter}</div> : null}
-          {sortMenu}
-          {view && onView ? <WorkspaceViewToggle value={view} onChange={onView} /> : null}
+          {controls ?? (
+            <>
+              {filter}
+              {sortMenu}
+              {view && onView ? <WorkspaceViewToggle value={view} onChange={onView} /> : null}
+            </>
+          )}
           <label className="ws-search">
-            <SearchIcon className="h-4 w-4" />
+            <SignalIcon name="search" size={15} />
             <input
               type="search"
               value={search}

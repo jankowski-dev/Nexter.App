@@ -43,9 +43,7 @@ test('mobile navigation and dialogs', async ({ page }) => {
 
   const mobileNav = page.getByRole('navigation', { name: 'Мобильная навигация' });
   await expect(mobileNav).toBeVisible();
-  await expect(
-    page.getByRole('progressbar', { name: 'Выполнение задач на сегодня' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Капитал', exact: true })).toBeVisible();
 
   const tradingLink = mobileNav.getByRole('link', { name: 'Trading' });
   await expect(tradingLink).toBeVisible();
@@ -62,8 +60,8 @@ test('mobile navigation and dialogs', async ({ page }) => {
   await page.goto('/finance/statistics?view=crypto');
   await expect(page).toHaveURL(/\/trading\/statistics$/);
   await expect(page.getByTestId('crypto-statistics')).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByRole('tab', { name: 'Всё время' })).toHaveAttribute(
-    'aria-selected',
+  await expect(page.getByRole('button', { name: 'Всё время', exact: true })).toHaveAttribute(
+    'aria-pressed',
     'true',
   );
 
@@ -75,9 +73,9 @@ test('mobile navigation and dialogs', async ({ page }) => {
   await dialog.getByLabel('Закрыть').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await page.getByRole('tab', { name: 'Токены' }).click();
+  await page.getByRole('link', { name: /^Токены/ }).click();
   await expect(page).toHaveURL(/\/trading\/tokens$/);
-  await expect(page.getByRole('tab', { name: 'Токены' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('link', { name: /^Токены/ })).toHaveAttribute('aria-current', 'page');
 
   await page.goto('/swap');
   await expect(page).toHaveURL(/\/trading$/);

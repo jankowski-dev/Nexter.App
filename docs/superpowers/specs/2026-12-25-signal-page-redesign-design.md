@@ -1,46 +1,43 @@
 # Airy Signal page-level redesign (2026-12-25)
 
-Status: deployed and verified in production (2026-12-25, PR #415, main `8f7f346`, Railway deployment `db8f53a3-9932-44f4-9016-8558fa5583bb`, bundles `assets/index-JPHDg5tY.js` / `assets/index-DrVblT5c.css`, 68 migrations unchanged).
+Status: local verification complete on branch `fix/signal-mock-fidelity`; production redeploy of the superseding literal-mock port is pending (previous deployment `db8f53a3-9932-44f4-9016-8558fa5583bb` / main `8f7f346` served the rejected intermediate design).
 
 ## Trigger
 
-The first Signal + Health rollout (`b4e721e`) integrated the shell and tokens, but the pages below the shell still used the old UI 2.0 markup and hard-coded styling. The owner rejected the result («дизайн ... практически остаётся прежним») and explicitly asked to redo and deploy every visible page against the approved Airy Signal mock.
+The first Signal + Health rollout (`b4e721e`) integrated the shell and tokens but left pages on old UI 2.0 markup. PR #415 (`8f7f346`) attempted a page-level redesign, but the owner compared production against the approved local Airy Signal mock and rejected it as still the old design («нечто похожее», not literal). The approved source of truth is the local mock in `design-preview/ui-v3/airy-signal/*` (untracked preview only).
 
 ## Scope
 
-- **Source of truth:** `design-preview/ui-v3/airy-signal/*` and `mock-shots/*` (never committed; preview only).
-- **Pages:** Dashboard; Trading frame + Overview, Tokens, Orders, Journal, Statistics, Robots, Sandbox and token/trade/journal drawers; Finance Overview, Journal, Accounts, Statistics; Workspace Tasks (calendar/list), Notes, Secrets, Files; Settings (grouped sidebar, frame, airy panels, theme preview tiles); Auth (split brand + form layout, 2FA, setup, recovery, reset).
-- **Unchanged:** Health (already matched the mock), backend, contracts, DB schema/migrations, real API data/mutations/audit, Studio path (`html[data-design='studio']` / `useSignalDesign() === false` keeps legacy markup), Russian copy and existing accessible names/test hooks.
-- **No fixtures or demo data** were added to product code.
+- **Source of truth:** `design-preview/ui-v3/airy-signal/*` (`styles.css`, `styles-full.css`, `workspace.css`, `overrides.css`, `app.js`, pages and `mock-shots/*`), never committed.
+- **Pages:** Dashboard; Trading frame + Overview, Tokens, Orders, Journal, Statistics, Robots, Sandbox and token/trade/journal drawers; Finance Overview, Journal, Accounts, Categories, Statistics and modals; Workspace Tasks (calendar/list), Notes, Secrets, Files and drawers; Settings (all sections) and Auth (login, setup, 2FA, recovery, reset). Health already matched and was left unchanged.
+- **Unchanged:** backend, contracts, DB schema/migrations (68), real API data/mutations/audit, Russian copy/accessibility hooks, Studio branch (`html[data-design='studio']` / `useSignalDesign() === false` keeps legacy markup and its optional UI 2.0 toggle).
+- **No fixtures, demo data, backend logic or migrations** were added.
 
-## Implementation
+## Implementation (literal mock port)
 
-- New page CSS, each imported by its feature and scoped under `html[data-design='signal']` / Signal shell classes, using `--nx-*` and `--signal-*` tokens (light + dark):
-  - `apps/web/src/features/dashboard/signal-dashboard.css` (+ `signal-dashboard.tsx`)
-  - `apps/web/src/features/trading/signal-trading.css` (+ `signal-trading-overview.tsx`)
-  - `apps/web/src/features/finance/signal-finance.css`
-  - `apps/web/src/features/workspace/signal-workspace.css`
-  - `apps/web/src/features/settings/signal-settings.css` (+ `signal-settings-frame.tsx`)
-  - `apps/web/src/app/signal-auth.css` (+ `signal-auth-layout.tsx`, `AuthLayout`, `LoginPage`)
-- New shared `SettingsRouteFrame` wraps all settings routes; Signal redirects `/settings` to `/settings/interface` and renders the grouped sidebar + panel, while Studio still receives the legacy hub/pages. Theme tiles are previewed surfaces (`sig-theme-tile`); a hover exception keeps the selected cobalt border intact.
-- Trading frame keeps `TradingSectionLayout` hooks (`[data-trading-tabs-row]`, `[data-trading-content]`, `.trading-section-layout`) with a Signal eyebrow `Trading` + 32px thin display `h1` per tab; vertical rhythm in the new layout is 32px above and below the tabs row.
-- Overview: white capital card + ice manual trading card + lavender bots card (tinted backgrounds distinct in light/dark), positions table columns `Актив / Количество / Средняя / Текущая / Стоимость / PL / Доля`, Signal position filters `Все / Прибыльные / Убыточные` (default `Все`), `Рынок сегодня` tile tape (7/4/3/2 columns responsive) and journal operations panel. Expanded order action right edge is aligned with the row-level close button (`toc-order-actions` padding override).
-- Tokens: airy table with column headers, blue `Купить` pill action (`.ui2-token-buy.st-token-buy`, 28px high, radius 8, min-width 72) opening the existing order drawer; token add/edit/group drawers use `st-drawer-form`/`st-token-drawer` overrides and dark-safe tokens.
-- Finance/Workspace markup keeps functional hooks (`capital-card`, `quick-row`, `.journal-row`, `.account-cell`, `.toc-*` where tests rely on them); new airy classes (`sf-*`, `ws-*`) carry the mock layout.
-- Journals share soft-field controls: 34px high, 10px radius, 12.5px search text and 12px sort text (Finance uses `.sf-search`/soft trigger; Trading journal toolbar aligned via scoped CSS in `signal-trading.css`).
-- Mobile: trading tabs scroll horizontally inside the tabs row; no horizontal document overflow at 390px on every checked page.
-- Studio remains unaffected; `ui-v2-stage1` and `ui-v2-stage2` keep verifying the Studio legacy rollback and dark tokens.
+- **Global mock CSS:** `apps/web/src/signal-mock.css` concatenates the mock stylesheets verbatim under `html[data-design='signal']` (light + dark variables and mock component classes `.fa-*`, `.fin-*`, `.ws-*`, `.m-*`, `.modal`, `.soft-card`, `.panel`, `.fa-pill`, `.fa-tabs`, `.fa-btn`, etc.), imported in `main.tsx` after `signal.css`. `signal-mock-overrides.css` is a small Lead-owned responsive bridge; `signal-trading-fixes.css` and `signal-finance-extra.css` hold scoped layout fixes.
+- **Removed invented page CSS:** deleted `features/dashboard/signal-dashboard.css`, `features/trading/signal-trading.css`, `features/finance/signal-finance.css`, `features/workspace/signal-workspace.css`, `features/settings/signal-settings.css`, `app/signal-auth.css` (and their `toc-*`, `sf-*`, `sig-*`, `st-*` bespoke systems).
+- **Literal components:**
+  - Dashboard: rewritten `features/dashboard/signal-dashboard.tsx` using `.fa-page` / `.view-head` / `.fa-dash-top` / `.fa-dash-stats` / `.fa-dash-actions` / finance block / `.fa-market-tile` tiles / notifications / tasks / notes with real queries and mutations; removed dashboard Habits/progressbar.
+  - Trading: `features/trading/signal-trading-ui.tsx` (`SignalPageFrame`, top tabs as mock `.fa-tabs .fa-tab` links, eyebrow `Trading` + display `h1`, `.fa-btn`, `.fa-pill`, search/select/table helpers), `signal-overview-page.tsx` (capital + ice manual + lavender paper robots cards, positions panel with expandable orders/multi-close/forget, `Рынок сегодня` tiles, journal postings card), `features/orders/signal-orders-page.tsx`, `features/journal/signal-journal-page.tsx`, `features/statistics/signal-crypto-statistics-page.tsx`, plus Signal branches in `watchlist-page.tsx`, `token-drawer.tsx`, `testing-page.tsx`, `sandbox-v2-page.tsx`, `sandbox-v2-journal.tsx`, `trading-overview-command.tsx`; orders/tokens/journal filters are mock `.fa-pill` buttons with `aria-pressed`, top tabs are links (`aria-current`).
+  - Finance: new `signal-finance-shared.tsx`, `-overview.tsx`, `-journal.tsx`, `-accounts.tsx` (accounts + categories), `-statistics.tsx`, `-operation-modal.tsx`, `-account-modal.tsx`, `-credit-modal.tsx`, `-category-modal.tsx`; `finance-page.tsx` routes the Signal branch to these with mock `.modal.fin-*` dialogs and real finance mutations.
+  - Workspace: literal mock header/toolbar/menu/tabs/calendar/list cards/drawers across `workspace-header.tsx`, `workspace-toolbar.tsx`, `workspace-menu.tsx`, `workspace-page.tsx`, `tasks/*`, `notes/*`, `vault/vault-page.tsx`, `files/files-page.tsx`, plus `signal-icons.tsx`, `signal-overlays.tsx`, `signal-utils.ts`.
+  - Settings/Auth: all 21 settings pages use mock `SignalPageFrame`/`.fa-page`/`.fa-settings-layout`/`.fa-set-nav`/`.fa-set-panel`/`.fa-set-row`/`.fa-theme-tile` rows via `signal-settings-frame.tsx` and `signal-settings-ui.tsx`; `app/signal-auth-layout.tsx` provides `.fa-auth*` split brand/form screens; `auth-layout.tsx` wraps pages in `DesignProvider`.
+- **Links/scroll:** Trading/Finance/Workspace mock tab bars retain keyboard/focus behavior and router prefetch; `#main.signal-main` padding matches the mock at desktop/mobile; no horizontal document overflow at 390px on reviewed pages.
+- **Studio untouched:** `useSignalDesign() === false` legacy branches remain for every rewritten feature; Studio UI 2.0 toggle and legacy theme path still work.
 
-## Tests and verification
+## Tests and verification (local, 2026-12-25)
 
-- Web Vitest: 107 files / 536 tests passed (dashboard, trading overview positions, token block, bot card, trades panel updated tests).
-- Full workspace `pnpm test`: API 390 passed / 219 skipped, contracts 70, sandbox-core 294, strategies 54, db 2, web 536.
-- `pnpm format:check`, `pnpm lint` (0 errors), `pnpm typecheck` green; `pnpm --filter @nexter/web build` green.
-- Playwright acceptance (dedicated `nexter_e2e`, final build): **38/38 passed** (~9.5 min). Acceptance tests updated to the approved page structure rather than weakened: auth scene split layout + Studio legacy click-to-reveal kept; logo canvas threshold for compact 36px brand logo; Settings/Workspace/Finance/Trading style assertions use the new airy tokens and selectors; the 27 specs that pre-clicked the old Studio auth scene button no longer do so in Signal.
-- Fresh pre-deploy encrypted backup: `C:\Users\user\nexter-backups\nexter-2026-12-25T14-10-21-000Z.dump.enc` (115,215,285 bytes; dump 115,215,250 bytes; dump SHA-256 `ffb5b632bef7a5d1179534a1eb534127a53196c4687af52f1088e0860b630822`; encrypted SHA-256 `7b27a5e3cc5a417d065d8448cdad0b5b713cbe11e4dca9cd0870bf91f19f2502`). `pg_restore --list`: 674 lines, 99 `TABLE DATA`; `verify_backup.mjs` round-trip true; local restore into a temporary DB verified 87 tables, 68 migrations, 1 user, 8 accounts, 987 transactions, 488 trade groups, 493 lots.
-- Deployment and post-deploy production checks: recorded in `docs/context/changelog.md` / `docs/context/current-state.md` after the rollout.
+- Web Vitest: **107 files / 536 tests** passed.
+- Full workspace `pnpm test`: API **75 files / 390 passed, 219 skipped**; contracts 10/70; sandbox-core 27/294; strategies 3/54; db 2/2; web 107/536.
+- `pnpm format:check`, `pnpm lint` (0 errors; 3 pre-existing `public/theme.js` warnings), `pnpm typecheck`, `pnpm --filter @nexter/web build` green. Final local bundle `assets/index-e5Z1XPh-.js` (2,585,344 bytes) / `assets/index-IbdFCAfU.css` (854,569 bytes).
+- Playwright acceptance against rebuilt web + disposable `nexter_e2e`: **38/38 passed**; E2E rewritten/updated to the literal mock DOM while keeping real-flow assertions (Dashboard, auth, files, finance, owner-batch, manual-flows, token groups/settings, trading overview command center, sandbox factory/V2, statistics, studio rollback, stage1/stage2, navigation performance, mobile, phase5/11, health, imports, logo, swap, bot/task flows).
+- Pre-deploy encrypted backup (2026-12-25): `C:\Users\user\nexter-backups\nexter-2026-12-25T18-10-10-000Z.dump.enc` (115,222,255 bytes; plaintext 115,222,220 bytes; xz 28,470,180 bytes; dump SHA-256 `6025cbe04388266ce65996d94430da776b3b21f84cee81e7688c9eec48a38bb8`; encrypted SHA-256 `8c61051842230fca0868ea60a7919391be4d71f444b0981288ab1c77159d367c`; `pg_restore --list` 674 lines / 99 TABLE DATA; round-trip true; remote temp files cleaned).
+
+## Deployment (to be completed)
+
+- Code commit, merge/push to `main`, Railway deployment ID, production bundle hashes, `/health`/`/ready`/`ui-config.js`/deep-link checks and API 401 checks are recorded after rollout in `docs/context/changelog.md`, `docs/context/current-state.md` and `AGENTS.md`.
 
 ## Rollback
 
-- Code: Railway image rollback to the previous deployment `54780a0c-aca9-4b4c-8a18-895fe78cfc59` (`b4e721e`), or revert this PR.
-- No migration or schema change belongs to this batch; the backup above is the safety net for unrelated data incidents.
+- Code/UI: redeploy the prior Railway image `db8f53a3-9932-44f4-9016-8558fa5583bb` (main `8f7f346`, rejected intermediate design) or `54780a0c-aca9-4b4c-8a18-895fe78cfc59` (`b4e721e`, pre-page-level Signal/Health rollout); or redeploy the superseded commit. No migration/schema change belongs to this batch; the encrypted backup above covers unrelated data incidents.

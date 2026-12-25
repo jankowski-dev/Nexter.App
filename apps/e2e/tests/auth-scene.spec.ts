@@ -33,9 +33,9 @@ test('Signal auth is an airy split layout with the brand and login form visible 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/login');
 
-  const auth = page.locator('.sig-auth-page');
-  const brand = page.locator('.sig-auth-brand');
-  const panel = page.locator('.sig-auth-panel');
+  const auth = page.locator('.fa-auth');
+  const brand = page.locator('.fa-auth-brand');
+  const panel = page.locator('.fa-auth-panel');
   await expect(auth).toBeVisible();
   await expect(brand).toBeVisible();
   await expect(panel).toBeVisible();
@@ -43,8 +43,8 @@ test('Signal auth is an airy split layout with the brand and login form visible 
   await expect(
     page.getByRole('heading', { name: 'Спокойный контроль личного капитала.' }),
   ).toBeVisible();
-  await expect(page.locator('.sig-auth-wordmark')).toHaveText('Nexter');
-  await expect(page.locator('.sig-auth-preview')).toBeVisible();
+  await expect(brand.locator('.logo-row')).toContainText('Nexter');
+  await expect(page.locator('.fa-auth-preview')).toBeVisible();
   await expect(page.getByText('Личный кабинет')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Вход в Nexter' })).toBeVisible();
   await expect(page.getByLabel('Email')).toBeVisible();
@@ -58,9 +58,10 @@ test('Signal auth is an airy split layout with the brand and login form visible 
   const brandBox = await brand.boundingBox();
   const panelBox = await panel.boundingBox();
   if (!brandBox || !panelBox) throw new Error('Signal auth columns are not visible');
-  expect(brandBox.x).toBe(0);
+  expect(Math.round(brandBox.x)).toBe(0);
   expect(panelBox.x).toBeGreaterThanOrEqual(brandBox.x + brandBox.width - 1);
   expect(Math.round(brandBox.width + panelBox.width)).toBe(1440);
+  expect((await page.locator('.fa-auth-card').boundingBox())?.width).toBe(400);
 
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -79,7 +80,7 @@ test('Signal auth stacks cleanly on mobile and keeps setup usable', async ({ pag
     .toBeLessThanOrEqual(0);
 
   await page.goto('/setup');
-  await expect(page.getByRole('heading', { name: 'Первый запуск' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Создание кабинета' })).toBeVisible();
   await expect(page.getByLabel('Setup token')).toBeVisible();
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth))
@@ -131,10 +132,10 @@ test('Signal Dark auth uses dark brand surfaces and readable error and action co
 
   await expect(page.getByLabel('Email')).toBeVisible();
   const darkStyles = await page.evaluate(() => {
-    const brand = document.querySelector('.sig-auth-brand');
-    const panel = document.querySelector('.sig-auth-panel');
-    const button = document.querySelector('.sig-auth-card .ui-button');
-    const input = document.querySelector('.sig-auth-card .ui-input');
+    const brand = document.querySelector('.fa-auth-brand');
+    const panel = document.querySelector('.fa-auth-panel');
+    const button = document.querySelector('.fa-auth-card .fa-btn.submit');
+    const input = document.querySelector('.fa-auth-card .fa-input');
     return {
       brand: brand ? getComputedStyle(brand).backgroundImage : '',
       panelBg: panel ? getComputedStyle(panel).backgroundColor : '',
@@ -145,15 +146,15 @@ test('Signal Dark auth uses dark brand surfaces and readable error and action co
   });
   expect(darkStyles.brand).toContain('linear-gradient');
   expect(darkStyles.panelBg).toBe('rgb(21, 29, 43)');
-  expect(darkStyles.buttonBg).toBe('rgb(79, 115, 255)');
+  expect(darkStyles.buttonBg).toBe('rgb(31, 79, 255)');
   expect(darkStyles.buttonColor).toBe('rgb(255, 255, 255)');
   expect(darkStyles.inputBg).toBe('rgb(23, 39, 66)');
 
   await page.getByLabel('Email').fill('nobody@example.com');
   await page.getByLabel('Пароль').fill('wrong-password-123');
   await page.getByRole('button', { name: 'Войти' }).click();
-  const alert = page.locator('.sig-auth-card [role="alert"]');
+  const alert = page.locator('.fa-auth-card .fa-auth-error[role="alert"]');
   await expect(alert).toBeVisible();
   const alertColor = await alert.evaluate((element) => getComputedStyle(element).color);
-  expect(alertColor).toBe('rgb(255, 159, 176)');
+  expect(alertColor).toBe('rgb(255, 143, 161)');
 });

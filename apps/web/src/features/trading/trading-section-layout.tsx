@@ -1,7 +1,6 @@
 import { PageHeader } from '@/components/ui/page-header';
 import { useSignalDesign } from '@/lib/design';
 import type { ReactNode } from 'react';
-import './signal-trading.css';
 
 /**
  * Shared Trading section frame for UI 2.0.

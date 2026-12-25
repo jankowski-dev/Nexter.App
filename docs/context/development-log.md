@@ -2,6 +2,21 @@
 
 Append-only engineering journal (newest first). Each entry: date, batch, what was investigated/changed, verification, lessons/follow-ups.
 
+## 2026-12-25 — Airy Signal literal mock port (local verified, deployment pending)
+
+**Trigger:** owner rejected production PR #415 (`db8f53a3-9932-44f4-9016-8558fa5583bb`, `8f7f346`) after comparing it with the approved local mock: «на других страницах нечто похожее, не братан, давай делай как было изначально в локалке». Demand: literal mock, not inspired-by.
+
+**What changed (branch `fix/signal-mock-fidelity`, worktree `6dd11b/signal-integration`):**
+
+- Generated `apps/web/src/signal-mock.css` from the mock styles (`styles.css`, `styles-full.css`, `workspace.css`, `overrides.css`) scoped to `html[data-design='signal']`; imported after `signal.css` + `signal-mock-overrides.css` in `main.tsx`. Deleted the six invented page CSS files (`signal-dashboard.css`, `signal-trading.css`, `signal-finance.css`, `signal-workspace.css`, `signal-settings.css`, `signal-auth.css`) and their `toc-*`/`sf-*`/`st-*`/`sig-*` systems.
+- Literal JSX rewrites by area: Dashboard (`features/dashboard/signal-dashboard.tsx`), Trading (`signal-trading-ui.tsx`, `signal-overview-page.tsx`, `orders/signal-orders-page.tsx`, `journal/signal-journal-page.tsx`, `statistics/signal-crypto-statistics-page.tsx`, Signal branches in `watchlist-page.tsx`, `token-drawer.tsx`, `testing-page.tsx`, `sandbox-v2-page.tsx`/`journal.tsx`), Finance (`signal-finance-shared/overview/journal/accounts/statistics/*-modal.tsx`, `finance-page.tsx`), Workspace (`workspace-header/toolbar/menu/page.tsx`, `tasks/*`, `notes/*`, `vault-page.tsx`, `files-page.tsx`, `signal-icons.tsx`, `signal-overlays.tsx`, `signal-utils.ts`), Settings/Auth (`signal-settings-frame.tsx`, `signal-settings-ui.tsx`, all 21 settings pages, `signal-auth-layout.tsx`, `auth-layout.tsx`).
+- Fixed Trading top-tab double-active state with TanStack `Link activeOptions={{ exact: true }}`; real data/actions/audit untouched. Health unchanged; Studio legacy branches kept.
+- E2E updated to mock DOM (`.fa-page`, `.fin-overview-top`, `.soft-card`, `.fa-pos-panel`, `.fa-list-row`, `.fa-pill`, `.ws-task-drawer`, `.ws-note-canvas`, etc.) across 27+ specs; old style tests rewritten for literal mock classes/dimensions while keeping real-flow and Studio/dark rollback coverage.
+
+**Verification:** format:check, lint (0 errors; 3 pre-existing `public/theme.js` warnings), typecheck, build green; full `pnpm test` web 107 files/536 tests, API 75/390 passed + 219 skipped, contracts 10/70, sandbox-core 27/294, strategies 3/54, db 2/2. Final build: `assets/index-e5Z1XPh-.js` 2,585,344 / `assets/index-IbdFCAfU.css` 854,569. Playwright: full run 33 tests passed before the 600 s command cap killed the run; rerun of remaining 5 UI specs (`ui-v2-stage1/2/2b/trading-overview/ui-v2`) passed 5/5 → 38/38 on final build. Local visual review of Dashboard, Trading tabs/drawers, Finance tabs/modals, Workspace tasks/notes/secrets/files, Settings and Login matched mock screenshots at desktop/mobile.
+
+**Backup:** fresh pre-deploy encrypted backup `nexter-2026-12-25T18-10-10-000Z.dump.enc` (115,222,255 bytes; dump SHA-256 `6025cbe…`, encrypted `8c6105…`; `pg_restore --list` 674 lines / 99 TABLE DATA; round-trip true; remote /tmp cleaned). Production remains the rejected intermediate deployment until push/deploy completes.
+
 ## 2026-12-25 — Airy Signal page-level redesign (deployed)
 
 **Trigger:** owner feedback that the first Signal rollout left pages with old UI 2.0 styling; explicit instruction to re-vert every page against the approved Airy Signal mock and deploy.

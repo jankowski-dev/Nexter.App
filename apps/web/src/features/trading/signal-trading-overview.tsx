@@ -1,114 +1,104 @@
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { OmIcon } from '@/components/ui/om-icons';
 import { fetchAccounts, fetchAssets, fetchTransactions } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
-import { formatDateTime, formatPct, formatSignedUsd, formatUsd } from '@/lib/format';
+import { formatTokenAmount } from '@/lib/format';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Decimal } from 'decimal.js';
 import { useMemo, useState } from 'react';
-import type { Account, Asset } from '@nexter/contracts';
+import type { Account, Asset, Transaction } from '@nexter/contracts';
 import { ManualOperationDialog } from '../operations/manual-operation-dialog';
+import { fmt, fmtDateTimeShort, num, signed, SignalIcon } from './signal-trading-ui';
 import {
   buildRecentOperationRows,
-  type CommandPortfolioSummary,
   type RecentOperationRow,
 } from './trading-overview-command-model';
-import './signal-trading.css';
 
-const amountFormatter = new Intl.NumberFormat('ru-RU', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
-const clockFormatter = new Intl.DateTimeFormat('ru-RU', {
-  hour: '2-digit',
-  minute: '2-digit',
-});
-
-function formatAmount(value: string): string {
-  const number = Number(value);
-  if (!Number.isFinite(number)) return '—';
-  return amountFormatter.format(number);
-}
-
-function formatClock(iso: string | null | undefined, fallback: Date): string {
-  const date = iso ? new Date(iso) : fallback;
-  if (Number.isNaN(date.getTime())) return clockFormatter.format(fallback);
-  return clockFormatter.format(date);
-}
-
-function toneClass(value: string | number | null | undefined): string | undefined {
-  if (value === null || value === undefined || value === '') return undefined;
-  const number = typeof value === 'number' ? value : Number(value);
-  if (!Number.isFinite(number) || number === 0) return undefined;
-  return number > 0 ? 'st-pos' : 'st-neg';
-}
-
-/** White capital card of the Signal Overview top row. */
+/** White capital card of the Signal Overview top row (mock 1:1). */
 export function SignalOverviewCapitalCard({
   summary,
   updatedAt,
 }: {
-  summary: CommandPortfolioSummary;
+  summary: {
+    capital: string;
+    deposits: string;
+    total: string;
+    totalNumber?: number;
+    daily: string;
+    pnlPercent?: number;
+    capitalDiff?: string | null;
+  };
   updatedAt: string | null;
 }) {
+  const capital = num(summary.capital);
+  const deposits = num(summary.deposits);
+  const capitalPnl = deposits > 0 ? capital - deposits : num(summary.total);
+  const roiPct = deposits > 0 ? (capitalPnl / deposits) * 100 : null;
+  const dayPnl = num(summary.daily);
   const now = new Date();
-  const clock = formatClock(updatedAt, now);
-  const pctTone =
-    summary.totalNumber > 0 ? 'st-pos' : summary.totalNumber < 0 ? 'st-neg' : undefined;
+  const clock = updatedAt
+    ? (fmtDateTimeShort(updatedAt).split(', ')[1] ?? '')
+    : now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
   return (
-    <Card className="toc-summary-card st-card st-cap-card">
-      <div className="st-cap-label">Капитал портфеля</div>
-      <div className="st-cap-value" aria-label={`Капитал портфеля ${formatUsd(summary.capital)}`}>
-        {formatAmount(summary.capital)} <small>$</small>
+    <div className="fin-cap-card trade-cap-card">
+      <div className="hero-label">Капитал портфеля</div>
+      <div className="fin-cap-number">
+        {fmt(capital)} <span className="cur">$</span>
       </div>
-      <div className="st-cap-meta">
-        <span className={pctTone}>
-          <b>{formatSignedUsd(summary.total)}</b>
+      <div className="hero-sub">
+        <span className={`delta ${capitalPnl >= 0 ? 'pos' : 'neg'}`}>
+          <SignalIcon name={capitalPnl >= 0 ? 'arrowUp' : 'arrowDown'} size={14} />{' '}
+          {signed(capitalPnl)} $
         </span>
-        <span>{formatPct(summary.pnlPercent.toFixed(2))} к пополнению</span>
-        <span className="st-dot" aria-hidden="true">
-          ·
+        {roiPct !== null ? <span className="muted">{signed(roiPct)}% к пополнению</span> : null}
+        <span className="dot-sep">·</span>
+        <span className={`delta ${dayPnl >= 0 ? 'pos' : 'neg'}`}>
+          PL за сегодня {signed(dayPnl)} $
         </span>
-        <span>
-          PL за сегодня <b className={toneClass(summary.daily)}>{formatSignedUsd(summary.daily)}</b>
-        </span>
-        <span className="st-dot" aria-hidden="true">
-          ·
-        </span>
-        <span>обновлено в {clock}</span>
+        <span className="dot-sep">·</span>
+        <span className="muted">обновлено в {clock}</span>
       </div>
-      <div className="st-cap-foot">
-        <span>
-          Свободные стейблы <b>{formatUsd(summary.cashUsd)}</b>
-        </span>
-        <span>
-          Пополнено <b>{formatUsd(summary.deposits)}</b>
-        </span>
-      </div>
-    </Card>
+    </div>
   );
 }
 
-function operationIconClass(row: RecentOperationRow): string {
-  if (row.tone === 'positive') return 'is-pos';
-  if (row.tone === 'negative') return 'is-neg';
-  return '';
+function operationIcon(kind: RecentOperationRow['kind'] | string): string {
+  if (kind === 'deposit' || kind === 'buy' || kind === 'income') return 'arrowDown';
+  if (kind === 'withdrawal' || kind === 'sell') return 'arrowUp';
+  if (kind === 'adjustment') return 'sliders';
+  return 'swap';
 }
 
-function operationIconName(
-  row: RecentOperationRow,
-): 'deposit' | 'withdraw' | 'swap-h' | 'coins' | 'scale' {
-  if (row.kind === 'deposit') return 'deposit';
-  if (row.kind === 'withdrawal') return 'withdraw';
-  if (row.kind === 'buy' || row.kind === 'sell') return 'coins';
-  if (row.kind === 'adjustment') return 'scale';
-  return 'swap-h';
+function operationAmount(transaction: Transaction, assets: ReadonlyMap<string, Asset>): string {
+  const postings = transaction.postings.filter((posting) => num(posting.amount) !== 0);
+  const labelled = postings.map((posting) => {
+    const asset = assets.get(posting.assetId);
+    const symbol = asset?.symbol ?? '';
+    return {
+      symbol,
+      amount: num(posting.amount),
+      usd: num(posting.usdValue),
+    };
+  });
+  if (transaction.subtype === 'swap') {
+    if (labelled.length >= 2) {
+      const outgoing = labelled.find((item) => item.amount < 0) ?? labelled[0]!;
+      const incoming =
+        labelled.find((item) => item.amount > 0 && item !== outgoing) ??
+        labelled.find((item) => item !== outgoing) ??
+        labelled[1]!;
+      return `${formatTokenAmount(String(Math.abs(outgoing.amount)))} ${outgoing.symbol} → ${formatTokenAmount(String(Math.abs(incoming.amount)))} ${incoming.symbol}`;
+    }
+  }
+  if (transaction.type === 'adjustment') {
+    const usd = labelled.reduce((sum, item) => sum + item.usd, 0);
+    return `${signed(usd)} $`;
+  }
+  const primary = labelled[0];
+  if (primary) return `${formatTokenAmount(String(primary.amount))} ${primary.symbol}`;
+  return '—';
 }
 
-/** Recent journal postings panel shown at the bottom of the Signal Overview. */
+/** Recent journal postings panel shown at the bottom of the Signal Overview (mock 1:1). */
 export function SignalJournalOperationsCard() {
   const queryClient = useQueryClient();
   const [manualOpen, setManualOpen] = useState(false);
@@ -120,22 +110,51 @@ export function SignalJournalOperationsCard() {
   const assets = useQuery({ queryKey: ['assets'], queryFn: fetchAssets, staleTime: 60_000 });
   const accounts = useQuery({ queryKey: ['accounts'], queryFn: fetchAccounts, staleTime: 60_000 });
 
+  const assetMap = useMemo(
+    () => new Map<string, Asset>((assets.data?.assets ?? []).map((a) => [a.id, a])),
+    [assets.data],
+  );
+  const accountMap = useMemo(
+    () =>
+      new Map<string, Pick<Account, 'id' | 'name'>>(
+        (accounts.data?.accounts ?? []).map((a) => [a.id, a]),
+      ),
+    [accounts.data],
+  );
+
   const rows = useMemo(() => {
     const list = transactions.data?.transactions ?? [];
-    const assetMap = new Map<string, Asset>((assets.data?.assets ?? []).map((a) => [a.id, a]));
-    const accountMap = new Map<string, Pick<Account, 'id' | 'name'>>(
-      (accounts.data?.accounts ?? []).map((a) => [a.id, a]),
-    );
-    return buildRecentOperationRows(list, assetMap, accountMap).sort((left, right) =>
-      right.occurredAt.localeCompare(left.occurredAt),
-    );
-  }, [accounts.data, assets.data, transactions.data]);
+    const built = buildRecentOperationRows(list, assetMap, accountMap);
+    const byId = new Map(built.map((row) => [row.id, row]));
+    return [...list]
+      .sort((left, right) => right.occurredAt.localeCompare(left.occurredAt))
+      .slice(0, 5)
+      .map((transaction) => {
+        const row = byId.get(transaction.id);
+        const primaryAccount =
+          transaction.postings
+            .map((posting) => accountMap.get(posting.accountId))
+            .find((account) => account?.name)?.name ??
+          row?.subtitle ??
+          '';
+        return {
+          id: transaction.id,
+          title: row?.title ?? 'Операция журнала',
+          when: fmtDateTimeShort(transaction.occurredAt).replace(', ', ' · '),
+          walletName: primaryAccount && primaryAccount !== '—' ? primaryAccount : '',
+          comment: transaction.notes?.trim() ?? '',
+          amount: operationAmount(transaction, assetMap),
+          kind: transaction.type,
+          tone: row?.tone ?? 'neutral',
+          symbol: row?.symbol ?? '',
+        };
+      });
+  }, [accountMap, assetMap, transactions.data]);
 
   const loading = transactions.isPending || assets.isPending || accounts.isPending;
   const error = transactions.isError
     ? toRussianError(transactions.error, 'Не удалось загрузить операции')
     : null;
-  const shown = rows.slice(0, 5);
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['overview-transactions'] });
@@ -147,98 +166,72 @@ export function SignalJournalOperationsCard() {
     void queryClient.invalidateQueries({ queryKey: ['portfolio-token-summaries'] });
   };
 
-  let body;
-  if (loading) {
-    body = (
-      <div aria-label="Загрузка операций">
-        {Array.from({ length: 4 }).map((_, index) => (
-          <div
-            key={index}
-            className="mb-2 h-10 animate-pulse rounded-xl"
-            style={{ background: 'var(--nx-surface-3)' }}
-          />
-        ))}
-      </div>
-    );
-  } else if (error) {
-    body = (
-      <div className="st-ops-state" role="alert">
-        <div>{error}</div>
-        <Button
-          variant="secondary"
-          className="mt-2 h-8 px-3 text-xs"
-          onClick={() => void transactions.refetch()}
-        >
-          Повторить
-        </Button>
-      </div>
-    );
-  } else if (shown.length === 0) {
-    body = <div className="st-ops-state">Операций пока нет — новая операция появится здесь.</div>;
-  } else {
-    body = (
-      <div className="st-ops-list">
-        {shown.map((row) => (
-          <div key={row.id} className="st-op-row">
-            <span
-              className={['st-op-icon', operationIconClass(row)].filter(Boolean).join(' ')}
-              aria-hidden="true"
-            >
-              <OmIcon name={operationIconName(row)} className="h-4 w-4" />
-            </span>
-            <div className="st-op-main">
-              <span className="st-op-title">{row.title}</span>
-              <span className="st-op-sub">
-                {formatDateTime(row.occurredAt)}
-                {row.subtitle && row.subtitle !== '—' ? ` · ${row.subtitle}` : ''}
-              </span>
-            </div>
-            <span
-              className={[
-                'st-op-amount',
-                row.tone === 'positive' ? 'is-pos' : row.tone === 'negative' ? 'is-neg' : '',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-            >
-              {row.tone === 'neutral' ? formatUsd(row.signedUsd) : formatSignedUsd(row.signedUsd)}
-            </span>
-          </div>
-        ))}
-      </div>
+  if (!loading && !error && rows.length === 0) {
+    return (
+      <>
+        <ManualOperationDialog
+          open={manualOpen}
+          onClose={() => setManualOpen(false)}
+          onSaved={invalidate}
+        />
+      </>
     );
   }
 
   return (
-    <Card className="toc-card st-card st-ops-card">
-      <div className="st-section-head">
+    <section className="panel journal-ops-panel">
+      <div className="panel-head">
         <div>
-          <h2 className="st-section-title">Операции журнала</h2>
-          <div className="st-section-sub">
-            Последние проводки{!loading && !error ? ` · ${rows.length}` : ''}
-          </div>
+          <h3>Операции журнала</h3>
+          <div className="count">Последние проводки · {loading || error ? '…' : rows.length}</div>
         </div>
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <Button
-            variant="secondary"
-            className="h-8 px-3 text-xs"
-            onClick={() => setManualOpen(true)}
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <OmIcon name="deposit" className="h-3.5 w-3.5" />
-              Новая операция
-            </span>
-          </Button>
-          <Button variant="ghost" className="h-8 px-3 text-xs" asChild>
-            <Link to="/trading/journal">Весь журнал</Link>
-          </Button>
+        <div className="fa-main-action-bar">
+          <button type="button" className="fa-btn sm" onClick={() => setManualOpen(true)}>
+            <SignalIcon name="plus" size={12} /> Новая операция
+          </button>
+          <Link className="fa-btn sm" to="/trading/journal">
+            Весь журнал
+          </Link>
         </div>
       </div>
-      {body}
+      {loading ? (
+        <div className="fa-small fa-muted" style={{ padding: '10px 2px' }}>
+          Загрузка операций…
+        </div>
+      ) : error ? (
+        <div className="fa-inline-note warn" role="alert">
+          <SignalIcon name="info" size={14} />
+          <span>
+            {error}{' '}
+            <button type="button" className="text-link" onClick={() => void transactions.refetch()}>
+              Повторить
+            </button>
+          </span>
+        </div>
+      ) : (
+        <div className="ops-list">
+          {rows.map((row) => (
+            <div key={row.id} className="op-row">
+              <span className="op-ic transfer" aria-hidden="true">
+                <SignalIcon name={operationIcon(row.kind)} size={14} />
+              </span>
+              <span className="op-main">
+                <b>{row.title}</b>
+                <small>
+                  {row.when}
+                  {row.walletName ? ` · ${row.walletName}` : ''}
+                  {row.comment ? ` · ${row.comment}` : ''}
+                </small>
+              </span>
+              <span className="op-val">{row.amount}</span>
+            </div>
+          ))}
+        </div>
+      )}
       {manualOpen ? (
         <ManualOperationDialog open onClose={() => setManualOpen(false)} onSaved={invalidate} />
       ) : null}
-    </Card>
+    </section>
   );
 }
 

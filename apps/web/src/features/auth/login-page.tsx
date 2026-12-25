@@ -2,22 +2,23 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { apiFetch, apiPost } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
+import { useSignalDesign } from '@/lib/design';
 import { FormError } from './form-helpers';
 import { authStatusResponseSchema, loginResponseSchema } from '@nexter/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useAuthVisual } from './auth-visual';
-import { isSignalTheme, readTheme } from '@/lib/ui-preferences';
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const signal = useSignalDesign();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [shake, setShake] = useState(false);
-  const [signalTheme] = useState(() => isSignalTheme(readTheme()));
   const visual = useAuthVisual();
 
   useEffect(() => {
@@ -64,6 +65,72 @@ export function LoginPage() {
     }
   }
 
+  if (signal) {
+    return (
+      <>
+        <div className="eyebrow">Личный кабинет</div>
+        <h2>Вход в Nexter</h2>
+        <p className="sub">Введите данные владельца, чтобы продолжить.</p>
+        <form onSubmit={submit} autoComplete="off" noValidate>
+          {error ? (
+            <div className="fa-auth-error" role="alert">
+              {error}
+            </div>
+          ) : null}
+          <label className="fa-field">
+            <span>Email</span>
+            <input
+              className="fa-input"
+              type="email"
+              autoComplete="off"
+              placeholder="owner@example.com"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+            />
+          </label>
+          <label className="fa-field">
+            <span>Пароль</span>
+            <span className="pw-wrap">
+              <input
+                className="fa-input"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="off"
+                placeholder="••••••••"
+                value={password}
+                onChange={(event) => {
+                  const next = event.target.value;
+                  setPassword(next);
+                  visual.setLit(next.length);
+                  if (visual.state === 'error') visual.setState('idle');
+                }}
+                required
+              />
+              <button type="button" onClick={() => setShowPassword((current) => !current)}>
+                {showPassword ? 'Скрыть' : 'Показать'}
+              </button>
+            </span>
+          </label>
+          <button className="fa-btn primary submit" type="submit" disabled={loading}>
+            {loading ? 'Проверяем…' : 'Войти'}
+          </button>
+        </form>
+        <div className="fa-auth-links">
+          <Link to="/reset-password">Забыли пароль?</Link>
+          <Link to="/recovery">Резервный код</Link>
+        </div>
+        <div className="fa-auth-links">
+          <span>Первый запуск?</span>
+          <Link to="/setup">Создать кабинет</Link>
+        </div>
+        <div className="fa-auth-hint">
+          Доступ только для владельца кабинета. После входа может потребоваться код двухфакторной
+          аутентификации; при утере устройства используйте резервный код.
+        </div>
+      </>
+    );
+  }
+
   return (
     <div className="space-y-5">
       {error ? <FormError>{error}</FormError> : null}
@@ -73,8 +140,7 @@ export function LoginPage() {
         onSubmit={submit}
         autoComplete="off"
       >
-        <label className={signalTheme ? 'sig-auth-field' : undefined}>
-          {signalTheme ? <span>Email</span> : null}
+        <label>
           <Input
             type="email"
             autoComplete="off"
@@ -86,8 +152,7 @@ export function LoginPage() {
           />
         </label>
 
-        <label className={signalTheme ? 'sig-auth-field' : undefined}>
-          {signalTheme ? <span>Пароль</span> : null}
+        <label>
           <Input
             type="password"
             autoComplete="off"
@@ -108,13 +173,6 @@ export function LoginPage() {
           {loading ? 'Проверяем…' : 'Войти'}
         </Button>
       </form>
-
-      {signalTheme ? (
-        <div className="sig-auth-links">
-          <Link to="/reset-password">Забыли пароль?</Link>
-          <Link to="/recovery">Резервный код</Link>
-        </div>
-      ) : null}
 
       {status.data && !status.data.initialized ? (
         <div className="text-center text-sm">

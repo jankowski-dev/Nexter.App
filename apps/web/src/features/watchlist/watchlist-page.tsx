@@ -10,7 +10,7 @@ import { SearchIcon, SortIcon, TrashIcon } from '@/components/ui/icons';
 import { TokenIcon } from '@/components/token-icon';
 import { selectDrawerEntry } from './drawer-entry';
 import { GroupChecklist } from './group-checklist';
-import { TokenBlock, TokenMetricsHeader } from './token-block';
+import { TokenBlock, TokenMetricsHeader, tokenNetworkLabel } from './token-block';
 import { TokenGroupTabs } from './token-groups';
 import { WorkspaceMenu } from '../workspace/workspace-menu';
 import { WorkspaceToolbar } from '../workspace/workspace-toolbar';
@@ -22,6 +22,7 @@ import {
   createWatchlistFromContract,
   createWatchlistGroup,
   deleteWatchlistGroup,
+  fetchPortfolioTokenSummaries,
   fetchWatchlist,
   fetchWatchlistGroups,
   searchWatchlistToken,
@@ -38,6 +39,16 @@ import type { Asset, WatchlistEntry, WatchlistTokenSearchResult } from '@nexter/
 import { TokenDrawer } from './token-drawer';
 import { TokenTradeDrawer } from '../trade/token-trade-drawer';
 import { useRuntimeSettings } from '../settings/use-settings';
+import {
+  fmtCap,
+  fmtPrice,
+  num,
+  SignalIcon,
+  SignalPageFrame,
+  SignalSearchInput,
+  SignalTokenAvatar,
+  tokenColor,
+} from '../trading/signal-trading-ui';
 
 function isValidIconValue(value: string): boolean {
   const trimmed = value.trim();
@@ -55,12 +66,13 @@ function isValidIconValue(value: string): boolean {
   }
 }
 
-type TokenSortKey = 'default' | 'marketCap' | 'change24h';
+type TokenSortKey = 'default' | 'marketCap' | 'change24h' | 'symbol';
 
 const TOKEN_SORT_LABELS: Record<TokenSortKey, string> = {
   default: 'По умолчанию',
   marketCap: 'Капитализация',
   change24h: '24ч',
+  symbol: 'По тикеру',
 };
 
 function sortValue(entry: WatchlistEntry, key: Exclude<TokenSortKey, 'default'>): number | null {
@@ -103,7 +115,7 @@ export function WatchlistPage({
   const signal = useSignalDesign();
   const ui2 = useUi2Scope();
   const [search, setSearch] = useState('');
-  const [sortKey, setSortKey] = useState<TokenSortKey>('default');
+  const [sortKey, setSortKey] = useState<TokenSortKey>(signal ? 'marketCap' : 'default');
   const [sortDirection, setSortDirection] = useState<'desc' | 'asc'>('desc');
   const [selectedGroupId, setSelectedGroupId] = useState<string | null | undefined>(undefined);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -133,6 +145,12 @@ export function WatchlistPage({
   const runtime = useRuntimeSettings();
 
   const groups = useQuery({ queryKey: ['watchlist-groups'], queryFn: fetchWatchlistGroups });
+  const portfolioSummaries = useQuery({
+    queryKey: ['portfolio-token-summaries'],
+    queryFn: fetchPortfolioTokenSummaries,
+    staleTime: 30_000,
+    enabled: signal,
+  });
   const defaultGroup = groups.data?.groups.find((group) => group.isDefault);
   const effectiveGroupId =
     selectedGroupId === undefined ? (defaultGroup?.id ?? null) : selectedGroupId;
@@ -169,14 +187,18 @@ export function WatchlistPage({
     () =>
       sortKey === 'default'
         ? searchEntries
-        : [...searchEntries].sort((left, right) => {
-            const a = sortValue(left, sortKey);
-            const b = sortValue(right, sortKey);
-            if (a === null && b === null) return 0;
-            if (a === null) return 1;
-            if (b === null) return -1;
-            return sortDirection === 'desc' ? b - a : a - b;
-          }),
+        : sortKey === 'symbol'
+          ? [...searchEntries].sort((left, right) =>
+              left.asset.symbol.localeCompare(right.asset.symbol),
+            )
+          : [...searchEntries].sort((left, right) => {
+              const a = sortValue(left, sortKey);
+              const b = sortValue(right, sortKey);
+              if (a === null && b === null) return 0;
+              if (a === null) return 1;
+              if (b === null) return -1;
+              return sortDirection === 'desc' ? b - a : a - b;
+            }),
     [searchEntries, sortKey, sortDirection],
   );
 
@@ -567,9 +589,295 @@ export function WatchlistPage({
     </>
   );
 
+  const signalSortValue =
+    sortKey === 'marketCap'
+      ? sortDirection === 'desc'
+        ? 'cap_desc'
+        : 'cap_asc'
+      : sortKey === 'change24h'
+        ? 'change_desc'
+        : sortKey === 'symbol'
+          ? 'symbol'
+          : 'cap_desc';
+
+  function changeSignalSort(value: string): void {
+    if (value === 'cap_desc') {
+      setSortKey('marketCap');
+      setSortDirection('desc');
+    } else if (value === 'cap_asc') {
+      setSortKey('marketCap');
+      setSortDirection('asc');
+    } else if (value === 'change_desc') {
+      setSortKey('change24h');
+      setSortDirection('desc');
+    } else if (value === 'symbol') {
+      setSortKey('symbol');
+      setSortDirection('desc');
+    }
+  }
+
+  const signalPortfolioSymbols = new Set(
+    (portfolioSummaries.data?.data ?? []).map((item) => item.asset.symbol),
+  );
+  const signalAllCount = groupsToRender.reduce(
+    (total, group) => total + (group.entryCount || 0),
+    0,
+  );
+
+  const signalPage = (
+    <SignalPageFrame active="tokens" title="Токены">
+      <div className="fa-toolbar">
+        <div className="fa-pill-row">
+          <button
+            type="button"
+            className={`fa-pill${effectiveGroupId === null ? ' active' : ''}`}
+            onClick={() => setSelectedGroupId(null)}
+            aria-pressed={effectiveGroupId === null}
+          >
+            Все<span className="c">{signalAllCount}</span>
+          </button>
+          {groupsToRender.map((group) => (
+            <button
+              key={group.id}
+              type="button"
+              className={`fa-pill${effectiveGroupId === group.id ? ' active' : ''}`}
+              onClick={() => setSelectedGroupId(group.id)}
+              aria-pressed={effectiveGroupId === group.id}
+            >
+              {group.name}
+              <span className="c">{group.entryCount}</span>
+            </button>
+          ))}
+          {effectiveGroupId && effectiveGroupId !== defaultGroup?.id ? (
+            <button
+              type="button"
+              className="fa-btn sm icon"
+              aria-label="Удалить группу"
+              title="Удалить группу"
+              disabled={deleteGroupMutation.isPending}
+              onClick={async () => {
+                const group = groupsToRender.find((item) => item.id === effectiveGroupId);
+                if (
+                  group &&
+                  (await confirm({
+                    title: 'Удалить группу?',
+                    description: `Группа «${group.name}» будет удалена. Токены останутся в других группах; токены без других групп перейдут в «Избранное».`,
+                    confirmLabel: 'Удалить группу',
+                    variant: 'danger',
+                  }))
+                ) {
+                  deleteGroupMutation.mutate(group.id);
+                }
+              }}
+            >
+              <SignalIcon name="trash" size={14} />
+            </button>
+          ) : null}
+        </div>
+        <span className="fa-spacer" />
+        <SignalSearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder="Поиск токена или контракта…"
+          ariaLabel="Поиск по базе токенов"
+        />
+        <select
+          className="fa-select"
+          aria-label="Сортировка токенов"
+          value={signalSortValue}
+          onChange={(event) => changeSignalSort(event.target.value)}
+        >
+          <option value="cap_desc">По капитализации</option>
+          <option value="cap_asc">Капитализация ↑</option>
+          <option value="change_desc">По росту 24ч</option>
+          <option value="symbol">По тикеру</option>
+        </select>
+        <button type="button" className="fa-btn sm" onClick={() => setGroupDialogOpen(true)}>
+          Новая группа
+        </button>
+        <button type="button" className="fa-btn sm primary" onClick={openAddToken}>
+          <SignalIcon name="plus" size={13} /> Новый актив
+        </button>
+      </div>
+
+      {error && !dialogOpen ? (
+        <div className="fa-inline-note warn" role="alert">
+          <SignalIcon name="info" size={14} />
+          <span>{error}</span>
+        </div>
+      ) : null}
+
+      {watchlist.isPending ? (
+        <section className="fa-card" style={{ padding: '10px 8px' }}>
+          <div className="fa-empty">Загрузка токенов…</div>
+        </section>
+      ) : watchlist.isError ? (
+        <section className="fa-card" style={{ padding: '10px 8px' }}>
+          <div className="fa-empty" role="alert">
+            <b>Не удалось загрузить наблюдение</b>
+            {toRussianError(watchlist.error, 'Повторите позже')}{' '}
+            <button type="button" className="text-link" onClick={() => void watchlist.refetch()}>
+              Повторить
+            </button>
+          </div>
+        </section>
+      ) : (
+        <section className="fa-card" style={{ padding: '10px 8px' }}>
+          <div className="fa-token-row head">
+            <span />
+            <span>Токен</span>
+            <span>Цена</span>
+            <span>24ч</span>
+            <span className="col-7d">7д</span>
+            <span>30д</span>
+            <span className="col-90d">3 мес</span>
+            <span>1г / кап.</span>
+            <span />
+          </div>
+          {sortedEntries.length === 0 ? (
+            <div className="fa-empty">
+              <b>Токены не найдены</b>
+              Измените группу или поисковый запрос.
+            </div>
+          ) : (
+            sortedEntries.map((entry) => {
+              const symbol = entry.asset.symbol;
+              const inPortfolio = signalPortfolioSymbols.has(symbol);
+              const change24 = num(entry.change24hPct);
+              const change7 = num(entry.change7dPct);
+              const change30 = num(entry.change30dPct);
+              const change90 = num(entry.change90dPct);
+              const change1yRaw = entry.change1yPct;
+              const canBuy = !entry.groupId || entry.groupId === defaultGroup?.id;
+              const trendClass = (value: number) => (value >= 0 ? 'pos' : 'neg');
+              return (
+                <div
+                  key={entry.id}
+                  className="fa-token-row"
+                  data-testid={`token-block-${symbol}`}
+                  role="group"
+                  tabIndex={0}
+                  aria-label={`Токен ${symbol}: открыть карточку`}
+                  onClick={() => openDrawer(entry)}
+                  onKeyDown={(event) => {
+                    if (event.target !== event.currentTarget) return;
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      openDrawer(entry);
+                    }
+                  }}
+                  style={{ cursor: 'pointer' }}
+                >
+                  <SignalTokenAvatar symbol={symbol} color={tokenColor(symbol)} />
+                  <button
+                    type="button"
+                    className="t-main"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      openDrawer(entry);
+                    }}
+                  >
+                    <span>
+                      <b>
+                        {symbol}{' '}
+                        <span style={{ fontWeight: 400, color: 'var(--muted)' }}>
+                          {entry.asset.name}
+                        </span>
+                      </b>
+                      <small>
+                        {tokenNetworkLabel(entry.asset.chainCode)}
+                        {inPortfolio ? ' · в портфеле' : ''}
+                      </small>
+                    </span>
+                  </button>
+                  <span className="fa-num">
+                    {entry.priceUsd !== null ? `${fmtPrice(num(entry.priceUsd))} $` : '—'}
+                  </span>
+                  <span className={`fa-num ${trendClass(change24)}`}>
+                    {entry.change24hPct !== null
+                      ? `${change24 >= 0 ? '+' : '−'}${Math.abs(change24).toFixed(2).replace('.', ',')}%`
+                      : '—'}
+                  </span>
+                  <span className={`fa-num col-7d ${trendClass(change7)}`}>
+                    {entry.change7dPct !== null
+                      ? `${change7 >= 0 ? '+' : '−'}${Math.abs(change7).toFixed(2).replace('.', ',')}%`
+                      : '—'}
+                  </span>
+                  <span className={`fa-num ${trendClass(change30)}`}>
+                    {entry.change30dPct !== null
+                      ? `${change30 >= 0 ? '+' : '−'}${Math.abs(change30).toFixed(2).replace('.', ',')}%`
+                      : '—'}
+                  </span>
+                  <span className={`fa-num col-90d ${trendClass(change90)}`}>
+                    {entry.change90dPct !== null
+                      ? `${change90 >= 0 ? '+' : '−'}${Math.abs(change90).toFixed(2).replace('.', ',')}%`
+                      : '—'}
+                  </span>
+                  <span className="fa-num">
+                    <b>
+                      {change1yRaw !== null
+                        ? `${num(change1yRaw) >= 0 ? '+' : '−'}${Math.abs(num(change1yRaw)).toFixed(1).replace('.', ',')}%`
+                        : '—'}
+                    </b>
+                    <small style={{ display: 'block', color: 'var(--muted)', fontSize: '10.5px' }}>
+                      {entry.marketCapUsd !== null ? fmtCap(num(entry.marketCapUsd)) : '—'}
+                    </small>
+                  </span>
+                  <span className="buy-cell">
+                    {canBuy ? (
+                      <button
+                        type="button"
+                        className="fa-btn sm primary"
+                        aria-label={`Купить ${symbol}`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          buyEntry(entry.asset, entry.priceUsd);
+                        }}
+                        onKeyDown={(event) => event.stopPropagation()}
+                      >
+                        Купить
+                      </button>
+                    ) : null}
+                  </span>
+                </div>
+              );
+            })
+          )}
+        </section>
+      )}
+
+      {watchlist.hasNextPage ? (
+        <div style={{ display: 'flex', justifyContent: 'center' }}>
+          <button
+            type="button"
+            className="fa-btn sm"
+            onClick={() => void watchlist.fetchNextPage()}
+            disabled={watchlist.isFetchingNextPage}
+          >
+            {watchlist.isFetchingNextPage ? 'Загружаю…' : 'Загрузить ещё'}
+          </button>
+        </div>
+      ) : null}
+
+      {groupsToRender.length > 0 ? (
+        <div className="fa-grid-4">
+          {groupsToRender.map((group) => (
+            <div key={group.id} className="fa-kpi">
+              <small>{group.name}</small>
+              <b>{group.entryCount}</b>
+              <span className="sub">Группа watchlist</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </SignalPageFrame>
+  );
+
   return (
     <>
-      {ui2 && embedded ? (
+      {signal ? (
+        signalPage
+      ) : ui2 && embedded ? (
         <TradingSectionLayout
           pageTitle="Токены"
           sectionTabs={sectionTabs}

@@ -1,0 +1,125 @@
+/* Trading-only compatibility rules. Base button styling now comes from signal-mock.css. */
+
+/* Sandbox sub-screens keep their existing logic under the mock frame; hide duplicate old headers. */
+html[data-design='signal'] .fa-page .sandbox-v2 > .sandbox-v2-head,
+html[data-design='signal'] .fa-page .sandbox-v2 > .sandbox-v2-subpage-head {
+  display: none;
+}
+
+/* Mobile: keep Trading pages inside the viewport (no page-level horizontal scroll). */
+@media (max-width: 760px) {
+  html[data-design='signal'] .fa-page {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  html[data-design='signal'] .fa-page .view-head {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  html[data-design='signal'] .fa-page .fa-tabs {
+    max-width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+  }
+
+  html[data-design='signal'] .fa-page .fa-toolbar {
+    align-items: stretch;
+    max-width: 100%;
+  }
+
+  html[data-design='signal'] .fa-page .fa-toolbar .fa-spacer {
+    display: none;
+  }
+
+  html[data-design='signal'] .fa-page .fa-search-input {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  html[data-design='signal'] .fa-page .fa-select {
+    flex: 1 1 140px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  html[data-design='signal'] .fa-page .fa-toolbar > .fa-btn {
+    flex: 0 0 auto;
+  }
+
+  html[data-design='signal'] .fa-page .panel,
+  html[data-design='signal'] .fa-page .fa-card {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  html[data-design='signal'] .fa-page .fa-token-row {
+    grid-template-columns: 26px minmax(0, 1fr) auto auto;
+    gap: 8px;
+  }
+
+  html[data-design='signal'] .fa-page .fa-token-row > :nth-child(4),
+  html[data-design='signal'] .fa-page .fa-token-row > :nth-child(5),
+  html[data-design='signal'] .fa-page .fa-token-row > :nth-child(6),
+  html[data-design='signal'] .fa-page .fa-token-row > :nth-child(7),
+  html[data-design='signal'] .fa-page .fa-token-row > :nth-child(8) {
+    display: none;
+  }
+
+  html[data-design='signal'] .fa-page .fa-pos-panel {
+    overflow-x: auto;
+  }
+
+  html[data-design='signal'] .fa-page .fa-pos-row {
+    min-width: 640px;
+  }
+
+  html[data-design='signal'] .fa-page .fa-list-row {
+    flex-wrap: wrap;
+  }
+
+  html[data-design='signal'] .fa-page .fa-grid-4,
+  html[data-design='signal'] .fa-page .fa-summary-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html[data-design='signal'] .fa-page .fa-run-card {
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+  }
+
+  html[data-design='signal'] .fa-page .fa-run-card .fa-list-val {
+    display: none;
+  }
+
+  html[data-design='signal'] .fa-page .fa-bot-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html[data-design='signal'] .fa-page .fa-table-wrap,
+  html[data-design='signal'] .fa-page .fa-pl-bars {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  html[data-design='signal'] .fa-page .fa-table {
+    min-width: 620px;
+  }
+
+  html[data-design='signal'] .fa-page .fa-market-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  html[data-design='signal'] .fa-page .fa-bot-card .metric-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html[data-design='signal'] .fa-page .fa-bot-card .head {
+    flex-wrap: wrap;
+  }
+
+  html[data-design='signal'] .fa-page .fa-bot-card .fa-main-action-bar {
+    flex-wrap: wrap;
+  }
+}

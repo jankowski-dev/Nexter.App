@@ -1,0 +1,105 @@
+/* Small additions for real finance affordances on top of signal-mock.css. */
+html[data-design='signal'] .fa-page .fa-list-row[role='button'] {
+  cursor: pointer;
+}
+
+html[data-design='signal'] .fa-page .sf-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+html[data-design='signal'] .fa-page .fa-list-row:hover .sf-row-actions,
+html[data-design='signal'] .fa-page .fa-list-row:focus-within .sf-row-actions {
+  opacity: 1;
+}
+
+@media (hover: none), (max-width: 860px) {
+  html[data-design='signal'] .fa-page .sf-row-actions {
+    opacity: 1;
+  }
+}
+
+html[data-design='signal'] .fa-page .sf-archived {
+  opacity: 0.62;
+}
+
+html[data-design='signal'] .fa-page .fa-account-card .meta {
+  flex-wrap: wrap;
+}
+
+html[data-design='signal'] .fa-page .fa-account-card .meta .fa-main-action-bar {
+  gap: 5px;
+}
+
+/* Restore literal mock table styling when UI 2.0 table overrides are active. */
+html[data-design='signal'][data-ui='v2'] #main .fa-page .fa-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px !important;
+}
+html[data-design='signal'][data-ui='v2'] #main .fa-page .fa-table thead tr {
+  background: transparent !important;
+}
+html[data-design='signal'][data-ui='v2'] #main .fa-page .fa-table th {
+  padding: 7px 9px !important;
+  border-bottom: 1px solid var(--line) !important;
+  color: var(--muted) !important;
+  font-family: var(--font-body) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+  text-align: left;
+  white-space: nowrap;
+}
+html[data-design='signal'][data-ui='v2'] #main .fa-page .fa-table th.num {
+  text-align: right;
+}
+html[data-design='signal'][data-ui='v2'] #main .fa-page .fa-table td {
+  padding: 10px 9px !important;
+  border-bottom: 1px solid var(--line) !important;
+  color: var(--ink-2) !important;
+  font-family: var(--font-body) !important;
+  font-size: 12.5px !important;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+html[data-design='signal'][data-ui='v2'] #main .fa-page .fa-table td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+html[data-design='signal'][data-ui='v2'] #main .fa-page .fa-table tr:last-child td {
+  border-bottom: 0 !important;
+}
+html[data-design='signal'][data-ui='v2'] #main .fa-page .fa-table td.pos {
+  color: var(--success) !important;
+}
+html[data-design='signal'][data-ui='v2'] #main .fa-page .fa-table td.neg {
+  color: var(--danger) !important;
+}
+html[data-design='signal'][data-ui='v2'] #main .fa-page .fa-table td b {
+  color: inherit;
+  font-weight: 500;
+}
+
+/* Tailwind generates .size-700/.size-800/.size-820 as square utilities; mock modals are width-only. */
+html[data-design='signal'] .modal.size-700,
+html[data-design='signal'] .modal.size-800,
+html[data-design='signal'] .modal.size-820,
+html[data-design='signal'] .modal.size-900 {
+  height: auto;
+}
+
+/* Mock native select chevron (the scoped port omitted the data-URI rule). */
+html[data-design='signal'] select.fa-select,
+html[data-design='signal'] .modal .m-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23677389' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 10px center !important;
+  background-size: 12px 12px !important;
+  padding-right: 28px !important;
+}

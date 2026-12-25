@@ -2,6 +2,12 @@
 
 Record of owner requests/batches, their interpretation and where outcomes are recorded. Gists preserve intent, not verbatim long prompts. Newest first.
 
+## 2026-12-25 — Airy Signal literal mock correction (owner feedback round 2)
+
+- **Request gist:** owner compared production (after PR #415) with the local Airy Signal mock already refined over several days and rejected the deployed version: «так на других страницах нечто похожее, не братан, давай делай как было изначально в локалке, я ее несколько дней правил с тобой чтобы ты мне выкатил это старое говно? Давай исправляй».
+- **Interpretation:** stop adapting/approximating; replace every visible page with a literal port of `design-preview/ui-v3/airy-signal/*` markup and styles (`.fa-*`, `.fin-*`, `.ws-*`, `.fa-pill`, `.fa-tabs`, etc.), delete invented CSS, keep real API data/mutations/audit, Russian copy, Studio/Health/backend untouched, rebuild/verify E2E and redeploy with a fresh production backup.
+- **Outcome:** literal port implemented on `fix/signal-mock-fidelity`; web 107/536 tests and full workspace tests green; format/lint/typecheck/build green; Playwright 38/38 on final build across split run; fresh backup taken/verified; deployment/push in progress. See changelog and spec.
+
 ## 2026-12-25 — Airy Signal page-level redesign (owner feedback round)
 
 - **Request gist:** after the first Signal + Health rollout the owner rejected the result as visually unchanged («дизайн ... практически остаётся прежним») and clarified that porting the approved Airy Signal mock to every page was implied from the start: «Да, переверстывай и деплой, я это подразумевал и изначально».

@@ -73,7 +73,7 @@ test('uploads, searches, downloads and deletes a file through the Files UI', asy
   expect(download.suggestedFilename()).toBe('quarterly-report.txt');
 
   await page.getByRole('button', { name: 'Удалить quarterly-report.txt' }).click();
-  const confirm = page.getByRole('dialog');
+  const confirm = page.getByRole('alertdialog');
   await expect(confirm.getByRole('heading', { name: 'Удалить файл?' })).toBeVisible();
   await confirm.getByRole('button', { name: 'Удалить' }).click();
   await expect(page.getByText('quarterly-report.txt')).toHaveCount(0);

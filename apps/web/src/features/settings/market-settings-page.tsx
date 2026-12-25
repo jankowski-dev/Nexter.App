@@ -1,5 +1,6 @@
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { toRussianError } from '@/lib/error-messages';
+import { useSignalDesign } from '@/lib/design';
 import type { ChartDefaultDays, Settings } from '@nexter/contracts';
 import { useState } from 'react';
 import {
@@ -10,6 +11,7 @@ import {
   SettingsSaveBar,
 } from './settings-form';
 import { useSettings, useUpdateSettings } from './use-settings';
+import { SetRow, SignalError, SignalLoading, SignalSaveBar } from './signal-settings-ui';
 
 const chartOptions: ReadonlyArray<{ value: `${ChartDefaultDays}`; label: string }> = [
   { value: '30', label: '30 дней' },
@@ -19,15 +21,28 @@ const chartOptions: ReadonlyArray<{ value: `${ChartDefaultDays}`; label: string 
 ];
 
 export function MarketSettingsPage() {
+  const signal = useSignalDesign();
   const settings = useSettings();
 
-  if (settings.isPending) return <LoadingRows rows={6} />;
+  if (settings.isPending) {
+    return signal ? (
+      <>
+        <h2>Рынок и графики</h2>
+        <SignalLoading label="Загружаю настройки рынка…" />
+      </>
+    ) : (
+      <LoadingRows rows={6} />
+    );
+  }
   if (settings.isError) {
-    return (
-      <ErrorState
-        message={toRussianError(settings.error, 'Не удалось загрузить настройки рынка')}
-        onRetry={() => void settings.refetch()}
-      />
+    const message = toRussianError(settings.error, 'Не удалось загрузить настройки рынка');
+    return signal ? (
+      <>
+        <h2>Рынок и графики</h2>
+        <SignalError message={message} onRetry={() => void settings.refetch()} />
+      </>
+    ) : (
+      <ErrorState message={message} onRetry={() => void settings.refetch()} />
     );
   }
 
@@ -35,6 +50,7 @@ export function MarketSettingsPage() {
 }
 
 function MarketForm({ settings }: { settings: Settings }) {
+  const signal = useSignalDesign();
   const update = useUpdateSettings();
   const [values, setValues] = useState({
     marketQuoteIntervalSeconds: String(settings.marketQuoteIntervalSeconds),
@@ -46,6 +62,103 @@ function MarketForm({ settings }: { settings: Settings }) {
 
   const set = (key: keyof typeof values, value: string) =>
     setValues((current) => ({ ...current, [key]: value }));
+
+  const save = () =>
+    update.mutate({
+      marketQuoteIntervalSeconds: Number(values.marketQuoteIntervalSeconds),
+      marketCoinGeckoIntervalSeconds: Number(values.marketCoinGeckoIntervalSeconds),
+      marketMinLiquidityUsd: values.marketMinLiquidityUsd,
+      chartDefaultDays: Number(values.chartDefaultDays) as ChartDefaultDays,
+      chartHistoryRefreshHours: Number(values.chartHistoryRefreshHours),
+    });
+  const error = update.isError
+    ? toRussianError(update.error, 'Не удалось сохранить настройки')
+    : null;
+
+  if (signal) {
+    return (
+      <>
+        <h2>Рынок и графики</h2>
+        <SetRow
+          noBorder
+          title="Обновление DEX-котировок"
+          desc="30–3600 секунд. Влияет на цену в портфеле и PL."
+        >
+          <input
+            className="fa-input"
+            style={{ width: 110 }}
+            inputMode="numeric"
+            aria-label="Обновление DEX-котировок"
+            value={values.marketQuoteIntervalSeconds}
+            onChange={(event) => set('marketQuoteIntervalSeconds', event.target.value)}
+          />
+          <span className="fa-small fa-muted">сек</span>
+        </SetRow>
+        <SetRow title="Обновление CoinGecko" desc="60–86400 секунд. 7д/30д/1г и капитализация.">
+          <input
+            className="fa-input"
+            style={{ width: 110 }}
+            inputMode="numeric"
+            aria-label="Обновление CoinGecko"
+            value={values.marketCoinGeckoIntervalSeconds}
+            onChange={(event) => set('marketCoinGeckoIntervalSeconds', event.target.value)}
+          />
+          <span className="fa-small fa-muted">сек</span>
+        </SetRow>
+        <SetRow
+          title="Минимальная ликвидность пула"
+          desc="Ниже — больше токенов, но риск тонких пулов."
+        >
+          <input
+            className="fa-input"
+            style={{ width: 130 }}
+            inputMode="decimal"
+            aria-label="Минимальная ликвидность пула"
+            value={values.marketMinLiquidityUsd}
+            onChange={(event) => set('marketMinLiquidityUsd', event.target.value)}
+          />
+          <span className="fa-small fa-muted">USD</span>
+        </SetRow>
+        <SetRow
+          title="Период графика по умолчанию"
+          desc="Период дневной истории для графиков токенов и портфеля"
+        >
+          <select
+            className="fa-select"
+            aria-label="Период графика по умолчанию"
+            value={values.chartDefaultDays}
+            onChange={(event) => set('chartDefaultDays', event.target.value)}
+          >
+            {chartOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </SetRow>
+        <SetRow
+          title="Обновление истории"
+          desc="6–48 часов. Один внешний запрос на токен за период."
+        >
+          <input
+            className="fa-input"
+            style={{ width: 110 }}
+            inputMode="numeric"
+            aria-label="Обновление истории"
+            value={values.chartHistoryRefreshHours}
+            onChange={(event) => set('chartHistoryRefreshHours', event.target.value)}
+          />
+          <span className="fa-small fa-muted">ч</span>
+        </SetRow>
+        <SignalSaveBar
+          pending={update.isPending}
+          saved={update.isSuccess}
+          error={error}
+          onSave={save}
+        />
+      </>
+    );
+  }
 
   return (
     <SettingsPageShell
@@ -114,18 +227,8 @@ function MarketForm({ settings }: { settings: Settings }) {
       <SettingsSaveBar
         pending={update.isPending}
         saved={update.isSuccess}
-        error={
-          update.isError ? toRussianError(update.error, 'Не удалось сохранить настройки') : null
-        }
-        onSave={() =>
-          update.mutate({
-            marketQuoteIntervalSeconds: Number(values.marketQuoteIntervalSeconds),
-            marketCoinGeckoIntervalSeconds: Number(values.marketCoinGeckoIntervalSeconds),
-            marketMinLiquidityUsd: values.marketMinLiquidityUsd,
-            chartDefaultDays: Number(values.chartDefaultDays) as ChartDefaultDays,
-            chartHistoryRefreshHours: Number(values.chartHistoryRefreshHours),
-          })
-        }
+        error={error}
+        onSave={save}
       />
     </SettingsPageShell>
   );

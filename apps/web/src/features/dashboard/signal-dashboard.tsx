@@ -1,17 +1,7 @@
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import {
-  BookmarkIcon,
-  CheckIcon,
-  ChevronRightIcon,
-  CoinsIcon,
-  NotebookIcon,
-  TrashIcon,
-} from '@/components/ui/icons';
-import { OmIcon } from '@/components/ui/om-icons';
-import { SegmentedControl } from '@/components/ui/segmented-control';
-import { TokenIcon } from '@/components/token-icon';
+import { TokenDrawer } from '../watchlist/token-drawer';
+import { TokenTradeDrawer } from '../trade/token-trade-drawer';
+import { closedTradePnl } from '../notifications/notification-pnl';
+import { sumSelectedAccountsByn } from './dashboard-utils';
 import {
   fetchEquitySeries,
   fetchTradingBots,
@@ -25,17 +15,14 @@ import {
   formatPct,
   formatPrice,
   formatSignedUsd,
-  formatUsd,
   pluralizeRu,
 } from '@/lib/format';
 import { isTaskOverdue, taskTimeLabel } from '@/lib/tasks';
 import { cn } from '@/lib/utils';
-import { closedTradePnl } from '../notifications/notification-pnl';
-import { sumSelectedAccountsByn } from './dashboard-utils';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Decimal } from 'decimal.js';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import type {
   Asset,
   DashboardSummary,
@@ -48,9 +35,6 @@ import type {
   Task,
   WatchlistEntry,
 } from '@nexter/contracts';
-import { TokenDrawer } from '../watchlist/token-drawer';
-import { TokenTradeDrawer } from '../trade/token-trade-drawer';
-import './signal-dashboard.css';
 
 const amountFormatter = new Intl.NumberFormat('ru-RU', {
   minimumFractionDigits: 2,
@@ -174,13 +158,9 @@ export function habitDays(startedOn: string, now: Date = new Date()): number {
   return Math.max(1, Math.floor((todayDay - startDay) / 86_400_000) + 1);
 }
 
-function habitStartedLabel(startedOn: string): string {
-  return startedOn.split('-').reverse().join('.');
-}
-
 type SparkTone = 'primary' | 'positive' | 'negative';
 
-/** Lightweight inline sparkline for the airy dashboard cards (no chart library). */
+/** Lightweight inline sparkline helper kept for the dashboard unit tests. */
 export function Sparkline({
   values,
   tone = 'primary',
@@ -240,6 +220,111 @@ export function Sparkline({
       <circle cx={last[0]} cy={last[1]} r="2.1" fill="currentColor" />
     </svg>
   );
+}
+
+const ICON_PATHS: Record<string, string[]> = {
+  plus: ['M12 5.5v13M5.5 12h13'],
+  check: ['M5 12.5l4.5 4.5L19 7.5'],
+  note: ['M6 3.5h8l4 4v13H6z', 'M14 3.5v4.5h4.5', 'M9 12.5h6.5M9 16h4.5'],
+  swap: ['M4 8.5h15M15.5 5l3.5 3.5-3.5 3.5', 'M20 15.5H5M8.5 12L5 15.5 8.5 19'],
+  chevron: ['M9.5 6l6 6-6 6'],
+  info: ['M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z', 'M12 11v6M12 7.5h.01'],
+  arrowUp: ['M7 17L17 7M9 7h8v8'],
+  arrowDown: ['M17 7L7 17M15 17H7V9'],
+  pin: ['M9 4h6l-1 6 3 3H7l3-3z', 'M12 13v7'],
+};
+
+function FaIcon({ name, size = 14 }: { name: keyof typeof ICON_PATHS; size?: number }) {
+  return (
+    <svg
+      className="ic"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {ICON_PATHS[name]!.map((d) => (
+        <path key={d} d={d} />
+      ))}
+    </svg>
+  );
+}
+
+/** Mock-style polyline chart (fa-chart-svg / fa-chart-svg spark). */
+function MockLine({
+  values,
+  width,
+  height,
+  color,
+  dot = false,
+  spark = false,
+  preserve = false,
+  strokeWidth,
+}: {
+  values: number[];
+  width: number;
+  height: number;
+  color: string;
+  dot?: boolean;
+  spark?: boolean;
+  preserve?: boolean;
+  strokeWidth?: number;
+}) {
+  if (values.length === 0) return null;
+  const points = values.length === 1 ? [values[0]!, values[0]!] : values;
+  const min = Math.min(...points);
+  const max = Math.max(...points);
+  const range = max - min || 1;
+  const pad = 2;
+  const coords = points.map((value, index) => {
+    const x = (index / (points.length - 1)) * width;
+    const y = height - pad - ((value - min) / range) * (height - pad * 2);
+    return [Number(x.toFixed(1)), Number(y.toFixed(1))] as const;
+  });
+  const last = coords[coords.length - 1]!;
+  return (
+    <svg
+      className={spark ? 'fa-chart-svg spark' : 'fa-chart-svg'}
+      width={width}
+      height={height}
+      viewBox={`0 0 ${width} ${height}`}
+      preserveAspectRatio={preserve ? 'none' : undefined}
+      aria-hidden="true"
+    >
+      <polyline
+        points={coords.map(([x, y]) => `${x},${y}`).join(' ')}
+        fill="none"
+        stroke={color}
+        strokeWidth={strokeWidth ?? (spark ? 1.6 : 2)}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {dot ? <circle cx={last[0]} cy={last[1]} r="3" fill={color} /> : null}
+    </svg>
+  );
+}
+
+const FALLBACK_COLORS = ['#1f4fff', '#9945ff', '#f7931a', '#2a5ada', '#0ea5e9', '#0b7359'];
+const TOKEN_COLORS: Record<string, string> = {
+  SOL: '#9945ff',
+  BTC: '#f7931a',
+  LINK: '#2a5ada',
+  ETH: '#627eea',
+  BASED: '#6d5bff',
+  DOGE: '#c2a633',
+  POP: '#0ea5e9',
+};
+
+function tokenColor(symbol: string): string {
+  if (TOKEN_COLORS[symbol]) return TOKEN_COLORS[symbol]!;
+  let hash = 0;
+  for (const char of symbol) hash = (hash * 31 + char.charCodeAt(0)) % 997;
+  return FALLBACK_COLORS[hash % FALLBACK_COLORS.length]!;
 }
 
 export interface SignalDashboardProps {
@@ -315,26 +400,13 @@ export function SignalDashboard(props: SignalDashboardProps) {
     onOpenTask,
     onNewTask,
     onToggleTask,
-    onDeleteTask,
     taskBusy,
-    habits,
-    habitsLoading,
-    habitsError,
-    onRetryHabits,
-    showArchivedHabits,
-    onToggleArchivedHabits,
-    onOpenHabit,
-    onResetHabit,
-    onRestoreHabit,
-    onDeleteHabit,
-    habitBusy,
     notes,
     notesLoading,
     notesError,
     onRetryNotes,
     onOpenNote,
     onNewNote,
-    onTogglePin,
     notifications,
     unreadCount,
     notificationsLoading,
@@ -342,7 +414,6 @@ export function SignalDashboard(props: SignalDashboardProps) {
     onRetryNotifications,
     onClearNotifications,
     clearingNotifications,
-    onOpenAllNotifications,
     onNewOperation,
     error,
   } = props;
@@ -350,8 +421,6 @@ export function SignalDashboard(props: SignalDashboardProps) {
   const queryClient = useQueryClient();
   const now = new Date();
   const [range, setRange] = useState<EquitySeriesRange>('day');
-  const [tasksExpanded, setTasksExpanded] = useState(false);
-  const [habitsExpanded, setHabitsExpanded] = useState(false);
   const [marketToken, setMarketToken] = useState<WatchlistEntry | null>(null);
   const [buyTarget, setBuyTarget] = useState<{
     asset: Asset;
@@ -421,20 +490,19 @@ export function SignalDashboard(props: SignalDashboardProps) {
   const seriesDeltaPct = useMemo(() => {
     if (!hasSeries || shiftedSeries.length < 2) return null;
     const first = shiftedSeries[0]!;
-    const last = shiftedSeries[shiftedSeries.length - 1]!;
-    if (!Number.isFinite(first) || first === 0) return null;
-    return ((last - first) / first) * 100;
+    return Number.isFinite(first) && first !== 0
+      ? ((shiftedSeries[shiftedSeries.length - 1]! - first) / first) * 100
+      : null;
   }, [hasSeries, shiftedSeries]);
   const seriesMin = hasSeries ? Math.min(...shiftedSeries) : null;
   const seriesMax = hasSeries ? Math.max(...shiftedSeries) : null;
-  const rangeLabel = range === 'day' ? 'за 30 дней' : 'за 12 месяцев';
+  const rangeLabel = range === 'hour' ? 'за 24 часа' : range === 'month' ? 'за год' : 'за 30 дней';
 
   const bots = botsQuery.data?.data ?? [];
   const runningBots = bots.filter((bot) => bot.status === 'running').length;
   const botsToday = bots
     .reduce((sum, bot) => sum.plus(new Decimal(bot.todayStats?.plUsd ?? '0')), new Decimal(0))
     .toFixed(2);
-  const botsReady = !botsQuery.isPending && !botsQuery.isError;
 
   const monthCount = selectedAccounts.length;
   const monthLabel = formatMonthYear(now);
@@ -453,19 +521,14 @@ export function SignalDashboard(props: SignalDashboardProps) {
       Math.max(Number(month.incomeBase) || 0, Number(month.expenseBase) || 0),
     ),
   );
+  const daysLeftInMonth = Math.max(
+    0,
+    new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate(),
+  );
 
   const marketEntries = (marketQuery.data?.data ?? []).slice(0, 7);
-  const marketTitle =
-    marketEntries.length > 0 ? `Топ-${marketEntries.length} из Избранного` : 'Избранное';
-
   const doneToday = tasks.filter((task) => task.status === 'done').length;
-  const totalToday = tasks.length;
-  const percent = totalToday === 0 ? 0 : Math.round((doneToday / totalToday) * 100);
-  const shownTasks = tasksExpanded ? tasks : tasks.slice(0, 5);
-  const hiddenTasks = Math.max(0, totalToday - 5);
-
-  const shownHabits = habitsExpanded ? habits : habits.slice(0, 5);
-  const hiddenHabits = Math.max(0, habits.length - 5);
+  const todayTasks = tasks.slice(0, 5);
 
   const sortedNotes = useMemo(
     () =>
@@ -476,7 +539,7 @@ export function SignalDashboard(props: SignalDashboardProps) {
       ),
     [notes],
   );
-  const shownNotes = sortedNotes.slice(0, 5);
+  const shownNotes = sortedNotes.slice(0, 4);
   const pinnedCount = sortedNotes.filter((note) => note.pinned).length;
   const notesSubtitle = `${sortedNotes.length} ${pluralizeRu(
     sortedNotes.length,
@@ -487,19 +550,6 @@ export function SignalDashboard(props: SignalDashboardProps) {
 
   const updatedLabel = formatClock(summary?.priceUpdatedAt ?? summary?.priceFetchedAt, now);
 
-  const marketSpy = entrySparkValues(marketEntries);
-
-  function entrySparkValues(values: readonly WatchlistEntry[]): Map<string, number[]> {
-    return new Map(
-      values.map((entry) => [
-        entry.id,
-        entry.sparkline
-          .map((point) => Number(point.priceUsd))
-          .filter((value) => Number.isFinite(value)),
-      ]),
-    );
-  }
-
   function refreshAfterTrade() {
     void queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
     void queryClient.invalidateQueries({ queryKey: ['portfolio-token-summaries'] });
@@ -507,345 +557,417 @@ export function SignalDashboard(props: SignalDashboardProps) {
   }
 
   return (
-    <div className="sd-page">
-      <div className="sd-head">
+    <div className="fa-page">
+      <div className="view-head">
         <div>
-          <div className="sd-eyebrow">Dashboard</div>
-          <h1 className="sd-title">Капитал</h1>
+          <div className="eyebrow">Dashboard</div>
+          <h1 className="display-title">Капитал</h1>
         </div>
-        <div className="sd-head-side">
-          <div className="sd-meta">
+        <div className="head-side">
+          <div className="head-meta">
             {formatDashboardDate(now)} · данные на {updatedLabel} · {monthLabel}
           </div>
-          <div className="sd-range">
-            <SegmentedControl
-              value={range}
-              onChange={setRange}
-              size="sm"
-              ariaLabel="Период динамики капитала"
-              options={[
-                { value: 'day', label: '30 дней' },
-                { value: 'month', label: '12 месяцев' },
-              ]}
-            />
+          <div className="range-tabs" role="tablist" aria-label="Период">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={range === 'hour'}
+              className={range === 'hour' ? 'active' : ''}
+              onClick={() => setRange('hour')}
+            >
+              24ч
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={range === 'day'}
+              className={range === 'day' ? 'active' : ''}
+              onClick={() => setRange('day')}
+            >
+              30д
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={range === 'month'}
+              className={range === 'month' ? 'active' : ''}
+              onClick={() => setRange('month')}
+            >
+              1г
+            </button>
           </div>
         </div>
       </div>
 
       {error ? (
-        <div className="sd-error" role="alert">
+        <div className="fa-inline-note" role="alert">
+          <FaIcon name="info" size={14} />
           <span>{error}</span>
         </div>
       ) : null}
 
-      <div className="sd-top-grid">
-        <Card className="sd-card sd-hero-card">
+      <div className="fa-dash-top">
+        <section className="fa-card">
           {summaryLoading ? (
-            <div className="sd-hero-main" aria-label="Загрузка капитала">
-              <div>
-                <div className="sd-skel" style={{ width: 120, height: 12 }} />
-                <div className="sd-skel" style={{ width: 280, height: 56, marginTop: 12 }} />
-                <div className="sd-skel" style={{ width: 220, height: 14, marginTop: 12 }} />
-              </div>
-              <div className="sd-skel" style={{ width: '100%', height: 62 }} />
+            <div className="fa-empty" aria-label="Загрузка капитала">
+              Загрузка капитала…
             </div>
           ) : summaryError ? (
-            <CardError message={summaryError} onRetry={onRetrySummary} />
+            <div className="fa-empty" role="alert">
+              <span>{summaryError}</span>
+              <button type="button" className="fa-btn sm" onClick={onRetrySummary}>
+                Повторить
+              </button>
+            </div>
           ) : (
-            <div className="sd-hero-main">
-              <div>
-                <div className="sd-label">Совокупный капитал</div>
-                <div
-                  className="sd-hero-num"
-                  aria-label={`Совокупный капитал ${formatUsd(totals.totalUsd)}`}
-                >
-                  {formatAmount(totals.totalUsd)} <small>$</small>
-                </div>
-                <div className="sd-hero-meta">
-                  {seriesDeltaPct !== null ? (
-                    <>
-                      <span className={cn('sd-delta', seriesDeltaPct >= 0 ? 'sd-pos' : 'sd-neg')}>
-                        {seriesDeltaPct >= 0 ? '↗' : '↘'} {formatPct(seriesDeltaPct.toFixed(2))}
-                      </span>
-                      <span>{rangeLabel}</span>
-                      <span className="sd-dot-sep">·</span>
-                    </>
-                  ) : null}
-                  {totals.rateMissing && financeNonZero ? (
-                    <span>курс USD не задан — финансы не включены в итог</span>
-                  ) : (
-                    <span>≈ {formatAmount(totals.totalByn)} BYN</span>
-                  )}
-                  <span className="sd-dot-sep">·</span>
-                  <span>обновлено в {updatedLabel}</span>
-                </div>
-              </div>
-              <div className="sd-hero-chart">
-                {hasSeries ? (
-                  <>
-                    <Sparkline
-                      values={shiftedSeries}
-                      width={236}
-                      height={62}
-                      tone={
-                        (seriesDeltaPct ?? 0) > 0
-                          ? 'positive'
-                          : (seriesDeltaPct ?? 0) < 0
-                            ? 'negative'
-                            : 'primary'
-                      }
-                      label={`Динамика капитала ${rangeLabel}`}
-                    />
-                    <div className="sd-range-caption">
-                      {formatAmount(seriesMin ?? 0)} — {formatAmount(seriesMax ?? 0)} $
-                    </div>
-                  </>
-                ) : (
-                  <div className="sd-range-caption">
-                    {seriesQuery.isPending
-                      ? 'Загрузка динамики…'
-                      : 'Динамика появится после первых снимков'}
+            <>
+              <div className="fa-hero-compact">
+                <div>
+                  <div className="fa-small fa-muted" style={{ marginBottom: 5 }}>
+                    Совокупный капитал
                   </div>
-                )}
+                  <div
+                    className="fa-hero-num"
+                    aria-label={`Совокупный капитал ${formatAmount(totals.totalUsd)} $`}
+                  >
+                    {formatAmount(totals.totalUsd)} <small>$</small>
+                  </div>
+                  <div className="fa-hero-meta">
+                    {seriesDeltaPct !== null ? (
+                      <>
+                        <span className={cn('delta', seriesDeltaPct >= 0 ? 'pos' : 'neg')}>
+                          <FaIcon name={seriesDeltaPct >= 0 ? 'arrowUp' : 'arrowDown'} size={13} />{' '}
+                          {formatPct(seriesDeltaPct.toFixed(2))}
+                        </span>
+                        <span className="fa-muted">{rangeLabel}</span>
+                        <span className="dot-sep">·</span>
+                      </>
+                    ) : null}
+                    {totals.rateMissing && financeNonZero ? (
+                      <span className="fa-muted">
+                        курс USD не задан — финансы не включены в итог
+                      </span>
+                    ) : (
+                      <span className="fa-muted">≈ {formatAmount(totals.totalByn)} BYN</span>
+                    )}
+                    <span className="dot-sep">·</span>
+                    <span className="fa-muted">обновлено в {updatedLabel}</span>
+                  </div>
+                </div>
+                <div style={{ minWidth: 180, maxWidth: 260, width: '32%', textAlign: 'right' }}>
+                  {hasSeries ? (
+                    <>
+                      <MockLine
+                        values={shiftedSeries}
+                        width={250}
+                        height={68}
+                        color="var(--cobalt)"
+                        dot
+                        preserve
+                        strokeWidth={2}
+                      />
+                      <div className="fa-small fa-muted" style={{ marginTop: 4 }}>
+                        {formatAmount(seriesMin ?? 0)} — {formatAmount(seriesMax ?? 0)} $
+                      </div>
+                    </>
+                  ) : (
+                    <div className="fa-small fa-muted">
+                      {seriesQuery.isPending
+                        ? 'Загрузка динамики…'
+                        : 'Динамика появится после первых снимков'}
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
+              <div className="fa-dash-stats">
+                <div className="fa-dash-stat">
+                  <small>Крипто-портфель</small>
+                  <b>{formatAmount(equityUsd)} $</b>
+                </div>
+                <div className="fa-dash-stat">
+                  <small>
+                    Финансы
+                    {financeTitle.includes(' из ')
+                      ? financeTitle.slice(financeTitle.indexOf(' · '))
+                      : ''}
+                  </small>
+                  <b>{formatAmount(financeByn)} BYN</b>
+                </div>
+                <div className="fa-dash-stat">
+                  <small>PL крипты за всё время</small>
+                  <b
+                    className={cn(
+                      Number(summary?.totalPnlUsd ?? 0) > 0
+                        ? 'pos'
+                        : Number(summary?.totalPnlUsd ?? 0) < 0
+                          ? 'neg'
+                          : undefined,
+                    )}
+                  >
+                    {formatSignedUsd(summary?.totalPnlUsd ?? '0.00')}
+                    {summary?.roiPct ? ` · ${formatPct(summary.roiPct)}` : ''}
+                  </b>
+                </div>
+                <div className="fa-dash-stat">
+                  <small>Чистый поток месяца</small>
+                  <b
+                    className={cn(
+                      Number(finance?.netBase ?? 0) > 0
+                        ? 'pos'
+                        : Number(finance?.netBase ?? 0) < 0
+                          ? 'neg'
+                          : undefined,
+                    )}
+                  >
+                    {formatSignedByn(finance?.netBase ?? '0.00')}
+                  </b>
+                </div>
+              </div>
+            </>
           )}
-
-          <div className="sd-hero-stats">
-            <div className="sd-stat">
-              <span className="sd-stat-label">Крипто-портфель</span>
-              <span className="sd-stat-value">{formatAmount(equityUsd)} $</span>
-            </div>
-            <div className="sd-stat">
-              <span className="sd-stat-label">
-                Финансы
-                {!emptyAccountSelection && totalAccountsCount > 0
-                  ? ` · ${monthCount} из ${totalAccountsCount} счетов`
-                  : ''}
-              </span>
-              <span className="sd-stat-value">{formatAmount(financeByn)} BYN</span>
-            </div>
-            <div className="sd-stat">
-              <span className="sd-stat-label">PL крипты за всё время</span>
-              <span className={cn('sd-stat-value', pnlClass(summary?.totalPnlUsd))}>
-                {formatSignedUsd(summary?.totalPnlUsd ?? '0.00')}
-                {summary?.roiPct ? ` · ${formatPct(summary.roiPct)}` : ''}
-              </span>
-            </div>
-            <div className="sd-stat">
-              <span className="sd-stat-label">Чистый поток месяца</span>
-              <span className={cn('sd-stat-value', pnlClass(finance?.netBase))}>
-                {formatSignedByn(finance?.netBase ?? '0.00')}
-              </span>
-            </div>
+          <div className="fa-dash-actions">
+            <button type="button" className="fa-btn" onClick={onNewOperation}>
+              <FaIcon name="plus" /> Новая операция
+            </button>
+            <button type="button" className="fa-btn" onClick={onNewTask}>
+              <FaIcon name="check" /> Задача
+            </button>
+            <button type="button" className="fa-btn" onClick={onNewNote}>
+              <FaIcon name="note" /> Заметка
+            </button>
+            <Link className="fa-btn" to="/trading/journal">
+              <FaIcon name="swap" /> Журнал Trading
+            </Link>
           </div>
+        </section>
 
-          <div className="sd-actions">
-            <Button variant="secondary" className="sd-btn-sm" onClick={onNewOperation}>
-              <CoinsIcon className="h-3.5 w-3.5" />
-              Новая операция
-            </Button>
-            <Button variant="secondary" className="sd-btn-sm" onClick={onNewTask}>
-              <CheckIcon className="h-3.5 w-3.5" />
-              Задача
-            </Button>
-            <Button variant="secondary" className="sd-btn-sm" onClick={onNewNote}>
-              <NotebookIcon className="h-3.5 w-3.5" />
-              Заметка
-            </Button>
-            <Button variant="secondary" className="sd-btn-sm" asChild>
-              <Link to="/trading/journal">
-                <OmIcon name="swap-h" className="h-3.5 w-3.5" />
-                Журнал Trading
-              </Link>
-            </Button>
-          </div>
-        </Card>
-
-        <Card className="sd-card sd-portfolio-card">
-          <div className="sd-card-head">
+        <section className="fa-card">
+          <div className="fa-card-head">
             <div>
-              <h2>Портфель и финансы</h2>
-              <div className="sd-card-sub">
+              <h3>Портфель и финансы</h3>
+              <small>
                 {runningBots}{' '}
                 {pluralizeRu(runningBots, 'paper-робот', 'paper-робота', 'paper-роботов')} ·{' '}
                 {summary?.activePositionsCount ?? 0}{' '}
                 {pluralizeRu(summary?.activePositionsCount ?? 0, 'позиция', 'позиции', 'позиций')} ·{' '}
-                {totalAccountsCount} {pluralizeRu(totalAccountsCount, 'счёт', 'счёта', 'счетов')}
-              </div>
+                {monthCount} {pluralizeRu(monthCount, 'счёт', 'счёта', 'счетов')}
+              </small>
             </div>
-            <div className="sd-card-actions">
-              <Button variant="ghost" className="sd-btn-sm sd-link-btn" asChild>
-                <Link to="/trading">
-                  Trading <ChevronRightIcon className="h-3.5 w-3.5" />
-                </Link>
-              </Button>
-            </div>
+            <Link className="fa-btn sm" to="/trading">
+              Trading <FaIcon name="chevron" size={12} />
+            </Link>
           </div>
-
-          <div className="sd-tinted-grid">
-            <div className="sd-tinted sd-tinted--ice">
-              <span className="sd-tinted-label">Крипто-портфель</span>
-              <span className="sd-tinted-value">
-                {formatAmount(equityUsd)} <small>$</small>
-              </span>
-              <span className="sd-tinted-meta">
-                <span className={pnlClass(summary?.totalPnlUsd)}>
+          <div className="fa-grid-2" style={{ gap: 10 }}>
+            <div style={{ background: 'var(--ice)', borderRadius: 12, padding: '12px 13px' }}>
+              <div className="fa-small fa-muted">Крипто-портфель</div>
+              <div
+                style={{
+                  fontFamily: 'var(--font-display)',
+                  fontSize: 24,
+                  fontWeight: 400,
+                  letterSpacing: '-.02em',
+                  marginTop: 3,
+                }}
+              >
+                {formatAmount(equityUsd)}{' '}
+                <small style={{ fontSize: 12, color: 'var(--muted)' }}>$</small>
+              </div>
+              <div className="fa-small" style={{ marginTop: 5 }}>
+                <span
+                  className={cn(
+                    Number(summary?.totalPnlUsd ?? 0) > 0
+                      ? 'pos'
+                      : Number(summary?.totalPnlUsd ?? 0) < 0
+                        ? 'neg'
+                        : undefined,
+                  )}
+                >
                   {formatSignedUsd(summary?.totalPnlUsd ?? '0.00')}
-                </span>
-                <span>PL за всё время</span>
-              </span>
-              <div className="sd-tinted-foot">
+                </span>{' '}
+                <span className="fa-muted">PL за всё время</span>
+              </div>
+              <div style={{ marginTop: 8 }}>
                 {hasSeries ? (
-                  <Sparkline
+                  <MockLine
                     values={shiftedSeries.slice(-12)}
                     width={150}
                     height={30}
-                    tone={
-                      (seriesDeltaPct ?? 0) > 0
-                        ? 'positive'
-                        : (seriesDeltaPct ?? 0) < 0
-                          ? 'negative'
-                          : 'primary'
-                    }
+                    color="var(--cobalt)"
+                    spark
+                    strokeWidth={1.6}
                   />
-                ) : (
-                  <span className="sd-range-caption">Нет истории капитала</span>
-                )}
+                ) : null}
               </div>
             </div>
-            <div className="sd-tinted sd-tinted--lav">
-              <span className="sd-tinted-label" title={financeTitle}>
-                {financeTitle}
-              </span>
-              <span className="sd-tinted-value">
-                {formatAmount(financeByn)} <small>BYN</small>
-              </span>
-              <span className="sd-tinted-meta">
-                {emptyAccountSelection ? (
-                  <Link to="/settings/finance" className="sd-link-btn">
-                    Выберите счета в настройках
-                  </Link>
+            <div style={{ background: 'var(--lavender)', borderRadius: 12, padding: '12px 13px' }}>
+              <div className="fa-small fa-muted">{financeTitle}</div>
+              <div
+                style={{
+                  fontFamily: 'var(--font-display)',
+                  fontSize: 24,
+                  fontWeight: 400,
+                  letterSpacing: '-.02em',
+                  marginTop: 3,
+                }}
+              >
+                {formatAmount(financeByn)}{' '}
+                <small style={{ fontSize: 12, color: 'var(--muted)' }}>BYN</small>
+              </div>
+              <div className="fa-small" style={{ marginTop: 5 }}>
+                {emptyAccountSelection || monthCount === 0 ? (
+                  <span className="fa-muted">Выберите счета в настройках</span>
                 ) : (
                   <>
-                    <span className={pnlClass(finance?.netBase)}>
+                    <span
+                      className={cn(
+                        Number(finance?.netBase ?? 0) > 0
+                          ? 'pos'
+                          : Number(finance?.netBase ?? 0) < 0
+                            ? 'neg'
+                            : undefined,
+                      )}
+                    >
                       {formatSignedByn(finance?.netBase ?? '0.00')}
-                    </span>
-                    <span>чистый поток</span>
+                    </span>{' '}
+                    <span className="fa-muted">чистый поток</span>
                   </>
                 )}
-              </span>
-              <div className="sd-tinted-foot">
-                <div className="sd-bars" role="img" aria-label="Доходы и расходы по месяцам">
-                  {months.map((month) => (
-                    <span key={month.month} className="sd-bars-col">
-                      <i
-                        className="is-income"
-                        style={{
-                          height: `${Math.max(8, Math.round((Number(month.incomeBase) / maxMonth) * 100))}%`,
-                        }}
-                      />
-                      <i
-                        className="is-expense"
-                        style={{
-                          height: `${Math.max(8, Math.round((Number(month.expenseBase) / maxMonth) * 100))}%`,
-                        }}
-                      />
-                    </span>
-                  ))}
-                </div>
+              </div>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-end',
+                  gap: 5,
+                  height: 30,
+                  marginTop: 8,
+                }}
+              >
+                {months.length > 0 ? (
+                  months.map((month) => {
+                    const incomeH = Math.max(
+                      4,
+                      Math.round(((Number(month.incomeBase) || 0) / maxMonth) * 26),
+                    );
+                    const expenseH = Math.max(
+                      4,
+                      Math.round(((Number(month.expenseBase) || 0) / maxMonth) * 26),
+                    );
+                    return (
+                      <span key={month.month} style={{ display: 'contents' }}>
+                        <i
+                          style={{
+                            flex: 1,
+                            display: 'block',
+                            borderRadius: '3px 3px 1px 1px',
+                            background: 'var(--cobalt)',
+                            height: incomeH,
+                            opacity: 0.75,
+                          }}
+                        />
+                        <i
+                          style={{
+                            flex: 1,
+                            display: 'block',
+                            borderRadius: '3px 3px 1px 1px',
+                            background: 'var(--danger)',
+                            height: expenseH,
+                            opacity: 0.7,
+                            marginRight: 2,
+                          }}
+                        />
+                      </span>
+                    );
+                  })
+                ) : (
+                  <span className="fa-small fa-muted">Нет данных за 6 месяцев</span>
+                )}
               </div>
             </div>
           </div>
-
-          <div className="sd-inline-note">
-            <OmIcon name="info" className="h-4 w-4" />
+          <div className="fa-inline-note" style={{ marginTop: 12 }}>
+            <FaIcon name="info" size={14} />
             <span>
-              Бумажные роботы:{' '}
-              <b className={botsReady ? pnlClass(botsToday) : undefined}>
-                {botsReady ? `${formatSignedUsd(botsToday)} за сегодня` : 'данные недоступны'}
-              </b>
-              . Только paper-режим: реальные ордера не отправляются.
+              Бумажные роботы: <b>{formatSignedUsd(botsToday)}</b> за сегодня. Реальные ордера не
+              отправляются.
             </span>
           </div>
-        </Card>
+        </section>
       </div>
 
-      <div className="sd-row2">
-        <Card className="sd-card sd-market-card">
-          <div className="sd-card-head">
+      <div className="fa-grid-2">
+        <section className="fa-card">
+          <div className="fa-card-head">
             <div>
-              <h2>Рынок сегодня</h2>
-              <div className="sd-card-sub">{marketTitle} · клик открывает карточку токена</div>
+              <h3>Рынок сегодня</h3>
+              <small>
+                {marketEntries.length > 0
+                  ? `Топ-${marketEntries.length} из Избранного`
+                  : 'Избранное'}{' '}
+                · клик открывает карточку токена
+              </small>
             </div>
-            <div className="sd-card-actions">
-              <Button variant="ghost" className="sd-btn-sm sd-link-btn" asChild>
-                <Link to="/trading/tokens">
-                  Все токены <ChevronRightIcon className="h-3.5 w-3.5" />
-                </Link>
-              </Button>
-            </div>
+            <Link className="fa-btn sm" to="/trading/tokens">
+              Все токены <FaIcon name="chevron" size={12} />
+            </Link>
           </div>
           {marketQuery.isPending || groupsQuery.isPending ? (
-            <div className="sd-market-grid" aria-label="Загрузка рынка">
-              {Array.from({ length: 4 }).map((_, index) => (
-                <div key={index} className="sd-skel sd-skel--tile" />
-              ))}
-            </div>
+            <div className="fa-empty">Загрузка рынка…</div>
           ) : marketQuery.isError ? (
-            <div className="sd-state sd-state--error">
+            <div className="fa-empty" role="alert">
               <span>Не удалось загрузить рынок</span>
-              <Button
-                variant="secondary"
-                className="sd-btn-sm"
+              <button
+                type="button"
+                className="fa-btn sm"
                 onClick={() => void marketQuery.refetch()}
               >
                 Повторить
-              </Button>
+              </button>
             </div>
           ) : marketEntries.length === 0 ? (
-            <div className="sd-empty">
-              <b>В Избранном пока нет токенов</b>
-              <span>Добавьте токены в группу «Избранное» в разделе Токены.</span>
+            <div className="fa-empty">
+              В Избранном пока нет токенов. Добавьте токены в группу «Избранное» в разделе Токены.
             </div>
           ) : (
-            <div className="sd-market-grid">
+            <div className="fa-market-grid">
               {marketEntries.map((entry) => {
-                const spark = marketSpy.get(entry.id) ?? [];
-                const change = entry.change24hPct;
-                const tone =
-                  change === null
-                    ? 'primary'
-                    : new Decimal(change).gte(0)
-                      ? 'positive'
-                      : 'negative';
+                const spark = entry.sparkline
+                  .map((point) => Number(point.priceUsd))
+                  .filter((value) => Number.isFinite(value));
+                const change = entry.change24hPct === null ? null : Number(entry.change24hPct);
+                const positive = change !== null && change >= 0;
                 return (
                   <button
                     key={entry.id}
                     type="button"
-                    className="sd-market-tile"
+                    className="fa-market-tile"
                     onClick={() => setMarketToken(entry)}
                     aria-label={`Открыть карточку ${entry.asset.symbol}`}
                   >
-                    <span className="sd-market-top">
-                      <TokenIcon
-                        logoUrl={entry.logoUrl ?? entry.asset.logoUrl}
-                        symbol={entry.asset.symbol}
-                        className="h-[22px] w-[22px] text-[8px]"
-                      />
-                      <span className="sd-market-sym">{entry.asset.symbol}</span>
-                      <span className="sd-market-net">{chainLabel(entry.asset.chainCode)}</span>
+                    <span className="row">
+                      <span
+                        className="fa-tok"
+                        style={{ '--c': tokenColor(entry.asset.symbol) } as CSSProperties}
+                      >
+                        {entry.asset.symbol.slice(0, 2)}
+                      </span>
+                      <b>{entry.asset.symbol}</b>
+                      <span className="fa-small fa-muted" style={{ marginLeft: 'auto' }}>
+                        {chainLabel(entry.asset.chainCode)}
+                      </span>
                     </span>
-                    <span className="sd-market-price">{formatPrice(entry.priceUsd)} $</span>
-                    <span className="sd-market-chg">
-                      <span className={pnlClass(change)}>{formatPct(change)}</span>
+                    <span className="val">{formatPrice(entry.priceUsd)} $</span>
+                    <span className="chg">
+                      <span className={positive ? 'pos' : 'neg'}>
+                        {formatPct(change === null ? null : change.toFixed(2))}
+                      </span>
                       {spark.length > 1 ? (
-                        <Sparkline
+                        <MockLine
                           values={spark}
                           width={54}
                           height={18}
-                          tone={tone}
-                          filled={false}
+                          color={positive ? 'var(--success)' : 'var(--danger)'}
+                          spark
+                          strokeWidth={1.6}
                         />
                       ) : null}
                     </span>
@@ -854,73 +976,60 @@ export function SignalDashboard(props: SignalDashboardProps) {
               })}
             </div>
           )}
-        </Card>
+        </section>
 
-        <Card className="sd-card sd-notifications-card">
-          <div className="sd-card-head">
+        <section className="fa-card">
+          <div className="fa-card-head">
             <div>
-              <h2>Уведомления</h2>
-              <div className="sd-card-sub">
+              <h3>Уведомления</h3>
+              <small>
                 {unreadCount > 0
                   ? `${unreadCount} ${pluralizeRu(unreadCount, 'непрочитанное', 'непрочитанных', 'непрочитанных')}`
-                  : 'все прочитаны'}
-              </div>
+                  : 'все прочитаны'}{' '}
+                · {notifications.length} всего
+              </small>
             </div>
-            <div className="sd-card-actions">
-              <Button variant="ghost" className="sd-btn-sm" onClick={onOpenAllNotifications}>
-                Все уведомления
-              </Button>
-              <Button
-                variant="ghost"
-                className="sd-btn-sm"
-                onClick={onClearNotifications}
-                disabled={clearingNotifications || notifications.length === 0}
-              >
-                {clearingNotifications ? 'Очищаю…' : 'Очистить'}
-              </Button>
-            </div>
+            <button
+              type="button"
+              className="fa-btn sm"
+              onClick={onClearNotifications}
+              disabled={clearingNotifications || notifications.length === 0}
+            >
+              {clearingNotifications ? 'Очищаю…' : 'Прочитать все'}
+            </button>
           </div>
           {notificationsLoading ? (
-            <LoadingRows count={5} />
+            <div className="fa-empty">Загрузка уведомлений…</div>
           ) : notificationsError ? (
-            <CardError message={notificationsError} onRetry={onRetryNotifications} />
-          ) : notifications.length === 0 ? (
-            <div className="sd-empty sd-empty--compact">
-              <b>Уведомлений пока нет</b>
-              <span>Здесь появятся важные события портфеля и роботов.</span>
+            <div className="fa-empty" role="alert">
+              <span>{notificationsError}</span>
+              <button type="button" className="fa-btn sm" onClick={onRetryNotifications}>
+                Повторить
+              </button>
             </div>
+          ) : notifications.length === 0 ? (
+            <div className="fa-empty">Уведомлений пока нет</div>
           ) : (
             <div>
               {notifications.slice(0, 5).map((notification) => {
                 const pnl = closedTradePnl(notification.type, notification.payload);
                 const pnlNumber = pnl === null ? null : Number(pnl);
-                const [bodyHead, ...bodyTail] = (notification.body ?? '').split(' · ');
+                const dot =
+                  pnlNumber !== null && pnlNumber < 0
+                    ? 'danger'
+                    : notificationDotTone(notification, pnlNumber);
                 return (
                   <div
                     key={notification.id}
                     data-notification-row={notification.id}
-                    className="sd-feed-row"
+                    className="fa-feed-row"
                   >
-                    <span
-                      className={cn('sd-feed-dot', notificationDotClass(notification, pnlNumber))}
-                      aria-hidden="true"
-                    />
-                    <div className="sd-feed-main">
-                      <span className="sd-feed-title" title={notification.title}>
-                        {notification.title}
-                        {notification.readAt ? null : <span className="sd-sr"> новое</span>}
-                      </span>
-                      {notification.body ? (
-                        <span
-                          className={cn('sd-feed-body', pnlNumber !== null && pnlClass(pnlNumber))}
-                          title={notification.body}
-                        >
-                          {bodyHead}
-                          {bodyTail.length > 0 ? ` · ${bodyTail.join(' · ')}` : ''}
-                        </span>
-                      ) : null}
+                    <span className={`dot ${dot}`} />
+                    <div style={{ minWidth: 0 }}>
+                      <b title={notification.title}>{notification.title}</b>
+                      <small title={notification.body}>{notification.body}</small>
                     </div>
-                    <span className="sd-feed-time" title={formatDateTime(notification.createdAt)}>
+                    <span className="t" title={formatDateTime(notification.createdAt)}>
                       {formatFeedTime(notification.createdAt, now)}
                     </span>
                   </div>
@@ -928,392 +1037,214 @@ export function SignalDashboard(props: SignalDashboardProps) {
               })}
             </div>
           )}
-        </Card>
+        </section>
       </div>
 
-      <div className="sd-row3">
-        <Card className="sd-card sd-tasks-card">
-          <div className="sd-card-head">
+      <div className="fa-grid-3">
+        <section className="fa-card">
+          <div className="fa-card-head">
             <div>
-              <h2>Задачи на сегодня</h2>
-              <div className="sd-card-sub">
-                {totalToday === 0
-                  ? 'Задач на сегодня нет'
-                  : `Выполнено ${doneToday} из ${totalToday} за сегодня`}
-              </div>
+              <h3>Задачи на сегодня</h3>
+              <small>
+                {doneToday} из {tasks.length} выполнено
+              </small>
             </div>
-            <div className="sd-card-actions">
-              {hiddenTasks > 0 ? (
-                <>
-                  <Button
-                    variant="ghost"
-                    className="sd-btn-sm"
-                    onClick={() => setTasksExpanded((value) => !value)}
-                  >
-                    {tasksExpanded ? 'Свернуть' : 'Развернуть'}
-                  </Button>
-                  {tasksExpanded ? null : (
-                    <Badge tone="neutral" className="shrink-0">
-                      {hiddenTasks}
-                    </Badge>
-                  )}
-                </>
-              ) : null}
-              <Button variant="ghost" className="sd-btn-sm sd-link-btn" asChild>
-                <Link to="/workspace/tasks">
-                  Все <ChevronRightIcon className="h-3.5 w-3.5" />
-                </Link>
-              </Button>
-            </div>
-          </div>
-          <div
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={percent}
-            aria-label="Выполнение задач на сегодня"
-            className="sd-progress"
-          >
-            <i style={{ width: `${percent}%` }} />
+            <Link className="fa-btn sm" to="/workspace/tasks">
+              Все <FaIcon name="chevron" size={12} />
+            </Link>
           </div>
           {tasksLoading ? (
-            <LoadingRows count={5} />
+            <div className="fa-empty">Загрузка задач…</div>
           ) : taskError ? (
-            <CardError message={taskError} onRetry={onRetryTasks} />
-          ) : tasks.length === 0 ? (
-            <div className="sd-empty">
-              <b>На сегодня задач нет</b>
-              <span>Добавьте задачу со сроком на сегодня — она появится здесь.</span>
+            <div className="fa-empty" role="alert">
+              <span>{taskError}</span>
+              <button type="button" className="fa-btn sm" onClick={onRetryTasks}>
+                Повторить
+              </button>
             </div>
+          ) : todayTasks.length === 0 ? (
+            <div className="fa-empty">На сегодня задач нет</div>
           ) : (
             <div>
-              {shownTasks.map((task) => {
+              {todayTasks.map((task) => {
                 const done = task.status === 'done';
                 const overdue = isTaskOverdue(task, now);
                 const time =
                   task.dueHasTime && task.dueAt
                     ? taskTimeLabel(task.dueAt, true)
                     : task.dueAt
-                      ? new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' }).format(
-                          new Date(task.dueAt),
-                        )
-                      : null;
+                      ? new Intl.DateTimeFormat('ru-RU', {
+                          day: 'numeric',
+                          month: 'short',
+                        }).format(new Date(task.dueAt))
+                      : '';
                 return (
                   <div
                     key={task.id}
                     data-task-id={task.id}
                     data-task-status={task.status}
-                    data-task-overdue={overdue ? 'true' : undefined}
-                    className={cn('sd-task-row', done && 'is-done')}
+                    className={cn('fa-task-row', done && 'done')}
                   >
                     <button
                       type="button"
-                      className={cn('sd-check', done && 'is-on')}
-                      aria-label={done ? 'Вернуть в работу' : 'Завершить задачу'}
-                      title={done ? 'Вернуть в работу' : 'Завершить'}
+                      className={cn('fa-task-check', done && 'on')}
+                      aria-label={done ? 'Вернуть задачу' : 'Выполнить задачу'}
                       onClick={() => onToggleTask(task)}
                       disabled={taskBusy}
+                      data-task-toggle={task.id}
                     >
-                      {done ? <CheckIcon className="h-3 w-3" /> : null}
+                      {done ? <FaIcon name="check" size={11} /> : null}
                     </button>
                     <button
                       type="button"
-                      className="sd-row-body"
+                      className="body"
+                      data-task-open={task.id}
                       onClick={() => onOpenTask(task)}
-                      aria-label={`Открыть задачу ${task.title}`}
                     >
-                      <span className="sd-row-title">{task.title}</span>
-                      <span className="sd-row-sub">
-                        {done ? 'выполнено' : overdue ? 'просрочена' : 'сегодня'}
-                      </span>
+                      <b>{task.title}</b>
+                      <small>
+                        {time}
+                        {done ? ' · выполнено' : overdue ? ' · просрочена' : ''}
+                      </small>
                     </button>
-                    {time ? <span className="sd-row-time">{time}</span> : null}
-                    <button
-                      type="button"
-                      className="sd-icon-btn"
-                      aria-label={`Удалить задачу ${task.title}`}
-                      title="Удалить"
-                      onClick={() => onDeleteTask(task)}
-                      disabled={taskBusy}
-                    >
-                      <TrashIcon className="h-4 w-4" />
-                    </button>
+                    <span className="meta">{time}</span>
                   </div>
                 );
               })}
             </div>
           )}
-        </Card>
+        </section>
 
-        <Card className="sd-card sd-finance-card">
-          <div className="sd-card-head">
+        <section className="fa-card">
+          <div className="fa-card-head">
             <div>
-              <h2>Финансы</h2>
-              <div className="sd-card-sub">Доходы и расходы за 6 месяцев</div>
+              <h3>Финансы</h3>
+              <small>Доходы и расходы за 6 месяцев</small>
             </div>
-            <div className="sd-card-actions">
-              <Button variant="ghost" className="sd-btn-sm sd-link-btn" asChild>
-                <Link to="/finance">
-                  Открыть <ChevronRightIcon className="h-3.5 w-3.5" />
-                </Link>
-              </Button>
-            </div>
+            <Link className="fa-btn sm" to="/finance">
+              Открыть <FaIcon name="chevron" size={12} />
+            </Link>
           </div>
           {financeLoading ? (
-            <LoadingRows count={4} />
+            <div className="fa-empty">Загрузка финансов…</div>
           ) : financeError ? (
-            <CardError message={financeError} onRetry={onRetryFinance} />
+            <div className="fa-empty" role="alert">
+              <span>{financeError}</span>
+              <button type="button" className="fa-btn sm" onClick={onRetryFinance}>
+                Повторить
+              </button>
+            </div>
           ) : (
             <>
-              <div className="sd-bars-title">
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'baseline',
+                  gap: 16,
+                  marginBottom: 8,
+                }}
+              >
                 <div>
-                  <small>Доходы</small>
-                  <b className="sd-pos">{formatSignedByn(finance?.incomeBase ?? '0.00')}</b>
+                  <small className="fa-small fa-muted">Доходы</small>
+                  <div className="fa-strong pos" style={{ fontSize: 15 }}>
+                    +{formatAmount(finance?.incomeBase ?? '0')} BYN
+                  </div>
                 </div>
                 <div>
-                  <small>Расходы</small>
-                  <b className="sd-neg">
-                    {formatSignedByn(new Decimal(finance?.expenseBase ?? '0.00').neg().toFixed(2))}
-                  </b>
+                  <small className="fa-small fa-muted">Расходы</small>
+                  <div className="fa-strong neg" style={{ fontSize: 15 }}>
+                    −{formatAmount(finance?.expenseBase ?? '0')} BYN
+                  </div>
                 </div>
               </div>
-              {months.length === 0 ? (
-                <div className="sd-empty sd-empty--compact">
-                  <span>Пока нет операций за последние месяцы.</span>
-                </div>
-              ) : (
-                <div
-                  className="sd-fin-chart"
-                  role="img"
-                  aria-label="Доходы и расходы по месяцам за 6 месяцев"
-                >
-                  {months.map((month) => (
-                    <div
-                      key={month.month}
-                      className="sd-fin-col"
-                      title={`${shortMonthLabel(month.month)}: доходы ${formatByn(month.incomeBase)}, расходы ${formatByn(month.expenseBase)}`}
-                    >
-                      <div className="sd-fin-pair">
+              <div className="fa-bars" style={{ height: 118, paddingTop: 0 }}>
+                {months.length > 0 ? (
+                  months.map((month) => (
+                    <div key={month.month} className="fa-bar-col">
+                      <div className="fa-bar-pair">
                         <i
-                          className="is-income"
+                          className="inc"
                           style={{
-                            height: `${Math.max(3, Math.round((Number(month.incomeBase) / maxMonth) * 100))}%`,
+                            height: `${Math.round(
+                              ((Number(month.incomeBase) || 0) / maxMonth) * 100,
+                            )}%`,
                           }}
                         />
                         <i
-                          className="is-expense"
+                          className="exp"
                           style={{
-                            height: `${Math.max(3, Math.round((Number(month.expenseBase) / maxMonth) * 100))}%`,
+                            height: `${Math.round(
+                              ((Number(month.expenseBase) || 0) / maxMonth) * 100,
+                            )}%`,
                           }}
                         />
                       </div>
                       <small>{shortMonthLabel(month.month)}</small>
                     </div>
-                  ))}
-                </div>
-              )}
-              <div className="sd-fin-foot">
-                <div>
-                  <small>Средний расход</small>
-                  <b>{formatByn(averagePerDay(expenseBase(finance), now.getDate()))}</b>
-                </div>
-                <div>
-                  <small>Средний доход</small>
-                  <b>{formatByn(averagePerDay(incomeBase(finance), now.getDate()))}</b>
-                </div>
+                  ))
+                ) : (
+                  <div className="fa-empty">Нет данных за 6 месяцев</div>
+                )}
+              </div>
+              <div className="fa-small fa-muted" style={{ marginTop: 6 }}>
+                До конца месяца {daysLeftInMonth} дн.
               </div>
             </>
           )}
-        </Card>
+        </section>
 
-        <Card className="sd-card sd-notes-card">
-          <div className="sd-card-head">
+        <section className="fa-card">
+          <div className="fa-card-head">
             <div>
-              <h2>Заметки</h2>
-              <div className="sd-card-sub">{notesSubtitle}</div>
+              <h3>Заметки</h3>
+              <small>{notesSubtitle}</small>
             </div>
-            <div className="sd-card-actions">
-              <Button variant="ghost" className="sd-btn-sm sd-link-btn" asChild>
-                <Link to="/workspace/notes">
-                  Все заметки <ChevronRightIcon className="h-3.5 w-3.5" />
-                </Link>
-              </Button>
-            </div>
+            <Link className="fa-btn sm" to="/workspace/notes">
+              Все <FaIcon name="chevron" size={12} />
+            </Link>
           </div>
           {notesLoading ? (
-            <LoadingRows count={4} />
+            <div className="fa-empty">Загрузка заметок…</div>
           ) : notesError ? (
-            <CardError message={notesError} onRetry={onRetryNotes} />
-          ) : shownNotes.length === 0 ? (
-            <div className="sd-empty">
-              <b>Заметок пока нет</b>
-              <span>Нажмите «Заметка», чтобы быстро записать мысль.</span>
+            <div className="fa-empty" role="alert">
+              <span>{notesError}</span>
+              <button type="button" className="fa-btn sm" onClick={onRetryNotes}>
+                Повторить
+              </button>
             </div>
+          ) : shownNotes.length === 0 ? (
+            <div className="fa-empty">Заметок пока нет</div>
           ) : (
             <div>
               {shownNotes.map((note) => (
-                <div key={note.id} data-note-row={note.id} className="sd-note-row">
+                <button
+                  key={note.id}
+                  type="button"
+                  className="fa-list-row"
+                  style={{ padding: '9px 4px' }}
+                  data-note-row={note.id}
+                  onClick={() => onOpenNote(note)}
+                >
                   <span
+                    className={cn('fa-ic-square', note.pinned ? 'lav' : 'ice')}
                     data-note-icon={note.id}
-                    className={cn(
-                      'sd-ic-square',
-                      note.pinned ? 'sd-ic-square--lav' : 'sd-ic-square--ice',
-                    )}
-                    aria-hidden="true"
                   >
-                    {note.pinned ? (
-                      <BookmarkIcon filled className="h-4 w-4" />
-                    ) : (
-                      <NotebookIcon className="h-4 w-4" />
-                    )}
+                    <FaIcon name={note.pinned ? 'pin' : 'note'} size={14} />
                   </span>
-                  <button type="button" className="sd-row-body" onClick={() => onOpenNote(note)}>
-                    <span className="sd-row-title">{note.title}</span>
-                    <span className="sd-row-sub">
-                      {formatDateTime(note.updatedAt)}
+                  <span className="fa-list-main">
+                    <b>{note.title}</b>
+                    <small>
+                      {formatFeedTime(note.updatedAt, now)}
                       {note.audioCount ? ' · аудио' : ''}
                       {note.fileCount ? ' · файлы' : ''}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    data-note-pin={note.id}
-                    className={cn('sd-pin-btn', note.pinned && 'is-pinned')}
-                    aria-label={note.pinned ? 'Открепить заметку' : 'Закрепить заметку'}
-                    title={note.pinned ? 'Открепить' : 'Закрепить'}
-                    onClick={() => onTogglePin(note)}
-                  >
-                    <BookmarkIcon filled={note.pinned} className="h-4 w-4" />
-                  </button>
-                </div>
+                    </small>
+                  </span>
+                </button>
               ))}
             </div>
           )}
-        </Card>
+        </section>
       </div>
-
-      <Card className="sd-card sd-habits-card">
-        <div className="sd-card-head">
-          <div>
-            <h2>Привычки</h2>
-            <div className="sd-card-sub">
-              {showArchivedHabits
-                ? `Архив · ${habits.length} ${pluralizeRu(habits.length, 'привычка', 'привычки', 'привычек')}`
-                : `${habits.length} ${pluralizeRu(habits.length, 'активная привычка', 'активные привычки', 'активных привычек')}`}
-            </div>
-          </div>
-          <div className="sd-card-actions">
-            {hiddenHabits > 0 ? (
-              <>
-                <Button
-                  variant="ghost"
-                  className="sd-btn-sm"
-                  onClick={() => setHabitsExpanded((value) => !value)}
-                >
-                  {habitsExpanded ? 'Свернуть' : 'Развернуть'}
-                </Button>
-                {habitsExpanded ? null : (
-                  <Badge tone="neutral" className="shrink-0">
-                    {hiddenHabits}
-                  </Badge>
-                )}
-              </>
-            ) : null}
-            <Button variant="ghost" className="sd-btn-sm" onClick={onToggleArchivedHabits}>
-              {showArchivedHabits ? 'Активные' : 'Архив'}
-            </Button>
-            {showArchivedHabits ? null : (
-              <Button variant="primary" className="sd-btn-sm" onClick={() => onOpenHabit()}>
-                Добавить
-              </Button>
-            )}
-          </div>
-        </div>
-        {habitsLoading ? (
-          <LoadingRows count={2} />
-        ) : habitsError ? (
-          <CardError message={habitsError} onRetry={onRetryHabits} />
-        ) : habits.length === 0 ? (
-          <div className="sd-empty">
-            <b>{showArchivedHabits ? 'Архив пуст' : 'Привычек пока нет'}</b>
-            <span>
-              {showArchivedHabits
-                ? 'Удалённые привычки будут храниться здесь.'
-                : 'Добавьте привычку и дату начала воздержания.'}
-            </span>
-          </div>
-        ) : (
-          <div className="sd-habits-grid">
-            {shownHabits.map((habit) => (
-              <div key={habit.id} data-habit-id={habit.id} className="sd-habit-row">
-                <span className="sd-ic-square sd-ic-square--lav" aria-hidden="true">
-                  <OmIcon name="shield-check" className="h-4 w-4" />
-                </span>
-                <div className="sd-habit-main">
-                  <span className="sd-row-title">{habit.name}</span>
-                  <span className="sd-habit-meta">
-                    {habit.archivedAt ? (
-                      <Badge tone="neutral">Архив</Badge>
-                    ) : (
-                      <Badge tone="success">{habitDays(habit.startedOn)} дн.</Badge>
-                    )}
-                    <span>с {habitStartedLabel(habit.startedOn)}</span>
-                  </span>
-                </div>
-                <div className="sd-habit-actions">
-                  {habit.archivedAt ? (
-                    <>
-                      <Button
-                        variant="ghost"
-                        className="sd-btn-sm"
-                        onClick={() => onOpenHabit(habit)}
-                      >
-                        Изменить
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        className="sd-btn-sm"
-                        onClick={() => onRestoreHabit(habit)}
-                        disabled={habitBusy}
-                      >
-                        Вернуть
-                      </Button>
-                    </>
-                  ) : (
-                    <>
-                      <Button
-                        variant="ghost"
-                        className="sd-btn-sm"
-                        onClick={() => onResetHabit(habit)}
-                        disabled={habitBusy}
-                      >
-                        Сбросить
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        className="sd-btn-sm"
-                        onClick={() => onOpenHabit(habit)}
-                      >
-                        Изменить
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        className="sd-icon-btn"
-                        aria-label={`Удалить привычку ${habit.name}`}
-                        title="Удалить"
-                        onClick={() => onDeleteHabit(habit)}
-                        disabled={habitBusy}
-                      >
-                        <TrashIcon className="h-4 w-4" />
-                      </Button>
-                    </>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
 
       {marketToken ? (
         <TokenDrawer
@@ -1347,68 +1278,16 @@ export function SignalDashboard(props: SignalDashboardProps) {
   );
 }
 
-function pnlClass(value: string | number | null | undefined): string | undefined {
-  if (value === null || value === undefined || value === '') return undefined;
-  const number = typeof value === 'number' ? value : Number(value);
-  if (!Number.isFinite(number) || number === 0) return undefined;
-  return number > 0 ? 'sd-pos' : 'sd-neg';
-}
-
-function notificationDotClass(notification: Notification, pnl: number | null): string {
-  if (pnl !== null) return pnl >= 0 ? 'is-success' : 'is-danger';
+function notificationDotTone(notification: Notification, pnl: number | null): string {
+  if (pnl !== null) return pnl >= 0 ? 'success' : 'danger';
   if (
     notification.type === 'bot_trade_closed' ||
     notification.type === 'bot_positions_closed' ||
     notification.type === 'trade_closed'
   ) {
-    return 'is-success';
+    return 'success';
   }
-  if (notification.type === 'bot_stopped') return 'is-warning';
-  if (
-    notification.type === 'system' ||
-    notification.type === 'technical' ||
-    notification.type === 'viber_test' ||
-    notification.type === 'long_operation'
-  ) {
-    return 'is-warning';
-  }
-  if (notification.type.startsWith('swap')) return 'is-muted';
-  return notification.readAt ? 'is-muted' : '';
-}
-
-function expenseBase(finance: FinanceSummary | undefined): string {
-  return finance?.expenseBase ?? '0.00';
-}
-
-function incomeBase(finance: FinanceSummary | undefined): string {
-  return finance?.incomeBase ?? '0.00';
-}
-
-function averagePerDay(totalBase: string, elapsedDays: number): string {
-  try {
-    return new Decimal(totalBase || '0').div(Math.max(1, elapsedDays)).toFixed(2);
-  } catch {
-    return '0.00';
-  }
-}
-
-function LoadingRows({ count }: { count: number }) {
-  return (
-    <div aria-label="Загрузка">
-      {Array.from({ length: count }).map((_, index) => (
-        <div key={index} className="sd-skel sd-skel--row" />
-      ))}
-    </div>
-  );
-}
-
-function CardError({ message, onRetry }: { message: string; onRetry: () => void }) {
-  return (
-    <div className="sd-state sd-state--error" role="alert">
-      <span>{message}</span>
-      <Button variant="secondary" className="sd-btn-sm" onClick={onRetry}>
-        Повторить
-      </Button>
-    </div>
-  );
+  if (notification.type === 'bot_stopped' || notification.type === 'system') return 'warning';
+  if (notification.type.startsWith('swap')) return 'sky';
+  return notification.readAt ? 'zinc' : 'sky';
 }
