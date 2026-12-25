@@ -2,6 +2,12 @@
 
 Record of owner requests/batches, their interpretation and where outcomes are recorded. Gists preserve intent, not verbatim long prompts. Newest first.
 
+## 2026-12-25 — Integrate Airy Signal + Health section (autonomous rollout)
+
+- **Request gist:** owner approved integrating the Airy Signal template into the real app on a separate branch, keeping only Studio + Signal (Signal White/Dark) and removing other themes as clutter; add the new «Здоровье» section with real pages/data. Owner delegated autonomous staged deploys without waiting for approval, emphasized never losing or lobotomizing production data, allowed backend/DB changes, accepted that the first rollout may have bugs fixed later, and required Review before calling work done.
+- **Interpretation:** real integration on `feat/signal-integration` over `origin/main` `1cbb3cc`; Signal default with migrated stored themes and Studio preserved; Health as flag-gated owner-scoped module behind additive migration `0067_health_section`; pre-deploy encrypted backup + restore verification; independent review with High findings fixed before merge; production `HEALTH_ENABLED=true`.
+- **Outcome:** PR #414 (Signal theme/shell, Health backend/frontend, tests, docs) passed review and CI (Playwright 38/38), was squash-merged to `main` as `b4e721e`, and deployed as Railway `54780a0c-aca9-4b4c-8a18-895fe78cfc59` with 68 migrations and bundle `assets/index-BxV5r-5n.js` / `assets/index-B3YBn2kx.css`; backup `nexter-2026-12-24T23-56-06-950Z.dump.enc` was restore-verified and production baseline counts/sums stayed unchanged. Details in `docs/context/changelog.md`, `current-state.md`, `development-log.md`, ADR 0114/0115 and plan `docs/superpowers/plans/2026-12-25-signal-health-integration.md`.
+
 ## 2026-12-20 — Sandbox V2 report: return mechanism to runs list
 
 - **Request gist (with production screenshot):** "я зашел в сводку прогона, но не могу выйти в список прогонов. Сделай какой-то механизм возврата."

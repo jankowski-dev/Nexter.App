@@ -14,7 +14,8 @@
   - Notion import (`/import`).
 - **Finance** — `Обзор`, `Журнал`, `Счета` (internal `Счета / Категории`), `Статистика`; BYN accounts, rates, categories, credit/repayment rules.
 - **Workspace** — `Задачи`, `Заметки`, `Секреты` (encrypted vault), `Файлы` (server-side store, 10 MB/file, unencrypted by explicit owner choice).
-- **Settings** — general/security/interface/Trading/Finance/DeepSeek/Strategies/ViberBot etc. UI 2.0 toggle and theme/accents live in `Настройки → Интерфейс`.
+- **Здоровье** (`health`, flag-gated) — `Питание`, `Тренировки`, `Привычки`, `Статистика`; owner-scoped real data, additive migration `0067`, static recipe/workout catalog, soft-archive habits, strict audit (ADR 0114).
+- **Settings** — general/security/interface/Trading/Finance/DeepSeek/Strategies/ViberBot etc. Appearance (`Signal` light, `Signal Dark`, `Студия`) and accent colors live in `Настройки → Интерфейс` (ADR 0115).
 - **Auth** — single-owner setup/login, TOTP 2FA, recovery codes, password reset, app lock. Auth scene is a separate full-viewport visual layer.
 
 ## Removed / dormant
@@ -50,7 +51,7 @@
 
 - **Trade group / order** — FIFO position opened by a buy and closed (fully or partially) by sells/swaps; UI calls it `ордер` or `сделка`.
 - **PL** — the only spelling in UI/API copy (not `P&L`); monetary values are formatted with Russian locale and `$`.
-- **UI 2.0 / legacy** — opt-in new design system (`localStorage['nexter-ui-version'] = 'v2'`) vs default legacy themes (`Светлая`, `Тёмная`, `Студия`, `Финансовый`). Server kill switch `UI_V2_ENABLED` (default `true`, unset in Railway).
+- **UI 2.0 / legacy** — Signal (`signal` default, `signal-dark`) always runs UI 2.0; Studio keeps the optional UI 2.0 toggle and server kill switch `UI_V2_ENABLED` (default `true`), with legacy Studio as rollback. Classic Light/Dark/Financial themes were removed (ADR 0115). `HEALTH_ENABLED` (default `false`, prod `true`) gates `/api/v1/health/*` and the `Здоровье` nav.ilway).
 - **Scope** — `data-ui-scope` attribute on `<html>` (`settings-workspace` or `trading-finance`) that gates all UI 2.0 CSS/behavior.
 - **Paper** — simulated bots/sandbox isolated from the real ledger (`bot_*`, sandbox tables).
 - **Context Pool** — this folder (`docs/context/`), the persistent memory for agents.

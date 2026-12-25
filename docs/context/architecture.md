@@ -1,6 +1,6 @@
 # Architecture memory
 
-Last reviewed: 2026-12-19 (owner batch 2).
+Last reviewed: 2026-12-25 (Signal + Health rollout).
 
 ## 1. System shape
 
@@ -21,22 +21,23 @@ Modules under `apps/api/src/modules/`: `auth`, `accounting` (ledger, trade polic
 
 ### 3.1 Appearance & scoping
 
+- Theme contract (ADR 0115, 2026-12-25): `ThemePreference = 'signal' | 'signal-dark' | 'studio'`; default `signal`. Stored legacy values migrate (`light`/`financial` → `signal`, `dark` → `signal-dark`, `studio` stays) in `theme.js` and `readTheme()`. Classic Light/Dark/Financial themes are removed; only Signal (light/dark) and Studio remain.
 - `apps/web/src/lib/ui-preferences.ts` resolves `data-theme`, `data-design`, `data-ui` and `data-ui-scope`; `DesignProvider` exposes theme context; `Ui2ScopeProvider` (`useUi2Scope()`) exposes the active scope to components.
-- `apps/web/public/theme.js` sets `data-ui="v2"` and `data-ui-scope` **before paint** from `localStorage['nexter-ui-version']` and `/ui-config.js` (`window.__NEXTER_UI_V2_ENABLED__`, `Cache-Control: no-store`). `RootLayout` keeps `data-ui-scope` in sync on navigation. Server flag `UI_V2_ENABLED=false` forces legacy and disables the toggle while preserving local choice.
+- `apps/web/public/theme.js` (served `Cache-Control: no-store`) sets `data-design="signal"`, `data-ui="v2"` and `data-ui-scope` **before paint**. Signal always runs UI 2.0 regardless of `localStorage['nexter-ui-version']`/server kill switch; Studio keeps the server kill switch (`__NEXTER_UI_V2_ENABLED__`) and local toggle. `/ui-config.js` is API-rendered with `no-store` and exposes `__NEXTER_UI_V2_ENABLED__` and `__NEXTER_HEALTH_ENABLED__`.
+- Root layout renders `SignalShell` for Signal / Signal Dark and the existing Studio shell for Studio. Signal shell: 84px dark rail (Dashboard, Trading, Finance, Workspace, Здоровье when enabled, Settings, logout), 62px top bar (ticker, wallet, notifications, chain, Демо, clock), mobile scrollable nav with active item centered.
 - `resolveUi2Scope(path, version, serverEnabled)`:
-  - `settings-workspace`: `/settings`, `/settings/*`, `/workspace`, `/workspace/*`.
+  - `settings-workspace`: `/settings`, `/settings/*`, `/workspace`, `/workspace/*`, `/health`, `/health/*`.
   - `trading-finance`: `/trading`, `/trading/overview`, `/trading/tokens`, `/trading/orders`, `/trading/journal`, `/trading/statistics`, `/trading/robots`, `/trading/sandbox`, `/trading/trades/*`, `/dashboard`, `/import`, `/finance`, `/finance/*`.
   - Everything else (Auth/login/setup/2FA/recovery/reset, app lock) stays outside: the Auth scene is separate and must not be scoped.
-- Choosing any legacy theme writes `legacy` immediately (instant rollback). Legacy default users never have `data-ui="v2"` or `data-ui-scope`.
+- Health section (`apps/web/src/features/health/**`, ADR 0114): flag-gated nav item `/health`; routes `/health/nutrition` (default), `/health/workouts`, `/health/habits`, `/health/statistics`; disabled screen when `window.__NEXTER_HEALTH_ENABLED__ !== true`. API `GET /health` is the liveness probe (JSON for non-HTML clients) and 302-redirects browser HTML navigation to `/health/nutrition`.
 
 ### 3.2 Tokens & CSS layers
 
-- **Mandatory:** read `docs/context/ui-kit-rules.md` before any UI/design change — reuse shared UI Kit 2.0 primitives (`Switch`, `Button`, `Select`, `SegmentedControl`, etc.) and semantic `--nx-*` tokens; no hand-made controls, arbitrary sizes or amber/brown active toggles. Shared `Switch` is 40×24 with primary violet checked state.
+- **Mandatory:** read `docs/context/ui-kit-rules.md` before any UI/design change — reuse shared UI Kit 2.0 primitives (`Switch`, `Button`, `Select`, `SegmentedControl`, etc.) and semantic `--nx-*` tokens; no hand-made controls or amber/brown one-offs.
 
-- `apps/web/src/ui-v2.css`: all UI 2.0 rules gated by `html[data-ui='v2']` and usually `[data-ui-scope=...]`. Tokens use `--nx-*` (typography 11–32px Sans/Mono, spacing 4pt, radii 8/12/16/999, shadows, controls 32/36/40, semantic primary/success/warning/danger for light/dark). Shared primitives (`.ui-button`, `.ui-input`, `.ui-textarea`, `.ui-card`, `.ui-page-header`, `.ui-tabs`, `.ui-segmented`, `.ui-filter-tab`, `.ui-drawer`, `.ui-confirm-*`, etc.) are styled through marker classes only inside the scopes.
-- `apps/web/src/styles.css`: legacy styles + feature-specific bases. New sub-feature styles may live here but must be additive and not alter legacy selectors unintentionally. The Journal modal base `.om-journal-modal`/`.jop-*` and UI 2.0 refinements are an intentional app-wide redesign.
-- Important marker classes: `.ui2-borderless-input` / `.ui2-borderless-textarea` (Notes/Tasks title/body must have `border: 0`, transparent color, no shadow/outline on default, hover, focus and focus-visible in both `#main` and `.drawer-panel`); `.ui2-token-buy` (28×28 plus button in Tokens rows under UI 2.0; legacy keeps text `Купить` Button); `.om-journal-modal`, `.jop-tabs`, `.jop-wallet`, `.jop-amount-card`, `.jop-meta-grid` for the Journal modal.
-- Studio/Financial legacy themes are superseded only inside a UI 2.0 scope; their shell presets remain.
+- `apps/web/src/signal.css`: Signal token remap for `html[data-design='signal']` light and `[data-theme='dark']` dark, Signal shell (`signal-*`), display typography (local `Inter Tight` stack), borderless soft-blue fields, underline tabs, cards and responsive shell/mobile rules. Imported last in `main.tsx`. `health.css` uses `--nx-*` tokens with scoped fallbacks for Studio legacy.
+- `apps/web/src/ui-v2.css`: all UI 2.0 rules gated by `html[data-ui='v2']` and usually `[data-ui-scope=...]`. Tokens use `--nx-*` (typography 11–32px Sans/Mono, spacing 4pt, radii 8/12/16/999, shadows, controls 32/36/40, semantic primary/success/warning/danger). Signal remaps these tokens; Studio uses the original UI 2.0 token values.
+- `apps/web/src/styles.css`: legacy/Studio styles + feature-specific bases (classic dark/financial blocks removed). New sub-feature styles must be additive and not alter Studio selectors unintentionally.
 
 ### 3.3 Trading section frame
 

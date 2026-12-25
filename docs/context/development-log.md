@@ -2,6 +2,47 @@
 
 Append-only engineering journal (newest first). Each entry: date, batch, what was investigated/changed, verification, lessons/follow-ups.
 
+## 2026-12-25 — Signal theme + Health section deployed
+
+**Trigger:** owner approved integrating the local Airy Signal template into the real app, keeping only Signal light/dark + Studio, adding the real «Здоровье» section with backend/DB allowed, and delegated autonomous staged deployment without risking production data.
+
+### What changed
+
+- Signal theme foundation (`777266c`): default `signal`, `signal-dark`, `studio`; legacy stored themes migrate; Signal forced UI 2.0; new `SignalShell` + `signal.css`; classic Light/Dark/Financial removed (ADR 0115).
+- Health backend (`ca8b9c9`, docs `0003111`): `/api/v1/health/*` module, static catalog (50 recipes/14 presets), additive migration `0067_health_section` (5 tables + 5 `habits` columns, constraints/grants), `HEALTH_ENABLED` default false, owner-scoped audited transactions, real-data stats (ADR 0114).
+- Health frontend (`d45412f`): flag-gated `Здоровье` nav, 4 tabs with real API only, nutrition/workout/habit/statistics UI, recipe/workout/habit/measurement/goal drawers, SVG charts, mobile nav horizontal scroll/active centering, `health-helpers` unit tests + route-mocked `health.spec.ts`.
+- Playwright specs updated for Signal / Signal Dark / Studio (`345d26e`, later `4b94c00` aligned 8 legacy specs to current UI and fixed real Signal CSS issues).
+
+### Review findings and fixes
+
+- Independent review PASS first failed on 2 High: `/health` liveness JSON collided with SPA `/health`; habit create/update + audit were not one transaction. Fixed in `96c2af0`: `/health` 302 → `/health/nutrition` for HTML Accept while probes still get JSON; habits use one `db.transaction` with `audit.log({ executor: tx, strict: true })`; `/theme.js` `no-store`; future `done`/`skipped` rejected with `HEALTH_WORKOUT_FUTURE_DATE` / `HEALTH_MEAL_FUTURE_DATE`; docs corrected.
+- Frontend hardening `91d423c`: `dayBusy` serializes all day mutations, recipe drawer inline errors + disabled picks, archived habit edit stays in Archive, future controls disabled with hint, measurement overwrite warning, mobile centering rect fix, e2e expectations corrected (Studio toolbar button 36px; Signal borderless field border transparent).
+- Reviewer re-review verdict PASS; final review of `d5ba2e8` + `4b94c00` PASS (docs line about `robotGroupId` fixed in closeout).
+
+### CI stabilization (pre-existing red main)
+
+- `gitleaks` flagged a pre-existing generic-api-key false positive on prose in historical `docs/decisions.md` commit `f955e9e`; narrow allowlist in `.gitleaks.toml` (`20e6844`).
+- Fresh CI DB failed at `0065_files` unguarded `GRANT ... TO nexter_app`; guarded behind role existence (`1358236`), verified fresh PG18 cluster with no role applies all 68 migrations (production skips applied 0065).
+- Full API CI then failed 3 deterministic pre-existing tests (`swap.e2e` closeGroupIds order; two `token-settings` robot-group rejections), reproduced on base `1cbb3cc`: restored robot token group policy (TokenSettingsService injection, membership join, existing-bot + duplicate exceptions) and preserved caller order for close groups in `swap.service.ts` (`d5ba2e8`); targeted 70/70 pass.
+- Full Playwright exposed 8 outdated/regressing specs; `4b94c00` fixed tests and real Signal issues: `.signal-main` padding 18/24 so dashboard fits 100dvh; trade-detail mobile overflow via `min-w-0`/wrapping; plus test alignment for finance close animation, current close-order button, current Overview sections, Sandbox V2 wizard, tab transition wait, mobile robots link wrap. Final Playwright locally 37/38 with one flaky `logo.spec` pass-on-rerun; CI 38/38.
+
+### Verification
+
+- Local: format/lint (0 errors, 3 existing `_` warnings)/typecheck green; web 106 files / 525 tests; web build green; targeted API tests + DB Health e2e; Playwright full 38/38 on CI.
+- Production backup `C:\Users\user\nexter-backups\nexter-2026-12-24T23-56-06-950Z.dump.enc` (39,045,100 bytes; dump SHA-256 `9b172d2357658077a147bf4f3a7166000b6052f180e8c4a3b5b6c1d68840205b`; encrypted SHA-256 `9e1818e10e124b1e442ce3220a27a8bea17154bb1739a85fc446df01b5cec249`) decrypted, `pg_restore --list` 646 entries / 94 TABLE DATA, restored to disposable PG18: all baseline counts/sums matched.
+- CI run 51713979073 on `4b94c00`: success (secret scan, format, lint, typecheck, migrations, provision, tests, build, restore drill, backup smoke, browser E2E, migration re-run, static/API smoke, Docker build/run, audits).
+
+### Deployment and production verification
+
+- PR #414 squash-merged as `b4e721e`; Railway deployment `54780a0c-aca9-4b4c-8a18-895fe78cfc59` succeeded; bundle `assets/index-BxV5r-5n.js` (2,116,396 bytes) / `assets/index-B3YBn2kx.css` (600,496 bytes).
+- `/health` 200 JSON for probes and 302 → `/health/nutrition` for HTML Accept; `/health/nutrition` 200; `/ready` 200; `/ui-config.js` and `/theme.js` 200 `no-store` with both flags true; unauth health status/dashboard 401; bundle markers present (`Здоровье`, tabs, `health/nutrition`, `signal-rail`, `Signal Dark`).
+- DB: 68 migrations, 87 tables (+5 health tables, all empty), 4 existing habits with default new columns; every baseline count/sum unchanged (users 1, accounts 8, assets 64, transactions 987, postings 4,052, lots 493, lot consumptions 584, trade groups 488, settings 1, watchlist 53, notes 32, tasks 878; realized `-720.57927663`, lots remaining `13182360.788957089969006274`, fees `0.75090767`); `audit_log` 13,900 → 13,912.
+- Rollback target: previous deployment `96a9ecc4-72bc-4a6f-b1eb-53f1fe32ac01`; additive tables may stay dormant; `HEALTH_ENABLED=false` hides Health.
+
+### Lessons / follow-ups
+
+- Browser-local Health “today” vs owner timezone, Finance legacy dark CSS leftovers, neutral base CSS restoration, eager Health bundle, E2E mock stats fidelity/direct `/health` browser test and optional measurement field clearing remain non-blocking follow-ups in `known-issues.md`.
+
 ## 2026-12-20 — Sandbox V2 report return control deployed
 
 **Trigger:** owner command "деплой" for the `‹ К журналу` report back control.
