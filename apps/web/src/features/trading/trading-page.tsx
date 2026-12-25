@@ -203,7 +203,10 @@ export function TradingPage({ tab }: { tab: TradingTab }) {
       return <SandboxV2Page sectionTabs={sectionTabs} />;
     }
     return (
-      <TradingSectionLayout sectionTabs={sectionTabs}>
+      <TradingSectionLayout
+        pageTitle={tab === 'statistics' ? 'Статистика' : 'Обзор'}
+        sectionTabs={sectionTabs}
+      >
         {tab === 'overview' ? <TradingOverview /> : null}
         {tab === 'statistics' ? (
           <Suspense fallback={<LoadingRows rows={8} />}>

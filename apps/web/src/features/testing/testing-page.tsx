@@ -631,6 +631,7 @@ export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
     <>
       {ui2 ? (
         <TradingSectionLayout
+          pageTitle="Роботы"
           sectionTabs={sectionTabs}
           headerActions={headerActions}
           tabActions={tabActions}

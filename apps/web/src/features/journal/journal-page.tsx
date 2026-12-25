@@ -335,6 +335,7 @@ export function JournalPage({
     <>
       {ui2 && embedded ? (
         <TradingSectionLayout
+          pageTitle="Журнал"
           sectionTabs={sectionTabs}
           headerActions={headerActions}
           tabActions={tabActions}

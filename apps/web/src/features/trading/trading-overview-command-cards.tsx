@@ -13,6 +13,7 @@ import {
   pluralizeRu,
 } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { useSignalDesign } from '@/lib/design';
 import { Decimal } from 'decimal.js';
 import { useMemo, useState, type ReactNode } from 'react';
 import type { Asset, WatchlistEntry } from '@nexter/contracts';
@@ -229,6 +230,7 @@ export function CommandBotsCard({
   summary: CommandBotsSummary;
   loading?: boolean;
 }) {
+  const signal = useSignalDesign();
   const botCount = summary.bots.length;
   const subtitle = `${botCount} ${pluralizeRu(
     botCount,
@@ -242,6 +244,10 @@ export function CommandBotsCard({
     'позиций',
   )}`;
   const budgetUsed = Math.min(100, Math.max(0, summary.budgetUsedPct));
+  const botBarMax = Math.max(
+    1,
+    ...summary.bots.slice(0, 4).map((bot) => Math.abs(Number(bot.todayStats.plUsd) || 0)),
+  );
   const profitFactorTone =
     summary.profitFactor === null
       ? undefined
@@ -286,6 +292,34 @@ export function CommandBotsCard({
           <b>{formatUsd(summary.capital)}</b>
         </div>
       </div>
+
+      {signal && summary.bots.length > 0 ? (
+        <div className="st-bot-bars">
+          {summary.bots.slice(0, 4).map((bot) => {
+            const daily = Number(bot.todayStats.plUsd) || 0;
+            const width = Math.max(6, Math.round((Math.abs(daily) / botBarMax) * 100));
+            return (
+              <div key={bot.id} className="st-bot-bar-row">
+                <span className="st-bot-bar-name">{bot.name}</span>
+                <span className="st-bot-bar-track" aria-hidden="true">
+                  <i
+                    className={daily < 0 ? 'is-loss' : undefined}
+                    style={{ width: `${daily === 0 ? 0 : width}%` }}
+                  />
+                </span>
+                <span
+                  className={cn(
+                    'st-bot-bar-val',
+                    daily > 0 ? 'st-pos' : daily < 0 ? 'st-neg' : undefined,
+                  )}
+                >
+                  {formatSignedUsd(bot.todayStats.plUsd)}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
 
       <div className="toc-budget">
         <div className="toc-budget-head">

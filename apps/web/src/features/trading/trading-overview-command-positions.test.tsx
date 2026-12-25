@@ -76,17 +76,22 @@ describe('CommandPositionsCard', () => {
     expect(html).toContain('2 токена');
     expect(html).toContain('Фильтр позиций');
     expect(html).toContain('Все');
-    expect(html).toContain('Активные');
+    expect(html).not.toContain('Активные');
     expect(html).toContain('Убыточные');
     expect(html).toContain('Прибыльные');
     expect(html).not.toContain('href="/trading/journal"');
     expect(html).not.toContain('PL / шкала');
     expect(html).not.toContain('>Токен<');
-    expect(html).toContain('Курс');
-    expect(html).toContain('Кол-во');
+    expect(html).toContain('Актив');
+    expect(html).toContain('Количество');
+    expect(html).toContain('Средняя');
+    expect(html).toContain('Текущая');
+    expect(html).toContain('Стоимость');
+    expect(html).toContain('Доля');
+    expect(html).toContain('st-share-track');
     expect(html).toContain('command-position-BASED');
     expect(html).toContain('command-position-POP');
-    expect(html).toContain('toc-pos-bar');
+    expect(html).not.toContain('toc-pos-bar');
     expect(html).toContain('aria-label="Купить BASED"');
     expect(html).toContain('aria-label="Закрыть BASED"');
     expect(html).toContain('role="switch"');
@@ -96,7 +101,7 @@ describe('CommandPositionsCard', () => {
     expect(html).toContain('Закрыть');
   });
 
-  it('hides forgotten summaries from the default Active tab and counts them', () => {
+  it('includes forgotten summaries in the default All tab and counts them', () => {
     const html = renderWithQuery(
       <CommandPositionsCard
         summaries={[summary()]}
@@ -112,12 +117,14 @@ describe('CommandPositionsCard', () => {
       />,
     );
     expect(html).toContain('command-position-BASED');
-    expect(html).not.toContain('command-position-POP');
+    expect(html).toContain('command-position-POP');
+    expect(html).toContain('data-hidden="true"');
+    expect(html).toContain('is-hidden');
     expect(html).toContain('Забытых: 1');
     expect(html).toContain('3 открытых ордера');
   });
 
-  it('shows the forgotten-only empty state on the default Active tab', () => {
+  it('keeps forgotten-only positions reachable in the default All tab', () => {
     const html = renderWithQuery(
       <CommandPositionsCard
         summaries={[]}
@@ -132,9 +139,10 @@ describe('CommandPositionsCard', () => {
         onSellOrders={() => undefined}
       />,
     );
-    expect(html).toContain('Нет активных позиций');
+    expect(html).toContain('command-position-POP');
+    expect(html).toContain('data-hidden="true"');
     expect(html).toContain('Забытых: 1');
-    expect(html).not.toContain('command-position-POP');
+    expect(html).toContain('aria-checked="true"');
   });
 
   it('renders an empty state when there are no open positions', () => {

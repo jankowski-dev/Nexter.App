@@ -529,6 +529,7 @@ export function WatchlistPage({
     <>
       {ui2 && embedded ? (
         <TradingSectionLayout
+          pageTitle="Токены"
           sectionTabs={sectionTabs}
           headerActions={headerActions}
           tabActions={tabActions}

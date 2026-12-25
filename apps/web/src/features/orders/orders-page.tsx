@@ -243,6 +243,7 @@ export function OrdersPage({
     <>
       {ui2 && embedded ? (
         <TradingSectionLayout
+          pageTitle="Ордера"
           sectionTabs={sectionTabs}
           headerActions={headerActions}
           filters={filterTabs}
