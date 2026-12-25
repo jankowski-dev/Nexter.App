@@ -6,7 +6,7 @@ import { Drawer } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
-import { SortIcon, TrashIcon } from '@/components/ui/icons';
+import { SearchIcon, SortIcon, TrashIcon } from '@/components/ui/icons';
 import { TokenIcon } from '@/components/token-icon';
 import { selectDrawerEntry } from './drawer-entry';
 import { GroupChecklist } from './group-checklist';
@@ -14,7 +14,7 @@ import { TokenBlock, TokenMetricsHeader } from './token-block';
 import { TokenGroupTabs } from './token-groups';
 import { WorkspaceMenu } from '../workspace/workspace-menu';
 import { WorkspaceToolbar } from '../workspace/workspace-toolbar';
-import { useStudioDesign } from '@/lib/design';
+import { useSignalDesign, useStudioDesign } from '@/lib/design';
 import { useUi2Scope } from '@/lib/ui-v2';
 import { TradingSectionLayout } from '../trading/trading-section-layout';
 import {
@@ -100,6 +100,7 @@ export function WatchlistPage({
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const studio = useStudioDesign();
+  const signal = useSignalDesign();
   const ui2 = useUi2Scope();
   const [search, setSearch] = useState('');
   const [sortKey, setSortKey] = useState<TokenSortKey>('default');
@@ -482,12 +483,53 @@ export function WatchlistPage({
 
       {!watchlist.isPending && !watchlist.isError ? (
         entries.length === 0 ? (
-          <Card>
-            <CardTitle>Список пуст</CardTitle>
-            <CardDescription>Найди токен по контракту и добавь его в группу.</CardDescription>
-            <Button className="mt-4" onClick={openAddToken}>
-              Новый актив
-            </Button>
+          signal ? (
+            <Card className="st-panel st-empty-panel">
+              <div className="st-empty">
+                <span className="st-empty-icon" aria-hidden="true">
+                  <SearchIcon className="h-5 w-5" />
+                </span>
+                <b>Список пуст</b>
+                <span>Найди токен по контракту и добавь его в группу.</span>
+                <Button className="mt-2 h-9 px-3.5 text-xs" onClick={openAddToken}>
+                  Новый актив
+                </Button>
+              </div>
+            </Card>
+          ) : (
+            <Card>
+              <CardTitle>Список пуст</CardTitle>
+              <CardDescription>Найди токен по контракту и добавь его в группу.</CardDescription>
+              <Button className="mt-4" onClick={openAddToken}>
+                Новый актив
+              </Button>
+            </Card>
+          )
+        ) : signal ? (
+          <Card className="st-panel st-token-panel">
+            <div className="st-token-head" aria-hidden="true">
+              <span>Токен</span>
+              <span>Цена</span>
+              <span>24ч</span>
+              <span className="st-token-col-7d">7д</span>
+              <span className="st-token-col-30d">30д</span>
+              <span className="st-token-col-90d">3 мес</span>
+              <span>1г / кап.</span>
+              <span />
+            </div>
+            <div className="st-token-list">
+              {sortedEntries.map((entry) => {
+                return (
+                  <WatchlistTokenRow
+                    key={entry.id}
+                    entry={entry}
+                    canBuy={!entry.groupId || entry.groupId === defaultGroup?.id}
+                    onOpen={openDrawer}
+                    onBuy={buyEntry}
+                  />
+                );
+              })}
+            </div>
           </Card>
         ) : (
           <div className="space-y-2">

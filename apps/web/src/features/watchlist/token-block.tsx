@@ -1,6 +1,8 @@
 import { Button } from '@/components/ui/button';
+import { ChevronRightIcon } from '@/components/ui/icons';
 import { LiveValue } from '@/components/ui/live-value';
 import { TokenIcon } from '@/components/token-icon';
+import { useSignalDesign } from '@/lib/design';
 import { formatPct, formatPrice, formatUsdCompact } from '@/lib/format';
 import { useUi2Scope } from '@/lib/ui-v2';
 import type { Asset, WatchlistEntry } from '@nexter/contracts';
@@ -36,6 +38,28 @@ function changeTextTone(value: string | null): string {
   return Number(value) < 0 ? 'text-rose-600' : 'text-sky-600';
 }
 
+export function tokenNetworkLabel(chainCode: string): string {
+  switch (chainCode) {
+    case 'bsc':
+      return 'BSC';
+    case 'ethereum':
+      return 'Ethereum';
+    case 'tron':
+      return 'Tron';
+    case 'monad':
+      return 'Monad';
+    default:
+      return chainCode ? chainCode.toUpperCase() : '—';
+  }
+}
+
+function signalTone(value: string | null): string | undefined {
+  if (value === null || value === '') return undefined;
+  const number = Number(value);
+  if (!Number.isFinite(number) || number === 0) return undefined;
+  return number > 0 ? 'st-pos' : 'st-neg';
+}
+
 export function TokenBlock({
   entry,
   onOpen,
@@ -47,6 +71,7 @@ export function TokenBlock({
   onBuy?: (asset: Asset, marketPriceUsd: string | null) => void;
   testId?: string;
 }) {
+  const signal = useSignalDesign();
   const ui2 = useUi2Scope();
   const chainAddress =
     entry.asset.chainCode === 'bsc'
@@ -63,6 +88,86 @@ export function TokenBlock({
   const change30d = entry.change30dPct ? formatPct(entry.change30dPct) : '—';
   const change90d = entry.change90dPct ? formatPct(entry.change90dPct) : '—';
   const change1y = entry.change1yPct ? formatPct(entry.change1yPct) : '—';
+
+  if (signal) {
+    return (
+      <div
+        data-testid={testId ?? `token-block-${entry.asset.symbol}`}
+        role="group"
+        tabIndex={0}
+        aria-label={`Токен ${entry.asset.symbol}: открыть карточку`}
+        onClick={onOpen}
+        onKeyDown={(event) => {
+          if (event.target !== event.currentTarget) return;
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            onOpen();
+          }
+        }}
+        className="ui2-token-row st-token-row"
+      >
+        <div className="st-token-id">
+          <TokenIcon
+            logoUrl={entry.logoUrl ?? entry.asset.logoUrl}
+            symbol={entry.asset.symbol}
+            className="h-9 w-9 shrink-0 text-[10px]"
+          />
+          <div className="min-w-0">
+            <div className="st-token-sym-line">
+              <b>{entry.asset.symbol}</b>
+              <span>{entry.asset.name}</span>
+            </div>
+            <div className="st-token-sub">{tokenNetworkLabel(entry.asset.chainCode)}</div>
+          </div>
+        </div>
+
+        <div className="st-token-price" data-label="Цена">
+          <LiveValue value={formatPrice(entry.priceUsd)}>
+            <b>{formatPrice(entry.priceUsd)} $</b>
+          </LiveValue>
+        </div>
+
+        <div className="st-token-metric" data-label="24ч">
+          <span className={signalTone(entry.change24hPct)}>{change24h}</span>
+        </div>
+        <div className="st-token-metric st-token-col-7d" data-label="7д">
+          <span className={signalTone(entry.change7dPct)}>{change7d}</span>
+        </div>
+        <div className="st-token-metric st-token-col-30d" data-label="30д">
+          <span className={signalTone(entry.change30dPct)}>{change30d}</span>
+        </div>
+        <div className="st-token-metric st-token-col-90d" data-label="3 мес">
+          <span className={signalTone(entry.change90dPct)}>{change90d}</span>
+        </div>
+        <div className="st-token-metric st-token-1y" data-label="1г / кап.">
+          <b className={signalTone(entry.change1yPct)}>{change1y}</b>
+          <small>{entry.marketCapUsd ? formatUsdCompact(entry.marketCapUsd) : '—'}</small>
+        </div>
+
+        <div className="st-token-action">
+          {onBuy ? (
+            <button
+              type="button"
+              className="ui2-token-buy st-token-buy"
+              aria-label={`Купить ${entry.asset.symbol}`}
+              title={`Купить ${entry.asset.symbol}`}
+              onClick={(event) => {
+                event.stopPropagation();
+                onBuy(tradeAsset, entry.priceUsd);
+              }}
+              onKeyDown={(event) => event.stopPropagation()}
+            >
+              Купить
+            </button>
+          ) : (
+            <span className="st-token-chevron" aria-hidden="true">
+              <ChevronRightIcon className="h-4 w-4" />
+            </span>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
