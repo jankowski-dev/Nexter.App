@@ -228,7 +228,9 @@ export function InterfaceSettingsPage() {
             UI 2.0
           </CardTitle>
           <Badge
-            tone={!signalTheme && !serverUiV2Enabled ? 'warning' : effectiveUiV2 ? 'success' : 'neutral'}
+            tone={
+              !signalTheme && !serverUiV2Enabled ? 'warning' : effectiveUiV2 ? 'success' : 'neutral'
+            }
           >
             {!signalTheme && !serverUiV2Enabled
               ? 'Недоступен'
