@@ -1,12 +1,14 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
+import { ChevronRightIcon } from '@/components/ui/icons';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { LiveValue } from '@/components/ui/live-value';
 import { PriceFreshness } from '@/components/ui/price-freshness';
 import { TokenIcon } from '@/components/token-icon';
 import { fetchTradeGroups } from '@/lib/api';
+import { useSignalDesign } from '@/lib/design';
 import { toRussianError } from '@/lib/error-messages';
 import {
   formatDate,
@@ -79,6 +81,82 @@ function TradeGroupBlockComponent({
   const investedUsd = group.status === 'closed' ? group.buyUsd : group.remainingCostBasisUsd;
   const returnDisplay = group.returnPct ? formatPct(group.returnPct) : '—';
   const pnlDisplay = formatSignedUsd(group.totalPnlUsd);
+  const signal = useSignalDesign();
+  const closed = group.status === 'closed';
+  const totalPnlNumber = Number(group.totalPnlUsd ?? 0);
+
+  if (signal) {
+    return (
+      <button
+        type="button"
+        onClick={() => onOpen(group)}
+        aria-label={`Открыть сделку ${group.asset.symbol}`}
+        className="ui2-trade-row st-order-row"
+      >
+        <span className="st-order-id">
+          <TokenIcon
+            logoUrl={group.asset.logoUrl ?? logos.get(group.asset.id) ?? null}
+            symbol={group.asset.symbol}
+            className="h-9 w-9 shrink-0 text-[10px]"
+          />
+          <span className="st-order-copy">
+            <span className="st-order-title-line">
+              <b>{group.asset.symbol}</b>
+              <span className="st-order-kind">
+                · {closed ? 'закрытая группа' : 'активный ордер'}
+              </span>
+              <Badge
+                tone={
+                  closed
+                    ? totalPnlNumber > 0
+                      ? 'success'
+                      : totalPnlNumber < 0
+                        ? 'danger'
+                        : 'neutral'
+                    : 'info'
+                }
+              >
+                {closed ? (totalPnlNumber >= 0 ? 'Прибыльная' : 'Убыточная') : 'Открыт'}
+              </Badge>
+            </span>
+            <span className="st-order-sub">
+              {group.asset.name} · открыта {formatDate(group.openedAt)}
+              {closed && group.closedAt ? ` · закрыта ${formatDate(group.closedAt)}` : ''} ·{' '}
+              {group.holdingDays} дн.
+            </span>
+            {group.stopLossPct || group.takeProfitPct ? (
+              <span className="st-order-protect">
+                SL {group.stopLossPct ? `${group.stopLossPct}%` : '—'} · TP{' '}
+                {group.takeProfitPct ? `${group.takeProfitPct}%` : '—'}
+              </span>
+            ) : null}
+          </span>
+        </span>
+
+        <span className="st-order-metric">
+          <small>Инвестировано</small>
+          <b>{formatUsd(investedUsd)}</b>
+        </span>
+        <span className="st-order-metric">
+          <small>Средний курс</small>
+          <b>{averagePrice}</b>
+        </span>
+        <span className="st-order-metric st-order-metric--extra">
+          <small>{closed ? 'Выручка' : 'Дней'}</small>
+          <b>{closed ? formatUsd(group.sellUsd) : group.holdingDays}</b>
+        </span>
+        <span className="st-order-pl">
+          <small>PL</small>
+          <b className={pnlTone(group.totalPnlUsd)}>{pnlDisplay}</b>
+          <em className={pnlTone(group.returnPct)}>{returnDisplay}</em>
+        </span>
+        <span className="st-order-action">
+          <span className="st-order-details">Детали</span>
+          <ChevronRightIcon className="h-4 w-4" />
+        </span>
+      </button>
+    );
+  }
 
   return (
     <button
