@@ -45,6 +45,15 @@ function addDaysIso(iso: string, delta: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+function nextNonRestFutureDate(): string {
+  const today = isoInMinsk(new Date());
+  let next = addDaysIso(today, 1);
+  if (new Date(`${next}T00:00:00.000Z`).getUTCDay() === 0) {
+    next = addDaysIso(next, 1);
+  }
+  return next;
+}
+
 function csrfFrom(response: request.Response): string {
   const setCookie = response.headers['set-cookie'];
   const cookies = Array.isArray(setCookie) ? setCookie : setCookie ? [setCookie] : [];
@@ -536,6 +545,34 @@ describe.runIf(canRun)('Health data API (e2e)', () => {
       'done',
     );
 
+    // Future planning is allowed, but done/skipped status cannot be set ahead of owner today.
+    const future = addDaysIso(isoInMinsk(new Date()), 1);
+    const futurePlan = await agent.get(`/api/v1/health/nutrition/days/${future}`).expect(200);
+    expect(futurePlan.body.entries).toHaveLength(4);
+    const futureBreakfast = futurePlan.body.entries.find(
+      (entry: { slot: string }) => entry.slot === 'breakfast',
+    );
+    const futureDone = await agent
+      .patch(`/api/v1/health/nutrition/days/${future}/slots/breakfast`)
+      .set('x-csrf-token', csrf)
+      .send({ status: 'done' })
+      .expect(400);
+    expect(futureDone.body).toMatchObject({ error: { code: 'HEALTH_MEAL_FUTURE_DATE' } });
+    const futureSkipped = await agent
+      .patch(`/api/v1/health/nutrition/days/${future}/slots/lunch`)
+      .set('x-csrf-token', csrf)
+      .send({ status: 'skipped' })
+      .expect(400);
+    expect(futureSkipped.body).toMatchObject({ error: { code: 'HEALTH_MEAL_FUTURE_DATE' } });
+    const futurePlanned = await agent
+      .patch(`/api/v1/health/nutrition/days/${future}/slots/breakfast`)
+      .set('x-csrf-token', csrf)
+      .send({ recipeId: futureBreakfast.recipeId, status: 'planned' })
+      .expect(200);
+    expect(
+      futurePlanned.body.entries.find((entry: { slot: string }) => entry.slot === 'breakfast'),
+    ).toMatchObject({ recipeId: futureBreakfast.recipeId, status: 'planned' });
+
     const actions = await auditActions();
     expect(actions).toEqual(
       expect.arrayContaining([
@@ -658,8 +695,19 @@ describe.runIf(canRun)('Health data API (e2e)', () => {
       .expect(200);
     expect(planned.body).toMatchObject({ status: 'planned', itemsDone: {} });
 
+    const restPlanned = await agent
+      .patch('/api/v1/health/workouts/days/2026-12-13/status')
+      .set('x-csrf-token', csrf)
+      .send({ status: 'planned' })
+      .expect(200);
+    expect(restPlanned.body).toMatchObject({
+      date: '2026-12-13',
+      presetId: null,
+      isRest: true,
+      status: 'planned',
+    });
     const restDone = await agent
-      .patch('/api/v1/health/workouts/days/2026-12-27/status')
+      .patch('/api/v1/health/workouts/days/2026-12-13/status')
       .set('x-csrf-token', csrf)
       .send({ status: 'done' })
       .expect(400);
@@ -669,6 +717,35 @@ describe.runIf(canRun)('Health data API (e2e)', () => {
       .get('/api/v1/health/workouts/days?from=2026-12-21&to=2026-12-21')
       .expect(200);
     expect(weekAfter.body.data[0]).toMatchObject({ presetId: 'workout-03', status: 'planned' });
+
+    // Future planning/planned is allowed; completing or skipping a future day is not.
+    const future = nextNonRestFutureDate();
+    const futureBefore = await agent.get(`/api/v1/health/workouts/days/${future}`).expect(200);
+    expect(futureBefore.body.isRest).toBe(false);
+    const futurePlanned = await agent
+      .patch(`/api/v1/health/workouts/days/${future}/status`)
+      .set('x-csrf-token', csrf)
+      .send({ status: 'planned' })
+      .expect(200);
+    expect(futurePlanned.body.status).toBe('planned');
+    const futureDone = await agent
+      .patch(`/api/v1/health/workouts/days/${future}/status`)
+      .set('x-csrf-token', csrf)
+      .send({ status: 'done' })
+      .expect(400);
+    expect(futureDone.body).toMatchObject({ error: { code: 'HEALTH_WORKOUT_FUTURE_DATE' } });
+    const futureSkipped = await agent
+      .patch(`/api/v1/health/workouts/days/${future}/status`)
+      .set('x-csrf-token', csrf)
+      .send({ status: 'skipped' })
+      .expect(400);
+    expect(futureSkipped.body).toMatchObject({ error: { code: 'HEALTH_WORKOUT_FUTURE_DATE' } });
+    const futureAfter = await agent.get(`/api/v1/health/workouts/days/${future}`).expect(200);
+    expect(futureAfter.body).toMatchObject({
+      presetId: futureBefore.body.presetId,
+      status: 'planned',
+      itemsDone: {},
+    });
 
     const actions = await auditActions();
     expect(actions).toEqual(

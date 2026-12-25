@@ -17,7 +17,7 @@ import type {
 import { AuditService } from '../../shared/audit/audit.service';
 import { DB } from '../../shared/db/db.module';
 import { HealthCatalogService } from './health-catalog.service';
-import { addDays, dayList, daysBetweenIso, isIsoDate } from './health-date';
+import { addDays, dayList, daysBetweenIso, isIsoDate, resolveOwnerToday } from './health-date';
 import {
   allItemsDone,
   resolveWorkoutDay,
@@ -339,6 +339,15 @@ export class HealthWorkoutsService {
     meta: HealthMeta,
   ): Promise<HealthWorkoutDay> {
     this.assertDate(date);
+    if (input.status !== 'planned') {
+      const { today } = await resolveOwnerToday(this.db, userId);
+      if (date > today) {
+        throw new BadRequestException({
+          code: 'HEALTH_WORKOUT_FUTURE_DATE',
+          message: 'Нельзя завершить тренировку на будущую дату',
+        });
+      }
+    }
     const { resolved, stored } = await this.resolveDay(this.db, userId, date);
 
     if (input.status === 'planned') {

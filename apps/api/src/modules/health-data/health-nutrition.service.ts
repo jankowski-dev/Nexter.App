@@ -11,7 +11,7 @@ import {
 } from '@nexter/contracts';
 import { AuditService } from '../../shared/audit/audit.service';
 import { DB } from '../../shared/db/db.module';
-import { isIsoDate } from './health-date';
+import { isIsoDate, resolveOwnerToday } from './health-date';
 import { pickRecipe, type MealPlanByDate } from './health-nutrition.logic';
 import { HealthCatalogService } from './health-catalog.service';
 
@@ -317,6 +317,15 @@ export class HealthNutritionService {
   ): Promise<HealthMealPlanDay> {
     this.assertDate(date);
     this.assertSlot(slot);
+    if (input.status === 'done' || input.status === 'skipped') {
+      const { today } = await resolveOwnerToday(this.db, userId);
+      if (date > today) {
+        throw new BadRequestException({
+          code: 'HEALTH_MEAL_FUTURE_DATE',
+          message: 'Нельзя отметить приём пищи на будущую дату',
+        });
+      }
+    }
     const { state } = await this.loadState(this.db, userId, date);
     const current = state.entries[slot];
     const before = toDayContract(date, state.entries);

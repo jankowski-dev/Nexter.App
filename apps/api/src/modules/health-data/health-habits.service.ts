@@ -153,41 +153,43 @@ export class HealthHabitsService {
   ): Promise<HealthHabit> {
     const schedule = normalizeSchedule(input.schedule);
     try {
-      const [created] = await this.db
-        .insert(habits)
-        .values({
-          userId,
-          name: input.name,
-          startedOn: input.startDate,
-          icon: input.icon,
-          color: input.color,
-          scheduleMode: schedule.mode,
-          scheduleDays: schedule.days,
-          note: input.note?.trim() || null,
-        })
-        .returning();
-      if (!created) throw new Error('Failed to create habit');
+      return await this.db.transaction(async (tx) => {
+        const [created] = await tx
+          .insert(habits)
+          .values({
+            userId,
+            name: input.name,
+            startedOn: input.startDate,
+            icon: input.icon,
+            color: input.color,
+            scheduleMode: schedule.mode,
+            scheduleDays: schedule.days,
+            note: input.note?.trim() || null,
+          })
+          .returning();
+        if (!created) throw new Error('Failed to create habit');
 
-      await this.audit.log(
-        {
-          userId,
-          action: 'health.habit_created',
-          entityType: 'health_habit',
-          entityId: created.id,
-          after: {
-            name: created.name,
-            startedOn: created.startedOn,
-            icon: created.icon,
-            color: created.color,
-            schedule: scheduleFromRow(created),
-            note: created.note,
+        await this.audit.log(
+          {
+            userId,
+            action: 'health.habit_created',
+            entityType: 'health_habit',
+            entityId: created.id,
+            after: {
+              name: created.name,
+              startedOn: created.startedOn,
+              icon: created.icon,
+              color: created.color,
+              schedule: scheduleFromRow(created),
+              note: created.note,
+            },
+            ip: meta.ip,
+            userAgent: meta.userAgent,
           },
-          ip: meta.ip,
-          userAgent: meta.userAgent,
-        },
-        { strict: true },
-      );
-      return toContract(created, []);
+          { executor: tx, strict: true },
+        );
+        return toContract(created, []);
+      });
     } catch (error) {
       return rethrowUnique(error);
     }
@@ -199,78 +201,80 @@ export class HealthHabitsService {
     input: HealthHabitUpdateRequest,
     meta: HealthMeta,
   ): Promise<HealthHabit> {
-    const [existing] = await this.db
-      .select()
-      .from(habits)
-      .where(and(eq(habits.id, id), eq(habits.userId, userId)))
-      .limit(1);
-    if (!existing) {
-      throw new NotFoundException({ code: 'NOT_FOUND', message: 'Привычка не найдена' });
-    }
-
     const schedule = input.schedule ? normalizeSchedule(input.schedule) : null;
-    let archivedAt = existing.archivedAt;
-    if (input.archived === true) archivedAt = existing.archivedAt ?? new Date();
-    else if (input.archived === false) archivedAt = null;
-    const note =
-      input.note === undefined ? existing.note : input.note?.trim() ? input.note.trim() : null;
-
     try {
-      const [updated] = await this.db
-        .update(habits)
-        .set({
-          name: input.name ?? existing.name,
-          startedOn: input.startDate ?? existing.startedOn,
-          icon: input.icon ?? existing.icon,
-          color: input.color ?? existing.color,
-          scheduleMode: schedule?.mode ?? existing.scheduleMode,
-          scheduleDays: schedule?.days ?? existing.scheduleDays,
-          note,
-          archivedAt,
-          updatedAt: new Date(),
-        })
-        .where(and(eq(habits.id, id), eq(habits.userId, userId)))
-        .returning();
-      if (!updated) throw new Error('Failed to update habit');
+      return await this.db.transaction(async (tx) => {
+        const [existing] = await tx
+          .select()
+          .from(habits)
+          .where(and(eq(habits.id, id), eq(habits.userId, userId)))
+          .limit(1);
+        if (!existing) {
+          throw new NotFoundException({ code: 'NOT_FOUND', message: 'Привычка не найдена' });
+        }
 
-      const action =
-        existing.archivedAt === null && archivedAt !== null
-          ? 'health.habit_archived'
-          : existing.archivedAt !== null && archivedAt === null
-            ? 'health.habit_restored'
-            : 'health.habit_updated';
+        let archivedAt = existing.archivedAt;
+        if (input.archived === true) archivedAt = existing.archivedAt ?? new Date();
+        else if (input.archived === false) archivedAt = null;
+        const note =
+          input.note === undefined ? existing.note : input.note?.trim() ? input.note.trim() : null;
 
-      await this.audit.log(
-        {
-          userId,
-          action,
-          entityType: 'health_habit',
-          entityId: id,
-          before: {
-            name: existing.name,
-            startedOn: existing.startedOn,
-            icon: existing.icon,
-            color: existing.color,
-            schedule: scheduleFromRow(existing),
-            note: existing.note,
-            archivedAt: existing.archivedAt?.toISOString() ?? null,
+        const [updated] = await tx
+          .update(habits)
+          .set({
+            name: input.name ?? existing.name,
+            startedOn: input.startDate ?? existing.startedOn,
+            icon: input.icon ?? existing.icon,
+            color: input.color ?? existing.color,
+            scheduleMode: schedule?.mode ?? existing.scheduleMode,
+            scheduleDays: schedule?.days ?? existing.scheduleDays,
+            note,
+            archivedAt,
+            updatedAt: new Date(),
+          })
+          .where(and(eq(habits.id, id), eq(habits.userId, userId)))
+          .returning();
+        if (!updated) throw new Error('Failed to update habit');
+
+        const action =
+          existing.archivedAt === null && archivedAt !== null
+            ? 'health.habit_archived'
+            : existing.archivedAt !== null && archivedAt === null
+              ? 'health.habit_restored'
+              : 'health.habit_updated';
+
+        await this.audit.log(
+          {
+            userId,
+            action,
+            entityType: 'health_habit',
+            entityId: id,
+            before: {
+              name: existing.name,
+              startedOn: existing.startedOn,
+              icon: existing.icon,
+              color: existing.color,
+              schedule: scheduleFromRow(existing),
+              note: existing.note,
+              archivedAt: existing.archivedAt?.toISOString() ?? null,
+            },
+            after: {
+              name: updated.name,
+              startedOn: updated.startedOn,
+              icon: updated.icon,
+              color: updated.color,
+              schedule: scheduleFromRow(updated),
+              note: updated.note,
+              archivedAt: updated.archivedAt?.toISOString() ?? null,
+            },
+            ip: meta.ip,
+            userAgent: meta.userAgent,
           },
-          after: {
-            name: updated.name,
-            startedOn: updated.startedOn,
-            icon: updated.icon,
-            color: updated.color,
-            schedule: scheduleFromRow(updated),
-            note: updated.note,
-            archivedAt: updated.archivedAt?.toISOString() ?? null,
-          },
-          ip: meta.ip,
-          userAgent: meta.userAgent,
-        },
-        { strict: true },
-      );
-      const logs = await this.loadLogs(this.db, userId, [id]);
-      return toContract(updated, logs.get(id) || []);
+          { executor: tx, strict: true },
+        );
+        const logs = await this.loadLogs(tx, userId, [id]);
+        return toContract(updated, logs.get(id) || []);
+      });
     } catch (error) {
       return rethrowUnique(error);
     }

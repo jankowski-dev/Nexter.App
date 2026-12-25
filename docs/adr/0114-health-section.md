@@ -72,7 +72,9 @@ Constraints:
    - Measurements: `PUT /measurements/:date` upserts (omitted optional fields keep existing values,
      explicit `null` clears); `PATCH /measurements/:date` may move a record atomically and merges
      into an existing target date. Dates after owner-local today are rejected.
-   - Workout range queries are capped at 366 days (`HEALTH_RANGE_TOO_LONG`).
+   - Workout range queries are capped at 366 days (`HEALTH_RANGE_TOO_LONG`). Future dates may be
+     planned/generated and `planned` status is allowed, but `done`/`skipped` mutations for a date
+     after owner today are rejected (`HEALTH_WORKOUT_FUTURE_DATE`, `HEALTH_MEAL_FUTURE_DATE`).
 6. **Real-data statistics semantics.** `GET /api/v1/health/statistics?period=7d|30d|90d|year|all`
    (default `30d`) computes everything from persisted rows in the owner timezone (`settings.timezone`,
    default `Europe/Minsk`):
@@ -111,8 +113,8 @@ Constraints:
   require a code deploy; IDs must be stable or migrated (do not reuse an ID for a different
   recipe/preset).
 - Soft-archive keeps history and avoids weakening app-role privileges; UI copy must say archive,
-  not deletion. Measurements/log rows can be deleted only through their dedicated owner-scoped
-  endpoints.
+  not deletion. Measurements are overwritten in place or moved between dates; habit check-ins
+  are added or removed through the date log endpoint; habits remain soft-archive only.
 - Measurement/sleep/target numbers are personal metrics, not money; they use Postgres `numeric`
   and JSON numbers, and do not touch ledger/FIFO/swap/tax logic. Nothing is medical advice.
 - No background workers or scheduled jobs are added; all generation/statistics work happens on
