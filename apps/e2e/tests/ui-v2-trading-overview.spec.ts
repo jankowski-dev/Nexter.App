@@ -192,10 +192,9 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   ).toBe(201);
   await setPrice(link!.id, '1.50');
 
-  // Enable UI 2.0 and open Trading Overview.
-  await page.goto('/settings/interface');
-  await page.getByRole('button', { name: 'Включить UI 2.0', exact: true }).click();
+  // Signal White is the default theme (UI 2.0 always on); open Trading Overview.
   const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-design', 'signal');
   await expect(html).toHaveAttribute('data-ui', 'v2');
 
   await page.goto('/trading');
@@ -500,7 +499,7 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
     const style = getComputedStyle(element);
     return { width: style.width, height: style.height, radius: style.borderRadius };
   });
-  expect(tokenBuySize).toMatchObject({ width: '28px', height: '28px', radius: '8px' });
+  expect(tokenBuySize).toMatchObject({ width: '28px', height: '28px', radius: '10px' });
   await tokenBuy.click();
   await expect(
     page.getByRole('dialog').last().getByRole('heading', { name: 'Создание ордера' }),

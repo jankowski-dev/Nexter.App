@@ -50,7 +50,7 @@ async function styleOf(locator: Locator, keys: string[]): Promise<Record<string,
   }, keys);
 }
 
-test('UI 2.0 stage 1 restyles Settings and Workspace, keeps legacy rollback, dark tokens and isolation', async ({
+test('Signal and UI 2.0 style Settings and Workspace, keep Signal Dark and Studio paths', async ({
   page,
 }) => {
   await setupOwner(page);
@@ -63,25 +63,35 @@ test('UI 2.0 stage 1 restyles Settings and Workspace, keeps legacy rollback, dar
   };
 
   const html = page.locator('html');
-  const lightButton = page.getByRole('button', { name: 'Светлая', exact: true });
+  const signalButton = page.getByRole('button', { name: 'Signal', exact: true });
+  const signalDarkButton = page.getByRole('button', { name: 'Signal Dark', exact: true });
+  const studioButton = page.getByRole('button', { name: 'Студия', exact: true });
 
   await page.goto('/settings/interface');
-  await expect(html).not.toHaveAttribute('data-ui-scope');
-  const legacyButton = await styleOf(lightButton, [
+  await expect(html).toHaveAttribute('data-ui', 'v2');
+  await expect(html).toHaveAttribute('data-design', 'signal');
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await expect(html).toHaveAttribute('data-ui-scope', 'settings-workspace');
+  await expect(signalButton).toHaveAttribute('aria-pressed', 'true');
+  await page.waitForTimeout(200);
+  await shot('settings-interface-light.png');
+
+  const primaryButton = await styleOf(signalButton, [
     'height',
     'border-radius',
     'background-color',
     'color',
     'font-size',
+    'font-weight',
   ]);
-  expect(legacyButton.height).toBe('40px');
-  expect(legacyButton['background-color']).not.toBe('rgb(91, 76, 240)');
-
-  await page.getByRole('button', { name: 'Включить UI 2.0', exact: true }).click();
-  await expect(html).toHaveAttribute('data-ui', 'v2');
-  await expect(html).toHaveAttribute('data-ui-scope', 'settings-workspace');
-  await page.waitForTimeout(200);
-  await shot('settings-interface-light.png');
+  expect(primaryButton).toMatchObject({
+    height: '36px',
+    'border-radius': '14px',
+    'background-color': 'rgb(31, 79, 255)',
+    color: 'rgb(255, 255, 255)',
+    'font-size': '13px',
+    'font-weight': '500',
+  });
 
   const settingsPage = await page.evaluate(() => {
     const read = (element: Element | null, keys: string[]) => {
@@ -90,7 +100,12 @@ test('UI 2.0 stage 1 restyles Settings and Workspace, keeps legacy rollback, dar
       return Object.fromEntries(keys.map((key) => [key, style.getPropertyValue(key).trim()]));
     };
     return {
-      h1: read(document.querySelector('#main h1'), ['font-size', 'font-weight', 'color']),
+      h1: read(document.querySelector('#main h1'), [
+        'font-size',
+        'font-weight',
+        'color',
+        'font-family',
+      ]),
       card: read(document.querySelector('#main .ui-card'), [
         'border-radius',
         'background-color',
@@ -104,38 +119,22 @@ test('UI 2.0 stage 1 restyles Settings and Workspace, keeps legacy rollback, dar
       ]),
     };
   });
-  expect(settingsPage.h1).toEqual({
-    'font-size': '24px',
-    'font-weight': '600',
-    color: 'rgb(27, 24, 41)',
+  expect(settingsPage.h1).toMatchObject({
+    'font-size': '29px',
+    'font-weight': '400',
+    color: 'rgb(14, 22, 38)',
   });
+  expect(settingsPage.h1?.['font-family']).toContain('Inter Tight');
   expect(settingsPage.card).toMatchObject({
     'border-radius': '16px',
     'background-color': 'rgb(255, 255, 255)',
-    'border-color': 'rgb(231, 230, 239)',
+    'border-color': 'rgb(231, 235, 242)',
   });
   expect(settingsPage.card?.['box-shadow']).not.toBe('none');
   expect(settingsPage.cardTitle).toEqual({
     'font-size': '16px',
-    'font-weight': '600',
-    color: 'rgb(27, 24, 41)',
-  });
-
-  const primaryButton = await styleOf(lightButton, [
-    'height',
-    'border-radius',
-    'background-color',
-    'color',
-    'font-size',
-    'font-weight',
-  ]);
-  expect(primaryButton).toMatchObject({
-    height: '36px',
-    'border-radius': '12px',
-    'background-color': 'rgb(91, 76, 240)',
-    color: 'rgb(255, 255, 255)',
-    'font-size': '13px',
     'font-weight': '500',
+    color: 'rgb(14, 22, 38)',
   });
 
   await page.goto('/settings/general');
@@ -150,10 +149,10 @@ test('UI 2.0 stage 1 restyles Settings and Workspace, keeps legacy rollback, dar
   ]);
   expect(input).toMatchObject({
     height: '36px',
-    'border-radius': '12px',
-    'border-color': 'rgb(213, 211, 225)',
-    'background-color': 'rgb(255, 255, 255)',
-    color: 'rgb(27, 24, 41)',
+    'border-radius': '14px',
+    'border-color': 'rgba(0, 0, 0, 0)',
+    'background-color': 'rgb(241, 246, 255)',
+    color: 'rgb(14, 22, 38)',
     'font-size': '13px',
   });
   const switcher = page.getByRole('switch', { name: 'Включать газ в стоимость покупки' });
@@ -162,8 +161,8 @@ test('UI 2.0 stage 1 restyles Settings and Workspace, keeps legacy rollback, dar
   ).toMatchObject({
     width: '40px',
     height: '24px',
-    'background-color': 'rgb(91, 76, 240)',
-    'border-color': 'rgb(91, 76, 240)',
+    'background-color': 'rgb(31, 79, 255)',
+    'border-color': 'rgb(31, 79, 255)',
   });
 
   await page.goto('/workspace/tasks');
@@ -201,33 +200,35 @@ test('UI 2.0 stage 1 restyles Settings and Workspace, keeps legacy rollback, dar
         'height',
         'border-radius',
         'border-color',
+        'background-color',
       ]),
     };
   });
-  expect(tasksPage.h1).toEqual({ 'font-size': '24px', 'font-weight': '600' });
+  expect(tasksPage.h1).toEqual({ 'font-size': '29px', 'font-weight': '400' });
   expect(tasksPage.calendar).toMatchObject({
     'border-radius': '16px',
     'background-color': 'rgb(255, 255, 255)',
-    'border-color': 'rgb(231, 230, 239)',
+    'border-color': 'rgb(231, 235, 242)',
   });
   expect(tasksPage.calendar?.['box-shadow']).not.toBe('none');
   expect(tasksPage.tabs).toMatchObject({
     'border-bottom-width': '1px',
-    'border-bottom-color': 'rgb(231, 230, 239)',
+    'border-bottom-color': 'rgb(231, 235, 242)',
     'background-color': 'rgba(0, 0, 0, 0)',
   });
   expect(tasksPage.activeTab).toMatchObject({
     'border-bottom-width': '2px',
-    'border-bottom-color': 'rgb(91, 76, 240)',
+    'border-bottom-color': 'rgb(31, 79, 255)',
     'border-radius': '0px',
     'background-color': 'rgba(0, 0, 0, 0)',
-    color: 'rgb(27, 24, 41)',
-    'font-weight': '600',
+    color: 'rgb(14, 22, 38)',
+    'font-weight': '500',
   });
   expect(tasksPage.search).toMatchObject({
     height: '36px',
-    'border-radius': '12px',
-    'border-color': 'rgb(213, 211, 225)',
+    'border-radius': '14px',
+    'border-color': 'rgba(0, 0, 0, 0)',
+    'background-color': 'rgb(241, 246, 255)',
   });
 
   const createTaskButton = page.getByRole('button', { name: 'Новая задача' }).first();
@@ -235,8 +236,8 @@ test('UI 2.0 stage 1 restyles Settings and Workspace, keeps legacy rollback, dar
     await styleOf(createTaskButton, ['height', 'border-radius', 'background-color']),
   ).toMatchObject({
     height: '36px',
-    'border-radius': '12px',
-    'background-color': 'rgb(91, 76, 240)',
+    'border-radius': '14px',
+    'background-color': 'rgb(31, 79, 255)',
   });
 
   const filterTabs = page.getByRole('tablist', { name: 'Фильтр задач' });
@@ -251,9 +252,9 @@ test('UI 2.0 stage 1 restyles Settings and Workspace, keeps legacy rollback, dar
   expect(activeFilter).toMatchObject({
     height: '32px',
     'border-radius': '999px',
-    'background-color': 'rgb(241, 239, 255)',
-    color: 'rgb(63, 47, 196)',
-    'border-color': 'rgb(216, 209, 255)',
+    'background-color': 'rgb(237, 242, 255)',
+    color: 'rgb(20, 63, 214)',
+    'border-color': 'rgb(201, 216, 255)',
     'font-size': '13px',
   });
   expect(
@@ -263,7 +264,7 @@ test('UI 2.0 stage 1 restyles Settings and Workspace, keeps legacy rollback, dar
     ]),
   ).toMatchObject({
     'background-color': 'rgb(255, 255, 255)',
-    color: 'rgb(86, 81, 104)',
+    color: 'rgb(52, 64, 84)',
   });
 
   await createTaskButton.click();
@@ -275,7 +276,7 @@ test('UI 2.0 stage 1 restyles Settings and Workspace, keeps legacy rollback, dar
   ).toMatchObject({
     'border-radius': '16px',
     'background-color': 'rgb(255, 255, 255)',
-    'border-color': 'rgb(231, 230, 239)',
+    'border-color': 'rgb(231, 235, 242)',
   });
   const drawerStyle = await styleOf(drawer, ['box-shadow']);
   expect(drawerStyle['box-shadow']).not.toBe('none');
@@ -301,7 +302,7 @@ test('UI 2.0 stage 1 restyles Settings and Workspace, keeps legacy rollback, dar
   await page.getByRole('button', { name: 'Новая заметка' }).click();
   const noteDrawer = page.locator('.drawer-panel');
   await expect(noteDrawer).toBeVisible();
-  await noteDrawer.locator('input[aria-label="Заголовок заметки"]').fill('UI 2.0 note');
+  await noteDrawer.locator('input[aria-label="Заголовок заметки"]').fill('Signal note');
   await page.keyboard.press('Escape');
   await expect(noteDrawer).toHaveCount(0);
   const noteCard = page.locator('#main .notes-collection .ui-card').first();
@@ -310,7 +311,7 @@ test('UI 2.0 stage 1 restyles Settings and Workspace, keeps legacy rollback, dar
   await shot('workspace-notes-light.png');
   expect(await styleOf(noteCard, ['border-radius', 'border-color'])).toMatchObject({
     'border-radius': '16px',
-    'border-color': 'rgb(231, 230, 239)',
+    'border-color': 'rgb(231, 235, 242)',
   });
 
   await page.goto('/workspace/files');
@@ -320,8 +321,8 @@ test('UI 2.0 stage 1 restyles Settings and Workspace, keeps legacy rollback, dar
   ).toMatchObject({
     height: '32px',
     'border-radius': '999px',
-    'background-color': 'rgb(241, 239, 255)',
-    color: 'rgb(63, 47, 196)',
+    'background-color': 'rgb(237, 242, 255)',
+    color: 'rgb(20, 63, 214)',
   });
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -342,28 +343,22 @@ test('UI 2.0 stage 1 restyles Settings and Workspace, keeps legacy rollback, dar
   await page.goto('/dashboard');
   await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
   await expect(html).toHaveAttribute('data-ui', 'v2');
+  await expect(html).toHaveAttribute('data-design', 'signal');
 
+  // Signal Dark keeps the same Signal tokens in their dark palette.
   await page.goto('/settings/interface');
-  await lightButton.click();
-  await expect(html).not.toHaveAttribute('data-ui', 'v2');
-  await expect(html).not.toHaveAttribute('data-ui-scope');
-  await page.mouse.move(0, 0);
-  await page.waitForTimeout(200);
-  const rolledBackButton = await styleOf(lightButton, [
-    'height',
-    'border-radius',
-    'background-color',
-    'color',
-    'font-size',
-  ]);
-  expect(rolledBackButton).toEqual(legacyButton);
-
-  await page.getByRole('button', { name: 'Тёмная', exact: true }).click();
-  await page.getByRole('button', { name: 'Включить UI 2.0', exact: true }).click();
+  await signalDarkButton.click();
   await expect(html).toHaveAttribute('data-theme', 'dark');
+  await expect(html).toHaveAttribute('data-design', 'signal');
   await expect(html).toHaveAttribute('data-ui', 'v2');
   await expect(html).toHaveAttribute('data-ui-scope', 'settings-workspace');
-  await page.waitForTimeout(200);
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('nexter-theme')))
+    .toBe('signal-dark');
+  await page.reload();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await expect(html).toHaveAttribute('data-design', 'signal');
+  await page.waitForTimeout(250);
   await shot('settings-interface-dark.png');
   const darkStyles = await page.evaluate(() => {
     const read = (element: Element | null, keys: string[]) => {
@@ -386,17 +381,39 @@ test('UI 2.0 stage 1 restyles Settings and Workspace, keeps legacy rollback, dar
     };
   });
   expect(darkStyles.card).toMatchObject({
-    'background-color': 'rgb(26, 24, 35)',
-    'border-color': 'rgb(46, 43, 59)',
-    color: 'rgb(244, 243, 248)',
+    'background-color': 'rgb(21, 29, 43)',
+    'border-color': 'rgb(38, 50, 72)',
+    color: 'rgb(236, 242, 255)',
   });
-  expect(darkStyles.h1).toEqual({ color: 'rgb(244, 243, 248)' });
-  expect(darkStyles.h2).toEqual({ color: 'rgb(244, 243, 248)' });
+  expect(darkStyles.h1).toEqual({ color: 'rgb(236, 242, 255)' });
+  expect(darkStyles.h2).toEqual({ color: 'rgb(236, 242, 255)' });
   expect(darkStyles.button).toMatchObject({
-    'background-color': 'rgb(123, 108, 242)',
-    'border-color': 'rgb(123, 108, 242)',
+    'background-color': 'rgb(79, 115, 255)',
+    'border-color': 'rgb(79, 115, 255)',
     color: 'rgb(255, 255, 255)',
   });
+
+  // Studio remains a separate path with its own legacy mode and opt-in UI 2.0 layer.
+  await studioButton.click();
+  await expect(html).toHaveAttribute('data-design', 'studio');
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await expect(html).not.toHaveAttribute('data-ui', 'v2');
+  await expect(html).not.toHaveAttribute('data-ui-scope');
+  await page.waitForTimeout(250);
+  const studioLegacyButton = await styleOf(studioButton, [
+    'height',
+    'border-radius',
+    'background-color',
+  ]);
+  expect(studioLegacyButton.height).toBe('40px');
+  expect(studioLegacyButton['background-color']).not.toBe('rgb(91, 76, 240)');
+
+  await page.getByRole('button', { name: 'Включить UI 2.0', exact: true }).click();
+  await expect(html).toHaveAttribute('data-ui', 'v2');
+  await expect(html).toHaveAttribute('data-ui-scope', 'settings-workspace');
+  await expect(html).toHaveAttribute('data-design', 'studio');
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await page.waitForTimeout(250);
 
   const readThemeBase = async () => {
     const result = await page.evaluate(() => {
@@ -421,17 +438,13 @@ test('UI 2.0 stage 1 restyles Settings and Workspace, keeps legacy rollback, dar
     return result;
   };
 
-  await page.getByRole('button', { name: 'Студия', exact: true }).click();
-  await page.getByRole('button', { name: 'Включить UI 2.0', exact: true }).click();
-  await expect(html).toHaveAttribute('data-design', 'studio');
-  await expect(html).toHaveAttribute('data-ui-scope', 'settings-workspace');
-  await page.waitForTimeout(200);
   const studioSettings = await readThemeBase();
   expect(studioSettings.card).toMatchObject({
     'border-radius': '16px',
     'background-color': 'rgb(255, 255, 255)',
     'border-color': 'rgb(231, 230, 239)',
   });
+  expect(studioSettings.title).toEqual({ 'font-size': '24px', 'font-weight': '600' });
   expect(studioSettings.primary?.['background-color']).toBe('rgb(91, 76, 240)');
 
   await page.goto('/workspace/tasks');
@@ -452,30 +465,25 @@ test('UI 2.0 stage 1 restyles Settings and Workspace, keeps legacy rollback, dar
   expect(studioWorkspace.calendarShadow).not.toBe('none');
   expect(studioWorkspace.mainBackground).toBe('rgb(245, 246, 250)');
 
+  // Returning from Studio restores Signal White and its UI 2.0 tokens.
   await page.goto('/settings/interface');
-  await page.getByRole('button', { name: 'Финансовый', exact: true }).click();
-  await page.getByRole('button', { name: 'Включить UI 2.0', exact: true }).click();
-  await expect(html).toHaveAttribute('data-design', 'financial');
+  await signalButton.click();
+  await expect(html).toHaveAttribute('data-design', 'signal');
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await expect(html).toHaveAttribute('data-ui', 'v2');
   await expect(html).toHaveAttribute('data-ui-scope', 'settings-workspace');
+
   await page.goto('/workspace/notes');
-  await expect(html).toHaveAttribute('data-design', 'financial');
-  await expect(html).toHaveAttribute('data-ui-scope', 'settings-workspace');
-  await expect(page.locator('#main .financial-hero')).toHaveCount(0);
-  const financialNoteCard = await styleOf(
-    page.locator('#main .notes-collection .ui-card').first(),
-    ['border-radius', 'background-color', 'border-color'],
-  );
-  expect(financialNoteCard).toMatchObject({
+  await expect(page.locator('#main .studio-workspace')).toHaveCount(0);
+  await expect(page.locator('aside.signal-rail')).toBeVisible();
+  const signalNoteCard = await styleOf(page.locator('#main .notes-collection .ui-card').first(), [
+    'border-radius',
+    'background-color',
+    'border-color',
+  ]);
+  expect(signalNoteCard).toMatchObject({
     'border-radius': '16px',
     'background-color': 'rgb(255, 255, 255)',
-    'border-color': 'rgb(231, 230, 239)',
-  });
-  const financialPrimary = await styleOf(
-    page.getByRole('button', { name: 'Новая заметка' }).first(),
-    ['height', 'background-color'],
-  );
-  expect(financialPrimary).toMatchObject({
-    height: '36px',
-    'background-color': 'rgb(91, 76, 240)',
+    'border-color': 'rgb(231, 235, 242)',
   });
 });

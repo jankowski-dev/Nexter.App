@@ -6316,39 +6316,6 @@ html:not([data-ui='v2']) .drawer-panel.robot-sheet {
   --nx-danger-strong: #b3133a;
 }
 
-html:not([data-ui='v2'])[data-theme='dark'] .drawer-panel.robot-sheet {
-  --nx-bg: #111017;
-  --nx-surface: #1a1823;
-  --nx-surface-2: #211f2c;
-  --nx-surface-3: #292635;
-  --nx-surface-hover: #2d2a3a;
-  --nx-border: #2e2b3b;
-  --nx-border-strong: #3e3a52;
-  --nx-text: #f4f3f8;
-  --nx-text-2: #bcb7cc;
-  --nx-text-3: #918ba5;
-  --nx-text-inverse: #15121f;
-  --nx-primary: #7b6cf2;
-  --nx-primary-hover: #8c7ff7;
-  --nx-primary-soft: rgba(123, 108, 242, 0.16);
-  --nx-primary-border: rgba(164, 152, 255, 0.34);
-  --nx-primary-strong: #c9c0ff;
-  --nx-success: #12a87a;
-  --nx-success-soft: rgba(18, 168, 122, 0.14);
-  --nx-success-border: rgba(60, 210, 165, 0.3);
-  --nx-success-strong: #8cebc8;
-  --nx-warning: #d99518;
-  --nx-warning-soft: rgba(217, 149, 24, 0.13);
-  --nx-warning-border: rgba(251, 191, 36, 0.28);
-  --nx-warning-strong: #fbd38d;
-  --nx-danger: #df3058;
-  --nx-danger-soft: rgba(223, 48, 88, 0.14);
-  --nx-danger-border: rgba(251, 113, 133, 0.3);
-  --nx-danger-strong: #ffb1c1;
-  --nx-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25);
-  --nx-shadow-overlay: 0 24px 70px -16px rgba(0, 0, 0, 0.7), 0 4px 14px -4px rgba(0, 0, 0, 0.4);
-}
-
 /* ============================================================
    Robot sheets — Variant A «Диспетчерская» (2026-12-20)
    Owner-approved mockup: design-preview/robot-modals/index.html

@@ -191,7 +191,7 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   const completedChip = todayCell.locator('[data-task-id]').filter({ hasText: 'Проверить BASED' });
   await expect(completedChip.getByRole('button', { name: /Проверить BASED/ })).toBeVisible();
   await expect(completedChip).toHaveAttribute('data-task-status', 'done');
-  await expect(completedChip).toHaveCSS('background-color', 'rgb(236, 253, 245)');
+  await expect(completedChip).toHaveCSS('background-color', 'rgb(238, 250, 244)');
 
   await page.getByRole('button', { name: 'Список' }).click();
   await chooseWorkspaceFilter(page, 'Открытые');

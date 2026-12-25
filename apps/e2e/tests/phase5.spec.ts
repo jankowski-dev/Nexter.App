@@ -241,13 +241,16 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(page.getByText('Капитал', { exact: true })).toBeVisible();
   await expect(page.getByText('Средний расход', { exact: true })).toBeVisible();
   await page.goto('/settings/interface');
-  await page.getByRole('button', { name: 'Тёмная', exact: true }).click();
+  await page.getByRole('button', { name: 'Signal Dark', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-design', 'signal');
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Интерфейс и поведение' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.getByRole('button', { name: 'Светлая', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-design', 'signal');
+  await page.getByRole('button', { name: 'Signal', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('html')).toHaveAttribute('data-design', 'signal');
   await page.goto('/dashboard');
   await expect(
     page.getByRole('progressbar', { name: 'Выполнение задач на сегодня' }),

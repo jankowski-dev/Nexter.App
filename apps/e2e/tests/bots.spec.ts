@@ -258,9 +258,8 @@ test('bot create modal has no backtest action and the detail drawer keeps teleme
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Открыть робота Telemetry bot 2' })).toBeVisible();
 
-  // Verify the approved Variant A sheets under UI 2.0 as well.
-  await page.goto('/settings/interface');
-  await page.getByRole('button', { name: 'Включить UI 2.0', exact: true }).click();
+  // Verify the approved Variant A sheets under the default Signal UI 2.0 theme.
+  await expect(page.locator('html')).toHaveAttribute('data-design', 'signal');
   await expect(page.locator('html')).toHaveAttribute('data-ui', 'v2');
   await page.goto('/trading');
   await page.getByRole('tab', { name: 'Роботы', exact: true }).click();

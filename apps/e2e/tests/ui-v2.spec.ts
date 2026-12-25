@@ -25,7 +25,7 @@ test.beforeAll(async () => {
   }
 });
 
-test('UI 2.0 experiment toggles locally and rolls back immediately', async ({ page }) => {
+test('UI 2.0 is always on for Signal and toggles locally only for Studio', async ({ page }) => {
   const email = `playwright-ui-v2-${Date.now()}@example.com`;
 
   await page.goto('/setup');
@@ -50,23 +50,83 @@ test('UI 2.0 experiment toggles locally and rolls back immediately', async ({ pa
   await page.goto('/settings/interface');
 
   const html = page.locator('html');
-  const lightButton = page.getByRole('button', { name: 'Светлая', exact: true });
+  const signalButton = page.getByRole('button', { name: 'Signal', exact: true });
+  const signalDarkButton = page.getByRole('button', { name: 'Signal Dark', exact: true });
+  const studioButton = page.getByRole('button', { name: 'Студия', exact: true });
   const enableButton = page.getByRole('button', { name: 'Включить UI 2.0', exact: true });
+  const disableButton = page.getByRole('button', { name: 'Выключить UI 2.0', exact: true });
 
+  // Signal White is the default theme; UI 2.0 is always active and has no toggle.
+  await expect(html).toHaveAttribute('data-design', 'signal');
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await expect(html).toHaveAttribute('data-ui', 'v2');
+  await expect(html).toHaveAttribute('data-ui-scope', 'settings-workspace');
+  await expect(signalButton).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    page.getByText('Signal всегда работает на UI 2.0. Переключатель действует только для Студии.'),
+  ).toBeVisible();
+  await expect(enableButton).toHaveCount(0);
+  await expect(disableButton).toHaveCount(0);
+
+  const signalTokens = await html.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      bg: style.getPropertyValue('--nx-bg').trim(),
+      primary: style.getPropertyValue('--nx-primary').trim(),
+      danger: style.getPropertyValue('--nx-danger').trim(),
+      radius: style.getPropertyValue('--nx-radius-md').trim(),
+    };
+  });
+  expect(signalTokens).toEqual({
+    bg: '#f3f5f9',
+    primary: '#1f4fff',
+    danger: '#b9334b',
+    radius: '14px',
+  });
+
+  // Signal keeps UI 2.0 tokens even when the server kill switch is off.
+  await page.route('**/ui-config.js', (route) =>
+    route.fulfill({
+      contentType: 'application/javascript',
+      body: 'window.__NEXTER_UI_V2_ENABLED__ = false;\n',
+    }),
+  );
+  await page.reload();
+  await expect(html).toHaveAttribute('data-ui', 'v2');
+  await expect(html).toHaveAttribute('data-design', 'signal');
+  await expect(html).toHaveAttribute('data-ui-scope', 'settings-workspace');
+  await page.unroute('**/ui-config.js');
+  await page.reload();
+  await expect(html).toHaveAttribute('data-ui', 'v2');
+
+  // Studio starts in legacy mode and keeps the opt-in UI 2.0 toggle.
+  await studioButton.click();
+  await expect(html).toHaveAttribute('data-design', 'studio');
+  await expect(html).toHaveAttribute('data-theme', 'light');
   await expect(html).not.toHaveAttribute('data-ui', 'v2');
+  await expect(html).not.toHaveAttribute('data-ui-scope');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('nexter-theme'))).toBe('studio');
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('nexter-ui-version')))
+    .toBe('legacy');
   await expect(enableButton).toBeVisible();
-  await expect(page.getByText('UI 2.0 (эксперимент)')).toBeVisible();
+  await expect(disableButton).toHaveCount(0);
 
-  const shellButton = page.locator('aside .ui-button').first();
-  const shellStyleBefore = await shellButton.evaluate((element) => {
+  const shell = page.locator('aside').first();
+  const shellStyleBefore = await shell.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { width: style.width, background: style.backgroundColor };
+  });
+  const studioButtonLegacy = await studioButton.evaluate((element) => {
     const style = getComputedStyle(element);
     return {
       height: style.height,
       background: style.backgroundColor,
-      color: style.color,
       radius: style.borderRadius,
     };
   });
+  expect(studioButtonLegacy.height).toBe('40px');
+  expect(studioButtonLegacy.background).not.toBe('rgb(91, 76, 240)');
   const tokensBefore = await html.evaluate((element) =>
     getComputedStyle(element).getPropertyValue('--nx-bg').trim(),
   );
@@ -74,10 +134,11 @@ test('UI 2.0 experiment toggles locally and rolls back immediately', async ({ pa
 
   await enableButton.click();
   await expect(html).toHaveAttribute('data-ui', 'v2');
+  await expect(html).toHaveAttribute('data-ui-scope', 'settings-workspace');
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('nexter-ui-version')))
     .toBe('v2');
-  await expect(page.getByRole('button', { name: 'Выключить UI 2.0', exact: true })).toBeVisible();
+  await expect(disableButton).toBeVisible();
 
   const tokensAfter = await html.evaluate((element) => {
     const style = getComputedStyle(element);
@@ -95,30 +156,43 @@ test('UI 2.0 experiment toggles locally and rolls back immediately', async ({ pa
     radius: '12px',
   });
 
-  const shellStyleAfter = await shellButton.evaluate((element) => {
+  await page.waitForTimeout(250);
+  const studioButtonUi2 = await studioButton.evaluate((element) => {
     const style = getComputedStyle(element);
     return {
       height: style.height,
       background: style.backgroundColor,
-      color: style.color,
       radius: style.borderRadius,
     };
+  });
+  expect(studioButtonUi2).toMatchObject({
+    height: '36px',
+    background: 'rgb(91, 76, 240)',
+    radius: '12px',
+  });
+
+  const shellStyleAfter = await shell.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { width: style.width, background: style.backgroundColor };
   });
   expect(shellStyleAfter).toEqual(shellStyleBefore);
 
   await page.reload();
   await expect(html).toHaveAttribute('data-ui', 'v2');
-  await expect(page.getByRole('button', { name: 'Выключить UI 2.0', exact: true })).toBeVisible();
+  await expect(html).toHaveAttribute('data-design', 'studio');
+  await expect(disableButton).toBeVisible();
 
-  await lightButton.click();
+  await disableButton.click();
   await expect(html).not.toHaveAttribute('data-ui', 'v2');
+  await expect(html).not.toHaveAttribute('data-ui-scope');
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('nexter-ui-version')))
     .toBe('legacy');
-  await expect(page.getByRole('button', { name: 'Включить UI 2.0', exact: true })).toBeVisible();
+  await expect(enableButton).toBeVisible();
 
   await page.reload();
   await expect(html).not.toHaveAttribute('data-ui', 'v2');
+  await expect(html).toHaveAttribute('data-design', 'studio');
 
   await enableButton.click();
   await expect(html).toHaveAttribute('data-ui', 'v2');
@@ -132,9 +206,17 @@ test('UI 2.0 experiment toggles locally and rolls back immediately', async ({ pa
   await page.reload();
   await expect(html).not.toHaveAttribute('data-ui', 'v2');
   await expect(page.getByText('UI 2.0 отключён на сервере')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Включить UI 2.0', exact: true })).toBeDisabled();
+  await expect(enableButton).toBeDisabled();
 
   await page.unroute('**/ui-config.js');
   await page.reload();
   await expect(html).toHaveAttribute('data-ui', 'v2');
+
+  // Switching back to Signal restores the always-on Signal theme.
+  await page.getByRole('button', { name: 'Signal', exact: true }).click();
+  await expect(html).toHaveAttribute('data-design', 'signal');
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await expect(html).toHaveAttribute('data-ui', 'v2');
+  await expect(html).toHaveAttribute('data-ui-scope', 'settings-workspace');
+  await expect(signalDarkButton).toHaveAttribute('aria-pressed', 'false');
 });
