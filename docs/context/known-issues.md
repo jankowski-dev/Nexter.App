@@ -1,6 +1,6 @@
 # Known issues, flakes and constraints
 
-Updated: 2026-12-25.
+Updated: 2026-12-26.
 
 ## Pre-existing test failures / flakes (not caused by current work)
 
@@ -34,11 +34,11 @@ Updated: 2026-12-25.
 - Temporary local backup dumps (`C:\Users\user\AppData\Local\Temp\opencode\backup-*`) are plaintext sensitive data; delete after verification, keep only the encrypted `.dump.enc` in `C:\Users\user\nexter-backups\`.
 - `docs/project/README.md` and older docs contain historical dated snapshots (e.g. 2026-12-04); prefer `docs/context/current-state.md`, `AGENTS.md` and `docs/decisions.md` for latest truth.
 
-## Signal / Health rollout follow-ups (2026-12-25, non-blocking)
+## Signal / Health rollout follow-ups
 
-- **Health client “today” is browser-local:** `apps/web/src/features/health/health-dates.ts` computes today from the browser timezone; the API validates dates against the owner timezone from `settings.timezone` (`Europe/Minsk` default). Future completions are rejected server-side with `HEALTH_WORKOUT_FUTURE_DATE` / `HEALTH_MEAL_FUTURE_DATE`, but around midnight in a mismatched timezone the UI date can be off by one. Follow-up: expose owner-local `today`/timezone in the health status/settings payload and derive UI dates from it.
-- **Finance legacy dark CSS:** `apps/web/src/features/finance/finance.css` still contains a `[data-theme='dark'] .finance-workspace` block (~54 rules) that can also match Signal Dark; `signal-mock.css` (literal mock classes) overrides visible Signal surfaces, and the old `signal-finance.css` layer is gone. The legacy block remains dormant Studio-path cleanup debt (do not remove without a Studio/dark regression pass).
-- **Base CSS trimmed with the removed themes:** neutral `html/body/#root`, antialiasing, global `::selection` and base focus-visible rules were removed from `styles.css` with the classic-dark block; Signal and Studio re-add scoped versions. Auth/lock/import should be checked before restoring neutral base rules globally.
-- **Health bundle is eager:** `/health*` and `health.css` are statically imported in `router.tsx`, so they load even when `HEALTH_ENABLED=false`. Lazy-load the Health route if bundle size becomes a concern.
-- **Health E2E mock fidelity:** `apps/e2e/tests/health.spec.ts` is a faithful route-mock smoke suite but its statistics formulas and rest-day planning differ from the server; it also does not exercise the production `/health` → `/health/nutrition` redirect (covered by `apps/api/test/app.e2e.spec.ts`). Add a browser navigation test when convenient.
-- **Measurement edit semantics:** moving a measurement onto an occupied date warns in the UI (server merges source over target and deletes source); clearing an already stored optional field sends no explicit `null`, so old values are kept by design.
+Updated 2026-12-26: the original follow-ups below were addressed locally on `fix/signal-audit-remediation` (`3e2e6ec`, not deployed). Production remains `b442ca18-013c-48ae-a914-6937a8ec9636` (`d2f89b4`).
+
+- **Resolved locally:** Health client `today` now comes from `GET /health/status` (`today`, `timezone`); legacy `[data-theme='dark'] .finance-workspace` block removed from `finance.css`; neutral base rules restored in `styles.css`; Health routes/CSS lazy-load as `health-page-*.js`/`.css`; Health E2E mock updated for `/health/status`, rest-day formulas and locked meals; clearing stored optional measurement fields sends explicit `null` (new measurement on an occupied date still preserves target values).
+- **Playwright pending:** E2E specs were updated (Health, Finance journal, dashboard/Trading selectors, auth labels, preferences) and `@nexter/e2e` typechecks, but Playwright was not executed in this local session (no test DB/server). Run the full suite before deploy.
+- **Residual Health backend notes (low risk, no migration):** reroll/preset and measurement guards read state before the transaction in a few paths (single-owner race only); redundant `health_measurements_user_date_idx` and `health_meal_plan_entries_user_date_idx` remain intentionally (drop in a future dedicated migration batch); `audit_log` stores health metrics in `before`/`after` and is owner-only (documented in `docs/project/security.md`).
+- **Residual cosmetic:** Dashboard mobile Notes/Habits stretch whitespace remains cosmetic (see earlier); Finance `signal-finance-extra.css` no longer contains unused `[role='button']` row rule.

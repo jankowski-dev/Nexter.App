@@ -1,5 +1,7 @@
 # Signal / Health audit remediation implementation plan
 
+Status (2026-12-26): implemented locally on branch `fix/signal-audit-remediation`, commit `3e2e6ec`; not pushed/deployed; Playwright E2E and fresh pre-deploy backup remain before production rollout. Production remains `b442ca18-013c-48ae-a914-6937a8ec9636` (`d2f89b4`, 68 migrations).
+
 > **For agentic workers:** This plan is executed by a small team of subagents on disjoint file scopes, coordinated by the lead. Each task ends with tests and a short evidence note; the lead integrates and runs the full gates. Steps use checkbox (`- [ ]`) syntax.
 
 **Goal:** fix every actionable defect and mock-fidelity gap found in the 2026-12-25 Signal/Health audit while keeping real data, owner scoping, auditability, Russian UI copy, Studio branch and the 68-migration production schema untouched.

@@ -2,6 +2,12 @@
 
 Record of owner requests/batches, their interpretation and where outcomes are recorded. Gists preserve intent, not verbatim long prompts. Newest first.
 
+## 2026-12-26 — Signal / Health audit remediation
+
+- **Request gist:** owner asked to scan the project and compare the integrated Signal design against the local mock, verify Health backend/UI and new API + migration `0067`, produce a detailed report; then «все эти проблемы нужно решить, подготовь план и давай задание команде на исправление» and insisted on using the existing team sessions.
+- **Interpretation:** audit findings with real defects/gaps are fixed locally on `fix/signal-audit-remediation`; items superseded by current AGENTS/ADR/mock code are documented as locked decisions (no restore of removed themes, `/health` HTML redirect already works, drawers/lock button kept). Use team `Backend`, `Frontend`, `Review` in shared worktree; every change verified by lead with tests/build; no deploy.
+- **Outcome:** plan `docs/superpowers/plans/2026-12-25-signal-audit-remediation.md`; branch commit `3e2e6ec` (135 files, no migration). Contracts/API health/timezone/precision/guards/stats/equity ranges/today expense; Health UI and lazy chunk; Dashboard/Trading/Finance/Settings/Auth/CSS fixes; review PASS WITH CHANGES and follow-ups fixed. Full gates green locally (web 113/594, API 77/409+222 skipped, contracts 73; format/lint/typecheck/build); Playwright pending. Production remains `b442ca18-013c-48ae-a914-6937a8ec9636` (`d2f89b4`).
+
 ## 2026-12-25 — Airy Signal literal mock correction (owner feedback round 2)
 
 - **Request gist:** owner compared production (after PR #415) with the local Airy Signal mock already refined over several days and rejected the deployed version: «так на других страницах нечто похожее, не братан, давай делай как было изначально в локалке, я ее несколько дней правил с тобой чтобы ты мне выкатил это старое говно? Давай исправляй».

@@ -2,6 +2,27 @@
 
 Append-only engineering journal (newest first). Each entry: date, batch, what was investigated/changed, verification, lessons/follow-ups.
 
+## 2026-12-26 — Signal / Health audit remediation (local, not deployed)
+
+**Trigger:** owner requested a full audit of the Signal design integration and the new Health backend against the local `airy-signal` mock; then instructed to fix all findings and use the existing team (`Backend`, `Frontend`, `Review`). Plan: `docs/superpowers/plans/2026-12-25-signal-audit-remediation.md`; spec addendum in `docs/superpowers/specs/2026-12-25-signal-page-redesign-design.md`.
+
+**What changed (branch `fix/signal-audit-remediation`, commit `3e2e6ec`, worktree `signal-integration`):**
+
+- **Contracts/API (no migration, 68 unchanged):** `HealthStatus` gets owner-local `today`/`timezone` (`resolveOwnerToday`); profile sleep `multipleOf(0.1)` and DB-rounded measurement/profile decimals `0.01`; measurement PATCH missing-date `404 HEALTH_MEASUREMENT_NOT_FOUND`, PUT transactional `onConflictDoUpdate`, explicit-null clearing + omitted-preserve; workout/nutrition reroll/preset guards on done/skipped (`409 HEALTH_WORKOUT_LOCKED`/`HEALTH_MEAL_LOCKED`), future workout-item date rejected; statistics rest-day numerator fix, gain-goal weight progress, bounded history; `equitySeriesRangeSchema` adds `week`/`quarter` (granularity day); `FinanceSummary.todayExpenseBase`; contract codes/errors registered. ADR 0114 notes shared habits/audit metrics; `docs/project/security.md` health audit note; `docs/project/api.md` updated.
+- **Health UI:** `fetchHealthStatus`/`useHealthToday`/owner-today hook; `placeholderData` and non-unmounting day/week/period toolbars (week strip skeleton); newest-first measurements; CSS progress tones (warning/cobalt/rose/ice/tone/sage/peach/lavender); `formatCm` + « см» delta; cross-year ranges + full «Данные с …»; Russian plural fixes («1 тренировка», «1 упражнение»); locked reroll/preset UI + `HEALTH_MEAL_LOCKED` mapping; explicit `null` clearing on stored optional measurement fields (occupied-date new form preserves target); logged-meals average label; per-slot/per-item busy states; light-activity fallback helper; lazy `HealthPage`/`health.css` chunk; health E2E spec route mock updated.
+- **Signal UI (Dashboard/Trading/Finance):** Dashboard «Прочитать все» uses `markAllNotificationsRead` (no destructive clear, no confirm, pending «Отмечаю…»); ranges `7д/30д/90д/1г`; finance card `Сегодня потрачено … BYN` from `todayExpenseBase` and 0-digit BYN flow; «следующая» task marker; safe capital fallback; shared market-today module (watchlist order, 7 tokens); Trading tab counts hook (accurate watchlist total, active orders, journal, bots, sandbox; cache reuse); dead `st-*` Signal branches removed; U+2212 display minus; sandbox hash subtabs (`#journal/#strategies/#wizard/#tokens/#report/<id>`); Finance zero categories, local account selection (`aria-pressed`, double-click), four journal filters with cancelled rows in «Все» and accessible row markup, month-aware averages/range sub, hints; Settings Signal preferences (density/accent/ticker/live/motion/reset) pre-paint + scoped CSS, Russian auth copy, 2FA `autoComplete="off"`, demo pill removed, legacy Finance dark CSS removed, neutral base rules restored.
+- **Review follow-ups fixed:** `portfolio-equity-chart` week/quarter labels/bucketing; dead `.fa-demo-pill` CSS; `LEGACY_THEME_MAP` own-property guard; Signal attributes/vars removed in Studio (theme.js + applyDocumentAppearance); HeaderTicker live pref scoped to Signal; `rangeFor` sorted measurement dates; Finance journal `role=button` CSS removed; Russian Recovery/Setup error strings in security Settings/error-messages. E2E expectations updated for market order (`USDC` first by watchlist), auth copy, finance cancelled row, health status/locks.
+
+**Verification (local):**
+
+- Contracts: 10 files / 73 tests passed. API full suite: 77 files passed / 28 skipped, **409 passed / 222 skipped**; post-edit targeted health/equity/finance: 4 files / 28 tests passed.
+- Web: 113 files / **594 tests passed**; `@nexter/web typecheck` passed; Health tests 5 files / 78 tests; web build green (split chunks `health-page-D_X91Gvd.js` 105.61 kB and `health-page-B1_DsFVy.css` 40.10 kB; `index-CQfjxdam.js` 2,479.46 kB).
+- Root `format:check` / `typecheck` / `build` green; `lint` 0 errors (3 pre-existing unused `_` warnings in `public/theme.js`); `@nexter/e2e typecheck` green.
+- Review verdict: **PASS WITH CHANGES** (read-only); all actionable findings fixed (except low-risk guard-before-transaction race documented as residual in known-issues).
+- Playwright not executed locally (no test DB/server); run after approval. Production untouched; branch commit `3e2e6ec` local only.
+
+**Lessons:** team sessions moved to another worktree need `.opencode/agents/*.md` definitions present there (copied and git-excluded); OpenCode Go 5h usage limit applies to team/subagents too and resets after midnight; common worktree with disjoint file ownership worked, but verify each team diff with our own tests.
+
 ## 2026-12-25 — Airy Signal literal mock port (deployed)
 
 **Trigger:** owner rejected production PR #415 (`db8f53a3-9932-44f4-9016-8558fa5583bb`, `8f7f346`) after comparing it with the approved local mock: «на других страницах нечто похожее, не братан, давай делай как было изначально в локалке». Demand: literal mock, not inspired-by.
