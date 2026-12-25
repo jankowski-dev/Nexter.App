@@ -83,6 +83,8 @@ test('Signal styles Trading and Finance, keeps dark and Studio rollback paths', 
     'font-weight': '400',
   });
   const financeTabs = page.getByRole('tablist', { name: 'Разделы финансов' });
+  const financeOverviewTab = financeTabs.getByRole('tab', { name: 'Обзор' });
+  await expect(financeOverviewTab).toHaveCSS('border-bottom-color', 'rgb(31, 79, 255)');
   expect(
     await styleOf(financeTabs, ['border-bottom-width', 'border-bottom-color', 'background-color']),
   ).toMatchObject({
@@ -91,7 +93,7 @@ test('Signal styles Trading and Finance, keeps dark and Studio rollback paths', 
     'background-color': 'rgba(0, 0, 0, 0)',
   });
   expect(
-    await styleOf(financeTabs.getByRole('tab', { name: 'Обзор' }), [
+    await styleOf(financeOverviewTab, [
       'border-bottom-width',
       'border-bottom-color',
       'border-radius',
