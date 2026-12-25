@@ -1253,10 +1253,18 @@ describe.runIf(canRun)('Health data API (e2e)', () => {
         itemsDone: { [ownerItemId]: true },
       });
     } finally {
-      await db.delete(users).where(eq(users.id, second.id));
-      await db.execute(
-        sql`create unique index if not exists users_singleton_unique on users ((true))`,
-      );
+      // Deleting the temporary multi-owner fixture updates audit_log.user_id
+      // through ON DELETE SET NULL; the append-only trigger must be paused in
+      // the test database for that cleanup only and is always restored below.
+      await db.execute(sql`alter table audit_log disable trigger audit_log_no_mutation`);
+      try {
+        await db.delete(users).where(eq(users.id, second.id));
+      } finally {
+        await db.execute(sql`alter table audit_log enable trigger audit_log_no_mutation`);
+        await db.execute(
+          sql`create unique index if not exists users_singleton_unique on users ((true))`,
+        );
+      }
     }
   });
 
