@@ -3,7 +3,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { Tabs } from '@/components/ui/tabs';
-import { SortIcon } from '@/components/ui/icons';
+import { SearchIcon, SortIcon } from '@/components/ui/icons';
 import { NavIcon } from '@/components/nav-icon';
 import {
   fetchFinanceAccounts,
@@ -15,7 +15,7 @@ import {
   updateFinanceDashboardAccounts,
 } from '@/lib/api';
 import { useConfirm } from '@/lib/confirm';
-import { useStudioDesign } from '@/lib/design';
+import { useSignalDesign, useStudioDesign } from '@/lib/design';
 import { useUi2Scope } from '@/lib/ui-v2';
 import { toRussianError } from '@/lib/error-messages';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -41,7 +41,9 @@ import { FinanceStatistics } from './finance-statistics';
 import type { FinanceJournalRow } from './finance-view-model';
 import type { FinanceJournalSort } from './finance-view-model';
 import { WorkspaceMenu } from '../workspace/workspace-menu';
+import { FinanceIcon } from './finance-icons';
 import './finance.css';
+import './signal-finance.css';
 
 const journalSortOptions: ReadonlyArray<{ value: FinanceJournalSort; label: string }> = [
   { value: 'date', label: 'По дате' },
@@ -56,6 +58,13 @@ const routeByTab: Record<
   journal: '/finance/journal',
   accounts: '/finance/accounts',
   statistics: '/finance/statistics',
+};
+
+const signalTitles: Record<FinanceTab, string> = {
+  overview: 'Обзор',
+  journal: 'Журнал операций',
+  accounts: 'Счета',
+  statistics: 'Статистика',
 };
 
 export function FinanceAccountsRoute() {
@@ -79,6 +88,7 @@ export function FinancePage({
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const studio = useStudioDesign();
+  const signal = useSignalDesign();
   const ui2 = useUi2Scope();
   const [operationDialog, setOperationDialog] = useState<{
     kind?: FinanceOperationKind;
@@ -246,38 +256,96 @@ export function FinancePage({
   const corePending = accounts.isPending || categories.isPending;
   const coreError = accounts.error ?? categories.error;
 
-  return (
-    <div className="finance-workspace space-y-4">
-      <PageHeader
-        title="Finance"
-        actions={
-          tab === 'journal' ? (
-            <>
-              <WorkspaceMenu
-                label="Сортировка"
-                icon={<SortIcon />}
-                value={journalSort}
-                options={journalSortOptions}
-                onChange={setJournalSort}
-              />
-              <Input
-                type="search"
-                value={journalSearch}
-                onChange={(event) => setJournalSearch(event.target.value)}
-                placeholder="Введите запрос для поиска"
-                aria-label="Поиск по журналу"
-                className={
-                  studio
-                    ? 'h-9 w-full rounded-full border-zinc-200/70 bg-white px-5 shadow-sm sm:w-[320px] xl:w-[360px]'
-                    : 'h-9 w-full sm:w-[380px]'
-                }
-              />
-            </>
-          ) : undefined
-        }
-      />
+  const journalSearchInput = (
+    <Input
+      type="search"
+      value={journalSearch}
+      onChange={(event) => setJournalSearch(event.target.value)}
+      placeholder="Введите запрос для поиска"
+      aria-label="Поиск по журналу"
+      className={
+        signal
+          ? 'sf-search-input h-9 w-full sm:w-[320px]'
+          : studio
+            ? 'h-9 w-full rounded-full border-zinc-200/70 bg-white px-5 shadow-sm sm:w-[320px] xl:w-[360px]'
+            : 'h-9 w-full sm:w-[380px]'
+      }
+    />
+  );
+  const journalSortMenu = (
+    <WorkspaceMenu
+      label="Сортировка"
+      icon={<SortIcon />}
+      value={journalSort}
+      options={journalSortOptions}
+      onChange={setJournalSort}
+      className={signal ? 'sf-sort-menu' : undefined}
+    />
+  );
 
-      <div className="flex flex-wrap items-center gap-2">
+  return (
+    <div className={signal ? 'finance-workspace sf-page' : 'finance-workspace space-y-4'}>
+      {signal ? (
+        <header className="sf-head">
+          <div className="sf-head-titles">
+            <h1 className="sf-eyebrow-h">Finance</h1>
+            <h2 className="sf-title">{signalTitles[tab]}</h2>
+          </div>
+          <div className="sf-head-actions">
+            {tab === 'overview' || tab === 'journal' ? (
+              <button
+                type="button"
+                className="sf-btn primary sf-head-primary"
+                onClick={() => openNew('expense')}
+              >
+                <FinanceIcon name="plus" className="h-4 w-4" /> Новая операция
+              </button>
+            ) : null}
+            {tab === 'accounts' ? (
+              accountsSection === 'categories' ? (
+                <button
+                  type="button"
+                  className="sf-btn primary sf-head-primary"
+                  onClick={() => setCategoryDialog({ kind: 'expense' })}
+                >
+                  <FinanceIcon name="plus" className="h-4 w-4" /> Новая категория
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="sf-btn sf-head-secondary"
+                    onClick={() => setCreditDialogOpen(true)}
+                  >
+                    <FinanceIcon name="credit" className="h-4 w-4" /> Получить кредит
+                  </button>
+                  <button
+                    type="button"
+                    className="sf-btn primary sf-head-primary"
+                    onClick={() => setAccountDialog({})}
+                  >
+                    <FinanceIcon name="plus" className="h-4 w-4" /> Новый счёт
+                  </button>
+                </>
+              )
+            ) : null}
+          </div>
+        </header>
+      ) : (
+        <PageHeader
+          title="Finance"
+          actions={
+            tab === 'journal' ? (
+              <>
+                {journalSortMenu}
+                {journalSearchInput}
+              </>
+            ) : undefined
+          }
+        />
+      )}
+
+      <div className={signal ? 'sf-tabs-row' : 'flex flex-wrap items-center gap-2'}>
         <div className="min-w-0 flex-1">{sectionTabs}</div>
       </div>
 
@@ -299,6 +367,7 @@ export function FinancePage({
               accounts={accountRows}
               categories={categoryRows}
               dashboardAccountIds={dashboardAccountIds}
+              fxRates={rateRows}
               onNewIncome={() => openNew('income')}
               onNewExpense={() => openNew('expense')}
               onTransfer={() => openNew('transfer')}
@@ -309,6 +378,8 @@ export function FinancePage({
                   search: { section: 'categories' },
                 })
               }
+              onNewAccount={() => setAccountDialog({})}
+              onNewCredit={() => setCreditDialogOpen(true)}
             />
           ) : null}
 
@@ -319,6 +390,23 @@ export function FinancePage({
               search={journalSearch}
               sort={journalSort}
               onEdit={editRow}
+              signalControls={
+                signal ? (
+                  <>
+                    <label className="sf-search">
+                      <SearchIcon className="h-4 w-4" />
+                      <input
+                        type="search"
+                        value={journalSearch}
+                        onChange={(event) => setJournalSearch(event.target.value)}
+                        placeholder="Поиск по журналу…"
+                        aria-label="Поиск по журналу"
+                      />
+                    </label>
+                    {journalSortMenu}
+                  </>
+                ) : undefined
+              }
             />
           ) : null}
 

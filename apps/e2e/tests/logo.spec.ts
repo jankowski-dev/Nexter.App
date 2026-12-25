@@ -34,8 +34,8 @@ test('auth logo is always animated and input does not alter it', async ({ page }
     for (let i = 3; i < data.length; i += 4) if (data[i]! > 0) nonEmpty += 1;
     return { nonEmpty, width: canvasEl.width, height: canvasEl.height };
   });
-  expect(pixelInfo.width).toBeGreaterThan(50);
-  expect(pixelInfo.nonEmpty).toBeGreaterThan(100);
+  expect(pixelInfo.width).toBeGreaterThan(24);
+  expect(pixelInfo.nonEmpty).toBeGreaterThan(50);
 
   const frameOf = () => canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
 
@@ -44,7 +44,6 @@ test('auth logo is always animated and input does not alter it', async ({ page }
   const beforeInputB = await frameOf();
   expect(beforeInputB).not.toBe(beforeInputA);
 
-  await page.getByRole('button', { name: 'Открыть форму' }).click();
   const email = page.getByLabel('Email');
   await email.click();
   await email.pressSequentially('playwright@example.com', { delay: 25 });

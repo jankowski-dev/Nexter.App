@@ -9,11 +9,12 @@ import type {
   FinanceFxRate,
 } from '@nexter/contracts';
 import { fetchFinanceSummary } from '@/lib/api';
+import { useSignalDesign } from '@/lib/design';
 import { pluralizeRu } from '@/lib/format';
 import { categoryColorHex } from './category-colors';
 import { FinanceIcon, accountKindIcon } from './finance-icons';
 import { FinanceInfoLine } from './finance-ui';
-import { accountKindLabels, financeMoney } from './finance-view-model';
+import { accountKindLabels, financeMoney, usdEquivalent } from './finance-view-model';
 
 export type FinanceAccountsSection = 'accounts' | 'categories';
 
@@ -71,6 +72,23 @@ export function FinanceAccounts({
     queryKey: ['finance-summary', 'usage-all'],
     queryFn: () => fetchFinanceSummary({ all: true, months: 1 }),
   });
+  const signal = useSignalDesign();
+  const activeAccounts = accounts.filter((account) => !account.archivedAt);
+  const includedAccounts = activeAccounts.filter((account) => account.includeInCapital);
+  const positiveAccounts = includedAccounts.filter((account) => Number(account.balanceBase) > 0);
+  const negativeAccounts = includedAccounts.filter((account) => Number(account.balanceBase) < 0);
+  const assetsTotal = positiveAccounts.reduce(
+    (sum, account) => sum + Number(account.balanceBase),
+    0,
+  );
+  const liabilitiesTotal = negativeAccounts.reduce(
+    (sum, account) => sum + Math.abs(Number(account.balanceBase)),
+    0,
+  );
+  const netWorth = assetsTotal - liabilitiesTotal;
+  const usdRate = fxRates.find((rate) => rate.currency === 'USD')?.rate;
+  const netWorthUsd = usdEquivalent(netWorth.toFixed(2), usdRate);
+  const accountCurrencies = Array.from(new Set(activeAccounts.map((account) => account.currency)));
   const usageByCategory = new Map(
     (usage.data?.categories ?? []).map((item) => [item.categoryId, item]),
   );
@@ -80,7 +98,7 @@ export function FinanceAccounts({
   const incomeCategories = visibleCategories.filter((category) => category.kind === 'income');
   return (
     <div className="stack">
-      <div className="toolbar">
+      <div className={signal ? 'sf-accounts-toolbar' : 'toolbar'}>
         <FilterTabs
           value={section}
           onChange={onSectionChange}
@@ -102,22 +120,24 @@ export function FinanceAccounts({
             },
           ]}
         />
-        <div className="toolbar-right">
-          {isCategories ? (
-            <Button className="h-9 px-3 text-xs" onClick={() => onNewCategory('expense')}>
-              <FinanceIcon name="plus" className="h-4 w-4" /> Новая категория
-            </Button>
-          ) : (
-            <>
-              <Button variant="secondary" className="h-9 px-3 text-xs" onClick={onNewCredit}>
-                <FinanceIcon name="credit" className="h-4 w-4" /> Получить кредит
+        {signal ? null : (
+          <div className="toolbar-right">
+            {isCategories ? (
+              <Button className="h-9 px-3 text-xs" onClick={() => onNewCategory('expense')}>
+                <FinanceIcon name="plus" className="h-4 w-4" /> Новая категория
               </Button>
-              <Button className="h-9 px-3 text-xs" onClick={onNewAccount}>
-                <FinanceIcon name="plus" className="h-4 w-4" /> Новый счёт
-              </Button>
-            </>
-          )}
-        </div>
+            ) : (
+              <>
+                <Button variant="secondary" className="h-9 px-3 text-xs" onClick={onNewCredit}>
+                  <FinanceIcon name="credit" className="h-4 w-4" /> Получить кредит
+                </Button>
+                <Button className="h-9 px-3 text-xs" onClick={onNewAccount}>
+                  <FinanceIcon name="plus" className="h-4 w-4" /> Новый счёт
+                </Button>
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       {isCategories ? (
@@ -221,6 +241,187 @@ export function FinanceAccounts({
             );
           })}
         </div>
+      ) : signal ? (
+        <>
+          <div className="sf-summary-strip">
+            <div className="sf-kpi">
+              <div className="sf-kpi-top">
+                <span className="sf-kpi-ic mint">
+                  <FinanceIcon name="wallet" className="h-3.5 w-3.5" />
+                </span>
+                <small>Активы</small>
+              </div>
+              <b>{financeMoney(assetsTotal.toFixed(2), 'BYN')}</b>
+              <span className="sub">
+                {positiveAccounts.length}{' '}
+                {pluralizeRu(positiveAccounts.length, 'счёт', 'счёта', 'счетов')}
+              </span>
+            </div>
+            <div className="sf-kpi">
+              <div className="sf-kpi-top">
+                <span className="sf-kpi-ic rose">
+                  <FinanceIcon name="credit" className="h-3.5 w-3.5" />
+                </span>
+                <small>Обязательства</small>
+              </div>
+              <b className="neg">−{financeMoney(liabilitiesTotal.toFixed(2), 'BYN')}</b>
+              <span className="sub">
+                {negativeAccounts.length}{' '}
+                {pluralizeRu(negativeAccounts.length, 'кредитный', 'кредитных', 'кредитных')}
+              </span>
+            </div>
+            <div className="sf-kpi">
+              <div className="sf-kpi-top">
+                <span className="sf-kpi-ic ice">
+                  <FinanceIcon name="chart" className="h-3.5 w-3.5" />
+                </span>
+                <small>Чистый капитал</small>
+              </div>
+              <b>{financeMoney(netWorth.toFixed(2), 'BYN')}</b>
+              <span className="sub">
+                {netWorthUsd ? `≈ ${financeMoney(netWorthUsd, 'USD')}` : 'по включённым счетам'}
+              </span>
+            </div>
+            <div className="sf-kpi">
+              <div className="sf-kpi-top">
+                <span className="sf-kpi-ic lav">
+                  <FinanceIcon name="grid" className="h-3.5 w-3.5" />
+                </span>
+                <small>Счетов всего</small>
+              </div>
+              <b>{accounts.length}</b>
+              <span className="sub">
+                {accountCurrencies.length ? accountCurrencies.join(', ') : 'BYN, USD, EUR, CNY'}
+              </span>
+            </div>
+          </div>
+
+          <div className="sf-account-grid">
+            {accounts.map((account) => {
+              const isDash = dashboardAccountIds.includes(account.id);
+              const tone = accountTone(account);
+              const negative = Number(account.balanceBase) < 0 || account.kind === 'credit';
+              const include = account.includeInCapital;
+              return (
+                <article
+                  key={account.id}
+                  className="card account-card sf-account-card"
+                  style={account.archivedAt ? { opacity: 0.62 } : undefined}
+                >
+                  <div className="sf-account-top">
+                    <div className="sf-account-title">
+                      <span className={`sf-ic-square ${tone}`}>
+                        <FinanceIcon
+                          name={accountKindIcon[account.kind] ?? 'wallet'}
+                          className="h-4 w-4"
+                        />
+                      </span>
+                      <div className="min-w-0">
+                        <h4>{account.name}</h4>
+                        <small>
+                          {accountKindLabels[account.kind]} · {account.currency}
+                        </small>
+                      </div>
+                    </div>
+                    <span className={include ? 'sf-badge info' : 'sf-badge neutral'}>
+                      {include ? 'В капитале' : 'Вне капитала'}
+                    </span>
+                  </div>
+                  <div className={`sf-account-bal ${negative ? 'neg' : ''}`}>
+                    {financeMoney(account.balance, account.currency)}
+                    {account.currency !== 'BYN' ? (
+                      <small>
+                        {formatRate(account.fxRate)} BYN ·{' '}
+                        {financeMoney(account.balanceBase, 'BYN')}
+                      </small>
+                    ) : null}
+                  </div>
+                  {account.kind === 'credit' && account.creditLimit ? (
+                    <div className="sf-account-credit">
+                      Долг {financeMoney(Math.abs(Number(account.balance)), account.currency)} ·
+                      лимит {financeMoney(account.creditLimit, account.currency)} · доступно{' '}
+                      {financeMoney(
+                        Math.max(
+                          0,
+                          Number(account.creditLimit) - Math.max(0, -Number(account.balance)),
+                        ).toFixed(2),
+                        account.currency,
+                      )}
+                    </div>
+                  ) : null}
+                  <div className="sf-account-meta">
+                    <span>
+                      {account.kind === 'credit'
+                        ? 'Кредитная линия'
+                        : account.openingDate
+                          ? `с ${account.openingDate}`
+                          : 'счёт'}
+                    </span>
+                    <span className="sf-account-actions">
+                      {account.archivedAt ? (
+                        <span className="chip">Архив</span>
+                      ) : (
+                        <button
+                          type="button"
+                          className={isDash ? 'sf-dash-chip on' : 'sf-dash-chip'}
+                          disabled={!dashboardReady}
+                          aria-label={
+                            isDash
+                              ? `Убрать счёт ${account.name} с дашборда`
+                              : `Показать счёт ${account.name} на дашборде`
+                          }
+                          title={
+                            isDash
+                              ? 'Показывается на дашборде — нажмите, чтобы убрать'
+                              : 'Не показывается на дашборде — нажмите, чтобы добавить'
+                          }
+                          onClick={() => onToggleDashboard(account, !isDash)}
+                        >
+                          {isDash ? 'На дашборде' : 'На дашборд'}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="sf-btn sm"
+                        aria-label={`Изменить счёт ${account.name}`}
+                        onClick={() => onEditAccount(account)}
+                      >
+                        Изменить
+                      </button>
+                      <button
+                        type="button"
+                        className="sf-btn sm"
+                        aria-label={
+                          account.archivedAt
+                            ? `Вернуть счёт ${account.name}`
+                            : `Архивировать счёт ${account.name}`
+                        }
+                        onClick={() => onArchiveAccount(account)}
+                      >
+                        {account.archivedAt ? 'Вернуть' : 'Исключить'}
+                      </button>
+                    </span>
+                  </div>
+                </article>
+              );
+            })}
+            <button type="button" className="sf-account-add" onClick={onNewAccount}>
+              <FinanceIcon name="plus" className="h-5 w-5" />
+              Добавить счёт
+            </button>
+          </div>
+
+          <div className="sf-note-line">
+            <FinanceIcon name="info" className="h-4 w-4" />
+            <span>
+              Кредитный счёт — обязательство: его отрицательный баланс уменьшает чистый капитал.
+              Погашение кредита уменьшает долг и учитывается в расходах периода.
+              {fxRates.length > 0
+                ? ' Курсы НБРБ и ручные курсы настраиваются в Настройках → Финансы и курсы.'
+                : ''}
+            </span>
+          </div>
+        </>
       ) : (
         <>
           <div className="account-cards-grid">
@@ -346,7 +547,7 @@ export function FinanceAccounts({
         </>
       )}
 
-      {!isCategories && accounts.length === 0 ? (
+      {!isCategories && !signal && accounts.length === 0 ? (
         <div className="card empty-state">
           <p>Счетов пока нет. Добавьте первый счёт, чтобы видеть балансы и капитал.</p>
         </div>

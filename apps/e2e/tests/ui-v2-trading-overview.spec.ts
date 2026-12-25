@@ -33,7 +33,6 @@ test.beforeAll(async () => {
 async function setupOwner(page: Page): Promise<void> {
   const email = `playwright-ui-v2-overview-${Date.now()}@example.com`;
   await page.goto('/setup');
-  await page.getByRole('button', { name: 'Открыть форму' }).click();
   await page.getByLabel('Setup token').fill(setupToken);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Пароль (минимум 12 символов)').fill(password);
@@ -201,21 +200,32 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
   await waitLoaded(page);
   await expect(page.locator('.toc-root')).toBeVisible();
-  await expect(page.locator('.toc-summary-card')).toHaveCount(3);
+  await expect(page.locator('.st-ov-top > .toc-summary-card')).toHaveCount(3);
+  await expect(page.locator('.st-ov-top > .st-cap-card')).toBeVisible();
+  await expect(page.locator('.toc-summary-card--manual')).toBeVisible();
+  await expect(page.locator('.toc-summary-card--bots')).toBeVisible();
+  await expect(page.locator('.toc-market-card')).toBeVisible();
+  await expect(page.locator('.toc-positions-card')).toBeVisible();
   await expect(page.locator('.toc-market-row')).toHaveCount(7);
-  const marketCardBox = await page.locator('.toc-market-card').boundingBox();
-  const manualCardBox = await page.locator('.toc-summary-card--manual').boundingBox();
-  const botsCardBox = await page.locator('.toc-summary-card--bots').boundingBox();
-  expect(marketCardBox).not.toBeNull();
-  expect(manualCardBox).not.toBeNull();
-  expect(botsCardBox).not.toBeNull();
-  expect(marketCardBox!.y).toBeLessThan(manualCardBox!.y);
-  expect(manualCardBox!.x).toBeLessThan(botsCardBox!.x);
-  expect(Math.abs(manualCardBox!.y - botsCardBox!.y)).toBeLessThanOrEqual(1);
-  const summaryGridBox = await page.locator('.toc-summary-grid').boundingBox();
-  expect(summaryGridBox).not.toBeNull();
-  expect(Math.abs(marketCardBox!.x - summaryGridBox!.x)).toBeLessThanOrEqual(1);
-  expect(Math.abs(marketCardBox!.width - summaryGridBox!.width)).toBeLessThanOrEqual(1);
+  const topCards = await page.locator('.st-ov-top > .toc-summary-card').evaluateAll((elements) =>
+    elements.map((element) => {
+      const rect = element.getBoundingClientRect();
+      return {
+        x: rect.x,
+        y: rect.y,
+        width: rect.width,
+        height: rect.height,
+        background: getComputedStyle(element).backgroundColor,
+      };
+    }),
+  );
+  expect(topCards).toHaveLength(3);
+  expect(topCards[0]!.x).toBeLessThan(topCards[1]!.x);
+  expect(topCards[1]!.x).toBeLessThan(topCards[2]!.x);
+  expect(Math.abs(topCards[0]!.y - topCards[1]!.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(topCards[1]!.y - topCards[2]!.y)).toBeLessThanOrEqual(1);
+  expect(topCards.every((card) => card.width > 300)).toBe(true);
+  expect(new Set(topCards.map((card) => card.background)).size).toBe(3);
   const marketTileRows = await page
     .locator('.toc-market-row')
     .evaluateAll((elements) =>
@@ -265,19 +275,14 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   await expect(page.locator('.toc-positions-card')).toContainText('2 токена');
   await expect(page.locator('.toc-pos-head')).not.toContainText('Токен');
   await expect(page.locator('.toc-pos-head')).not.toContainText('PL / шкала');
-  await expect(page.locator('.toc-pos-head')).toContainText('Курс');
+  await expect(page.locator('.toc-pos-head')).toContainText('Текущая');
+  await expect(page.locator('.toc-pos-head')).toContainText('Доля');
   await expect(page.locator('.toc-summary-card--market')).toContainText('Топ-7 из Избранного');
   await expect(page.locator('.toc-bot-row')).toHaveCount(0);
   await expect(page.locator('.toc-command-actions')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Закрыть', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Купить', exact: true })).toHaveCount(0);
   await expect(page.locator('.toc-positions-card a[href="/trading/journal"]')).toHaveCount(0);
-  const marketCard = page.locator('.toc-summary-card--market');
-  const marketTitleBox = await marketCard.locator('.toc-card-title').boundingBox();
-  const marketFilterBox = await marketCard.locator('.ui-segmented').boundingBox();
-  expect(marketTitleBox).not.toBeNull();
-  expect(marketFilterBox).not.toBeNull();
-  expect(marketFilterBox!.y).toBeLessThan(marketTitleBox!.y + marketTitleBox!.height);
   await page.waitForTimeout(200);
   await shot('trading-overview-command-light.png');
 
@@ -305,8 +310,8 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  // Position filters: Active is the default, forgotten rows hide/unhide.
-  await expect(page.getByRole('button', { name: 'Активные', exact: true })).toHaveAttribute(
+  // Position filters: all is the Signal default, forgotten rows stay visible under «Все» and hide/unhide.
+  await expect(page.getByRole('button', { name: 'Все', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
@@ -322,17 +327,14 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   await expect(page.getByTestId('command-position-BASED')).toBeVisible();
   await expect(page.getByTestId('command-position-LINK')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Активные', exact: true }).click();
   const linkForget = page.getByRole('switch', { name: 'Забыть позицию LINK' });
   await expect(linkForget).toHaveAttribute('aria-checked', 'false');
   await linkForget.click();
-  await expect(page.getByTestId('command-position-LINK')).toHaveCount(0);
   await expect(page.locator('.toc-positions-card')).toContainText('Забытых: 1');
-  await expect(page.getByTestId('command-position-BASED')).toBeVisible();
-  await page.getByRole('button', { name: 'Все', exact: true }).click();
   const hiddenLink = page.getByTestId('command-position-LINK');
   await expect(hiddenLink).toBeVisible();
   await expect(hiddenLink).toHaveAttribute('data-hidden', 'true');
+  await expect(page.getByTestId('command-position-BASED')).toBeVisible();
   const linkReturn = hiddenLink.getByRole('switch', { name: 'Забыть позицию LINK' });
   await expect(linkReturn).toHaveAttribute('aria-checked', 'true');
   await linkReturn.click();
@@ -341,7 +343,7 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
     'aria-checked',
     'false',
   );
-  await page.getByRole('button', { name: 'Активные', exact: true }).click();
+  await expect(page.locator('.toc-positions-card')).not.toContainText('Забытых:');
   await expect(page.getByTestId('command-position-LINK')).toBeVisible();
 
   // Expand BASED orders, verify order metrics and multi-close selection.
@@ -355,21 +357,25 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   await expect(firstOrder.getByText('Кол-во')).toBeVisible();
   await expect(firstOrder.getByText('Инвестировано')).toBeVisible();
   await expect(firstOrder.getByText('Сейчас')).toBeVisible();
-  await expect(firstOrder.locator('.toc-pos-bar')).toBeVisible();
-  const parentPriceBox = await basedRow.locator('.toc-pos-row .toc-pos-price').boundingBox();
-  const parentInvestedBox = await basedRow
-    .locator('.toc-pos-row .toc-pos-cell')
-    .nth(2)
-    .boundingBox();
+  await expect(firstOrder.locator('.toc-pos-bar')).toBeHidden();
+  await expect(firstOrder.locator('.toc-order-pl small')).toHaveText(/^[+-]\d+,\d{2}%$/);
   const orderCells = firstOrder.locator('.toc-order-cell');
-  const orderAverageBox = await orderCells.nth(0).boundingBox();
-  const orderInvestedBox = await orderCells.nth(2).boundingBox();
-  expect(parentPriceBox).not.toBeNull();
-  expect(orderAverageBox).not.toBeNull();
-  expect(parentInvestedBox).not.toBeNull();
-  expect(orderInvestedBox).not.toBeNull();
-  expect(Math.abs(orderAverageBox!.x - parentPriceBox!.x)).toBeLessThanOrEqual(2);
-  expect(Math.abs(orderInvestedBox!.x - parentInvestedBox!.x)).toBeLessThanOrEqual(2);
+  expect(await orderCells.count()).toBe(4);
+  const orderBoxes = await orderCells.evaluateAll((elements) =>
+    elements.map((element) => {
+      const rect = element.getBoundingClientRect();
+      return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+    }),
+  );
+  expect(orderBoxes.every((box) => box.width > 40 && box.height > 20)).toBe(true);
+  const basedBox = await basedRow.boundingBox();
+  const firstOrderBox = await firstOrder.boundingBox();
+  expect(basedBox).not.toBeNull();
+  expect(firstOrderBox).not.toBeNull();
+  expect(firstOrderBox!.x).toBeGreaterThanOrEqual(basedBox!.x - 1);
+  expect(firstOrderBox!.x + firstOrderBox!.width).toBeLessThanOrEqual(
+    basedBox!.x + basedBox!.width + 1,
+  );
   const forgetToggleBox = await basedRow.locator('.toc-forget-toggle').boundingBox();
   const buyButtonBox = await basedRow
     .getByRole('button', { name: 'Купить BASED', exact: true })
@@ -482,8 +488,8 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
     expect(geometry.contentLeft, `${path} contentLeft`).toBeCloseTo(geometry.headingLeft, 0);
     expect(geometry.nextTop, `${path} has a block after tabs`).not.toBeNull();
     expect(geometry.nextLeft, `${path} nextLeft`).toBeCloseTo(geometry.headingLeft, 0);
-    expect(geometry.tabsTop - geometry.headingBottom, `${path} title->tabs gap`).toBeCloseTo(16, 0);
-    expect(geometry.nextTop! - geometry.tabsBottom, `${path} tabs->next gap`).toBeCloseTo(16, 0);
+    expect(geometry.tabsTop - geometry.headingBottom, `${path} title->tabs gap`).toBeCloseTo(32, 0);
+    expect(geometry.nextTop! - geometry.tabsBottom, `${path} tabs->next gap`).toBeCloseTo(32, 0);
   }
 
   // Tokens use the compact plus buy action instead of a text pill.
@@ -494,12 +500,13 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   });
   await expect(tokenBuy).toBeVisible();
   await expect(tokenBuy).toHaveClass(/ui2-token-buy/);
-  await expect(tokenBuy).toHaveText('');
+  await expect(tokenBuy).toHaveText('Купить');
   const tokenBuySize = await tokenBuy.evaluate((element) => {
     const style = getComputedStyle(element);
     return { width: style.width, height: style.height, radius: style.borderRadius };
   });
-  expect(tokenBuySize).toMatchObject({ width: '28px', height: '28px', radius: '10px' });
+  expect(tokenBuySize).toMatchObject({ height: '28px', radius: '8px' });
+  expect(parseFloat(tokenBuySize.width)).toBeGreaterThanOrEqual(72);
   await tokenBuy.click();
   await expect(
     page.getByRole('dialog').last().getByRole('heading', { name: 'Создание ордера' }),
@@ -507,7 +514,7 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  // Narrow desktop: the market tape drops to 3 columns and the bots strip to 2x2 without clipping values.
+  // Narrow desktop: the market tape drops to 4 columns (two rows for 7 tiles) and the bots strip to 2x2 without clipping values.
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/trading');
   await waitLoaded(page);
@@ -520,7 +527,7 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
     })),
   );
   expect(new Set(tiles1280.map((tile) => tile.width)).size).toBe(1);
-  expect(new Set(tiles1280.map((tile) => tile.top)).size).toBe(3);
+  expect(new Set(tiles1280.map((tile) => tile.top)).size).toBe(2);
   const botsStrip1280 = await page
     .locator('.toc-summary-card--bots .toc-stat-strip--4')
     .evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length);

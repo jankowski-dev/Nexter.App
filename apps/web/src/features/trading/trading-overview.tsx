@@ -162,6 +162,7 @@ export function TradingOverview() {
           cashUsd={data.cashUsd}
           depositsUsd={dashboard.data?.depositsUsd ?? '0'}
           closedPnlTodayUsd={dashboard.data?.closedPnlTodayUsd ?? '0'}
+          priceUpdatedAt={dashboard.data?.priceUpdatedAt ?? null}
           logoByAsset={watchlistLogos}
           defaultGroupId={defaultGroupId}
           onBuyTarget={(asset, marketPriceUsd) => setBuyTarget({ asset, marketPriceUsd })}

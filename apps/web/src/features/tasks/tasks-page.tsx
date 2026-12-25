@@ -5,6 +5,7 @@ import { CheckIcon, ClockIcon, FolderIcon } from '@/components/ui/icons';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { createTask, fetchTasks, updateTask } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
+import { useSignalDesign } from '@/lib/design';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import type { Task, TaskStatus } from '@nexter/contracts';
@@ -65,6 +66,7 @@ export function TasksPage({
   sectionTabs: ReactNode;
 }) {
   const queryClient = useQueryClient();
+  const signal = useSignalDesign();
   const [view, setView] = useState<TaskView>('calendar');
   const [month, setMonth] = useState(
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
@@ -90,6 +92,7 @@ export function TasksPage({
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['tasks'] });
     void queryClient.invalidateQueries({ queryKey: ['dashboard-tasks'] });
+    void queryClient.invalidateQueries({ queryKey: ['ws-counts'] });
   };
 
   const statusMutation = useMutation({
@@ -187,8 +190,23 @@ export function TasksPage({
     setDirection('asc');
   }
 
+  const filterTabs = (
+    <FilterTabs
+      value={filter}
+      onChange={setFilter}
+      ariaLabel="Фильтр задач"
+      className={signal ? 'ws-filters' : undefined}
+      options={taskFilters.map((item) => ({
+        ...item,
+        icon: taskFilterIcons[item.value],
+        count: rows.filter((task) => (item.value === 'all' ? true : task.status === item.value))
+          .length,
+      }))}
+    />
+  );
+
   return (
-    <div className="space-y-4">
+    <div className={signal ? 'ws-section' : 'space-y-4'}>
       <WorkspaceHeader
         search={search}
         onSearch={onSearch}
@@ -197,6 +215,7 @@ export function TasksPage({
         onSort={changeSort}
         view={view === 'calendar' ? 'grid' : 'list'}
         onView={(next) => setView(next === 'grid' ? 'calendar' : 'list')}
+        filter={signal ? filterTabs : undefined}
       />
       <WorkspaceToolbar
         sectionTabs={sectionTabs}
@@ -211,17 +230,7 @@ export function TasksPage({
         }
       />
 
-      <FilterTabs
-        value={filter}
-        onChange={setFilter}
-        ariaLabel="Фильтр задач"
-        options={taskFilters.map((item) => ({
-          ...item,
-          icon: taskFilterIcons[item.value],
-          count: rows.filter((task) => (item.value === 'all' ? true : task.status === item.value))
-            .length,
-        }))}
-      />
+      {signal ? null : filterTabs}
 
       {error ? (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
@@ -259,7 +268,13 @@ export function TasksPage({
             busy={moveMutation.isPending || copyMutation.isPending || statusMutation.isPending}
           />
         ) : (
-          <div className="tasks-collection space-y-2">
+          <div className={signal ? 'tasks-collection ws-task-list' : 'tasks-collection space-y-2'}>
+            {signal && sortedRows.length === 0 ? (
+              <div className="ws-empty">
+                <b>Задач нет</b>
+                <span>Добавьте первую задачу или измените фильтр.</span>
+              </div>
+            ) : null}
             {sortedRows.map((task) => (
               <TaskCompactRow
                 key={task.id}

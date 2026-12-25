@@ -37,7 +37,6 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await page.setViewportSize({ width: 1440, height: 900 });
 
   await page.goto('/setup');
-  await page.getByRole('button', { name: 'Открыть форму' }).click();
   await page.getByLabel('Setup token').fill(setupToken);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Пароль (минимум 12 символов)').fill(password);
@@ -351,11 +350,11 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   ).toHaveCount(0);
 
   await page.goto('/trading');
-  await expect(page.getByRole('heading', { name: 'Trading' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Обзор' })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Обзор' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('.toc-summary-card--manual')).toContainText('Ручная торговля');
   await expect(page.getByText('Позиции и ордера')).toBeVisible();
-  await expect(page.getByText('Кол-во').first()).toBeVisible();
+  await expect(page.locator('.toc-pos-head')).toContainText('Количество');
   const basedRow = page.getByRole('button', { name: /ордера BASED/ });
   await expect(basedRow.getByRole('button', { name: 'Купить BASED' })).toBeVisible();
   await basedRow.getByRole('button', { name: 'Купить BASED' }).click();

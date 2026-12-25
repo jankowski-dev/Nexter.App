@@ -8,6 +8,7 @@ import {
   DocumentIcon,
   DownloadIcon,
   FileIcon,
+  FolderDownIcon,
   FolderIcon,
   ImageIcon,
   TrashIcon,
@@ -16,7 +17,7 @@ import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { deleteFile, downloadFile, fetchFiles, saveBlobToFiles } from '@/lib/api';
 import { formatBytes } from '@/lib/attachments';
 import { useConfirm } from '@/lib/confirm';
-import { useStudioDesign } from '@/lib/design';
+import { useSignalDesign, useStudioDesign } from '@/lib/design';
 import { toRussianError } from '@/lib/error-messages';
 import { formatDate } from '@/lib/format';
 import { FILE_MAX_BYTES, type FileItem } from '@nexter/contracts';
@@ -81,6 +82,8 @@ export function FilesPage({
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const studio = useStudioDesign();
+  const signal = useSignalDesign();
+  const [dragActive, setDragActive] = useState(false);
   const [sort, setSort] = useState<FileSort>('updated');
   const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
   const [view, setView] = useState<WorkspaceView>('grid');
@@ -102,6 +105,7 @@ export function FilesPage({
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['files'] });
+    void queryClient.invalidateQueries({ queryKey: ['ws-counts'] });
   };
 
   const uploadMutation = useMutation({
@@ -193,7 +197,7 @@ export function FilesPage({
   );
 
   return (
-    <div className="space-y-4">
+    <div className={signal ? 'ws-section' : 'space-y-4'}>
       <WorkspaceHeader
         search={search}
         onSearch={onSearch}
@@ -217,7 +221,7 @@ export function FilesPage({
         }
       />
 
-      <div className="files-groups flex flex-wrap gap-2">
+      <div className={signal ? 'files-groups ws-file-groups' : 'files-groups flex flex-wrap gap-2'}>
         {fileGroups.map((item) => {
           const active = item.value === group;
           return (
@@ -228,25 +232,33 @@ export function FilesPage({
               aria-pressed={active}
               onClick={() => setGroup(item.value)}
               className={cn(
-                'ui-filter-tab inline-flex h-9 items-center gap-2 rounded-full border px-3 text-sm transition',
-                active
-                  ? studio
-                    ? 'border-[#ddd3ff] bg-[#f1edff] font-medium text-[#5b21b6]'
-                    : 'border-emerald-200 bg-emerald-50 font-medium text-emerald-800'
-                  : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-900',
+                signal
+                  ? 'ws-group-pill'
+                  : 'ui-filter-tab inline-flex h-9 items-center gap-2 rounded-full border px-3 text-sm transition',
+                !signal &&
+                  (active
+                    ? studio
+                      ? 'border-[#ddd3ff] bg-[#f1edff] font-medium text-[#5b21b6]'
+                      : 'border-emerald-200 bg-emerald-50 font-medium text-emerald-800'
+                    : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-900'),
+                signal && active && 'active',
               )}
             >
               <FolderIcon className="h-4 w-4" />
               {item.label}
               <span
-                className={cn(
-                  'ui-filter-count rounded-full px-1.5 text-[10px] tabular-nums',
-                  active
-                    ? studio
-                      ? 'bg-white/80 text-[#5b21b6]'
-                      : 'bg-white text-emerald-800'
-                    : 'bg-zinc-100 text-zinc-500',
-                )}
+                className={
+                  signal
+                    ? undefined
+                    : cn(
+                        'ui-filter-count rounded-full px-1.5 text-[10px] tabular-nums',
+                        active
+                          ? studio
+                            ? 'bg-white/80 text-[#5b21b6]'
+                            : 'bg-white text-emerald-800'
+                          : 'bg-zinc-100 text-zinc-500',
+                      )
+                }
               >
                 {groupCounts[item.value]}
               </span>
@@ -269,7 +281,139 @@ export function FilesPage({
         />
       ) : null}
 
-      {!files.isPending && !files.isError ? (
+      {!files.isPending && !files.isError && signal ? (
+        <div
+          className={`ws-files-drop ${dragActive ? 'drag-over' : ''}`}
+          onDragOver={(event) => {
+            if (!event.dataTransfer.types.includes('Files')) return;
+            event.preventDefault();
+            setDragActive(true);
+          }}
+          onDragLeave={() => setDragActive(false)}
+          onDrop={(event) => {
+            event.preventDefault();
+            setDragActive(false);
+            const dropped = event.dataTransfer.files?.[0] ?? null;
+            if (dropped) pickFile(dropped);
+          }}
+        >
+          {visibleRows.length === 0 ? (
+            <div className="ws-empty">
+              <FolderDownIcon className="h-6 w-6" />
+              <b>{rows.length === 0 ? 'Файлов нет' : 'Файлов не найдено'}</b>
+              <span>
+                {rows.length === 0
+                  ? 'Загрузите первый файл кнопкой «Новый файл» или перетащите его сюда.'
+                  : 'Измените группу или поисковый запрос.'}
+              </span>
+            </div>
+          ) : view === 'grid' ? (
+            <div className="files-collection ws-files-grid">
+              {visibleRows.map((file) => (
+                <article
+                  key={file.id}
+                  data-file-card
+                  data-file-kind={fileGroup(file)}
+                  className={`ws-file-tile tone-${fileGroup(file)}`}
+                >
+                  <div className="ws-file-tile-top">
+                    <span className="ws-file-tile-ic">{fileIcon(file, 'h-5 w-5')}</span>
+                    <div className="ws-file-tile-actions">
+                      <button
+                        type="button"
+                        className="ws-icon-btn"
+                        aria-label={`Скачать ${file.name}`}
+                        title="Скачать"
+                        disabled={downloadingId === file.id}
+                        onClick={() => void handleDownload(file)}
+                      >
+                        <DownloadIcon className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        className="ws-icon-btn danger"
+                        aria-label={`Удалить ${file.name}`}
+                        title="Удалить"
+                        disabled={deleteMutation.isPending}
+                        onClick={() => void handleDelete(file)}
+                      >
+                        <TrashIcon className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="ws-file-tile-main">
+                    <span className="ws-file-tile-name" title={file.name}>
+                      {truncateFileName(file.name, 22)}
+                    </span>
+                    <span className="ws-file-tile-meta">
+                      {formatBytes(file.sizeBytes)} · {formatDate(file.updatedAt)}
+                    </span>
+                    <span className={`ws-source-badge source-${file.sourceKind}`}>
+                      {sourceLabels[file.sourceKind]}
+                    </span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="files-collection ws-files-list">
+              {visibleRows.map((file) => (
+                <article
+                  key={file.id}
+                  data-file-card
+                  data-file-kind={fileGroup(file)}
+                  className="ws-file-row"
+                >
+                  <span className={`ws-file-row-ic tone-${fileGroup(file)}`}>
+                    {fileIcon(file, 'h-4 w-4')}
+                  </span>
+                  <div className="ws-file-row-main">
+                    <div className="ws-file-row-line">
+                      <span className="ws-file-row-name" title={file.name}>
+                        {file.name}
+                      </span>
+                      <span className={`ws-source-badge source-${file.sourceKind}`}>
+                        {sourceLabels[file.sourceKind]}
+                      </span>
+                    </div>
+                    <span className="ws-file-row-meta">
+                      {formatBytes(file.sizeBytes)} · {formatDate(file.updatedAt)}
+                    </span>
+                  </div>
+                  <div className="ws-row-actions">
+                    <button
+                      type="button"
+                      className="ws-icon-btn"
+                      aria-label={`Скачать ${file.name}`}
+                      title="Скачать"
+                      disabled={downloadingId === file.id}
+                      onClick={() => void handleDownload(file)}
+                    >
+                      <DownloadIcon className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      className="ws-icon-btn danger"
+                      aria-label={`Удалить ${file.name}`}
+                      title="Удалить"
+                      disabled={deleteMutation.isPending}
+                      onClick={() => void handleDelete(file)}
+                    >
+                      <TrashIcon className="h-4 w-4" />
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+          <div className="ws-files-drop-hint">
+            <FolderDownIcon className="h-3.5 w-3.5" />
+            Перетащите файлы сюда, чтобы загрузить · до {FILE_MAX_BYTES / (1024 * 1024)} МБ
+          </div>
+        </div>
+      ) : null}
+
+      {!files.isPending && !files.isError && !signal ? (
         <div
           className={
             view === 'grid'
@@ -361,16 +505,30 @@ export function FilesPage({
       />
 
       {uploadMutation.isPending ? (
-        <div
-          role="progressbar"
-          aria-label="Загрузка файла"
-          className="h-2 overflow-hidden rounded-full bg-zinc-200"
-        >
-          <div className="upload-progress h-full w-2/3 rounded-full bg-[#6d4aff]" />
-        </div>
+        signal ? (
+          <div className="ws-upload-strip">
+            <div className="ws-upload-head">
+              <span className="ws-spinner" />
+              <b>Загрузка файла…</b>
+            </div>
+            <div role="progressbar" aria-label="Загрузка файла" className="ws-upload-bar">
+              <i />
+            </div>
+          </div>
+        ) : (
+          <div
+            role="progressbar"
+            aria-label="Загрузка файла"
+            className="h-2 overflow-hidden rounded-full bg-zinc-200"
+          >
+            <div className="upload-progress h-full w-2/3 rounded-full bg-[#6d4aff]" />
+          </div>
+        )
       ) : null}
 
-      {uploadError ? <p className="text-sm text-red-700">{uploadError}</p> : null}
+      {uploadError ? (
+        <p className={signal ? 'ws-inline-error' : 'text-sm text-red-700'}>{uploadError}</p>
+      ) : null}
     </div>
   );
 }

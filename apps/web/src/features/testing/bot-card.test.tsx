@@ -68,10 +68,12 @@ describe('BotCard', () => {
     const html = render();
 
     expect(html).toContain('PL за сегодня');
-    expect(html).toContain('PL за всё время');
-    expect(html).toContain('Прибыль / Убыток');
+    expect(html).toContain('PL всего');
     expect(html).toContain('PF');
-    expect(html).toContain('Активные / закрытые');
+    expect(html).toContain('Сделок');
+    expect(html).toContain('Позиций');
+    expect(html).toContain('Доля прибыльных');
+    expect(html).toContain('st-bot-card');
     expect(html).toContain('12,50');
     expect(html).toContain('100,00');
     expect(html).toContain('Сетка в диапазоне');
@@ -80,6 +82,7 @@ describe('BotCard', () => {
     expect(html).toContain('aria-label="Настройки робота Grid bot"');
     expect(html).toContain('aria-label="Дублировать робота Grid bot"');
     expect(html).toContain('aria-label="Остановить робота Grid bot"');
+    expect(html).toContain('aria-label="Открыть робота Grid bot"');
   });
 
   it('colors the icon and border by lifetime PL even when the bot is stopped', () => {

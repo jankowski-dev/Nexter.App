@@ -30,7 +30,6 @@ test('mobile navigation and dialogs', async ({ page }) => {
   const email = `playwright-mobile-${Date.now()}@example.com`;
 
   await page.goto('/setup');
-  await page.getByRole('button', { name: 'Открыть форму' }).click();
   await page.getByLabel('Setup token').fill(setupToken);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Пароль (минимум 12 символов)').fill(password);
@@ -58,7 +57,7 @@ test('mobile navigation and dialogs', async ({ page }) => {
 
   await tradingLink.click();
   await expect(page).toHaveURL(/\/trading$/);
-  await expect(page.getByRole('heading', { name: 'Trading' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Обзор' })).toBeVisible();
 
   await page.goto('/finance/statistics?view=crypto');
   await expect(page).toHaveURL(/\/trading\/statistics$/);

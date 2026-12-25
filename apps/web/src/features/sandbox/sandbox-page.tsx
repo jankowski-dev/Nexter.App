@@ -55,7 +55,11 @@ export function SandboxPage({
 
   const frame = (content: ReactNode) =>
     ui2 && embedded ? (
-      <TradingSectionLayout sectionTabs={sectionTabs} headerActions={modeBadge}>
+      <TradingSectionLayout
+        pageTitle="Песочница"
+        sectionTabs={sectionTabs}
+        headerActions={modeBadge}
+      >
         {content}
       </TradingSectionLayout>
     ) : (
@@ -111,7 +115,12 @@ export function SandboxPage({
 
   if (ui2 && embedded) {
     return (
-      <TradingSectionLayout sectionTabs={sectionTabs} headerActions={modeBadge} filters={tabs}>
+      <TradingSectionLayout
+        pageTitle="Песочница"
+        sectionTabs={sectionTabs}
+        headerActions={modeBadge}
+        filters={tabs}
+      >
         {tabContent}
       </TradingSectionLayout>
     );

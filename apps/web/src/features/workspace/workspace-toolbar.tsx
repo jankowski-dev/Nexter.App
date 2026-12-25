@@ -1,5 +1,5 @@
 import { GridIcon, ListIcon } from '@/components/ui/icons';
-import { useStudioDesign } from '@/lib/design';
+import { useSignalDesign, useStudioDesign } from '@/lib/design';
 import { useUi2Scope } from '@/lib/ui-v2';
 import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
@@ -14,6 +14,33 @@ export function WorkspaceViewToggle({
   onChange: (value: WorkspaceView) => void;
 }) {
   const studio = useStudioDesign();
+  const signal = useSignalDesign();
+  if (signal) {
+    return (
+      <div role="group" aria-label="Вид отображения" className="ws-seg">
+        <button
+          type="button"
+          aria-label="Список"
+          aria-pressed={value === 'list'}
+          title="Список"
+          onClick={() => onChange('list')}
+          className={cn('ws-seg-btn', value === 'list' && 'active')}
+        >
+          <ListIcon />
+        </button>
+        <button
+          type="button"
+          aria-label="Плитка"
+          aria-pressed={value === 'grid'}
+          title="Плитка"
+          onClick={() => onChange('grid')}
+          className={cn('ws-seg-btn', value === 'grid' && 'active')}
+        >
+          <GridIcon />
+        </button>
+      </div>
+    );
+  }
   const buttonShape = studio ? 'rounded-full' : 'rounded-md';
   const activeClass = studio
     ? 'bg-[#6c4cf1] text-white shadow-sm'
@@ -77,7 +104,16 @@ export function WorkspaceToolbar({
   action?: ReactNode;
 }) {
   const studio = useStudioDesign();
+  const signal = useSignalDesign();
   const ui2 = useUi2Scope();
+  if (signal) {
+    return (
+      <div className="ws-tabs-row">
+        <div className="ws-tabs-wrap">{sectionTabs}</div>
+        {action ? <div className="ws-tabs-actions">{action}</div> : null}
+      </div>
+    );
+  }
   if (ui2) {
     return (
       <div className="flex flex-wrap items-center gap-2">

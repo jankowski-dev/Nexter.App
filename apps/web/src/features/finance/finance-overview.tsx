@@ -1,11 +1,13 @@
 import { Button } from '@/components/ui/button';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { fetchFinanceSummary } from '@/lib/api';
+import { useSignalDesign } from '@/lib/design';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import type {
   FinanceAccountWithBalance,
   FinanceCategory,
+  FinanceFxRate,
   FinanceMonthTotal,
 } from '@nexter/contracts';
 import { currentFinanceMonth, shiftFinanceMonth } from './finance-period';
@@ -18,7 +20,9 @@ import {
   financeMonthTitle,
   savingsPercent,
   signedFinanceMoney,
+  formatSignedBase,
   formatSignedPercent,
+  usdEquivalent,
 } from './finance-view-model';
 
 function splitMoney(value: string): { amount: string; unit: string } {
@@ -41,14 +45,16 @@ function formatRate(value: string): string {
 function FlowChart({
   months,
   selectedMonth,
+  signal = false,
 }: {
   months: FinanceMonthTotal[];
   selectedMonth: string;
+  signal?: boolean;
 }) {
   const [hovered, setHovered] = useState<number | null>(null);
-  const W = 760;
-  const H = 252;
-  const pad = { l: 54, r: 12, t: 16, b: 34 };
+  const W = signal ? 1100 : 760;
+  const H = signal ? 270 : 252;
+  const pad = { l: 54, r: 14, t: 16, b: 34 };
   const plotW = W - pad.l - pad.r;
   const plotH = H - pad.t - pad.b;
   const baseY = pad.t + plotH;
@@ -61,14 +67,14 @@ function FlowChart({
   const maxValue = step * 4;
   const y = (value: number) => pad.t + ((maxValue - value) / maxValue) * plotH;
   const slot = plotW / Math.max(months.length, 1);
-  const barW = Math.min(22, slot * 0.22);
-  const gap = 6;
+  const barW = Math.min(signal ? 26 : 22, slot * 0.22);
+  const gap = signal ? 8 : 6;
   const ticks = [0, step, step * 2, step * 3, step * 4];
   const hoveredMonth = hovered !== null ? months[hovered] : null;
   const hoveredCenter = hovered !== null ? pad.l + slot * (hovered + 0.5) : 0;
 
   return (
-    <div className="chart-wrap">
+    <div className={signal ? 'chart-wrap sf-chart' : 'chart-wrap'}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Доходы и расходы по месяцам">
         {ticks.map((tick) => (
           <g key={tick}>
@@ -115,21 +121,23 @@ function FlowChart({
                 />
               ) : null}
               <rect
+                className="sf-bar-inc"
                 x={center - gap / 2 - barW}
                 y={y(income)}
                 width={barW}
                 height={incomeH}
                 rx="4"
-                fill="#0b9f6e"
+                fill={signal ? '#1f4fff' : '#0b9f6e'}
                 opacity={selected || hovered === null ? 1 : 0.56}
               />
               <rect
+                className="sf-bar-exp"
                 x={center + gap / 2}
                 y={y(expense)}
                 width={barW}
                 height={expenseH}
                 rx="4"
-                fill="#e11d48"
+                fill={signal ? '#e14b63' : '#e11d48'}
                 opacity={selected || hovered === null ? 1 : 0.56}
               />
               <text
@@ -195,21 +203,28 @@ export function FinanceOverview({
   accounts,
   categories,
   dashboardAccountIds,
+  fxRates = [],
   onNewIncome,
   onNewExpense,
   onTransfer,
   onManageAccounts,
   onOpenCategories,
+  onNewAccount,
+  onNewCredit,
 }: {
   accounts: FinanceAccountWithBalance[];
   categories: FinanceCategory[];
   dashboardAccountIds: string[];
+  fxRates?: FinanceFxRate[];
   onNewIncome: () => void;
   onNewExpense: () => void;
   onTransfer: () => void;
   onManageAccounts: () => void;
   onOpenCategories: () => void;
+  onNewAccount?: () => void;
+  onNewCredit?: () => void;
 }) {
+  const signal = useSignalDesign();
   const currentMonth = currentFinanceMonth();
   const [month, setMonth] = useState(currentMonth);
   const summary = useQuery({
@@ -259,6 +274,214 @@ export function FinanceOverview({
   const savings = savingsPercent(data.incomeBase, data.netBase);
   const creditRepaid = data.categories.find((item) => item.name === 'Погашение кредита');
   const selectedMonthData = data.months.find((item) => item.month === month) ?? data.months.at(-1);
+
+  if (signal) {
+    const monthTitle = financeMonthTitle(month);
+    const fxByCurrency = new Map(fxRates.map((rate) => [rate.currency, rate]));
+    const usdRate = fxByCurrency.get('USD')?.rate;
+    const usdValue = usdEquivalent(data.netWorthBase, usdRate);
+    const latestFetched = fxRates
+      .map((rate) => rate.fetchedAt)
+      .filter(Boolean)
+      .sort()
+      .at(-1);
+    const rateTime = latestFetched
+      ? new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' }).format(
+          new Date(latestFetched),
+        )
+      : 'НБРБ';
+    const netPositive = Number(data.netBase) >= 0;
+
+    return (
+      <div className="stack sf-overview">
+        <section className="sf-top-grid" aria-label="Капитал">
+          <div className="card capital-card sf-cap-card">
+            <div className="sf-cap-label">Чистый капитал</div>
+            <div className="fin-cap-number sf-cap-number">
+              {netWorth.amount} <span className="cur">{netWorth.unit}</span>
+            </div>
+            <div className="hero-sub sf-cap-sub">
+              <span className={`sf-delta ${netPositive ? 'pos' : 'neg'}`}>
+                <FinanceIcon name={netPositive ? 'arrowUp' : 'arrowDown'} className="h-3.5 w-3.5" />
+                {formatSignedBase(data.netBase)} BYN
+              </span>
+              <span className="muted">за {monthTitle.toLowerCase()}</span>
+              {usdValue ? (
+                <>
+                  <span className="dot-sep">·</span>
+                  <span className="muted">≈ {financeMoney(usdValue, 'USD')}</span>
+                </>
+              ) : null}
+            </div>
+            <div className="quick-row sf-cap-actions">
+              <button type="button" className="sf-quick-btn green" onClick={onNewIncome}>
+                <FinanceIcon name="arrowDown" className="h-3.5 w-3.5" /> Доход
+              </button>
+              <button type="button" className="sf-quick-btn rose" onClick={onNewExpense}>
+                <FinanceIcon name="arrowUp" className="h-3.5 w-3.5" /> Расход
+              </button>
+              <button type="button" className="sf-quick-btn violet" onClick={onTransfer}>
+                <FinanceIcon name="swap" className="h-3.5 w-3.5" /> Перевод
+              </button>
+            </div>
+          </div>
+
+          <div className="soft-card ice sf-soft-card fin-flow-card">
+            <div className="sf-soft-head">
+              <span className="sf-soft-title">
+                <span className="sf-ic-square ice">
+                  <FinanceIcon name="chart" className="h-3.5 w-3.5" />
+                </span>
+                Поток за месяц
+              </span>
+              <span className="sf-soft-meta">{monthTitle}</span>
+            </div>
+            <div className="sf-stat-grid">
+              <div>
+                <small>Доходы</small>
+                <b className="pos">+{financeMoney(data.incomeBase, 'BYN')}</b>
+              </div>
+              <div>
+                <small>Расходы</small>
+                <b className="neg">−{financeMoney(data.expenseBase, 'BYN')}</b>
+              </div>
+              <div>
+                <small>Активы</small>
+                <b>{financeMoney(data.assetsBase, 'BYN')}</b>
+              </div>
+              <div>
+                <small>Обязательства</small>
+                <b>−{financeMoney(data.liabilitiesBase, 'BYN')}</b>
+              </div>
+            </div>
+          </div>
+
+          <div className="soft-card lavender sf-soft-card fin-rates-card">
+            <div className="sf-soft-head">
+              <span className="sf-soft-title">
+                <span className="sf-ic-square lav">
+                  <FinanceIcon name="trend" className="h-3.5 w-3.5" />
+                </span>
+                Курсы НБРБ
+              </span>
+              <span className="sf-soft-meta">{rateTime}</span>
+            </div>
+            <div className="sf-stat-grid cols-3">
+              {(['USD', 'EUR', 'CNY'] as const).map((currency) => {
+                const rate = fxByCurrency.get(currency);
+                return (
+                  <div key={currency}>
+                    <small>{currency}</small>
+                    <b>{rate ? formatRate(rate.rate) : '—'}</b>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        <section className="sf-block">
+          <div className="sf-block-head">
+            <h2 className="sf-section-title">Доходы и расходы</h2>
+            <FinanceMonthStepper
+              month={month}
+              onPrev={() => setMonth((value) => shiftFinanceMonth(value, -1))}
+              onNext={() => setMonth((value) => shiftFinanceMonth(value, 1))}
+              disableNext={month >= currentMonth}
+            />
+          </div>
+          <div className="card sf-panel sf-chart-panel flow-card">
+            <FlowChart months={data.months} selectedMonth={month} signal />
+            <div className="chart-legend sf-legend">
+              <span>
+                <i style={{ background: 'var(--sf-income, #1f4fff)' }} />
+                Доходы
+              </span>
+              <span>
+                <i style={{ background: 'var(--sf-expense, #e14b63)' }} />
+                Расходы
+              </span>
+              <span className="sf-legend-note">
+                {creditRepaid
+                  ? `Погашение кредита ${financeMoney(creditRepaid.amountBase, 'BYN')} включено в расходы`
+                  : selectedMonthData
+                    ? `Операций: ${selectedMonthData.incomeCount + selectedMonthData.expenseCount} · BYN`
+                    : 'BYN'}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <div className="sf-two-col">
+          <section className="card sf-panel accounts-card">
+            <div className="sf-panel-head">
+              <h3>Счета</h3>
+              <div className="sf-panel-actions">
+                {onNewAccount ? (
+                  <button type="button" className="sf-btn sm" onClick={onNewAccount}>
+                    <FinanceIcon name="plus" className="h-3.5 w-3.5" /> Новый счёт
+                  </button>
+                ) : null}
+                {onNewCredit ? (
+                  <button type="button" className="sf-btn sm" onClick={onNewCredit}>
+                    Получить кредит
+                  </button>
+                ) : null}
+              </div>
+            </div>
+            {activeAccounts.length === 0 ? (
+              <div className="sf-empty">Счетов пока нет — добавьте первый.</div>
+            ) : (
+              <div className="sf-acct-list">
+                {activeAccounts.map((account, index) => {
+                  const negative = Number(account.balanceBase) < 0;
+                  return (
+                    <button
+                      key={account.id}
+                      type="button"
+                      className={`sf-acct-row ${index === 0 ? 'selected' : ''}`}
+                      onClick={onManageAccounts}
+                      title="Открыть счета"
+                    >
+                      <span className="sf-acct-main">
+                        <b>{account.name}</b>
+                        <small>
+                          {accountKindLabels[account.kind]} · {account.currency}
+                          {account.currency !== 'BYN'
+                            ? ` · курс ${formatRate(account.fxRate)}`
+                            : ''}
+                        </small>
+                      </span>
+                      <span className={`sf-acct-val ${negative ? 'neg' : ''}`}>
+                        {financeMoney(account.balance, account.currency)}
+                        {account.currency !== 'BYN' ? (
+                          <small> ≈ {financeMoney(account.balanceBase, 'BYN')}</small>
+                        ) : null}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          <section className="card sf-panel categories-card">
+            <div className="sf-panel-head">
+              <h3>Категории</h3>
+              <button type="button" className="sf-btn sm" onClick={onOpenCategories}>
+                Все категории <FinanceIcon name="chevronRight" className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <FinanceCategoryList
+              items={breakdown}
+              variant="signal"
+              emptyText="Активных категорий нет — добавьте первую."
+            />
+          </section>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="stack">

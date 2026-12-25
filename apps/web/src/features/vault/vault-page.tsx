@@ -8,7 +8,7 @@ import { ChevronRightIcon, CopyIcon, EyeIcon, TrashIcon } from '@/components/ui/
 import { createVaultItem, fetchVault, initializeVault, updateVaultItem } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
 import { formatDateTime } from '@/lib/format';
-import { useStudioDesign } from '@/lib/design';
+import { useSignalDesign, useStudioDesign } from '@/lib/design';
 import { useConfirm } from '@/lib/confirm';
 import { TitleSaveIcon } from '@/components/ui/save-status';
 import { WorkspaceToolbar, type WorkspaceView } from '../workspace/workspace-toolbar';
@@ -116,6 +116,7 @@ export function VaultPage({
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const studio = useStudioDesign();
+  const signal = useSignalDesign();
   const runtime = useRuntimeSettings();
   const [sort, setSort] = useState<'updated' | 'created'>('updated');
   const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
@@ -434,7 +435,7 @@ export function VaultPage({
   }
 
   return (
-    <div className="space-y-4">
+    <div className={signal ? 'ws-section' : 'space-y-4'}>
       <WorkspaceHeader
         search={search}
         onSearch={onSearch}
@@ -455,18 +456,181 @@ export function VaultPage({
       />
 
       {error ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <div
+          className={
+            signal
+              ? 'ws-inline-error'
+              : 'rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700'
+          }
+        >
           {error}
         </div>
       ) : null}
       {decryptFailures > 0 ? (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+        <div
+          className={
+            signal
+              ? 'ws-inline-error'
+              : 'rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800'
+          }
+        >
           Не удалось расшифровать записей: {decryptFailures}. Возможно, они созданы с другим
           мастер-паролем или повреждены.
         </div>
       ) : null}
 
-      {!config ? (
+      {signal && !config ? (
+        <div className="ws-vault-stage">
+          <div className="ws-vault-panel">
+            <span className="ws-vault-mark setup">
+              <SafeIcon className="h-6 w-6" />
+            </span>
+            <div className="ws-eyebrow">Секреты</div>
+            <h2 className="ws-vault-title">Создайте хранилище</h2>
+            <p className="ws-vault-sub">
+              Придумайте мастер-пароль. Пароли шифруются в браузере и хранятся на сервере только в
+              зашифрованном виде.
+            </p>
+            <div className="ws-vault-field">
+              <VaultPasswordInput
+                label="Мастер-пароль"
+                placeholder="Мастер-пароль"
+                value={masterPassword}
+                onChange={setMasterPassword}
+                autoComplete="off"
+                show={showMasterPassword}
+                onToggle={() => setShowMasterPassword((value) => !value)}
+              />
+            </div>
+            <div className="ws-vault-field">
+              <Input
+                aria-label="Повторите пароль"
+                placeholder="Повторите пароль"
+                className="ws-input"
+                type={showMasterPassword ? 'text' : 'password'}
+                autoComplete="off"
+                value={confirmPassword}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+              />
+            </div>
+            {unlockError ? <p className="ws-vault-error">{unlockError}</p> : null}
+            <Button className="ws-vault-submit" onClick={() => void setupVault()} disabled={busy}>
+              {busy ? 'Создаю хранилище…' : 'Создать хранилище'}
+            </Button>
+            <div className="ws-vault-demo-strip">
+              <SafeIcon className="h-3.5 w-3.5" />
+              Мастер-пароль не сохраняется на сервере — не потеряйте его.
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {signal && config && !unlocked ? (
+        <div className="ws-vault-stage">
+          <div className="ws-vault-panel">
+            <span className="ws-vault-mark">
+              <SafeIcon className="h-6 w-6" />
+            </span>
+            <div className="ws-eyebrow">Секреты</div>
+            <h2 className="ws-vault-title">Хранилище паролей</h2>
+            <p className="ws-vault-sub">
+              Введите мастер-пароль, чтобы расшифровать записи на этом устройстве.
+            </p>
+            <div className="ws-vault-field">
+              <VaultPasswordInput
+                label="Мастер-пароль"
+                placeholder="Мастер-пароль"
+                value={masterPassword}
+                onChange={setMasterPassword}
+                autoComplete="off"
+                autoFocus
+                show={showMasterPassword}
+                onToggle={() => setShowMasterPassword((value) => !value)}
+                onEnter={() => void unlockVault()}
+              />
+            </div>
+            {unlockError ? <p className="ws-vault-error">{unlockError}</p> : null}
+            <Button
+              className="ws-vault-submit"
+              onClick={() => void unlockVault()}
+              disabled={busy || !masterPassword}
+            >
+              {busy ? 'Расшифровываю…' : 'Разблокировать'}
+            </Button>
+            <div className="ws-vault-demo-strip">
+              <SafeIcon className="h-3.5 w-3.5" />
+              Записи расшифровываются локально и не покидают браузер в открытом виде.
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {signal && config && unlocked ? (
+        <div
+          className={
+            view === 'grid'
+              ? 'secrets-collection ws-vault-grid'
+              : 'secrets-collection ws-vault-list'
+          }
+        >
+          {sortedItems.length === 0 ? (
+            <div className="ws-empty">
+              <SafeIcon className="h-6 w-6" />
+              <b>Записей нет</b>
+              <span>Добавьте первую запись кнопкой «Новая запись».</span>
+            </div>
+          ) : null}
+          {sortedItems.map((row) => (
+            <article
+              key={row.item.id}
+              className={`ws-vault-item ${view === 'grid' ? 'grid' : ''}`}
+              onClick={() => openEdit(row)}
+            >
+              <div className="ws-vault-open">
+                <span className="ws-vault-tile">
+                  <SafeIcon className="h-5 w-5" />
+                </span>
+                <div className="ws-vault-main">
+                  <span className="ws-vault-item-title">{row.data.title || 'Без названия'}</span>
+                  <span className="ws-vault-login">{row.data.username || 'Логин не указан'}</span>
+                  <span className="ws-vault-meta">
+                    <span>{formatDateTime(row.item.updatedAt)}</span>
+                    {row.data.url ? (
+                      <>
+                        <span className="sep">·</span>
+                        <span>{row.data.url}</span>
+                      </>
+                    ) : null}
+                  </span>
+                </div>
+              </div>
+              <div className="ws-vault-actions">
+                {row.data.password ? (
+                  <button
+                    type="button"
+                    className="ws-icon-btn"
+                    aria-label={`Копировать пароль ${row.data.title || ''}`.trim()}
+                    title="Копировать пароль"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      void copyPassword(row.data.password);
+                    }}
+                  >
+                    <CopyIcon className="h-4 w-4" />
+                  </button>
+                ) : null}
+                {row.data.url ? (
+                  <span className="ws-vault-open-hint" aria-hidden="true">
+                    <ChevronRightIcon className="h-4 w-4" />
+                  </span>
+                ) : null}
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : null}
+
+      {!signal && !config ? (
         <div className="ui2-vault-setup w-full max-w-md space-y-2">
           <VaultPasswordInput
             label="Мастер-пароль"
@@ -491,7 +655,7 @@ export function VaultPage({
             {busy ? 'Создаю хранилище…' : 'Создать хранилище'}
           </Button>
         </div>
-      ) : !unlocked ? (
+      ) : !signal && !unlocked ? (
         <div className="ui2-vault-unlock w-full max-w-md">
           <div className="flex flex-col gap-2 sm:flex-row">
             <VaultPasswordInput
@@ -515,7 +679,7 @@ export function VaultPage({
           </div>
           {unlockError ? <p className="mt-2 text-sm text-red-700">{unlockError}</p> : null}
         </div>
-      ) : (
+      ) : !signal ? (
         <div
           className={
             view === 'grid'
@@ -564,7 +728,7 @@ export function VaultPage({
             </Card>
           ))}
         </div>
-      )}
+      ) : null}
 
       <Drawer
         open={dialogOpen}

@@ -58,7 +58,7 @@ export function SandboxV2Page({ sectionTabs }: { sectionTabs?: ReactNode }) {
 
   const modeBadge = <Badge tone="info">historical-paper · виртуальные деньги</Badge>;
   const frame = (content: ReactNode) => (
-    <TradingSectionLayout sectionTabs={sectionTabs} headerActions={modeBadge}>
+    <TradingSectionLayout pageTitle="Песочница" sectionTabs={sectionTabs} headerActions={modeBadge}>
       <div className="sandbox-v2-page">{content}</div>
     </TradingSectionLayout>
   );

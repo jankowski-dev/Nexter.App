@@ -9,7 +9,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { TokenIcon } from '@/components/token-icon';
 import { fetchAccounts, fetchAssets, fetchTransactions } from '@/lib/api';
-import { useStudioDesign } from '@/lib/design';
+import { useSignalDesign, useStudioDesign } from '@/lib/design';
 import { useUi2Scope } from '@/lib/ui-v2';
 import { toRussianError } from '@/lib/error-messages';
 import { formatDateTime, formatTokenAmount, formatUsd } from '@/lib/format';
@@ -125,6 +125,7 @@ export function JournalPage({
   sectionTabs?: ReactNode;
 }) {
   const studio = useStudioDesign();
+  const signal = useSignalDesign();
   const ui2 = useUi2Scope();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<JournalTab>('swap');
@@ -237,19 +238,47 @@ export function JournalPage({
       ) : null}
 
       {!transactions.isPending && !transactions.isError ? (
-        <Card>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle>
-              {journalTabs.find((item) => item.value === tab)?.label ?? 'Журнал'}
-            </CardTitle>
-            <span className="text-xs text-zinc-500">{visibleRows.length}</span>
-          </div>
-          {visibleRows.length === 0 ? (
-            <p className="mt-4 text-sm text-zinc-600">
-              {rows.length === 0 ? 'Операций нет.' : 'Ничего не найдено.'}
-            </p>
+        <Card className={signal ? 'st-panel st-journal-panel' : undefined}>
+          {signal ? (
+            <div className="st-panel-head">
+              <div className="min-w-0">
+                <h2 className="st-section-title">
+                  {journalTabs.find((item) => item.value === tab)?.label ?? 'Журнал'}
+                </h2>
+                <div className="st-section-sub">
+                  Проводки · {visibleRows.length}
+                  {search ? ' · найдено по запросу' : ''}
+                </div>
+              </div>
+            </div>
           ) : (
-            <div className="mt-4 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle>
+                {journalTabs.find((item) => item.value === tab)?.label ?? 'Журнал'}
+              </CardTitle>
+              <span className="text-xs text-zinc-500">{visibleRows.length}</span>
+            </div>
+          )}
+          {visibleRows.length === 0 ? (
+            signal ? (
+              <div className="st-empty">
+                <span className="st-empty-icon" aria-hidden="true">
+                  <OmIcon name="swap-h" className="h-5 w-5" />
+                </span>
+                <b>{rows.length === 0 ? 'Операций нет.' : 'Ничего не найдено.'}</b>
+                <span>
+                  {rows.length === 0
+                    ? 'Нажмите «Новая операция», чтобы добавить первую проводку.'
+                    : 'Измените поисковый запрос или выберите другую вкладку.'}
+                </span>
+              </div>
+            ) : (
+              <p className="mt-4 text-sm text-zinc-600">
+                {rows.length === 0 ? 'Операций нет.' : 'Ничего не найдено.'}
+              </p>
+            )
+          ) : (
+            <div className={signal ? 'st-journal-list' : 'mt-4 space-y-2'}>
               {visibleRows.map((transaction) => {
                 const walletPostings = transaction.postings.filter(
                   (posting) =>
@@ -287,13 +316,17 @@ export function JournalPage({
                         setSelectedTransaction(transaction);
                       }
                     }}
-                    className="ui2-journal-row cursor-pointer rounded-xl border border-zinc-200 px-3 py-2 transition-colors hover:border-sky-300 hover:bg-sky-50/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40"
+                    className={`ui2-journal-row cursor-pointer rounded-xl border border-zinc-200 px-3 py-2 transition-colors hover:border-sky-300 hover:bg-sky-50/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40${
+                      signal ? ' st-journal-row' : ''
+                    }`}
                   >
                     <div className="flex flex-wrap items-center gap-3">
                       <TokenIcon
                         logoUrl={primaryAsset?.logoUrl ?? null}
                         symbol={primaryAsset?.symbol ?? '—'}
-                        className="h-8 w-8 text-[9px]"
+                        className={
+                          signal ? 'st-journal-icon h-9 w-9 text-[10px]' : 'h-8 w-8 text-[9px]'
+                        }
                       />
                       <div className="flex min-w-[150px] flex-1 flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="text-sm font-semibold text-zinc-900">{primaryLabel}</span>
@@ -335,6 +368,7 @@ export function JournalPage({
     <>
       {ui2 && embedded ? (
         <TradingSectionLayout
+          pageTitle="Журнал"
           sectionTabs={sectionTabs}
           headerActions={headerActions}
           tabActions={tabActions}

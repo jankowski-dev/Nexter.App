@@ -1,4 +1,5 @@
 import { ErrorState, LoadingRows } from '@/components/ui/states';
+import { useSignalDesign } from '@/lib/design';
 import { fetchTradingBot, fetchTradingBots, fetchWatchlist } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
 import { useQueries, useQuery } from '@tanstack/react-query';
@@ -20,6 +21,7 @@ import {
   buildCommandPortfolioSummary,
 } from './trading-overview-command-model';
 import { CommandPositionsCard } from './trading-overview-command-positions';
+import { SignalJournalOperationsCard, SignalOverviewCapitalCard } from './signal-trading-overview';
 
 function useBotsOverview() {
   const bots = useQuery({
@@ -64,6 +66,7 @@ export function TradingOverviewCommand({
   cashUsd,
   depositsUsd,
   closedPnlTodayUsd,
+  priceUpdatedAt = null,
   logoByAsset,
   defaultGroupId,
   onBuyTarget,
@@ -80,6 +83,7 @@ export function TradingOverviewCommand({
   cashUsd: string;
   depositsUsd: string;
   closedPnlTodayUsd: string;
+  priceUpdatedAt?: string | null;
   logoByAsset: ReadonlyMap<string, string | null>;
   defaultGroupId: string | null;
   onBuyTarget: (asset: Asset, marketPriceUsd: string | null) => void;
@@ -87,6 +91,7 @@ export function TradingOverviewCommand({
   onSellOrders: (groups: TradeGroupSummary[]) => void;
   onOpenOrder: (group: TradeGroupSummary) => void;
 }) {
+  const signal = useSignalDesign();
   const botsOverview = useBotsOverview();
   const market = useQuery({
     queryKey: ['overview-market'],
@@ -122,6 +127,40 @@ export function TradingOverviewCommand({
   }
 
   const marketLoading = market.isPending;
+
+  if (signal) {
+    return (
+      <div className="toc-root st-overview">
+        <div className="st-ov-top">
+          <SignalOverviewCapitalCard summary={summary} updatedAt={priceUpdatedAt} />
+          <CommandTradingCard summary={summary} />
+          <CommandBotsCard summary={botsOverview.summary} loading={botsOverview.loading} />
+        </div>
+
+        <CommandPositionsCard
+          summaries={summaries}
+          hiddenSummaries={hiddenSummaries}
+          logoByAsset={logoByAsset}
+          marketPriceByAsset={positionByAsset}
+          onBuy={(asset, marketPriceUsd) => onBuyTarget(asset, marketPriceUsd)}
+          onOpenOrder={onOpenOrder}
+          onSellOrders={onSellOrders}
+        />
+
+        <CommandMarketCard
+          entries={marketEntries}
+          defaultGroupId={defaultGroupId}
+          isLoading={marketLoading}
+          isError={market.isError}
+          onRetry={() => void market.refetch()}
+          onOpen={onOpenMarketToken}
+          onBuy={(entry) => onBuyTarget(entry.asset, entry.priceUsd)}
+        />
+
+        <SignalJournalOperationsCard />
+      </div>
+    );
+  }
 
   return (
     <div className="toc-root">

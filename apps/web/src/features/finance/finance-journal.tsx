@@ -4,7 +4,8 @@ import { fetchFinanceJournal, updateFinanceTransaction, updateFinanceTransfer } 
 import { useConfirm } from '@/lib/confirm';
 import { toRussianError } from '@/lib/error-messages';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { useSignalDesign } from '@/lib/design';
 import type {
   FinanceAccountWithBalance,
   FinanceCategory,
@@ -44,13 +45,16 @@ export function FinanceJournal({
   search,
   sort,
   onEdit,
+  signalControls,
 }: {
   accounts: FinanceAccountWithBalance[];
   categories: FinanceCategory[];
   search: string;
   sort: FinanceJournalSort;
   onEdit: (row: FinanceJournalRow) => void;
+  signalControls?: ReactNode;
 }) {
+  const signal = useSignalDesign();
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const currentMonth = currentFinanceMonth();
@@ -164,7 +168,7 @@ export function FinanceJournal({
 
   return (
     <div className="stack">
-      <div className="toolbar">
+      <div className={signal ? 'sf-journal-toolbar' : 'toolbar'}>
         <FilterTabs
           value={filter}
           onChange={setFilter}
@@ -177,13 +181,14 @@ export function FinanceJournal({
             testId: `finance-journal-tab-${item.value}`,
           }))}
         />
-        <div className="toolbar-right">
+        <div className={signal ? 'sf-journal-tools' : 'toolbar-right'}>
           <FinanceMonthStepper
             month={month}
             onPrev={() => setMonth((value) => shiftFinanceMonth(value, -1))}
             onNext={() => setMonth((value) => shiftFinanceMonth(value, 1))}
             disableNext={month >= currentMonth}
           />
+          {signalControls}
         </div>
       </div>
 
@@ -196,12 +201,18 @@ export function FinanceJournal({
       ) : null}
 
       {!journal.isPending && !journal.isError ? (
-        <article className="card journal-card" id="journal-card">
+        <article
+          className={signal ? 'card journal-card sf-list' : 'card journal-card'}
+          id="journal-card"
+        >
           {visibleRows.length === 0 ? (
-            <div className="empty-state">
+            <div className="empty-state sf-empty">
+              <b>
+                {allRows.length === 0 ? 'За выбранный месяц операций нет' : 'Операций не найдено'}
+              </b>
               {allRows.length === 0
-                ? 'За выбранный месяц операций нет.'
-                : 'Ничего не найдено. Измените фильтр или поиск.'}
+                ? 'Добавьте первую операцию, чтобы увидеть её в журнале.'
+                : 'Измените фильтр, месяц или поисковый запрос.'}
             </div>
           ) : sort === 'amount' ? (
             <div className="journal-day">
@@ -265,6 +276,7 @@ function JournalRow({
 }) {
   const isIncome = row.type === 'income';
   const isExpense = row.type === 'expense';
+  const signal = useSignalDesign();
   const tone = isIncome ? 'green' : isExpense ? 'rose' : 'violet';
   const amountClass = isIncome ? 'pos' : isExpense ? 'neg' : 'violet';
   const sign = isIncome ? '+' : isExpense ? '−' : '';
@@ -308,11 +320,15 @@ function JournalRow({
           {financeMoney(row.amount, row.currency)}
         </b>
         <small>
-          {row.currency === 'BYN'
-            ? row.type === 'transfer'
-              ? 'перевод'
-              : 'BYN'
-            : `≈ ${sign}${financeMoney(row.baseAmount, 'BYN')}`}
+          {signal
+            ? `${row.type === 'transfer' ? 'Перевод' : isIncome ? 'Доход' : 'Расход'}${
+                row.currency === 'BYN' ? '' : ` · ≈ ${sign}${financeMoney(row.baseAmount, 'BYN')}`
+              }`
+            : row.currency === 'BYN'
+              ? row.type === 'transfer'
+                ? 'перевод'
+                : 'BYN'
+              : `≈ ${sign}${financeMoney(row.baseAmount, 'BYN')}`}
         </small>
       </div>
       <div className="row-actions">

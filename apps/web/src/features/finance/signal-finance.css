@@ -1,0 +1,2096 @@
+/* ============================================================
+   Airy Signal — Finance pages (Overview, Journal, Accounts,
+   Statistics) + finance modal accents.
+   Scoped to html[data-design='signal']; Studio stays untouched.
+   Colours come from --nx-* / --signal-* tokens (light + dark).
+   ============================================================ */
+
+html[data-design='signal'] .finance-workspace.sf-page {
+  --sf-income: var(--nx-primary);
+  --sf-expense: #e14b63;
+  --sf-lav-ink: #5b4bd8;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  color: var(--nx-text);
+  font-family: var(--nx-font-sans);
+}
+
+html[data-design='signal'][data-theme='dark'] .finance-workspace.sf-page {
+  --sf-expense: #ff8fa1;
+  --sf-lav-ink: #c3bcff;
+}
+
+html[data-design='signal'] .sf-page *,
+html[data-design='signal'] .sf-page *::before,
+html[data-design='signal'] .sf-page *::after {
+  box-sizing: border-box;
+}
+
+/* ── Page header ─────────────────────────────────────────────── */
+html[data-design='signal'] .sf-page .sf-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+html[data-design='signal'] .sf-page .sf-head-titles {
+  min-width: 0;
+}
+
+html[data-design='signal'] .sf-page .sf-eyebrow-h {
+  margin: 0 0 4px;
+  font-family: var(--nx-font-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.4 !important;
+  letter-spacing: 0.01em !important;
+  color: var(--nx-text-3);
+}
+
+html[data-design='signal'][data-ui='v2'] .sf-page h1.sf-eyebrow-h {
+  margin: 0 0 4px;
+  font-family: var(--nx-font-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.4 !important;
+  letter-spacing: 0.01em !important;
+  color: var(--nx-text-3) !important;
+  text-transform: none !important;
+}
+
+html[data-design='signal'] .sf-page .sf-title {
+  margin: 0;
+  font-family: var(--signal-font-display, var(--nx-font-sans));
+  font-size: 32px;
+  font-weight: 300;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--nx-text);
+}
+
+html[data-design='signal'] .sf-page .sf-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+html[data-design='signal'] .sf-page .sf-tabs-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+html[data-design='signal'] .sf-page .sf-tabs-row .ui-tabs {
+  width: 100%;
+  gap: 4px 24px;
+  border-bottom: 1px solid var(--nx-border);
+}
+
+html[data-design='signal'] .sf-page .sf-tabs-row .ui-tab {
+  padding: 6px 0 10px;
+  font-size: 13px;
+}
+
+/* ── Buttons ─────────────────────────────────────────────────── */
+html[data-design='signal'] .sf-page .sf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--nx-border);
+  border-radius: 10px;
+  background: var(--nx-surface);
+  color: var(--nx-text-2);
+  font-family: var(--nx-font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+html[data-design='signal'] .sf-page .sf-btn:hover:not(:disabled) {
+  border-color: var(--nx-border-strong);
+  background: var(--nx-surface-2);
+  color: var(--nx-text);
+}
+
+html[data-design='signal'] .sf-page .sf-btn.primary {
+  border-color: var(--nx-primary);
+  background: var(--nx-primary);
+  color: #ffffff;
+  box-shadow: 0 10px 22px -16px color-mix(in srgb, var(--nx-primary) 80%, transparent);
+}
+
+html[data-design='signal'] .sf-page .sf-btn.primary:hover:not(:disabled) {
+  border-color: var(--nx-primary-hover);
+  background: var(--nx-primary-hover);
+  color: #ffffff;
+}
+
+html[data-design='signal'] .sf-page .sf-btn.sm {
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 8px;
+  font-size: 11.5px;
+}
+
+html[data-design='signal'] .sf-page .sf-btn:focus-visible,
+html[data-design='signal'] .sf-page .sf-acct-row:focus-visible,
+html[data-design='signal'] .sf-page .sf-account-add:focus-visible {
+  outline: 2px solid var(--nx-primary);
+  outline-offset: 2px;
+}
+
+/* ── Overview top grid ───────────────────────────────────────── */
+html[data-design='signal'] .sf-page .sf-top-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr) minmax(0, 0.9fr);
+  gap: 14px;
+  align-items: stretch;
+}
+
+html[data-design='signal'] .sf-page .sf-top-grid .card,
+html[data-design='signal'] .sf-page .sf-top-grid .soft-card {
+  box-shadow: none;
+}
+
+html[data-design='signal'] .sf-page .sf-cap-card.capital-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 0;
+  min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--nx-border);
+  border-radius: 16px;
+  background: var(--nx-surface);
+}
+
+html[data-design='signal'] .sf-page .sf-cap-label {
+  font-size: 12px;
+  color: var(--nx-text-3);
+  margin-bottom: 4px;
+}
+
+html[data-design='signal'] .sf-page .sf-cap-number {
+  font-family: var(--signal-font-display, var(--nx-font-sans));
+  font-size: clamp(40px, 3.5vw, 62px);
+  font-weight: 300;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  max-width: 100%;
+  color: var(--nx-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-design='signal'] .sf-page .sf-cap-number .cur {
+  font-size: 0.42em;
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  color: var(--nx-text-3);
+}
+
+html[data-design='signal'] .sf-page .sf-cap-sub {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 12.5px;
+  color: var(--nx-text-3);
+}
+
+html[data-design='signal'] .sf-page .sf-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-design='signal'] .sf-page .sf-delta.pos {
+  color: var(--nx-success);
+}
+
+html[data-design='signal'] .sf-page .sf-delta.neg {
+  color: var(--nx-danger);
+}
+
+html[data-design='signal'] .sf-page .sf-cap-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+html[data-design='signal'] .sf-page .sf-quick-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  font-family: var(--nx-font-sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  background: var(--nx-surface-2);
+  color: var(--nx-text-2);
+  transition: filter 0.15s ease;
+}
+
+html[data-design='signal'] .sf-page .sf-quick-btn:hover {
+  filter: brightness(0.97);
+}
+
+html[data-design='signal'] .sf-page .sf-quick-btn.green {
+  background: var(--nx-success-soft);
+  color: var(--nx-success);
+}
+
+html[data-design='signal'] .sf-page .sf-quick-btn.rose {
+  background: var(--nx-danger-soft);
+  color: var(--nx-danger);
+}
+
+html[data-design='signal'] .sf-page .sf-quick-btn.violet {
+  background: var(--nx-primary-soft);
+  color: var(--nx-primary);
+}
+
+html[data-design='signal'][data-theme='dark'] .sf-page .sf-quick-btn.violet {
+  color: var(--nx-primary-strong);
+}
+
+html[data-design='signal'] .sf-page .sf-soft-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 0;
+  border-radius: 16px;
+}
+
+html[data-design='signal'] .sf-page .sf-soft-card.ice {
+  background: var(--signal-ice);
+}
+
+html[data-design='signal'] .sf-page .sf-soft-card.lavender {
+  background: var(--signal-lavender);
+}
+
+html[data-design='signal'] .sf-page .sf-soft-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+html[data-design='signal'] .sf-page .sf-soft-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--nx-text);
+  min-width: 0;
+}
+
+html[data-design='signal'] .sf-page .sf-soft-meta {
+  font-size: 11px;
+  color: var(--nx-text-3);
+  white-space: nowrap;
+}
+
+html[data-design='signal'] .sf-page .sf-ic-square {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--nx-primary);
+}
+
+html[data-design='signal'] .sf-page .sf-ic-square.lav {
+  color: #5b4bd8;
+  background: rgba(255, 255, 255, 0.68);
+}
+
+html[data-design='signal'][data-theme='dark'] .sf-page .sf-soft-card .sf-ic-square {
+  background: rgba(157, 181, 255, 0.14);
+  color: #9db5ff;
+}
+
+html[data-design='signal'][data-theme='dark'] .sf-page .sf-soft-card .sf-ic-square.lav {
+  background: rgba(185, 176, 255, 0.16);
+  color: #c3bcff;
+}
+
+html[data-design='signal'] .sf-page .sf-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+  margin-top: 12px;
+}
+
+html[data-design='signal'] .sf-page .sf-stat-grid.cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+html[data-design='signal'] .sf-page .sf-stat-grid small {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 11.5px;
+  color: var(--nx-text-3);
+}
+
+html[data-design='signal'] .sf-page .sf-stat-grid b {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--nx-text);
+  overflow-wrap: anywhere;
+}
+
+html[data-design='signal'] .sf-page .sf-stat-grid b.pos {
+  color: var(--nx-success);
+}
+
+html[data-design='signal'] .sf-page .sf-stat-grid b.neg {
+  color: var(--nx-danger);
+}
+
+/* ── Section blocks / panels ─────────────────────────────────── */
+html[data-design='signal'] .sf-page .sf-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+html[data-design='signal'] .sf-page .sf-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+html[data-design='signal'] .sf-page .sf-section-title {
+  margin: 0;
+  font-family: var(--signal-font-display, var(--nx-font-sans));
+  font-size: 19px;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  color: var(--nx-text);
+}
+
+html[data-design='signal'] .sf-page .sf-panel.card,
+html[data-design='signal'] .sf-page .sf-panel {
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--nx-border);
+  border-radius: 16px;
+  background: var(--nx-surface);
+  box-shadow: none;
+}
+
+html[data-design='signal'] .sf-page .sf-chart-panel {
+  padding: 18px 20px 14px;
+}
+
+html[data-design='signal'] .sf-page .sf-chart-panel .chart-wrap {
+  margin: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+html[data-design='signal'] .sf-page .sf-chart-panel .chart-wrap svg {
+  display: block;
+  width: 100%;
+  min-width: 600px;
+  height: auto;
+}
+
+html[data-design='signal'] .sf-page .sf-chart .sf-bar-inc {
+  fill: var(--sf-income);
+}
+
+html[data-design='signal'] .sf-page .sf-chart .sf-bar-exp {
+  fill: var(--sf-expense);
+}
+
+html[data-design='signal'] .sf-page .sf-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 11.5px;
+  color: var(--nx-text-3);
+}
+
+html[data-design='signal'] .sf-page .sf-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+html[data-design='signal'] .sf-page .sf-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+html[data-design='signal'] .sf-page .sf-legend-note {
+  margin-left: auto;
+  color: var(--nx-text-3);
+}
+
+html[data-design='signal'] .sf-page .month-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 34px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--signal-field);
+}
+
+html[data-design='signal'] .sf-page .month-stepper button {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--nx-text-3);
+}
+
+html[data-design='signal'] .sf-page .month-stepper button:hover:not(:disabled) {
+  background: var(--nx-surface);
+  color: var(--nx-text);
+}
+
+html[data-design='signal'] .sf-page .month-stepper button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+html[data-design='signal'] .sf-page .month-stepper span {
+  padding: 0 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--nx-text-2);
+  white-space: nowrap;
+}
+
+html[data-design='signal'] .sf-page .sf-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+html[data-design='signal'] .sf-page .sf-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+html[data-design='signal'] .sf-page .sf-panel-head h3 {
+  margin: 0;
+  font-family: var(--nx-font-sans);
+  font-size: 14.5px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--nx-text);
+}
+
+html[data-design='signal'] .sf-page .sf-panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+html[data-design='signal'] .sf-page .sf-acct-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+html[data-design='signal'] .sf-page .sf-acct-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--nx-text);
+  text-align: left;
+  font-family: var(--nx-font-sans);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+html[data-design='signal'] .sf-page .sf-acct-row:hover {
+  background: var(--nx-surface-2);
+}
+
+html[data-design='signal'] .sf-page .sf-acct-row.selected {
+  background: var(--signal-ice);
+}
+
+html[data-design='signal'] .sf-page .sf-acct-main {
+  flex: 1;
+  min-width: 0;
+}
+
+html[data-design='signal'] .sf-page .sf-acct-main b {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--nx-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-design='signal'] .sf-page .sf-acct-main small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--nx-text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-design='signal'] .sf-page .sf-acct-val {
+  flex: none;
+  text-align: right;
+  font-size: 12.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--nx-text);
+}
+
+html[data-design='signal'] .sf-page .sf-acct-val small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--nx-text-3);
+}
+
+html[data-design='signal'] .sf-page .sf-acct-val.neg {
+  color: var(--nx-danger);
+}
+
+html[data-design='signal'] .sf-page .sf-empty {
+  padding: 30px 18px;
+  border: 1px dashed var(--nx-border-strong);
+  border-radius: 13px;
+  background: var(--nx-surface-2);
+  color: var(--nx-text-3);
+  font-size: 12.5px;
+  text-align: center;
+  line-height: 1.5;
+}
+
+html[data-design='signal'] .sf-page .sf-empty b {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 500;
+  color: var(--nx-text-2);
+}
+
+/* ── Category progress rows (overview + statistics) ──────────── */
+html[data-design='signal'] .sf-page .sf-cat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+html[data-design='signal'] .sf-page .sf-cat-row {
+  display: grid;
+  grid-template-columns: 8px minmax(84px, 132px) minmax(48px, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 2px;
+  font-size: 12px;
+}
+
+html[data-design='signal'] .sf-page .sf-cat-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+html[data-design='signal'] .sf-page .sf-cat-name {
+  color: var(--nx-text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-design='signal'] .sf-page .sf-cat-bar {
+  display: block;
+  height: 5px;
+  border-radius: 4px;
+  background: var(--nx-surface-3);
+  overflow: hidden;
+}
+
+html[data-design='signal'] .sf-page .sf-cat-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  opacity: 0.9;
+}
+
+html[data-design='signal'] .sf-page .sf-cat-val {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--nx-text-3);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+html[data-design='signal'] .sf-page .categories-card .empty-state {
+  padding: 26px 16px;
+  border: 1px dashed var(--nx-border-strong);
+  border-radius: 13px;
+  background: var(--nx-surface-2);
+  color: var(--nx-text-3);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+/* ── Journal ─────────────────────────────────────────────────── */
+html[data-design='signal'] .sf-page .sf-journal-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+html[data-design='signal'] .sf-page .sf-journal-toolbar .ui-filter-tabs,
+html[data-design='signal'] .sf-page .sf-accounts-toolbar .ui-filter-tabs,
+html[data-design='signal'] .sf-page .sf-period-bar .ui-filter-tabs {
+  gap: 6px;
+}
+
+html[data-design='signal'] .sf-page .sf-journal-toolbar .ui-filter-tab,
+html[data-design='signal'] .sf-page .sf-accounts-toolbar .ui-filter-tab,
+html[data-design='signal'] .sf-page .sf-period-bar .ui-filter-tab {
+  height: 30px;
+  padding: 0 11px;
+  gap: 5px;
+  border: 1px solid var(--nx-border);
+  border-radius: 999px;
+  background: var(--nx-surface);
+  color: var(--nx-text-3);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+html[data-design='signal'] .sf-page .sf-journal-toolbar .ui-filter-tab > svg,
+html[data-design='signal'] .sf-page .sf-accounts-toolbar .ui-filter-tab > svg,
+html[data-design='signal'] .sf-page .sf-period-bar .ui-filter-tab > svg {
+  display: none;
+}
+
+html[data-design='signal'] .sf-page .sf-journal-toolbar .ui-filter-tab:hover,
+html[data-design='signal'] .sf-page .sf-accounts-toolbar .ui-filter-tab:hover,
+html[data-design='signal'] .sf-page .sf-period-bar .ui-filter-tab:hover {
+  border-color: var(--nx-border-strong);
+  color: var(--nx-text);
+}
+
+html[data-design='signal']
+  .sf-page
+  .sf-journal-toolbar
+  .ui-filter-tab.ui-filter-tab[aria-selected='true'],
+html[data-design='signal'] .sf-page .sf-accounts-toolbar .ui-filter-tab[aria-selected='true'],
+html[data-design='signal'] .sf-page .sf-period-bar .ui-filter-tab[aria-selected='true'] {
+  border-color: transparent;
+  background: var(--nx-primary-soft);
+  color: var(--nx-text);
+  font-weight: 500;
+}
+
+html[data-design='signal'] .sf-page .sf-journal-toolbar .ui-filter-count,
+html[data-design='signal'] .sf-page .sf-accounts-toolbar .ui-filter-count {
+  padding: 0;
+  background: transparent;
+  color: var(--nx-text-3);
+  font-size: 10.5px;
+}
+
+html[data-design='signal'] .sf-page .sf-journal-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+  min-width: 0;
+}
+
+html[data-design='signal'] .sf-page .sf-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  min-width: 200px;
+  max-width: 100%;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--signal-field);
+  color: var(--nx-text-3);
+  transition: background-color 0.15s ease;
+}
+
+html[data-design='signal'] .sf-page .sf-search:focus-within {
+  background: var(--signal-field-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--nx-primary) 14%, transparent);
+}
+
+html[data-design='signal'] .sf-page .sf-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-family: var(--nx-font-sans);
+  font-size: 12.5px;
+  color: var(--nx-text);
+}
+
+html[data-design='signal'] .sf-page .sf-search input::placeholder {
+  color: var(--nx-text-3);
+  opacity: 0.75;
+}
+
+html[data-design='signal'][data-ui='v2'] #main .sf-page .sf-sort-menu .ui2-menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px !important;
+  height: 34px !important;
+  padding: 0 10px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: var(--signal-field) !important;
+  color: var(--nx-text-2) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: none !important;
+}
+
+html[data-design='signal'][data-ui='v2'] #main .sf-page .sf-sort-menu .ui2-menu-trigger:hover,
+html[data-design='signal'][data-ui='v2']
+  #main
+  .sf-page
+  .sf-sort-menu
+  .ui2-menu-trigger[aria-expanded='true'] {
+  border: 0 !important;
+  background: var(--signal-field-hover) !important;
+  color: var(--nx-text) !important;
+}
+
+html[data-design='signal'][data-ui='v2'] #main .sf-page .sf-sort-menu .ui2-menu-trigger svg {
+  color: var(--nx-text-3);
+}
+
+html[data-design='signal'][data-ui='v2'] #main .sf-page .sf-sort-menu .ui2-menu-panel {
+  border-color: var(--nx-border) !important;
+  border-radius: 12px !important;
+  background: var(--nx-surface) !important;
+  box-shadow: var(--nx-shadow-overlay) !important;
+}
+
+html[data-design='signal'][data-ui='v2'] #main .sf-page .sf-sort-menu .ui2-menu-item {
+  border-radius: 8px !important;
+  color: var(--nx-text-2) !important;
+  font-size: 12.5px !important;
+}
+
+html[data-design='signal'][data-ui='v2'] #main .sf-page .sf-sort-menu .ui2-menu-item:hover {
+  background: var(--nx-surface-2) !important;
+  color: var(--nx-text) !important;
+}
+
+html[data-design='signal'][data-ui='v2']
+  #main
+  .sf-page
+  .sf-sort-menu
+  .ui2-menu-item[aria-checked='true'] {
+  background: var(--nx-primary-soft) !important;
+  color: var(--nx-text) !important;
+}
+
+html[data-design='signal'] .sf-page .sf-list.journal-card {
+  padding: 0;
+  border: 1px solid var(--nx-border);
+  border-radius: 14px;
+  background: var(--nx-surface);
+  overflow: hidden;
+  box-shadow: none;
+}
+
+html[data-design='signal'] .sf-page .sf-list .journal-day + .journal-day {
+  border-top: 1px solid var(--nx-border);
+}
+
+html[data-design='signal'] .sf-page .sf-list .journal-day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 16px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--nx-text-3);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+html[data-design='signal'] .sf-page .sf-list .journal-day-head b {
+  font-weight: 600;
+  color: var(--nx-text-3);
+}
+
+html[data-design='signal'] .sf-page .sf-list .journal-day-head span {
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+html[data-design='signal'] .sf-page .sf-list .journal-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--nx-border);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+html[data-design='signal'] .sf-page .sf-list .journal-row:last-child {
+  border-bottom: 0;
+}
+
+html[data-design='signal'] .sf-page .sf-list .journal-row:hover {
+  background: var(--nx-surface-2);
+}
+
+html[data-design='signal'] .sf-page .sf-list .journal-row.archived {
+  opacity: 0.62;
+}
+
+html[data-design='signal'] .sf-page .sf-list .journal-row .recent-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--nx-surface-2);
+  color: var(--nx-text-3);
+}
+
+html[data-design='signal'] .sf-page .sf-list .journal-row .recent-icon.green {
+  background: var(--nx-success-soft);
+  color: var(--nx-success);
+}
+
+html[data-design='signal'] .sf-page .sf-list .journal-row .recent-icon.rose {
+  background: var(--nx-danger-soft);
+  color: var(--nx-danger);
+}
+
+html[data-design='signal'] .sf-page .sf-list .journal-row .recent-icon.violet {
+  background: var(--signal-lavender);
+  color: var(--sf-lav-ink);
+}
+
+html[data-design='signal'] .sf-page .sf-list .journal-main {
+  flex: 1;
+  min-width: 0;
+}
+
+html[data-design='signal'] .sf-page .sf-list .journal-row-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--nx-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-design='signal'] .sf-page .sf-list .journal-row-sub {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--nx-text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-design='signal'] .sf-page .sf-list .journal-cell {
+  display: none;
+}
+
+html[data-design='signal'] .sf-page .sf-list .journal-amount {
+  flex: none;
+  min-width: 112px;
+  text-align: right;
+}
+
+html[data-design='signal'] .sf-page .sf-list .journal-amount b {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--nx-text);
+}
+
+html[data-design='signal'] .sf-page .sf-list .journal-amount b.pos {
+  color: var(--nx-success);
+}
+
+html[data-design='signal'] .sf-page .sf-list .journal-amount b.neg {
+  color: var(--nx-danger);
+}
+
+html[data-design='signal'] .sf-page .sf-list .journal-amount b.violet {
+  color: var(--sf-lav-ink);
+}
+
+html[data-design='signal'] .sf-page .sf-list .journal-amount small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--nx-text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 180px;
+}
+
+html[data-design='signal'] .sf-page .sf-list .row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+html[data-design='signal'] .sf-page .sf-list .journal-row:hover .row-actions,
+html[data-design='signal'] .sf-page .sf-list .journal-row:focus-within .row-actions {
+  opacity: 1;
+}
+
+@media (hover: none), (max-width: 767px) {
+  html[data-design='signal'] .sf-page .sf-list .row-actions {
+    opacity: 1;
+  }
+}
+
+html[data-design='signal'] .sf-page .row-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--nx-text-3);
+  cursor: pointer;
+}
+
+html[data-design='signal'] .sf-page .row-action:hover {
+  background: var(--nx-surface-3);
+  color: var(--nx-text);
+}
+
+html[data-design='signal'] .sf-page .row-action.danger:hover {
+  background: var(--nx-danger-soft);
+  color: var(--nx-danger);
+}
+
+/* ── Accounts ────────────────────────────────────────────────── */
+html[data-design='signal'] .sf-page .sf-accounts-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+html[data-design='signal'] .sf-page .sf-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+html[data-design='signal'] .sf-page .sf-kpi {
+  min-width: 0;
+  padding: 13px 15px;
+  border: 1px solid var(--nx-border);
+  border-radius: 14px;
+  background: var(--nx-surface);
+  box-shadow: none;
+}
+
+html[data-design='signal'] .sf-page .sf-kpi-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+html[data-design='signal'] .sf-page .sf-kpi-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+}
+
+html[data-design='signal'] .sf-page .sf-kpi-ic.ice {
+  background: var(--signal-ice);
+  color: var(--nx-primary);
+}
+
+html[data-design='signal'] .sf-page .sf-kpi-ic.mint {
+  background: var(--signal-mint);
+  color: var(--nx-success);
+}
+
+html[data-design='signal'] .sf-page .sf-kpi-ic.rose {
+  background: var(--signal-rose);
+  color: var(--nx-danger);
+}
+
+html[data-design='signal'] .sf-page .sf-kpi-ic.lav {
+  background: var(--signal-lavender);
+  color: var(--sf-lav-ink);
+}
+
+html[data-design='signal'] .sf-page .sf-kpi small {
+  font-size: 11.5px;
+  color: var(--nx-text-3);
+}
+
+html[data-design='signal'] .sf-page .sf-kpi > b {
+  display: block;
+  font-family: var(--signal-font-display, var(--nx-font-sans));
+  font-size: clamp(18px, 1.6vw, 22px);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--nx-text);
+  overflow-wrap: anywhere;
+}
+
+html[data-design='signal'] .sf-page .sf-kpi > b.neg {
+  color: var(--nx-danger);
+}
+
+html[data-design='signal'] .sf-page .sf-kpi .sub {
+  display: block;
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--nx-text-3);
+}
+
+html[data-design='signal'] .sf-page .sf-account-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+html[data-design='signal'] .sf-page .sf-account-card.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--nx-border);
+  border-radius: 14px;
+  background: var(--nx-surface);
+  box-shadow: none;
+  transition: border-color 0.15s ease;
+}
+
+html[data-design='signal'] .sf-page .sf-account-card.card:hover {
+  border-color: var(--nx-border-strong);
+}
+
+html[data-design='signal'] .sf-page .sf-account-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+html[data-design='signal'] .sf-page .sf-account-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+html[data-design='signal'] .sf-page .sf-account-title .sf-ic-square {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--signal-ice);
+  color: var(--nx-primary);
+}
+
+html[data-design='signal'] .sf-page .sf-account-title .sf-ic-square.rose {
+  background: var(--signal-rose);
+  color: var(--nx-danger);
+}
+
+html[data-design='signal'] .sf-page .sf-account-title .sf-ic-square.violet {
+  background: var(--signal-lavender);
+  color: var(--sf-lav-ink);
+}
+
+html[data-design='signal'] .sf-page .sf-account-title .sf-ic-square.green {
+  background: var(--signal-mint);
+  color: var(--nx-success);
+}
+
+html[data-design='signal'] .sf-page .sf-account-title .sf-ic-square.amber {
+  background: var(--nx-warning-soft);
+  color: var(--nx-warning);
+}
+
+html[data-design='signal'] .sf-page .sf-account-title h4 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--nx-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-design='signal'] .sf-page .sf-account-title small {
+  display: block;
+  margin-top: 1px;
+  font-size: 11.5px;
+  color: var(--nx-text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-design='signal'] .sf-page .sf-badge {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+html[data-design='signal'] .sf-page .sf-badge.info {
+  background: var(--nx-primary-soft);
+  color: var(--nx-primary);
+}
+
+html[data-design='signal'][data-theme='dark'] .sf-page .sf-badge.info {
+  color: var(--nx-primary-strong);
+}
+
+html[data-design='signal'] .sf-page .sf-badge.neutral {
+  background: var(--nx-surface-2);
+  color: var(--nx-text-3);
+}
+
+html[data-design='signal'] .sf-page .sf-account-bal {
+  font-family: var(--signal-font-display, var(--nx-font-sans));
+  font-size: 23px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: var(--nx-text);
+}
+
+html[data-design='signal'] .sf-page .sf-account-bal.neg {
+  color: var(--nx-danger);
+}
+
+html[data-design='signal'] .sf-page .sf-account-bal small {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--nx-font-sans);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--nx-text-3);
+}
+
+html[data-design='signal'] .sf-page .sf-account-credit {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--nx-text-3);
+}
+
+html[data-design='signal'] .sf-page .sf-account-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 9px;
+  border-top: 1px solid var(--nx-border);
+  font-size: 11.5px;
+  color: var(--nx-text-3);
+}
+
+html[data-design='signal'] .sf-page .sf-account-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+html[data-design='signal'] .sf-page .sf-dash-chip {
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--nx-surface-2);
+  color: var(--nx-text-3);
+  font-family: var(--nx-font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+html[data-design='signal'] .sf-page .sf-dash-chip:hover:not(:disabled) {
+  color: var(--nx-text);
+}
+
+html[data-design='signal'] .sf-page .sf-dash-chip.on {
+  background: var(--nx-primary-soft);
+  color: var(--nx-primary);
+}
+
+html[data-design='signal'][data-theme='dark'] .sf-page .sf-dash-chip.on {
+  color: var(--nx-primary-strong);
+}
+
+html[data-design='signal'] .sf-page .sf-account-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 148px;
+  padding: 14px;
+  border: 1px dashed var(--nx-border-strong);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--nx-text-3);
+  font-family: var(--nx-font-sans);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+html[data-design='signal'] .sf-page .sf-account-add:hover {
+  border-color: var(--nx-primary);
+  background: var(--nx-surface);
+  color: var(--nx-primary);
+}
+
+html[data-design='signal'] .sf-page .sf-note-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 0 2px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--nx-text-3);
+}
+
+html[data-design='signal'] .sf-page .sf-note-line svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+/* Accounts → Categories management (keeps existing rows + InfoHint) */
+html[data-design='signal'] .sf-page .categories-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+html[data-design='signal'] .sf-page .category-manage-card.card {
+  padding: 16px 18px;
+  border: 1px solid var(--nx-border);
+  border-radius: 16px;
+  background: var(--nx-surface);
+  box-shadow: none;
+}
+
+html[data-design='signal'] .sf-page .category-manage-card .card-head {
+  margin-bottom: 10px;
+}
+
+html[data-design='signal'] .sf-page .category-manage-card .card-title {
+  font-family: var(--nx-font-sans);
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--nx-text);
+}
+
+html[data-design='signal'] .sf-page .category-manage-card .card-sub {
+  font-size: 11.5px;
+  color: var(--nx-text-3);
+}
+
+html[data-design='signal'] .sf-page .category-manage-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 6px;
+  border-bottom: 1px solid var(--nx-border);
+  border-radius: 0;
+}
+
+html[data-design='signal'] .sf-page .category-manage-row:last-child {
+  border-bottom: 0;
+}
+
+html[data-design='signal'] .sf-page .category-manage-row:hover {
+  background: var(--nx-surface-2);
+  border-radius: 8px;
+}
+
+html[data-design='signal'] .sf-page .category-manage-name {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--nx-text);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-design='signal'] .sf-page .category-manage-meta {
+  font-size: 11.5px;
+  color: var(--nx-text-3);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Statistics ──────────────────────────────────────────────── */
+html[data-design='signal'] .sf-page .sf-period-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+html[data-design='signal'] .sf-page .stats-range,
+html[data-design='signal'] .sf-page .stats-compare {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  color: var(--nx-text-3);
+  white-space: nowrap;
+}
+
+html[data-design='signal'] .sf-page .stats-range {
+  margin-left: auto;
+  background: var(--nx-surface-2);
+  color: var(--nx-text-2);
+}
+
+html[data-design='signal'] .sf-page .stats-compare {
+  background: transparent;
+  padding: 0;
+}
+
+html[data-design='signal'] .sf-page .sf-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+
+html[data-design='signal'] .sf-page .kpi-card.card {
+  position: relative;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--nx-border);
+  border-radius: 14px;
+  background: var(--nx-surface);
+  box-shadow: none;
+  overflow: hidden;
+}
+
+html[data-design='signal'] .sf-page .kpi-card.card::after {
+  display: none;
+}
+
+html[data-design='signal'] .sf-page .kpi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+html[data-design='signal'] .sf-page .kpi-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--nx-text-3);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+html[data-design='signal'] .sf-page .kpi-label .ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 6px;
+  border-radius: 8px;
+  background: var(--signal-ice);
+  color: var(--nx-primary);
+}
+
+html[data-design='signal'] .sf-page .kpi-card.green .kpi-label .ic {
+  background: var(--signal-mint);
+  color: var(--nx-success);
+}
+
+html[data-design='signal'] .sf-page .kpi-card.rose .kpi-label .ic {
+  background: var(--signal-rose);
+  color: var(--nx-danger);
+}
+
+html[data-design='signal'] .sf-page .kpi-card.violet .kpi-label .ic {
+  background: var(--signal-lavender);
+  color: var(--sf-lav-ink);
+}
+
+html[data-design='signal'] .sf-page .kpi-card.sky .kpi-label .ic {
+  background: var(--signal-ice);
+  color: var(--nx-primary);
+}
+
+html[data-design='signal'] .sf-page .kpi-value {
+  font-family: var(--signal-font-display, var(--nx-font-sans));
+  font-size: clamp(20px, 1.9vw, 25px);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: var(--nx-text);
+  overflow-wrap: anywhere;
+}
+
+html[data-design='signal'] .sf-page .kpi-value.pos {
+  color: var(--nx-text);
+}
+
+html[data-design='signal'] .sf-page .kpi-value.neg {
+  color: var(--nx-text);
+}
+
+html[data-design='signal'] .sf-page .kpi-meta {
+  margin-top: 5px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--nx-text-3);
+}
+
+html[data-design='signal'] .sf-page .delta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 7px;
+  background: var(--nx-surface-2);
+  color: var(--nx-text-3);
+  font-size: 10.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+html[data-design='signal'] .sf-page .delta-chip.up {
+  background: var(--nx-success-soft);
+  color: var(--nx-success);
+}
+
+html[data-design='signal'] .sf-page .delta-chip.down {
+  background: var(--nx-danger-soft);
+  color: var(--nx-danger);
+}
+
+html[data-design='signal'] .sf-page .sf-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+html[data-design='signal'] .sf-page .metric-cell {
+  min-width: 0;
+  padding: 13px 15px;
+  border: 1px solid var(--nx-border);
+  border-radius: 14px;
+  background: var(--nx-surface);
+}
+
+html[data-design='signal'] .sf-page .metric-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--nx-text-3);
+}
+
+html[data-design='signal'] .sf-page .metric-label .ic {
+  box-sizing: content-box;
+  width: 14px;
+  height: 14px;
+  padding: 6px;
+  border-radius: 8px;
+  background: var(--signal-ice);
+  color: var(--nx-primary);
+}
+
+html[data-design='signal'] .sf-page .metric-value {
+  margin-top: 8px;
+  font-family: var(--signal-font-display, var(--nx-font-sans));
+  font-size: clamp(18px, 1.7vw, 22px);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: var(--nx-text);
+  overflow-wrap: anywhere;
+}
+
+html[data-design='signal'] .sf-page .metric-sub {
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--nx-text-3);
+}
+
+html[data-design='signal'] .sf-page .stats-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+html[data-design='signal'] .sf-page .stats-tables-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+html[data-design='signal'] .sf-page .stats-card.card {
+  padding: 16px 18px;
+  border: 1px solid var(--nx-border);
+  border-radius: 16px;
+  background: var(--nx-surface);
+  box-shadow: none;
+}
+
+html[data-design='signal'] .sf-page .stats-card .card-head {
+  margin-bottom: 12px;
+}
+
+html[data-design='signal'] .sf-page .stats-card .card-title {
+  font-family: var(--nx-font-sans);
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--nx-text);
+}
+
+html[data-design='signal'] .sf-page .stats-card .card-sub {
+  font-size: 11.5px;
+  color: var(--nx-text-3);
+}
+
+html[data-design='signal'] .sf-page .stats-card .card-title-wrap .icon-tile {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+
+html[data-design='signal'] .sf-page .stats-card .chart-wrap svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+html[data-design='signal'] .sf-page .stats-card .chart-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 11.5px;
+  color: var(--nx-text-3);
+}
+
+html[data-design='signal'] .sf-page .stats-card .chart-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
+html[data-design='signal'] .sf-page .stats-card .table-wrap {
+  margin: 0 -4px;
+  overflow-x: auto;
+}
+
+html[data-design='signal'] .sf-page .stats-card .data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+html[data-design='signal'] .sf-page .stats-card .data-table th {
+  padding: 8px 9px;
+  border-bottom: 1px solid var(--nx-border);
+  color: var(--nx-text-3);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+
+html[data-design='signal'] .sf-page .stats-card .data-table td {
+  padding: 10px 9px;
+  border-bottom: 1px solid var(--nx-border);
+  color: var(--nx-text-2);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+html[data-design='signal'] .sf-page .stats-card .data-table td.num,
+html[data-design='signal'] .sf-page .stats-card .data-table th.num,
+html[data-design='signal'] .sf-page .stats-card .data-table th:not(:first-child),
+html[data-design='signal'] .sf-page .stats-card .data-table td:not(:first-child) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-design='signal'] .sf-page .stats-card .data-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+html[data-design='signal'] .sf-page .stats-card .data-table tfoot td {
+  padding-top: 11px;
+  border-top: 1px solid var(--nx-border-strong);
+  border-bottom: 0;
+  font-weight: 500;
+  color: var(--nx-text);
+}
+
+html[data-design='signal'] .sf-page .stats-card .data-table td.pos {
+  color: var(--nx-success);
+}
+
+html[data-design='signal'] .sf-page .stats-card .data-table td.neg {
+  color: var(--nx-danger);
+}
+
+html[data-design='signal'] .sf-page .income-source-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 2px;
+  border-bottom: 1px solid var(--nx-border);
+  font-size: 12.5px;
+}
+
+html[data-design='signal'] .sf-page .income-source-row:last-child {
+  border-bottom: 0;
+}
+
+html[data-design='signal'] .sf-page .income-source-row .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+html[data-design='signal'] .sf-page .income-source-name {
+  flex: 1;
+  min-width: 0;
+  color: var(--nx-text);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-design='signal'] .sf-page .income-source-meta {
+  color: var(--nx-text-3);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+html[data-design='signal'] .sf-page .income-source-amount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--nx-success);
+}
+
+html[data-design='signal'] .sf-page .stats-card .empty-state {
+  padding: 26px 16px;
+  border: 1px dashed var(--nx-border-strong);
+  border-radius: 13px;
+  background: var(--nx-surface-2);
+  color: var(--nx-text-3);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+/* ── Chart tooltip tokens inside finance ─────────────────────── */
+html[data-design='signal'] .sf-page .chart-tooltip {
+  border-color: var(--nx-border);
+  background: var(--nx-surface);
+  color: var(--nx-text);
+  box-shadow: var(--nx-shadow-overlay);
+}
+
+html[data-design='signal'] .sf-page .chart-tooltip b {
+  color: var(--nx-text);
+}
+
+html[data-design='signal'] .sf-page .chart-tooltip .pos {
+  color: var(--nx-success);
+}
+
+html[data-design='signal'] .sf-page .chart-tooltip .neg {
+  color: var(--nx-danger);
+}
+
+/* ── Responsive ──────────────────────────────────────────────── */
+@media (max-width: 1180px) {
+  html[data-design='signal'] .sf-page .sf-top-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html[data-design='signal'] .sf-page .sf-top-grid .sf-cap-card {
+    grid-column: 1 / -1;
+  }
+
+  html[data-design='signal'] .sf-page .sf-account-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 980px) {
+  html[data-design='signal'] .sf-page .sf-two-col,
+  html[data-design='signal'] .sf-page .stats-grid,
+  html[data-design='signal'] .sf-page .stats-tables-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html[data-design='signal'] .sf-page .sf-summary-strip,
+  html[data-design='signal'] .sf-page .sf-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html[data-design='signal'] .sf-page .categories-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  html[data-design='signal'] .sf-page .sf-top-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html[data-design='signal'] .sf-page .sf-title {
+    font-size: 28px;
+  }
+
+  html[data-design='signal'] .sf-page .sf-cap-card {
+    padding: 16px;
+  }
+
+  html[data-design='signal'] .sf-page .sf-account-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html[data-design='signal'] .sf-page .sf-journal-tools {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  html[data-design='signal'] .sf-page .sf-search {
+    flex: 1 1 180px;
+    min-width: 0;
+  }
+
+  html[data-design='signal'] .sf-page .sf-list .journal-row {
+    padding: 11px 12px;
+    gap: 9px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  html[data-design='signal'] .sf-page .sf-list .journal-main {
+    flex: 1 1 calc(100% - 90px);
+    min-width: 0;
+  }
+
+  html[data-design='signal'] .sf-page .sf-list .journal-amount {
+    min-width: 0;
+    margin-left: 43px;
+    text-align: left;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  html[data-design='signal'] .sf-page .sf-list .journal-amount small {
+    max-width: none;
+  }
+
+  html[data-design='signal'] .sf-page .sf-list .row-actions {
+    margin-left: auto;
+  }
+
+  html[data-design='signal'] .sf-page .sf-list .journal-day-head {
+    padding: 10px 12px 4px;
+  }
+
+  html[data-design='signal'] .sf-page .sf-panel.sf-chart-panel {
+    padding: 14px 12px 12px;
+  }
+
+  html[data-design='signal'] .sf-page .sf-stat-grid.cols-3 {
+    gap: 8px;
+  }
+
+  html[data-design='signal'] .sf-page .stats-range {
+    margin-left: 0;
+  }
+
+  html[data-design='signal'] .sf-page .category-manage-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: 4px;
+  }
+
+  html[data-design='signal'] .sf-page .category-manage-meta {
+    grid-column: 2 / 4;
+    white-space: normal;
+  }
+
+  html[data-design='signal'] .sf-page .category-manage-row .row-actions {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+
+@media (max-width: 480px) {
+  html[data-design='signal'] .sf-page .sf-summary-strip,
+  html[data-design='signal'] .sf-page .sf-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html[data-design='signal'] .sf-page .sf-kpi {
+    padding: 11px 12px;
+  }
+
+  html[data-design='signal'] .sf-page .kpi-card.card,
+  html[data-design='signal'] .sf-page .metric-cell {
+    padding: 12px;
+  }
+
+  html[data-design='signal'] .sf-page .kpi-label {
+    gap: 6px;
+  }
+
+  html[data-design='signal'] .sf-page .kpi-label .ic {
+    width: 22px;
+    height: 22px;
+    padding: 4px;
+  }
+}
+
+/* ============================================================
+   Finance modals — align surfaces to Signal tokens
+   (keeps the 24px rounded panel + compact layout from finance.css)
+   ============================================================ */
+html[data-design='signal'] .drawer-panel.fin-modal,
+html[data-design='signal'] .fin-modal {
+  --fin-border: var(--nx-border);
+  background: var(--nx-surface) !important;
+  border-color: var(--nx-border) !important;
+  color: var(--nx-text);
+}
+
+html[data-design='signal'] .fin-modal .fin-title {
+  color: var(--nx-text);
+}
+
+html[data-design='signal'] .fin-modal .fin-subtitle,
+html[data-design='signal'] .fin-modal .fin-field-label,
+html[data-design='signal'] .fin-modal .fin-footer-note {
+  color: var(--nx-text-3);
+}
+
+html[data-design='signal'] .fin-modal .fin-head-info,
+html[data-design='signal'] .fin-modal .fin-head-icon {
+  border-color: var(--nx-border);
+  background: var(--signal-ice);
+  color: var(--nx-primary);
+}
+
+html[data-design='signal'] .fin-modal .fin-head-icon--rose {
+  background: var(--signal-rose);
+  color: var(--nx-danger);
+}
+
+html[data-design='signal'] .fin-modal .fin-head-icon--green {
+  background: var(--signal-mint);
+  color: var(--nx-success);
+}
+
+html[data-design='signal'] .fin-modal .fin-head-icon--amber {
+  background: var(--nx-warning-soft);
+  color: var(--nx-warning);
+}
+
+html[data-design='signal'] .fin-modal .fin-footer {
+  border-top-color: var(--nx-border);
+  background: var(--nx-surface);
+}
+
+html[data-design='signal'] .fin-modal .fin-btn--primary {
+  border-color: var(--nx-primary) !important;
+  background: var(--nx-primary) !important;
+  color: #ffffff !important;
+}
+
+html[data-design='signal'] .fin-modal .fin-btn--primary:hover:not(:disabled) {
+  border-color: var(--nx-primary-hover) !important;
+  background: var(--nx-primary-hover) !important;
+}
+
+html[data-design='signal'] .fin-modal .fin-btn--ghost {
+  border-color: var(--nx-border);
+  background: var(--nx-surface);
+  color: var(--nx-text-2);
+}
+
+html[data-design='signal'] .fin-modal .fin-amount-hero {
+  background: var(--signal-field);
+}
+
+html[data-design='signal'] .fin-modal .fin-type-tab.is-active {
+  background: var(--nx-primary-soft);
+  color: var(--nx-text);
+}
+
+html[data-design='signal'] .ui-confirm-panel {
+  border-color: var(--nx-border);
+  border-radius: 18px;
+  background: var(--nx-surface);
+  color: var(--nx-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-design='signal'] .sf-page .sf-btn,
+  html[data-design='signal'] .sf-page .sf-acct-row,
+  html[data-design='signal'] .sf-page .row-action,
+  html[data-design='signal'] .sf-page .sf-list .journal-row,
+  html[data-design='signal'] .sf-page .sf-list .row-actions {
+    transition: none;
+  }
+}

@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useAuthVisual } from './auth-visual';
+import { isSignalTheme, readTheme } from '@/lib/ui-preferences';
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -16,6 +17,7 @@ export function LoginPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [shake, setShake] = useState(false);
+  const [signalTheme] = useState(() => isSignalTheme(readTheme()));
   const visual = useAuthVisual();
 
   useEffect(() => {
@@ -71,35 +73,48 @@ export function LoginPage() {
         onSubmit={submit}
         autoComplete="off"
       >
-        <Input
-          type="email"
-          autoComplete="off"
-          aria-label="Email"
-          placeholder="Email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          required
-        />
+        <label className={signalTheme ? 'sig-auth-field' : undefined}>
+          {signalTheme ? <span>Email</span> : null}
+          <Input
+            type="email"
+            autoComplete="off"
+            aria-label="Email"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            required
+          />
+        </label>
 
-        <Input
-          type="password"
-          autoComplete="off"
-          aria-label="Пароль"
-          placeholder="Пароль"
-          value={password}
-          onChange={(event) => {
-            const next = event.target.value;
-            setPassword(next);
-            visual.setLit(next.length);
-            if (visual.state === 'error') visual.setState('idle');
-          }}
-          required
-        />
+        <label className={signalTheme ? 'sig-auth-field' : undefined}>
+          {signalTheme ? <span>Пароль</span> : null}
+          <Input
+            type="password"
+            autoComplete="off"
+            aria-label="Пароль"
+            placeholder="••••••••"
+            value={password}
+            onChange={(event) => {
+              const next = event.target.value;
+              setPassword(next);
+              visual.setLit(next.length);
+              if (visual.state === 'error') visual.setState('idle');
+            }}
+            required
+          />
+        </label>
 
         <Button className="w-full" type="submit" disabled={loading}>
           {loading ? 'Проверяем…' : 'Войти'}
         </Button>
       </form>
+
+      {signalTheme ? (
+        <div className="sig-auth-links">
+          <Link to="/reset-password">Забыли пароль?</Link>
+          <Link to="/recovery">Резервный код</Link>
+        </div>
+      ) : null}
 
       {status.data && !status.data.initialized ? (
         <div className="text-center text-sm">

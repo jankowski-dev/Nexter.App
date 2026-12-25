@@ -18,6 +18,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Decimal } from 'decimal.js';
 import { TokenGroupPicker } from './token-groups';
 import { TokenPriceChart } from './token-price-chart';
+import '../trading/signal-trading.css';
 
 function changeValueTone(value: string | null): string {
   if (!value) return 'text-zinc-500';
@@ -367,7 +368,7 @@ export function TokenDrawer({
       }
       hideCloseButton
     >
-      <div className="space-y-5">
+      <div className="st-drawer-form st-token-drawer space-y-5">
         {error ? (
           <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
             {error}

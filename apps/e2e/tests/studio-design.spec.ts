@@ -31,7 +31,6 @@ test('Signal and studio appearances toggle, persist, keep dark visuals and retur
   const email = `playwright-studio-${Date.now()}@example.com`;
 
   await page.goto('/setup');
-  await page.getByRole('button', { name: 'Открыть форму' }).click();
   await page.getByLabel('Setup token').fill(setupToken);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Пароль (минимум 12 символов)').fill(password);
@@ -206,11 +205,14 @@ test('Signal and studio appearances toggle, persist, keep dark visuals and retur
 
   const darkVisuals = await page.evaluate(() => {
     const main = document.querySelector('.signal-main') as HTMLElement | null;
-    const card = document.querySelector('#main .ui-card') as HTMLElement | null;
+    const panel = document.querySelector('#main .sig-settings-panel') as HTMLElement | null;
+    const card = document.querySelector('#main .sig-settings-panel .ui-card') as HTMLElement | null;
     const mainStyle = main ? getComputedStyle(main) : null;
+    const panelStyle = panel ? getComputedStyle(panel) : null;
     const cardStyle = card ? getComputedStyle(card) : null;
     return {
       mainBackground: mainStyle?.backgroundColor ?? '',
+      panelBackground: panelStyle?.backgroundColor ?? '',
       cardBackground: cardStyle?.backgroundColor ?? '',
       cardBorder: cardStyle?.borderTopColor ?? '',
       cardColor: cardStyle?.color ?? '',
@@ -219,7 +221,8 @@ test('Signal and studio appearances toggle, persist, keep dark visuals and retur
   });
   expect(darkVisuals.bgToken).toBe('#0e1420');
   expect(darkVisuals.mainBackground).toBe('rgb(14, 20, 32)');
-  expect(darkVisuals.cardBackground).toBe('rgb(21, 29, 43)');
+  expect(darkVisuals.panelBackground).toBe('rgb(21, 29, 43)');
+  expect(darkVisuals.cardBackground).toBe('rgba(0, 0, 0, 0)');
   expect(darkVisuals.cardBorder).toBe('rgb(38, 50, 72)');
   expect(darkVisuals.cardColor).toBe('rgb(236, 242, 255)');
 
