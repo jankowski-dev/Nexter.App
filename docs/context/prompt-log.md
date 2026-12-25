@@ -2,6 +2,12 @@
 
 Record of owner requests/batches, their interpretation and where outcomes are recorded. Gists preserve intent, not verbatim long prompts. Newest first.
 
+## 2026-12-25 — Airy Signal page-level redesign (owner feedback round)
+
+- **Request gist:** after the first Signal + Health rollout the owner rejected the result as visually unchanged («дизайн ... практически остаётся прежним») and clarified that porting the approved Airy Signal mock to every page was implied from the start: «Да, переверстывай и деплой, я это подразумевал и изначально».
+- **Interpretation:** keep Studio, Health and backend/DB intact; redesign every visible page below the shell (Dashboard, all Trading tabs + drawers, Finance, Workspace, Settings, Auth) to the approved mock with scoped Signal CSS/tokens, real API data/mutations and Russian copy; verify light/dark/390 and the full acceptance suite; take a fresh encrypted production backup, then merge and deploy autonomously.
+- **Outcome:** parallel feature work landed as `57563ac`, `a1c81e6`, `6ec573b`, `e66f96f`, `07f5551`, `de474db`, `cc7ed4b`, `df52c00`, `1bba256`, `e544817`, `983506a`, `fd61c82`; PR #415 CI green, squash-merged as `8f7f346`; Railway deployment `db8f53a3-9932-44f4-9016-8558fa5583bb` verified (`assets/index-JPHDg5tY.js` / `assets/index-DrVblT5c.css`, 68 migrations unchanged); Playwright 38/38 locally and CI; backup `nexter-2026-12-25T14-10-21-000Z.dump.enc`. Recorded in `docs/context/changelog.md`, `docs/context/current-state.md`, `docs/context/development-log.md`, `docs/decisions.md`, `docs/superpowers/specs/2026-12-25-signal-page-redesign-design.md`.
+
 ## 2026-12-25 — Integrate Airy Signal + Health section (autonomous rollout)
 
 - **Request gist:** owner approved integrating the Airy Signal template into the real app on a separate branch, keeping only Studio + Signal (Signal White/Dark) and removing other themes as clutter; add the new «Здоровье» section with real pages/data. Owner delegated autonomous staged deploys without waiting for approval, emphasized never losing or lobotomizing production data, allowed backend/DB changes, accepted that the first rollout may have bugs fixed later, and required Review before calling work done.

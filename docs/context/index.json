@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "Nexter",
-  "updatedAt": "2026-12-25T03:25:00Z",
+  "updatedAt": "2026-12-25T14:36:00Z",
   "owner": "single-owner private finance app",
   "production": {
     "url": "https://nexter.up.railway.app",
@@ -9,14 +9,14 @@
     "railwayProject": "Nexter System",
     "migrations": 68,
     "uiV2EnabledDefault": true,
-    "deploymentId": "54780a0c-aca9-4b4c-8a18-895fe78cfc59",
-    "codeCommit": "b4e721e",
-    "webBundle": "assets/index-BxV5r-5n.js",
-    "webCss": "assets/index-B3YBn2kx.css",
+    "deploymentId": "db8f53a3-9932-44f4-9016-8558fa5583bb",
+    "codeCommit": "8f7f346",
+    "webBundle": "assets/index-JPHDg5tY.js",
+    "webCss": "assets/index-DrVblT5c.css",
     "healthEnabled": true,
-    "preDeployBackup": "C:\\Users\\user\\nexter-backups\\nexter-2026-12-24T23-56-06-950Z.dump.enc",
-    "backupDumpSha256": "9b172d2357658077a147bf4f3a7166000b6052f180e8c4a3b5b6c1d68840205b",
-    "backupEncryptedSha256": "9e1818e10e124b1e442ce3220a27a8bea17154bb1739a85fc446df01b5cec249"
+    "preDeployBackup": "C:\\Users\\user\\nexter-backups\\nexter-2026-12-25T14-10-21-000Z.dump.enc",
+    "backupDumpSha256": "ffb5b632bef7a5d1179534a1eb534127a53196c4687af52f1088e0860b630822",
+    "backupEncryptedSha256": "7b27a5e3cc5a417d065d8448cdad0b5b713cbe11e4dca9cd0870bf91f19f2502"
   },
   "quickLinks": {
     "agentContract": "AGENTS.md",
@@ -34,22 +34,24 @@
     "signalCss": "apps/web/src/signal.css",
     "signalShell": "apps/web/src/app/signal-shell.tsx",
     "healthApi": "apps/api/src/modules/health-data/health-data.controller.ts",
-    "healthWeb": "apps/web/src/features/health/health-page.tsx"
+    "healthWeb": "apps/web/src/features/health/health-page.tsx",
+    "signalPageSpec": "docs/superpowers/specs/2026-12-25-signal-page-redesign-design.md"
   },
   "currentBatch": {
     "date": "2026-12-25",
-    "name": "Signal theme + Health section",
-    "plan": "docs/superpowers/plans/2026-12-25-signal-health-integration.md",
+    "name": "Airy Signal page-level redesign",
+    "plan": "docs/superpowers/specs/2026-12-25-signal-page-redesign-design.md",
     "status": "deployed and verified in production (2026-12-25)",
-    "migration": "0067_health_section (68 migrations)",
-    "preDeployBackup": "C:\\Users\\user\\nexter-backups\\nexter-2026-12-24T23-56-06-950Z.dump.enc",
-    "backupDumpSha256": "9b172d2357658077a147bf4f3a7166000b6052f180e8c4a3b5b6c1d68840205b",
-    "backupEncryptedSha256": "9e1818e10e124b1e442ce3220a27a8bea17154bb1739a85fc446df01b5cec249",
-    "rollbackDeployment": "96a9ecc4-72bc-4a6f-b1eb-53f1fe32ac01",
-    "codeCommit": "b4e721e",
-    "deploymentId": "54780a0c-aca9-4b4c-8a18-895fe78cfc59",
-    "webBundle": "assets/index-BxV5r-5n.js",
-    "webCss": "assets/index-B3YBn2kx.css"
+    "migration": "none (68 migrations unchanged)",
+    "preDeployBackup": "C:\\Users\\user\\nexter-backups\\nexter-2026-12-25T14-10-21-000Z.dump.enc",
+    "backupDumpSha256": "ffb5b632bef7a5d1179534a1eb534127a53196c4687af52f1088e0860b630822",
+    "backupEncryptedSha256": "7b27a5e3cc5a417d065d8448cdad0b5b713cbe11e4dca9cd0870bf91f19f2502",
+    "rollbackDeployment": "54780a0c-aca9-4b4c-8a18-895fe78cfc59",
+    "rollbackCodeCommit": "b4e721e",
+    "codeCommit": "8f7f346",
+    "deploymentId": "db8f53a3-9932-44f4-9016-8558fa5583bb",
+    "webBundle": "assets/index-JPHDg5tY.js",
+    "webCss": "assets/index-DrVblT5c.css"
   },
   "localFollowUp": null,
   "uiV2": {

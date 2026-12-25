@@ -54,3 +54,8 @@ Bring the owner-approved Airy Signal template into the real Nexter app on a sepa
 ## Known non-blocking follow-ups
 
 See `docs/context/known-issues.md` → «Signal / Health rollout follow-ups»: owner-timezone client `today`, Finance legacy dark CSS cleanup, neutral base CSS restoration, Health route lazy loading, Health E2E mock fidelity/direct `/health` browser test, and measurement optional-field clearing semantics.
+
+## Follow-up — Airy Signal page-level redesign (2026-12-25, deployed)
+
+- **Trigger:** owner feedback that the first rollout only changed the shell/tokens; explicit instruction to redo every page against the approved Airy Signal mock and deploy.
+- **Outcome:** separate branch `feat/signal-page-redesign`; full spec and verification evidence in `docs/superpowers/specs/2026-12-25-signal-page-redesign-design.md`; PR #415 CI green, squash-merged `8f7f346`, Railway deployment `db8f53a3-9932-44f4-9016-8558fa5583bb`, bundles `assets/index-JPHDg5tY.js` / `assets/index-DrVblT5c.css`, 68 migrations unchanged. New Signal page CSS layers are scoped under `html[data-design='signal']`; Studio and Health remain untouched. Pre-deploy encrypted backup `nexter-2026-12-25T14-10-21-000Z.dump.enc`; Playwright 38/38 locally and on CI; full `pnpm test` green (web 107/536, API 390 passed/219 skipped).
