@@ -4160,3 +4160,41 @@ html[data-design='signal'] .drawer-panel .st-token-drawer .grid-cols-5 > div {
   border-radius: var(--nx-radius-sm) !important;
   background: var(--nx-surface-2) !important;
 }
+
+@media (max-width: 760px) {
+  html[data-design='signal'][data-ui='v2'][data-ui-scope='trading-finance'] #main .st-tabs-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  html[data-design='signal'][data-ui='v2'][data-ui-scope='trading-finance']
+    #main
+    .st-tabs-row
+    > div:first-child {
+    width: 100%;
+  }
+
+  html[data-design='signal'][data-ui='v2'][data-ui-scope='trading-finance']
+    #main
+    .st-tabs-row
+    .ui-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  html[data-design='signal'][data-ui='v2'][data-ui-scope='trading-finance']
+    #main
+    .st-tabs-row
+    .ui-tab {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  html[data-design='signal'][data-ui='v2'][data-ui-scope='trading-finance'] #main .st-head-actions,
+  html[data-design='signal'][data-ui='v2'][data-ui-scope='trading-finance'] #main .st-tab-actions {
+    justify-content: flex-start;
+    width: 100%;
+  }
+}
