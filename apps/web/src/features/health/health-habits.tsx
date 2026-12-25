@@ -120,12 +120,13 @@ export function HealthHabitsPage() {
       };
       return createHealthHabit(body);
     },
-    onSuccess: (_saved, variables) => {
+    onSuccess: (saved, variables) => {
       void queryClient.invalidateQueries({ queryKey: healthKeys.habits });
       void queryClient.invalidateQueries({ queryKey: ['health', 'statistics'] });
       setEditor(null);
       setEditorError(null);
-      setFilter('active');
+      // Creating always reveals the active list; editing an archived habit keeps the archive view.
+      if (variables.mode === 'new' || saved.archivedAt === null) setFilter('active');
       notice.showSuccess(variables.mode === 'edit' ? 'Привычка сохранена' : 'Привычка создана');
     },
     onError: (error) => setEditorError(toRussianError(error, 'Не удалось сохранить привычку')),

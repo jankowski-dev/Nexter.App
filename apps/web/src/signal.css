@@ -541,6 +541,7 @@ html[data-design='signal'] .signal-topbar [role='listbox'] [role='option'][aria-
 }
 
 .signal-mobile-track {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 4px;

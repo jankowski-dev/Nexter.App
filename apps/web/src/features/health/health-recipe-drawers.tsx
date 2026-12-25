@@ -2,6 +2,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Drawer } from '@/components/ui/drawer';
 import { FilterTabs } from '@/components/ui/filter-tabs';
+import { InlineStatus } from '@/components/ui/inline-status';
 import { Input } from '@/components/ui/input';
 import { useMemo, useState } from 'react';
 import type { HealthCatalog, HealthMealSlot, HealthRecipe } from '@nexter/contracts';
@@ -21,6 +22,9 @@ export function RecipeLibraryDrawer({
   catalog,
   currentRecipeId,
   pickingRecipeId,
+  busy,
+  error,
+  onClearError,
   onClose,
   onOpenRecipe,
   onPickRecipe,
@@ -30,6 +34,9 @@ export function RecipeLibraryDrawer({
   catalog: HealthCatalog | null;
   currentRecipeId: string | null;
   pickingRecipeId: string | null;
+  busy: boolean;
+  error: string | null;
+  onClearError: () => void;
   onClose: () => void;
   onOpenRecipe: (recipeId: string) => void;
   onPickRecipe: (recipe: HealthRecipe) => void;
@@ -88,13 +95,17 @@ export function RecipeLibraryDrawer({
         </span>
       }
     >
+      {error ? <InlineStatus tone="danger">{error}</InlineStatus> : null}
       <div className="health-drawer-tools">
         <div className="health-search-wrap">
           <HealthIcon name="search" className="health-search-icon" />
           <Input
             type="search"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              onClearError();
+              setQuery(event.target.value);
+            }}
             placeholder="Поиск по рецептам и ингредиентам"
             aria-label="Поиск по рецептам"
             className="ui2-icon-input"
@@ -104,14 +115,20 @@ export function RecipeLibraryDrawer({
           <FilterTabs
             value={slotFilter}
             options={slotOptions}
-            onChange={(value) => setSlotFilter(value)}
+            onChange={(value) => {
+              onClearError();
+              setSlotFilter(value);
+            }}
             ariaLabel="Слот приёма пищи"
           />
         )}
         <FilterTabs
           value={tagFilter}
           options={tagOptions}
-          onChange={setTagFilter}
+          onChange={(value) => {
+            onClearError();
+            setTagFilter(value);
+          }}
           ariaLabel="Теги рецептов"
         />
       </div>
@@ -126,7 +143,7 @@ export function RecipeLibraryDrawer({
         <div className="health-lib-list">
           {filtered.map((recipe) => {
             const isCurrent = swapSlot !== null && recipe.id === currentRecipeId;
-            const busy = pickingRecipeId === recipe.id;
+            const picking = pickingRecipeId === recipe.id;
             return (
               <div
                 key={recipe.id}
@@ -136,6 +153,7 @@ export function RecipeLibraryDrawer({
                 <button
                   type="button"
                   className="health-lib-main"
+                  disabled={busy}
                   aria-label={`Открыть рецепт ${recipe.title}`}
                   onClick={() => onOpenRecipe(recipe.id)}
                 >
@@ -160,7 +178,7 @@ export function RecipeLibraryDrawer({
                       disabled={isCurrent || busy}
                       onClick={() => onPickRecipe(recipe)}
                     >
-                      {isCurrent ? 'Выбрано' : busy ? 'Выбираю…' : 'Выбрать'}
+                      {isCurrent ? 'Выбрано' : picking ? 'Выбираю…' : 'Выбрать'}
                     </Button>
                   ) : (
                     <Button
@@ -168,7 +186,7 @@ export function RecipeLibraryDrawer({
                       disabled={busy}
                       onClick={() => onPickRecipe(recipe)}
                     >
-                      {busy ? 'Сохраняю…' : 'В план'}
+                      {picking ? 'Сохраняю…' : 'В план'}
                     </Button>
                   )}
                 </div>
@@ -188,6 +206,7 @@ export function RecipeDrawer({
   date,
   backToLibrary,
   busy,
+  error,
   onClose,
   onBackToLibrary,
   onPutInPlan,
@@ -198,6 +217,7 @@ export function RecipeDrawer({
   date: string;
   backToLibrary: boolean;
   busy: boolean;
+  error: string | null;
   onClose: () => void;
   onBackToLibrary: () => void;
   onPutInPlan: (recipe: HealthRecipe) => void;
@@ -205,7 +225,7 @@ export function RecipeDrawer({
   const footer = recipe ? (
     <div className="health-drawer-footer">
       {backToLibrary ? (
-        <Button variant="ghost" onClick={onBackToLibrary}>
+        <Button variant="ghost" disabled={busy} onClick={onBackToLibrary}>
           <HealthIcon name="chevronLeft" />К рецептам
         </Button>
       ) : null}
@@ -228,6 +248,7 @@ export function RecipeDrawer({
       bodyClassName="health-drawer-body"
       footer={footer}
     >
+      {error ? <InlineStatus tone="danger">{error}</InlineStatus> : null}
       {!recipe ? (
         <HealthEmptyInline title="Рецепт не найден" description="Рецепт отсутствует в каталоге." />
       ) : (

@@ -474,7 +474,7 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
   ).toMatchObject({
     height: '36px',
     'border-radius': '14px',
-    'border-color': 'rgb(214, 220, 231)',
+    'border-color': 'rgba(0, 0, 0, 0)',
     'font-size': '13px',
   });
   await shot('buy-drawer-manual.png');

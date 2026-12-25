@@ -976,7 +976,7 @@ test.describe('Health section', () => {
   test('nutrition: rerolls, swaps recipes, opens recipe details and changes status', async ({
     page,
   }) => {
-    const { requests } = await installHealthMocks(page, true);
+    const { today, requests } = await installHealthMocks(page, true);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/dashboard');
     await expect(page.getByRole('link', { name: 'Здоровье' })).toBeVisible();
@@ -1002,7 +1002,7 @@ test.describe('Health section', () => {
     await expect(breakfast).toHaveAttribute('data-recipe-id', 'r-b2');
     await expect(breakfast).toContainText('Омлет с овощами');
     expect(requests).toContain(
-      'POST /api/v1/health/nutrition/days/' + todayIso() + '/slots/breakfast/reroll',
+      `POST /api/v1/health/nutrition/days/${today}/slots/breakfast/reroll`,
     );
 
     // Swap via library drawer.
@@ -1017,9 +1017,7 @@ test.describe('Health section', () => {
     await expect(library).toHaveCount(0);
     await expect(breakfast).toHaveAttribute('data-recipe-id', 'r-b1');
     await expect(breakfast).toContainText('Овсянка с ягодами');
-    expect(requests).toContain(
-      'PATCH /api/v1/health/nutrition/days/' + todayIso() + '/slots/breakfast',
-    );
+    expect(requests).toContain(`PATCH /api/v1/health/nutrition/days/${today}/slots/breakfast`);
 
     // Recipe details drawer has ingredients, steps and macros.
     await breakfast.getByRole('button', { name: 'Открыть рецепт Овсянка с ягодами' }).click();
@@ -1051,9 +1049,18 @@ test.describe('Health section', () => {
     await expect(lunch).toHaveAttribute('data-meal-status', 'planned');
     await expect(breakfast).toHaveAttribute('data-recipe-id', 'r-b2');
 
-    // Day navigation forwards/back.
+    // Day navigation forwards/back; future days are planning-only.
     await page.getByRole('button', { name: 'Следующий день' }).click();
     await expect(page.getByRole('button', { name: 'Сегодня' })).toBeEnabled();
+    await expect(page.locator('[data-health-future-note]')).toContainText(
+      'Будущий день — только планирование',
+    );
+    const futureBreakfast = page.locator('[data-meal-slot="breakfast"]');
+    await expect(futureBreakfast.getByRole('button', { name: 'Готово' })).toBeDisabled();
+    await expect(
+      futureBreakfast.getByRole('button', { name: 'Пропустить', exact: true }),
+    ).toBeDisabled();
+    await expect(futureBreakfast.getByRole('button', { name: 'Другое блюдо' })).toBeEnabled();
     expect(requests.some((entry) => entry.startsWith('GET /api/v1/health/nutrition/days/'))).toBe(
       true,
     );
@@ -1136,16 +1143,22 @@ test.describe('Health section', () => {
     await expect(page.locator('[data-light-preset]')).toHaveCount(3);
     await expect(page.getByText('Восстановление сегодня')).toBeVisible();
     await expect(page.locator('.health-recovery-card')).toHaveCount(4);
+    await expect(page.locator('[data-health-future-note]')).toContainText(
+      'Будущий день — только планирование',
+    );
     await shot(page, 'workouts-rest-1440.png');
     await page
       .locator('[data-light-preset="workout-13"]')
       .getByRole('button', { name: 'Выбрать' })
       .click();
     await expect(page.locator('.health-workout-hero')).toContainText('Прогулка быстрым шагом');
+    await expect(page.getByRole('button', { name: 'Завершить тренировку' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Пропустить', exact: true })).toBeDisabled();
+    await expect(page.locator('[data-item-id="workout-13-1"]')).toBeEnabled();
   });
 
   test('habits: create with preview, check in, archive and restore', async ({ page }) => {
-    const { requests } = await installHealthMocks(page, true);
+    const { today, requests } = await installHealthMocks(page, true);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/health/habits');
 
@@ -1186,7 +1199,7 @@ test.describe('Health section', () => {
     await expect(newCard.getByRole('button', { name: /Снять отметку сегодня/ })).toBeVisible();
     await expect(newCard).toContainText('Готово');
     expect(requests).toContain(
-      `PUT /api/v1/health/habits/cccccccc-cccc-4ccc-8ccc-000000000001/logs/${todayIso()}`,
+      `PUT /api/v1/health/habits/cccccccc-cccc-4ccc-8ccc-000000000001/logs/${today}`,
     );
 
     // Archive via editor + confirm dialog.
@@ -1207,6 +1220,19 @@ test.describe('Health section', () => {
     const archivedCard = page.locator('[data-habit-id]').filter({ hasText: 'Растяжка утром' });
     await expect(archivedCard).toBeVisible();
     await expect(archivedCard).toContainText('В архиве');
+
+    // Editing an archived habit keeps the archive tab and does not lose the card.
+    await archivedCard.getByRole('button', { name: 'Изменить привычку Растяжка утром' }).click();
+    const archivedEditor = page.getByRole('dialog', { name: 'Изменить привычку' });
+    await expect(archivedEditor).toBeVisible();
+    await archivedEditor.getByLabel('Заметка к привычке').fill('Обновлённая заметка');
+    await archivedEditor.getByRole('button', { name: 'Сохранить', exact: true }).click();
+    await expect(archivedEditor).toHaveCount(0);
+    await expect(page.getByText('Привычка сохранена')).toBeVisible();
+    await expect(page.getByRole('tab', { name: /Архив/ })).toHaveAttribute('aria-selected', 'true');
+    await expect(archivedCard).toBeVisible();
+    await expect(archivedCard).toContainText('Обновлённая заметка');
+
     await archivedCard.getByRole('button', { name: 'Восстановить' }).click();
     await expect(page.getByText('Привычка восстановлена')).toBeVisible();
     await page.getByRole('tab', { name: /Активные/ }).click();

@@ -128,12 +128,16 @@ const messages: Record<string, string> = {
   HEALTH_HABIT_FUTURE_DATE: 'Дата отметки не может быть позже сегодняшней.',
   HEALTH_HABIT_NOT_SCHEDULED: 'Привычка не запланирована на эту дату.',
   HEALTH_HABIT_SCHEDULE_EMPTY: 'Выберите хотя бы один день недели.',
+  HEALTH_MEAL_FUTURE_DATE:
+    'Будущий день — только планирование: нельзя отметить приём пищи выполненным или пропущенным.',
   HEALTH_MEAL_NO_ALTERNATIVE: 'Нет другого подходящего рецепта для этого приёма пищи.',
   HEALTH_MEAL_SLOT_INVALID: 'Некорректный приём пищи.',
   HEALTH_MEASUREMENT_FUTURE_DATE: 'Дата замера не может быть позже сегодняшней.',
   HEALTH_RANGE_TOO_LONG: 'Слишком длинный запрашиваемый диапазон.',
   HEALTH_RECIPE_NOT_FOUND: 'Рецепт не найден.',
   HEALTH_RECIPE_SLOT_MISMATCH: 'Рецепт не подходит для этого приёма пищи.',
+  HEALTH_WORKOUT_FUTURE_DATE:
+    'Будущий день — только планирование: нельзя завершить или пропустить тренировку.',
   HEALTH_WORKOUT_ITEM_NOT_FOUND: 'Упражнение не найдено.',
   HEALTH_WORKOUT_LOCKED:
     'Тренировка уже завершена или пропущена — верните её в план, чтобы менять упражнения.',

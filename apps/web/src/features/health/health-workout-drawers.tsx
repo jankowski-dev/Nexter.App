@@ -175,7 +175,12 @@ export function WorkoutPresetDrawer({
       ) : null}
       <span className="health-switch-row">
         <span>Лёгкая тренировка</span>
-        <Switch checked={light} onChange={onLightChange} label="Лёгкая тренировка" />
+        <Switch
+          checked={light}
+          onChange={onLightChange}
+          label="Лёгкая тренировка"
+          disabled={busy}
+        />
       </span>
       <span className="health-foot-spacer" />
       <Button variant="primary" disabled={busy} onClick={() => onPutOnDay(preset)}>

@@ -111,7 +111,12 @@ export function SignalShell({
     const track = mobileTrackRef.current;
     const active = mobileActiveRef.current;
     if (!track || !active) return;
-    const target = active.offsetLeft - (track.clientWidth - active.offsetWidth) / 2;
+    const trackRect = track.getBoundingClientRect();
+    const activeRect = active.getBoundingClientRect();
+    const target =
+      track.scrollLeft +
+      (activeRect.left - trackRect.left) -
+      (track.clientWidth - activeRect.width) / 2;
     const reduced =
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;

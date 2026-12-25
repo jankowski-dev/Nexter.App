@@ -175,6 +175,13 @@ export function HealthWorkoutsPage() {
     onError: (error) => notice.showError(toRussianError(error, 'Не удалось обновить упражнение')),
   });
 
+  const dayBusy =
+    rerollMutation.isPending ||
+    presetMutation.isPending ||
+    statusMutation.isPending ||
+    itemMutation.isPending;
+  const isFuture = date > today;
+
   const loading = catalogQuery.isPending || dayQuery.isPending || weekQuery.isPending;
   const loadError = catalogQuery.error ?? dayQuery.error ?? weekQuery.error;
 
@@ -282,23 +289,30 @@ export function HealthWorkoutsPage() {
     const presetDrawer = drawer?.type === 'preset' ? drawer : null;
     const presetDrawerData = presetDrawer ? (presetById.get(presetDrawer.presetId) ?? null) : null;
 
-    const updateStatus = (status: HealthWorkoutStatus) => statusMutation.mutate(status);
+    const updateStatus = (status: HealthWorkoutStatus) => {
+      if (dayBusy) return;
+      if (isFuture && status !== 'planned') return;
+      statusMutation.mutate(status);
+    };
 
     return (
       <>
         <div className="health-toolbar-row">
           <HealthDayNav date={date} today={today} onChange={setDate} />
           <div className="health-toolbar-actions">
-            <Button
-              variant="secondary"
-              disabled={rerollMutation.isPending}
-              onClick={() => rerollMutation.mutate()}
-            >
+            {isFuture ? (
+              <span className="health-future-note" data-health-future-note="true">
+                <HealthIcon name="info" className="h-3.5 w-3.5" />
+                Будущий день — только планирование
+              </span>
+            ) : null}
+            <Button variant="secondary" disabled={dayBusy} onClick={() => rerollMutation.mutate()}>
               <HealthIcon name="refresh" />
               {rerollMutation.isPending ? 'Подбираю…' : 'Другое предложение'}
             </Button>
             <Button
               variant="secondary"
+              disabled={dayBusy}
               onClick={() => {
                 setDrawerError(null);
                 setDrawer({ type: 'library' });
@@ -372,7 +386,7 @@ export function HealthWorkoutsPage() {
                   <div className="health-card-actions">
                     <Button
                       variant="primary"
-                      disabled={rerollMutation.isPending}
+                      disabled={dayBusy}
                       onClick={() => rerollMutation.mutate()}
                     >
                       <HealthIcon name="stretch" />
@@ -503,10 +517,11 @@ export function HealthWorkoutsPage() {
                         <span className="health-spacer" />
                         <Button
                           variant="info"
-                          disabled={presetMutation.isPending}
-                          onClick={() =>
-                            presetMutation.mutate({ presetId: preset.id, light: true })
-                          }
+                          disabled={dayBusy}
+                          onClick={() => {
+                            if (dayBusy) return;
+                            presetMutation.mutate({ presetId: preset.id, light: true });
+                          }}
                         >
                           <HealthIcon name="check" />
                           Выбрать
@@ -633,8 +648,6 @@ export function HealthWorkoutsPage() {
                     ) : (
                       items.map((item) => {
                         const done = Boolean(day.itemsDone[item.id]);
-                        const itemPending =
-                          itemMutation.isPending && itemMutation.variables?.itemId === item.id;
                         return (
                           <button
                             key={item.id}
@@ -646,8 +659,8 @@ export function HealthWorkoutsPage() {
                             )}
                             data-item-id={item.id}
                             aria-pressed={done}
-                            aria-disabled={locked || undefined}
-                            disabled={locked || itemPending}
+                            aria-disabled={locked || dayBusy || undefined}
+                            disabled={locked || dayBusy}
                             onClick={() => itemMutation.mutate({ itemId: item.id, done: !done })}
                           >
                             <span className="health-check-box">
@@ -666,7 +679,8 @@ export function HealthWorkoutsPage() {
                   <div className="health-card-actions">
                     <Button
                       variant={status === 'done' ? 'info' : 'primary'}
-                      disabled={status === 'done' || statusMutation.isPending}
+                      disabled={status === 'done' || dayBusy || isFuture}
+                      title={isFuture ? 'Будущий день — только планирование' : undefined}
                       onClick={() => updateStatus('done')}
                     >
                       <HealthIcon name="check" />
@@ -675,7 +689,8 @@ export function HealthWorkoutsPage() {
                     {status === 'planned' ? (
                       <Button
                         variant="ghost"
-                        disabled={statusMutation.isPending}
+                        disabled={dayBusy || isFuture}
+                        title={isFuture ? 'Будущий день — только планирование' : undefined}
                         onClick={() => updateStatus('skipped')}
                       >
                         Пропустить
@@ -683,7 +698,7 @@ export function HealthWorkoutsPage() {
                     ) : (
                       <Button
                         variant="ghost"
-                        disabled={statusMutation.isPending}
+                        disabled={dayBusy}
                         onClick={() => updateStatus('planned')}
                       >
                         Вернуть в план
@@ -731,7 +746,7 @@ export function HealthWorkoutsPage() {
           preset={presetDrawerData}
           backToLibrary={presetDrawer?.backToLibrary ?? false}
           light={presetDrawer?.light ?? false}
-          busy={presetMutation.isPending}
+          busy={dayBusy}
           error={drawerError}
           onClose={() => {
             setDrawerError(null);
@@ -742,9 +757,11 @@ export function HealthWorkoutsPage() {
             setDrawer({ type: 'library' });
           }}
           onLightChange={(next) => {
+            if (dayBusy) return;
             if (presetDrawer) setDrawer({ ...presetDrawer, light: next });
           }}
           onPutOnDay={(preset) => {
+            if (dayBusy) return;
             setDrawerError(null);
             presetMutation.mutate({ presetId: preset.id, light: presetDrawer?.light ?? false });
           }}

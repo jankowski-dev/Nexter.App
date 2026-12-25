@@ -479,7 +479,8 @@ test('Signal styles Trading and Finance, keeps dark and Studio rollback paths', 
     page.getByRole('button', { name: 'Новый актив' }).first(),
     ['height', 'background-color'],
   );
-  expect(legacyTokenButton.height).toBe('40px');
+  // Studio legacy uses its compact toolbar control (the empty-state button stays 40px).
+  expect(legacyTokenButton.height).toBe('36px');
   expect(legacyTokenButton['background-color']).not.toBe('rgb(91, 76, 240)');
 
   // Signal Dark theme

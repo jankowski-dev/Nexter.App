@@ -252,6 +252,20 @@
   text-transform: capitalize;
 }
 
+.health-future-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0 9px;
+  border-radius: 8px;
+  background: var(--h-warning-soft);
+  color: var(--h-warning-strong);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
 .health-notice {
   margin: 0;
 }
@@ -651,6 +665,14 @@
 .health-meal-main:hover .health-meal-title,
 .health-lib-main:hover .health-lib-title {
   color: var(--h-primary);
+}
+
+.health-lib-main:disabled {
+  cursor: default;
+}
+
+.health-lib-main:disabled:hover .health-lib-title {
+  color: var(--h-text);
 }
 
 .health-meal-meta {

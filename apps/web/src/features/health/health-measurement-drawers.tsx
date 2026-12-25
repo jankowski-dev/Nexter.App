@@ -245,6 +245,8 @@ function MeasurementForm({
   }
 
   const shownError = localError ?? serverError;
+  const overwriteWarning =
+    Boolean(lookupByDate(draft.date)) && (!existing || existing.date !== draft.date);
 
   return (
     <form className="health-form" onSubmit={submit} noValidate>
@@ -314,6 +316,12 @@ function MeasurementForm({
           aria-label="Заметка к замеру"
         />
       </label>
+
+      {overwriteWarning ? (
+        <InlineStatus tone="warning">
+          На выбранную дату уже есть замер — сохранение обновит его.
+        </InlineStatus>
+      ) : null}
 
       {shownError ? (
         <div role="alert">
