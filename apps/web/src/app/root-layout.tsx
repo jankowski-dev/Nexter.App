@@ -10,7 +10,7 @@ import { apiPost, fetchNotificationUnreadCount } from '@/lib/api';
 import { UNAUTHORIZED_EVENT } from '@/lib/auth-events';
 import { NotificationBell } from '@/features/notifications/notification-bell';
 import { NotificationsPanelProvider } from '@/features/notifications/notifications-panel-context';
-import { mainNavigation } from './navigation';
+import { visibleMainNavigation } from './navigation';
 import { SignalShell } from './signal-shell';
 import { useWallet, WalletProvider } from '@/lib/wallet-context';
 import { LockProvider, useAppLock } from '@/lib/app-lock';
@@ -280,6 +280,7 @@ function RootLayoutContent() {
     }
   }
 
+  const navigation = visibleMainNavigation();
   const page = (
     <div className="page-enter">
       <Ui2ScopeProvider active={ui2Scope !== null}>
@@ -325,7 +326,7 @@ function RootLayoutContent() {
                   aria-label="Основная навигация"
                   className="flex min-h-0 flex-1 flex-col items-center gap-2"
                 >
-                  {mainNavigation.map((item) => {
+                  {navigation.map((item) => {
                     const active = isSectionActive(pathname, item.to);
                     return (
                       <Link
@@ -430,7 +431,7 @@ function RootLayoutContent() {
                   className="flex flex-col gap-1 border-b border-zinc-800 bg-[#18181b] px-2 py-2 md:hidden"
                 >
                   <div className="flex gap-1 overflow-x-auto">
-                    {mainNavigation.map((item) => {
+                    {navigation.map((item) => {
                       const active = isSectionActive(pathname, item.to);
                       return (
                         <Link

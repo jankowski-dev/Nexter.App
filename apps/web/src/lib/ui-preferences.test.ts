@@ -172,14 +172,20 @@ describe('UI 2.0 stage 1 scope', () => {
     expect(isUi2Stage1Path('/settings/interface')).toBe(true);
     expect(isUi2Stage1Path('/workspace')).toBe(true);
     expect(isUi2Stage1Path('/workspace/tasks')).toBe(true);
+    expect(isUi2Stage1Path('/health')).toBe(true);
+    expect(isUi2Stage1Path('/health/nutrition')).toBe(true);
+    expect(isUi2Stage1Path('/health/statistics')).toBe(true);
     expect(isUi2Stage1Path('/trading')).toBe(false);
     expect(isUi2Stage1Path('/settingsx')).toBe(false);
     expect(isUi2Stage1Path('/workspacefoo')).toBe(false);
+    expect(isUi2Stage1Path('/healthx')).toBe(false);
   });
 
   it('activates only for v2 with the server flag on a stage 1 route', () => {
     expect(resolveUi2Scope('/settings/interface', 'v2', true)).toBe('settings-workspace');
     expect(resolveUi2Scope('/workspace/tasks', 'v2', true)).toBe('settings-workspace');
+    expect(resolveUi2Scope('/health/nutrition', 'v2', true)).toBe('settings-workspace');
+    expect(resolveUi2Scope('/health/habits', 'v2', true)).toBe('settings-workspace');
     expect(resolveUi2Scope('/workspace/tasks', 'legacy', true)).toBeNull();
     expect(resolveUi2Scope('/workspace/tasks', 'v2', false)).toBeNull();
   });

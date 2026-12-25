@@ -182,7 +182,9 @@ export function isUi2Stage1Path(pathname: string): boolean {
     pathname === '/settings' ||
     pathname.startsWith('/settings/') ||
     pathname === '/workspace' ||
-    pathname.startsWith('/workspace/')
+    pathname.startsWith('/workspace/') ||
+    pathname === '/health' ||
+    pathname.startsWith('/health/')
   );
 }
 

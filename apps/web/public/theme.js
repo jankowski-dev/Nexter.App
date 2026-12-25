@@ -42,7 +42,9 @@
         path === '/settings' ||
         path.indexOf('/settings/') === 0 ||
         path === '/workspace' ||
-        path.indexOf('/workspace/') === 0
+        path.indexOf('/workspace/') === 0 ||
+        path === '/health' ||
+        path.indexOf('/health/') === 0
       ) {
         root.dataset.uiScope = 'settings-workspace';
       } else if (

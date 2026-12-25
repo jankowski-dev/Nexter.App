@@ -8,8 +8,8 @@ import { useAppLock } from '@/lib/app-lock';
 import { useWallet } from '@/lib/wallet-context';
 import { cn } from '@/lib/utils';
 import { Link } from '@tanstack/react-router';
-import { useEffect, useState, type ReactNode } from 'react';
-import { mainNavigation } from './navigation';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { visibleMainNavigation } from './navigation';
 
 function isSectionActive(pathname: string, to: string): boolean {
   return pathname === to || pathname.startsWith(`${to}/`);
@@ -103,6 +103,23 @@ export function SignalShell({
 }) {
   const wallet = useWallet();
   const appLock = useAppLock();
+  const navigation = visibleMainNavigation();
+  const mobileTrackRef = useRef<HTMLDivElement>(null);
+  const mobileActiveRef = useRef<HTMLAnchorElement>(null);
+
+  useEffect(() => {
+    const track = mobileTrackRef.current;
+    const active = mobileActiveRef.current;
+    if (!track || !active) return;
+    const target = active.offsetLeft - (track.clientWidth - active.offsetWidth) / 2;
+    const reduced =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    track.scrollTo({
+      left: Math.max(0, target),
+      behavior: reduced ? 'auto' : 'smooth',
+    });
+  }, [pathname]);
 
   return (
     <div className="signal-app min-h-dvh">
@@ -128,7 +145,7 @@ export function SignalShell({
             aria-label="Основная навигация"
             className="signal-rail-nav flex min-h-0 flex-col items-center"
           >
-            {mainNavigation.map((item) => {
+            {navigation.map((item) => {
               const active = isSectionActive(pathname, item.to);
               return (
                 <Link
@@ -222,16 +239,17 @@ export function SignalShell({
           </header>
 
           <nav aria-label="Мобильная навигация" className="signal-mobile-nav md:hidden">
-            <div className="signal-mobile-track flex gap-1 overflow-x-auto">
-              {mainNavigation.map((item) => {
+            <div ref={mobileTrackRef} className="signal-mobile-track">
+              {navigation.map((item) => {
                 const active = isSectionActive(pathname, item.to);
                 return (
                   <Link
                     key={item.to}
+                    ref={active ? mobileActiveRef : undefined}
                     to={item.to}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'signal-mobile-item inline-flex shrink-0 items-center gap-1.5',
+                      'signal-mobile-item inline-flex items-center gap-1.5',
                       active && 'is-active',
                     )}
                   >

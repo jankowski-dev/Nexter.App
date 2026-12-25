@@ -4,6 +4,7 @@ export type NavIconName =
   | 'dashboard'
   | 'trading'
   | 'workspace'
+  | 'heart'
   | 'tasks'
   | 'testing'
   | 'crypto'
@@ -47,6 +48,12 @@ const icons: Record<NavIconName, ReactNode> = {
     <>
       <rect x="3.5" y="7.5" width="17" height="12" rx="2.5" />
       <path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M3.5 12h17M10 12v2h4v-2" />
+    </>
+  ),
+  heart: (
+    <>
+      <path d="M12 20s-7-4.2-7-9.5A4 4 0 0 1 12 8a4 4 0 0 1 7 2.5C19 15.8 12 20 12 20z" />
+      <path d="M8 12.2h2.2l1-2 1.6 4 1-2H16" />
     </>
   ),
   tasks: (
