@@ -10,7 +10,7 @@ import {
   UndoIcon,
 } from '@/components/ui/icons';
 import { formatTaskDue, isTaskOverdue } from '@/lib/tasks';
-import { useStudioDesign } from '@/lib/design';
+import { useSignalDesign, useStudioDesign } from '@/lib/design';
 import type { Task, TaskStatus } from '@nexter/contracts';
 
 export const taskStatusLabels: Record<TaskStatus, string> = {
@@ -43,6 +43,82 @@ export function TaskCompactRow({
   const overdue = isTaskOverdue(task, now);
   const done = task.status === 'done';
   const studio = useStudioDesign();
+  const signal = useSignalDesign();
+
+  if (signal) {
+    const attachments = task.attachmentCount ?? task.images.length;
+    const tone = done
+      ? 'done'
+      : task.status === 'cancelled'
+        ? 'cancelled'
+        : overdue
+          ? 'overdue'
+          : 'open';
+    return (
+      <div
+        data-task-id={task.id}
+        data-task-status={task.status}
+        data-task-overdue={overdue ? 'true' : undefined}
+        className={`ws-task-row ${done ? 'done' : ''} tone-${tone}`}
+      >
+        {onToggleStatus ? (
+          <button
+            type="button"
+            onClick={onToggleStatus}
+            disabled={busy}
+            className={`ws-check ${done ? 'on' : ''}`}
+            aria-label={done ? 'Вернуть в работу' : 'Завершить задачу'}
+            title={done ? 'Вернуть в работу' : 'Завершить'}
+          >
+            {done ? <CheckIcon className="h-3 w-3" /> : null}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          onClick={onOpen}
+          className="ws-task-row-main"
+          aria-label={`Открыть задачу ${task.title}`}
+        >
+          <span className="ws-task-row-line">
+            <span className="ws-task-row-title">{task.title}</span>
+            <span className={`ws-badge ${tone}`}>
+              {done
+                ? 'Выполнена'
+                : task.status === 'cancelled'
+                  ? 'Отменена'
+                  : overdue
+                    ? 'Просрочена'
+                    : 'Открыта'}
+            </span>
+          </span>
+          <span className="ws-task-row-meta">
+            <span className="inline-flex items-center gap-1">
+              <CalendarIcon className="h-3.5 w-3.5" />
+              {formatTaskDue(task.dueAt, task.dueHasTime)}
+            </span>
+            {attachments > 0 ? (
+              <span className="inline-flex items-center gap-1">
+                <PaperclipIcon className="h-3.5 w-3.5" />
+                {attachments}
+              </span>
+            ) : null}
+          </span>
+        </button>
+        {onDelete ? (
+          <button
+            type="button"
+            className="ws-icon-btn danger ws-task-row-del"
+            aria-label="Удалить задачу"
+            title="Удалить"
+            onClick={onDelete}
+            disabled={busy}
+          >
+            <TrashIcon />
+          </button>
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <Card

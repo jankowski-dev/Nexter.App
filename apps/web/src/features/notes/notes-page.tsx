@@ -7,7 +7,7 @@ import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { fetchNotes, updateNote } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
 import { formatDate } from '@/lib/format';
-import { useStudioDesign } from '@/lib/design';
+import { useSignalDesign, useStudioDesign } from '@/lib/design';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import type { Note } from '@nexter/contracts';
@@ -60,6 +60,7 @@ export function NotesPage({
 }) {
   const queryClient = useQueryClient();
   const studio = useStudioDesign();
+  const signal = useSignalDesign();
   const [filter, setFilter] = useState<NoteFilter>('all');
   const [sort, setSort] = useState<NoteSort>('updated');
   const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
@@ -85,6 +86,7 @@ export function NotesPage({
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['notes'] });
+    void queryClient.invalidateQueries({ queryKey: ['ws-counts'] });
   };
 
   const pinMutation = useMutation({
@@ -118,8 +120,21 @@ export function NotesPage({
     setDirection('asc');
   }
 
+  const filterTabs = (
+    <FilterTabs
+      value={filter}
+      onChange={setFilter}
+      ariaLabel="Фильтр заметок"
+      className={signal ? 'ws-filters' : undefined}
+      options={noteFilters.map((item) => ({
+        ...item,
+        icon: noteFilterIcons[item.value],
+      }))}
+    />
+  );
+
   return (
-    <div className="space-y-4">
+    <div className={signal ? 'ws-section' : 'space-y-4'}>
       <WorkspaceHeader
         search={search}
         onSearch={onSearch}
@@ -128,6 +143,7 @@ export function NotesPage({
         onSort={changeSort}
         view={view}
         onView={setView}
+        filter={signal ? filterTabs : undefined}
       />
       <WorkspaceToolbar
         sectionTabs={sectionTabs}
@@ -136,15 +152,7 @@ export function NotesPage({
         action={<Button onClick={() => setDrawer({ note: null })}>Новая заметка</Button>}
       />
 
-      <FilterTabs
-        value={filter}
-        onChange={setFilter}
-        ariaLabel="Фильтр заметок"
-        options={noteFilters.map((item) => ({
-          ...item,
-          icon: noteFilterIcons[item.value],
-        }))}
-      />
+      {signal ? null : filterTabs}
 
       {error ? (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
@@ -160,7 +168,91 @@ export function NotesPage({
         />
       ) : null}
 
-      {!notes.isPending && !notes.isError ? (
+      {!notes.isPending && !notes.isError && signal ? (
+        <div
+          className={
+            view === 'grid' ? 'notes-collection ws-notes-grid' : 'notes-collection ws-notes-list'
+          }
+        >
+          {sortedRows.length === 0 ? (
+            <div className="ws-empty">
+              <b>Заметок нет</b>
+              <span>Создайте первую заметку или измените фильтр.</span>
+            </div>
+          ) : null}
+          {sortedRows.map((note) => {
+            const plain = note.body
+              .replace(/^#{1,6}\s+/gm, '')
+              .replace(/\*\*([^*]+)\*\*/g, '$1')
+              .replace(/[*_`>#-]/g, ' ')
+              .replace(/\s+/g, ' ')
+              .trim();
+            const excerpt = plain.length > 170 ? `${plain.slice(0, 168).trimEnd()}…` : plain;
+            const attachmentCount = Math.max(
+              note.attachmentCount,
+              note.audioCount + note.fileCount,
+            );
+            const fileChips = Math.max(0, attachmentCount - note.audioCount);
+            return (
+              <article
+                key={note.id}
+                className={`ws-note-card ${note.pinned ? 'pinned' : ''} ${
+                  view === 'grid' ? 'in-grid' : ''
+                }`}
+                onClick={() => setDrawer({ note })}
+              >
+                <span className="ws-note-glyph">
+                  <NotebookIcon className="h-5 w-5" />
+                </span>
+                <div className="ws-note-open">
+                  <div className="ws-note-line">
+                    <span className="ws-note-title">{note.title}</span>
+                    {note.pinned ? <span className="ws-badge pinned">Закреплена</span> : null}
+                  </div>
+                  {excerpt ? <span className="ws-note-excerpt">{excerpt}</span> : null}
+                  <div className="ws-note-meta">
+                    <span className="ws-note-dates">
+                      Создана {formatDate(note.createdAt)} · обновлена {formatDate(note.updatedAt)}
+                    </span>
+                    {note.audioCount > 0 ? (
+                      <span className="ws-att-chip audio">
+                        <AudioIcon className="h-3 w-3" /> {note.audioCount}
+                      </span>
+                    ) : null}
+                    {fileChips > 0 ? (
+                      <span className="ws-att-chip">
+                        <PaperclipIcon className="h-3 w-3" /> {fileChips}
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+                <div className="ws-note-actions" onClick={(event) => event.stopPropagation()}>
+                  <button
+                    type="button"
+                    className={`ws-icon-btn ${note.pinned ? 'on' : ''}`}
+                    aria-label={note.pinned ? 'Открепить заметку' : 'Закрепить заметку'}
+                    title={note.pinned ? 'Открепить' : 'Закрепить'}
+                    onClick={() => pinMutation.mutate(note)}
+                  >
+                    <BookmarkIcon filled={note.pinned} className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    className="ws-icon-btn danger"
+                    aria-label="Удалить заметку"
+                    title="Удалить"
+                    onClick={() => setDeleteTarget(note)}
+                  >
+                    <TrashIcon className="h-4 w-4" />
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : null}
+
+      {!notes.isPending && !notes.isError && !signal ? (
         <div
           className={
             view === 'grid'

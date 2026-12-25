@@ -2,6 +2,7 @@ import { FilterTabs } from '@/components/ui/filter-tabs';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { fetchFinanceStatistics } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
+import { useSignalDesign } from '@/lib/design';
 import { pluralizeRu } from '@/lib/format';
 import { useQuery } from '@tanstack/react-query';
 import { Decimal } from 'decimal.js';
@@ -67,10 +68,12 @@ function StatsChart({
   buckets,
   preset,
   bucketKind,
+  signal = false,
 }: {
   buckets: FinanceStatisticsBucket[];
   preset: FinanceStatisticsPreset;
   bucketKind: 'day' | 'month';
+  signal?: boolean;
 }) {
   const [hovered, setHovered] = useState<number | null>(null);
   const W = 820;
@@ -131,21 +134,23 @@ function StatsChart({
           return (
             <g key={bucket.key}>
               <rect
+                className="sf-bar-inc"
                 x={center - gap / 2 - barW}
                 y={y(income)}
                 width={barW}
                 height={incomeH}
                 rx="4"
-                fill="#0b9f6e"
+                fill={signal ? '#1f4fff' : '#0b9f6e'}
                 opacity={hovered === null || hovered === index ? 1 : 0.55}
               />
               <rect
+                className="sf-bar-exp"
                 x={center + gap / 2}
                 y={y(expense)}
                 width={barW}
                 height={expenseH}
                 rx="4"
-                fill="#e11d48"
+                fill={signal ? '#e14b63' : '#e11d48'}
                 opacity={hovered === null || hovered === index ? 1 : 0.55}
               />
               <text
@@ -207,6 +212,7 @@ function StatsChart({
 }
 
 export function FinanceStatistics({ categories }: { categories: FinanceCategory[] }) {
+  const signal = useSignalDesign();
   const [preset, setPreset] = useState<FinanceStatisticsPreset>('month');
   const [anchor] = useState(todayIso);
   const stats = useQuery({
@@ -324,8 +330,8 @@ export function FinanceStatistics({ categories }: { categories: FinanceCategory[
   ];
 
   return (
-    <div className="stack">
-      <div className="stats-period-bar">
+    <div className={signal ? 'stack sf-stats' : 'stack'}>
+      <div className={signal ? 'stats-period-bar sf-period-bar' : 'stats-period-bar'}>
         <FilterTabs
           value={preset}
           onChange={setPreset}
@@ -346,7 +352,7 @@ export function FinanceStatistics({ categories }: { categories: FinanceCategory[
         </div>
       </div>
 
-      <div className="kpi-grid">
+      <div className={signal ? 'kpi-grid sf-grid-4' : 'kpi-grid'}>
         <article className="card kpi-card green">
           <div className="kpi-head">
             <span className="kpi-label">
@@ -412,7 +418,7 @@ export function FinanceStatistics({ categories }: { categories: FinanceCategory[
         </article>
       </div>
 
-      <div className="metrics-strip">
+      <div className={signal ? 'metrics-strip sf-grid-4 sf-metrics-grid' : 'metrics-strip'}>
         {metricCells.map((cell) => (
           <div className="metric-cell" key={cell.label}>
             <div className="metric-label">
@@ -431,13 +437,19 @@ export function FinanceStatistics({ categories }: { categories: FinanceCategory[
             title="Доходы и расходы"
             subtitle={`${rangeLabel} · ${data.bucketKind === 'month' ? 'по месяцам' : preset === 'month' ? 'по неделям месяца' : 'по дням'}`}
           />
-          <StatsChart buckets={data.buckets} preset={preset} bucketKind={data.bucketKind} />
+          <StatsChart
+            buckets={data.buckets}
+            preset={preset}
+            bucketKind={data.bucketKind}
+            signal={signal}
+          />
           <div className="chart-legend">
             <span>
-              <i style={{ background: '#0b9f6e' }} /> Доходы
+              <i style={{ background: signal ? 'var(--sf-income, #1f4fff)' : '#0b9f6e' }} /> Доходы
             </span>
             <span>
-              <i style={{ background: '#e11d48' }} /> Расходы
+              <i style={{ background: signal ? 'var(--sf-expense, #e14b63)' : '#e11d48' }} />{' '}
+              Расходы
             </span>
             <span style={{ marginLeft: 'auto' }}>
               {comparisonLabel
@@ -454,7 +466,11 @@ export function FinanceStatistics({ categories }: { categories: FinanceCategory[
             title="Структура расходов"
             subtitle={rangeLabel}
           />
-          <FinanceCategoryList items={breakdown} emptyText="За период расходов нет" />
+          <FinanceCategoryList
+            items={breakdown}
+            emptyText="За период расходов нет"
+            variant={signal ? 'signal' : 'default'}
+          />
         </article>
       </div>
 

@@ -83,12 +83,36 @@ export function FinanceMonthStepper({
 export function FinanceCategoryList({
   items,
   emptyText = 'За период нет расходов',
+  variant = 'default',
 }: {
   items: readonly FinanceExpenseBreakdownItem[];
   emptyText?: string;
+  variant?: 'default' | 'signal';
 }) {
   if (items.length === 0) {
     return <div className="empty-state">{emptyText}</div>;
+  }
+
+  if (variant === 'signal') {
+    return (
+      <div className="sf-cat-list">
+        {items.map((item) => (
+          <div className="sf-cat-row" key={item.key}>
+            <i className="sf-cat-dot" style={{ background: item.hex }} />
+            <span className="sf-cat-name">{item.name}</span>
+            <span className="sf-cat-bar">
+              <i
+                style={{
+                  width: `${Math.max(3, Math.min(100, item.percent))}%`,
+                  background: item.hex,
+                }}
+              />
+            </span>
+            <span className="sf-cat-val">{financeMoney(item.amountBase, 'BYN')}</span>
+          </div>
+        ))}
+      </div>
+    );
   }
 
   return (
