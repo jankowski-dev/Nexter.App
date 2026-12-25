@@ -102,7 +102,7 @@ export function CommandTradingCard({ summary }: { summary: CommandPortfolioSumma
           : 'text-zinc-500';
 
   return (
-    <Card className="toc-card toc-summary-card toc-trading-card toc-summary-card--manual">
+    <Card className="toc-card st-card st-card--ice toc-summary-card toc-trading-card toc-summary-card--manual">
       <CommandCardHeader
         icon={<CalculatorIcon className="h-[18px] w-[18px]" />}
         tone="primary"
@@ -257,7 +257,7 @@ export function CommandBotsCard({
 
   return (
     <Card
-      className="toc-card toc-summary-card toc-bots-card toc-summary-card--bots"
+      className="toc-card st-card st-card--lav toc-summary-card toc-bots-card toc-summary-card--bots"
       aria-busy={loading || undefined}
     >
       <CommandCardHeader
