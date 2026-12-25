@@ -127,9 +127,9 @@ test('UI 2.0 covers Dashboard, Robots, Sandbox, Import, trade detail, borderless
     console.log('BOT_CREATE_FAILED', botResponse.status(), await botResponse.text());
   }
 
-  await page.goto('/settings/interface');
-  await page.getByRole('button', { name: 'Включить UI 2.0', exact: true }).click();
+  // Signal White is the default theme and always runs on UI 2.0.
   const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-design', 'signal');
   await expect(html).toHaveAttribute('data-ui', 'v2');
 
   // Dashboard

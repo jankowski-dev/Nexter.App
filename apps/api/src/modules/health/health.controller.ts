@@ -1,6 +1,7 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Req, Res } from '@nestjs/common';
 import { ApiOkResponse, ApiServiceUnavailableResponse, ApiTags } from '@nestjs/swagger';
 import type { HealthResponse, ReadinessResponse } from '@nexter/contracts';
+import type { FastifyReply, FastifyRequest } from 'fastify';
 import { Public } from '../auth/public.decorator';
 import { HealthService } from './health.service';
 
@@ -12,8 +13,14 @@ export class HealthController {
 
   @Get('health')
   @ApiOkResponse({ description: 'Liveness probe' })
-  getHealth(): HealthResponse {
-    return this.healthService.liveness();
+  getHealth(@Req() request: FastifyRequest, @Res() reply: FastifyReply): HealthResponse | void {
+    const acceptHeader = request.headers.accept ?? '';
+    const accept = Array.isArray(acceptHeader) ? acceptHeader.join(',') : acceptHeader;
+    if (accept.toLowerCase().includes('text/html')) {
+      void reply.redirect('/health/nutrition', 302);
+      return;
+    }
+    void reply.send(this.healthService.liveness());
   }
 
   @Get('ready')

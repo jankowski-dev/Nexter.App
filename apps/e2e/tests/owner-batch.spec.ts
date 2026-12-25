@@ -135,10 +135,10 @@ test('owner batch: finance modal concepts, capital settings, journal entry drawe
   });
   expect(buy.status(), await buy.text()).toBe(201);
 
-  await page.goto('/settings/interface');
-  await page.getByRole('button', { name: 'Включить UI 2.0', exact: true }).click();
   const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-design', 'signal');
   await expect(html).toHaveAttribute('data-ui', 'v2');
+  await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
 
   // Finance overview cleanup + quick actions.
   await page.goto('/finance');

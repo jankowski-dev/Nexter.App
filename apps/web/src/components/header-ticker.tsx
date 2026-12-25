@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { fetchMarketTicker } from '@/lib/api';
 import { formatPct, formatPrice, pnlTone } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import type { MarketTickerItem } from '@nexter/contracts';
 
 export function tickerLabel(item: MarketTickerItem): string {
   return `${item.symbol} ${formatPrice(item.priceUsd)} [${formatPct(item.change24hPct)}]`;
 }
 
-export function HeaderTicker() {
+export function HeaderTicker({ className }: { className?: string } = {}) {
   const query = useQuery({
     queryKey: ['market-ticker'],
     queryFn: fetchMarketTicker,
@@ -23,7 +24,7 @@ export function HeaderTicker() {
   return (
     <div
       aria-label="Курсы криптовалют"
-      className="hidden min-w-0 flex-1 items-center overflow-hidden lg:flex"
+      className={cn('hidden min-w-0 flex-1 items-center overflow-hidden lg:flex', className)}
     >
       <div className="ticker-track flex w-max items-center gap-6">
         {[0, 1].map((copy) => (

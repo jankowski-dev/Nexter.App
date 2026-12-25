@@ -95,8 +95,7 @@ test('Trading tab switches stay fast, reuse auth and avoid duplicate page fetche
   test.setTimeout(120_000);
   await setupOwner(page);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/settings/interface');
-  await page.getByRole('button', { name: 'Включить UI 2.0', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-design', 'signal');
   await expect(page.locator('html')).toHaveAttribute('data-ui', 'v2');
 
   await page.goto('/trading');

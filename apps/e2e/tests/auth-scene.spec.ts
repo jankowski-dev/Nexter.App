@@ -151,10 +151,10 @@ test('auth scene reveals the form without motion when reduced motion is preferre
   expect(animation).toBe('none');
 });
 
-test('auth panel stays light and keeps gradient CTA under persisted dark and studio themes', async ({
+test('auth panel stays light and keeps gradient CTA under persisted Signal Dark and Studio themes', async ({
   page,
 }) => {
-  await page.addInitScript(() => localStorage.setItem('nexter-theme', 'dark'));
+  await page.addInitScript(() => localStorage.setItem('nexter-theme', 'signal-dark'));
   await page.goto('/login');
   await page.getByRole('button', { name: 'Открыть форму' }).click();
   await waitForPanelOpen(page);

@@ -63,8 +63,8 @@ const statements = [
   `grant usage on schema public to ${quoteIdent(appUser)};`,
   `grant select, insert, update, delete on all tables in schema public to ${quoteIdent(appUser)};`,
   `revoke update, delete on audit_log from ${quoteIdent(appUser)};`,
-  `revoke delete on users, settings, accounts, assets, chains, imports, watchlist, swap_orders, swap_events, token_approvals, external_api_calls, watched_addresses, indexed_transfers, reconciliation_runs, reconciliation_items, vault_configs, vault_items, tasks, notes, habits, market_quotes, ai_settings, audio_notes, note_audio, market_history, ai_profiles, ai_profile_tokens, ai_service_configs, ai_pipeline_runs, ai_jobs, ai_artifacts, ai_candidates, ai_reports, ai_usage, market_candles, sandbox_tokens, sandbox_candles, sandbox_replays, strategy_presets, viber_notifications, portfolio_equity_points from ${quoteIdent(appUser)};`,
-  `revoke update on vault_configs from ${quoteIdent(appUser)};`,
+  `revoke delete on users, settings, accounts, assets, chains, imports, watchlist, swap_orders, swap_events, token_approvals, external_api_calls, watched_addresses, indexed_transfers, reconciliation_runs, reconciliation_items, vault_configs, vault_items, tasks, notes, habits, market_quotes, ai_settings, audio_notes, note_audio, market_history, ai_profiles, ai_profile_tokens, ai_service_configs, ai_pipeline_runs, ai_jobs, ai_artifacts, ai_candidates, ai_reports, ai_usage, market_candles, sandbox_tokens, sandbox_candles, sandbox_replays, strategy_presets, viber_notifications, portfolio_equity_points, health_profiles, health_meal_plan_entries, health_workout_days from ${quoteIdent(appUser)};`,
+  `revoke update on vault_configs, health_habit_logs from ${quoteIdent(appUser)};`,
   `grant usage, select on all sequences in schema public to ${quoteIdent(appUser)};`,
   `revoke update on indexed_transfers, reconciliation_items from ${quoteIdent(appUser)};`,
   `alter default privileges in schema public grant select, insert, update, delete on tables to ${quoteIdent(appUser)};`,
@@ -138,6 +138,9 @@ try {
         'strategy_presets',
         'viber_notifications',
         'portfolio_equity_points',
+        'health_profiles',
+        'health_meal_plan_entries',
+        'health_workout_days',
       ],
     ],
   );
@@ -152,7 +155,7 @@ try {
   const updateCheck = await client.query(
     `select table_name, has_table_privilege($1, 'public.' || table_name, 'update') as can_update
      from unnest($2::text[]) as table_name`,
-    [appUser, ['indexed_transfers', 'reconciliation_items', 'vault_configs']],
+    [appUser, ['indexed_transfers', 'reconciliation_items', 'vault_configs', 'health_habit_logs']],
   );
   const updateAllowed = updateCheck.rows
     .filter((row) => row.can_update)

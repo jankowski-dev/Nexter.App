@@ -171,9 +171,9 @@ test('finance accounts, operations, transfers and overview through the UI', asyn
     categoryDialog.getByRole('button', { name: 'Цвет категории: Зелёный' }),
   ).toBeVisible();
   await categoryDialog.getByRole('button', { name: 'Сохранить' }).click();
-  await expect(page.getByText('Проверка цвета')).toBeVisible();
-
-  const categoryRow = page.getByText('Проверка цвета').locator('xpath=ancestor::div[1]');
+  await expect(categoryDialog).toHaveCount(0);
+  const categoryRow = page.locator('.category-manage-row').filter({ hasText: 'Проверка цвета' });
+  await expect(categoryRow).toBeVisible();
   await categoryRow.getByRole('button', { name: 'Изменить' }).click();
   const editCategoryDialog = page.getByRole('dialog');
   await editCategoryDialog.getByRole('button', { name: 'Цвет категории: Зелёный' }).click();
@@ -183,7 +183,8 @@ test('finance accounts, operations, transfers and overview through the UI', asyn
   await editCategoryDialog.getByRole('button', { name: 'Цвет категории: Зелёный' }).click();
   await editCategoryDialog.getByRole('option', { name: 'Красный' }).click();
   await editCategoryDialog.getByRole('button', { name: 'Сохранить' }).click();
-  await expect(page.getByText('Проверка цвета')).toBeVisible();
+  await expect(editCategoryDialog).toHaveCount(0);
+  await expect(categoryRow).toBeVisible();
 
   await page
     .locator('[aria-label="Разделы финансов"]')

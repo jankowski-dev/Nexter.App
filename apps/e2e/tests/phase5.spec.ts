@@ -241,13 +241,16 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(page.getByText('Капитал', { exact: true })).toBeVisible();
   await expect(page.getByText('Средний расход', { exact: true })).toBeVisible();
   await page.goto('/settings/interface');
-  await page.getByRole('button', { name: 'Тёмная', exact: true }).click();
+  await page.getByRole('button', { name: 'Signal Dark', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-design', 'signal');
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Интерфейс и поведение' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.getByRole('button', { name: 'Светлая', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-design', 'signal');
+  await page.getByRole('button', { name: 'Signal', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('html')).toHaveAttribute('data-design', 'signal');
   await page.goto('/dashboard');
   await expect(
     page.getByRole('progressbar', { name: 'Выполнение задач на сегодня' }),
@@ -350,11 +353,12 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await page.goto('/trading');
   await expect(page.getByRole('heading', { name: 'Trading' })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Обзор' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByText('Портфель по токенам')).toBeVisible();
+  await expect(page.locator('.toc-summary-card--manual')).toContainText('Ручная торговля');
+  await expect(page.getByText('Позиции и ордера')).toBeVisible();
   await expect(page.getByText('Кол-во').first()).toBeVisible();
   const basedRow = page.getByRole('button', { name: /ордера BASED/ });
-  await expect(basedRow.getByRole('button', { name: 'Купить' })).toBeVisible();
-  await basedRow.getByRole('button', { name: 'Купить' }).click();
+  await expect(basedRow.getByRole('button', { name: 'Купить BASED' })).toBeVisible();
+  await basedRow.getByRole('button', { name: 'Купить BASED' }).click();
   await expect(page.getByRole('heading', { name: 'Создание ордера' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -363,21 +367,26 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   const secondOrder = page.getByRole('button', { name: 'Ордер BASED №2', exact: true });
   await expect(firstOrder).toBeVisible();
   await expect(secondOrder).toBeVisible();
-  await expect(firstOrder.getByText('Курс покупки')).toBeVisible();
-  await expect(firstOrder.getByText('Токены')).toBeVisible();
-  await expect(firstOrder.getByText(/^[+-]\d+,\d{2}%$/)).toBeVisible();
+  await expect(firstOrder.getByText('Средняя', { exact: true })).toBeVisible();
+  await expect(firstOrder.getByText('Кол-во', { exact: true })).toBeVisible();
+  await expect(firstOrder.locator('.toc-order-pl small')).toHaveText(/^[+-]\d+,\d{2}%$/);
   await expect(page.getByText('% всех сделок')).toHaveCount(0);
   await expect(page.getByText('График стоимости')).toHaveCount(0);
 
   await page.setViewportSize({ width: 1920, height: 1080 });
   await expect(firstOrder.getByText('Текущий курс')).toHaveCount(0);
-  const buyBox = await basedRow.getByRole('button', { name: 'Купить' }).boundingBox();
-  const sellBox = await firstOrder.getByRole('button', { name: 'Продать' }).boundingBox();
+  const buyBox = await basedRow
+    .getByRole('button', { name: 'Закрыть BASED', exact: true })
+    .boundingBox();
+  const sellBox = await firstOrder
+    .getByRole('button', { name: 'Закрыть ордер BASED №1', exact: true })
+    .boundingBox();
   if (!buyBox || !sellBox) throw new Error('Action button is not visible');
+  // The order action button aligns with the token row close control (both reserve chevron space).
   expect(Math.abs(buyBox.x + buyBox.width - (sellBox.x + sellBox.width))).toBeLessThan(2);
 
   await page.setViewportSize({ width: 1440, height: 900 });
-  await firstOrder.getByRole('button', { name: 'Продать' }).click();
+  await firstOrder.getByRole('button', { name: 'Закрыть ордер BASED №1', exact: true }).click();
   const singleSellDrawer = page.getByRole('dialog').last();
   await expect(singleSellDrawer.getByRole('heading', { name: 'Закрытие ордера' })).toBeVisible();
   await page.keyboard.press('Escape');
@@ -428,8 +437,8 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(page.getByText('Автоматическая торговля')).toBeVisible();
   await expect(page.getByTestId('pl-today-manual')).toBeVisible();
   await expect(page.getByTestId('pl-today-bots')).toBeVisible();
-  await expect(page.getByText('Активные ордера')).toBeVisible();
-  await expect(page.getByText('Запущенные роботы')).toBeVisible();
+  await expect(page.locator('.toc-summary-card--manual')).toContainText('Активных ордеров');
+  await expect(page.locator('.toc-summary-card--bots')).toContainText('Роботов в работе');
   await page.getByRole('tab', { name: 'Токены', exact: true }).click();
   await expect(page.getByRole('tab', { name: /^Избранное/ })).toHaveAttribute(
     'aria-selected',
@@ -570,12 +579,11 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(page.getByRole('switch', { name: 'Показать архивные токены' })).toHaveCount(0);
 
   await page.goto('/workspace/tasks');
-  await expect(page.getByRole('tab', { name: 'Задачи', exact: true })).toHaveAttribute(
+  const workspaceTabs = page.getByRole('tablist', { name: 'Разделы рабочего пространства' });
+  await expect(workspaceTabs.getByRole('tab')).toHaveCount(4);
+  await expect(workspaceTabs.getByRole('tab', { name: 'Задачи', exact: true })).toHaveAttribute(
     'aria-selected',
     'true',
-  );
-  await expect(page.getByRole('tab', { name: 'Задачи', exact: true }).locator('svg')).toHaveCount(
-    1,
   );
   await expect(page.getByPlaceholder('Введите запрос для поиска')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Плитка' })).toHaveAttribute(

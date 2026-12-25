@@ -33,7 +33,7 @@ export function SegmentedControl<T extends string>({
   size?: 'sm' | 'md';
   stretch?: boolean;
   tone?: 'emerald' | 'amber' | 'sky' | 'rose';
-  variant?: 'default' | 'underline' | 'studio' | 'financial' | 'financialPill';
+  variant?: 'default' | 'underline' | 'studio';
   className?: string;
   buttonClassName?: string;
 }) {
@@ -50,45 +50,33 @@ export function SegmentedControl<T extends string>({
     default: 'rounded-xl border border-zinc-200 bg-zinc-50 p-1',
     underline: 'gap-6 border-b border-zinc-200/70 p-0',
     studio: 'rounded-full border border-zinc-200/70 bg-white p-1 shadow-sm',
-    financial: 'gap-7 border-b border-[#eceaf3] p-0',
-    financialPill: 'gap-1 rounded-full bg-[#f6f4fb] p-1',
   }[resolvedVariant];
   const buttonSize =
     resolvedVariant === 'underline'
       ? 'rounded-none px-0 py-2 text-[15px]'
-      : resolvedVariant === 'financial'
-        ? 'rounded-none px-0 py-3 text-lg'
-        : size === 'sm'
-          ? 'px-2.5 py-1 text-xs'
-          : 'px-3 py-1.5 text-[15px]';
+      : size === 'sm'
+        ? 'px-2.5 py-1 text-xs'
+        : 'px-3 py-1.5 text-[15px]';
   const buttonShape =
-    resolvedVariant === 'underline' || resolvedVariant === 'financial'
+    resolvedVariant === 'underline'
       ? 'rounded-none'
-      : resolvedVariant === 'studio' || resolvedVariant === 'financialPill'
+      : resolvedVariant === 'studio'
         ? 'rounded-full'
         : 'rounded-lg';
   const activeClass =
     resolvedVariant === 'underline'
       ? '-mb-px border-b-2 border-[var(--accent)] font-medium text-zinc-900'
-      : resolvedVariant === 'financial'
-        ? '-mb-px border-b-2 border-[#6d4aff] font-medium text-[#2f3440]'
-        : resolvedVariant === 'studio'
-          ? tone === 'rose'
-            ? 'bg-negative-soft font-medium text-negative'
-            : 'bg-[#f1edff] font-medium text-[#5b21b6] ring-1 ring-[#ddd3ff]'
-          : resolvedVariant === 'financialPill'
-            ? 'rounded-full bg-white font-medium text-[#6d4aff] shadow-sm'
-            : activeTone;
+      : resolvedVariant === 'studio'
+        ? tone === 'rose'
+          ? 'bg-negative-soft font-medium text-negative'
+          : 'bg-[#f1edff] font-medium text-[#5b21b6] ring-1 ring-[#ddd3ff]'
+        : activeTone;
   const inactiveClass =
     resolvedVariant === 'underline'
       ? '-mb-px border-b-2 border-transparent text-zinc-500 hover:text-zinc-900'
-      : resolvedVariant === 'financial'
-        ? '-mb-px border-b-2 border-transparent text-[#8a8a93] hover:text-[#2f3440]'
-        : resolvedVariant === 'studio'
-          ? 'text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900'
-          : resolvedVariant === 'financialPill'
-            ? 'text-[#8a8a93] hover:text-[#2f3440]'
-            : 'text-zinc-500 hover:bg-white hover:text-zinc-900';
+      : resolvedVariant === 'studio'
+        ? 'text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900'
+        : 'text-zinc-500 hover:bg-white hover:text-zinc-900';
 
   return (
     <div

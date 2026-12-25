@@ -2410,6 +2410,11 @@ export class SwapService {
       });
     }
 
+    // Preserve the caller's selection order so multi-group closes and audit/detail
+    // output stay deterministic across database query plans.
+    const orderIndex = new Map(closeGroupIds.map((id, index) => [id, index]));
+    rows.sort((a, b) => (orderIndex.get(a.id) ?? 0) - (orderIndex.get(b.id) ?? 0));
+
     const now = new Date();
     const nowSeconds = Math.floor(Date.now() / 1000);
     const activeStatusCondition = or(

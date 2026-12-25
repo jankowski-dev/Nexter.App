@@ -7,6 +7,7 @@ export * from './audit';
 export * from './finance';
 export * from './files';
 export * from './habits';
+export * from './health-data';
 export * from './imports';
 export * from './market';
 export * from './notes';

@@ -10,6 +10,7 @@ import { HealthModule } from './modules/health/health.module';
 import { FinanceModule } from './modules/finance/finance.module';
 import { FilesModule } from './modules/files/files.module';
 import { HabitsModule } from './modules/habits/habits.module';
+import { HealthDataModule } from './modules/health-data/health-data.module';
 import { ImportsModule } from './modules/imports/imports.module';
 import { NotesModule } from './modules/notes/notes.module';
 import { PendingOrdersModule } from './modules/pending-orders/pending-orders.module';
@@ -44,6 +45,7 @@ import { loggerModule } from './shared/logging/logger.module';
     FinanceModule,
     FilesModule,
     HabitsModule,
+    HealthDataModule,
     WatchlistModule,
     NotesModule,
     PendingOrdersModule,

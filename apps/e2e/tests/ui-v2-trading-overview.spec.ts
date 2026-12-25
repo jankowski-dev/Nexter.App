@@ -192,10 +192,9 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   ).toBe(201);
   await setPrice(link!.id, '1.50');
 
-  // Enable UI 2.0 and open Trading Overview.
-  await page.goto('/settings/interface');
-  await page.getByRole('button', { name: 'Включить UI 2.0', exact: true }).click();
+  // Signal White is the default theme (UI 2.0 always on); open Trading Overview.
   const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-design', 'signal');
   await expect(html).toHaveAttribute('data-ui', 'v2');
 
   await page.goto('/trading');
@@ -500,7 +499,7 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
     const style = getComputedStyle(element);
     return { width: style.width, height: style.height, radius: style.borderRadius };
   });
-  expect(tokenBuySize).toMatchObject({ width: '28px', height: '28px', radius: '8px' });
+  expect(tokenBuySize).toMatchObject({ width: '28px', height: '28px', radius: '10px' });
   await tokenBuy.click();
   await expect(
     page.getByRole('dialog').last().getByRole('heading', { name: 'Создание ордера' }),
@@ -570,13 +569,34 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   await mobileBuy.scrollIntoViewIfNeeded();
   await expect(mobileBuy).toBeInViewport();
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-  const mobileBotsTitle = await page
-    .locator('.toc-summary-card--bots .toc-card-title')
-    .boundingBox();
-  const mobileBotsLink = await page.locator('.toc-summary-card--bots .toc-link').boundingBox();
+  const botsCard = page.locator('.toc-summary-card--bots');
+  const mobileBotsTitle = await botsCard.locator('.toc-card-title').boundingBox();
+  const mobileBotsLink = await botsCard.locator('.toc-link').boundingBox();
+  const mobileBotsCard = await botsCard.boundingBox();
   expect(mobileBotsTitle).not.toBeNull();
   expect(mobileBotsLink).not.toBeNull();
-  expect(mobileBotsLink!.y).toBeLessThan(mobileBotsTitle!.y + mobileBotsTitle!.height);
+  expect(mobileBotsCard).not.toBeNull();
+  // On 390px the header may wrap the link under the long title; keep it inside the card,
+  // non-overlapping and genuinely tappable instead of requiring a single-line header.
+  expect(mobileBotsLink!.y).toBeGreaterThanOrEqual(mobileBotsCard!.y);
+  expect(mobileBotsLink!.x).toBeGreaterThanOrEqual(mobileBotsCard!.x);
+  expect(mobileBotsLink!.x + mobileBotsLink!.width).toBeLessThanOrEqual(
+    mobileBotsCard!.x + mobileBotsCard!.width + 1,
+  );
+  const botsHeaderOverlap =
+    mobileBotsLink!.y < mobileBotsTitle!.y + mobileBotsTitle!.height &&
+    mobileBotsTitle!.y < mobileBotsLink!.y + mobileBotsLink!.height &&
+    mobileBotsLink!.x < mobileBotsTitle!.x + mobileBotsTitle!.width &&
+    mobileBotsTitle!.x < mobileBotsLink!.x + mobileBotsLink!.width;
+  expect(botsHeaderOverlap).toBe(false);
+  const botsLink = botsCard.locator('.toc-link');
+  await expect(botsLink).toBeVisible();
+  await expect(botsLink).toHaveAttribute('href', '/trading/robots');
   await page.waitForTimeout(200);
   await shot('trading-overview-command-mobile.png');
+  // Verify the wrapped mobile link is genuinely reachable and navigates to Robots.
+  await botsLink.scrollIntoViewIfNeeded();
+  await expect(botsLink).toBeInViewport();
+  await botsLink.click();
+  await expect(page).toHaveURL(/\/trading\/robots$/);
 });

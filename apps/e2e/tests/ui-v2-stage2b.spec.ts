@@ -175,11 +175,15 @@ async function mockSwap(page: Page): Promise<void> {
   });
 }
 
-async function enableV2(page: Page, theme: 'Светлая' | 'Тёмная' = 'Светлая'): Promise<void> {
-  await page.goto('/settings/interface');
-  await page.getByRole('button', { name: theme, exact: true }).click();
-  await page.getByRole('button', { name: 'Включить UI 2.0', exact: true }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-ui', 'v2');
+async function ensureSignal(page: Page, theme: 'Signal' | 'Signal Dark' = 'Signal'): Promise<void> {
+  const html = page.locator('html');
+  if (theme === 'Signal Dark') {
+    await page.goto('/settings/interface');
+    await page.getByRole('button', { name: 'Signal Dark', exact: true }).click();
+  }
+  await expect(html).toHaveAttribute('data-design', 'signal');
+  await expect(html).toHaveAttribute('data-theme', theme === 'Signal Dark' ? 'dark' : 'light');
+  await expect(html).toHaveAttribute('data-ui', 'v2');
 }
 
 async function openBuyDrawer(
@@ -225,7 +229,7 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
     data: { priceUsd: '0.5' },
   });
 
-  await enableV2(page);
+  await ensureSignal(page);
 
   const shotsDir = process.env.UI2_SHOTS_DIR;
   if (shotsDir) mkdirSync(shotsDir, { recursive: true });
@@ -246,7 +250,7 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
   ).toMatchObject({
     'border-radius': '16px',
     'background-color': 'rgb(255, 255, 255)',
-    'border-color': 'rgb(231, 230, 239)',
+    'border-color': 'rgb(231, 235, 242)',
   });
   expect((await styleOf(modal, ['font-family']))['font-family']).toContain('Inter');
   expect((await styleOf(modal, ['font-family']))['font-family']).not.toContain('Exo');
@@ -256,7 +260,7 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
   expect(await styleOf(title, ['font-size', 'font-weight', 'color', 'font-family'])).toMatchObject({
     'font-size': '18px',
     'font-weight': '600',
-    color: 'rgb(27, 24, 41)',
+    color: 'rgb(14, 22, 38)',
   });
   expect((await styleOf(title, ['font-family']))['font-family']).toContain('Inter');
   expect((await styleOf(title, ['font-family']))['font-family']).not.toContain('Exo');
@@ -265,13 +269,13 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
     await styleOf(modal.locator('.om-header'), ['border-bottom-width', 'border-bottom-color']),
   ).toMatchObject({
     'border-bottom-width': '1px',
-    'border-bottom-color': 'rgb(231, 230, 239)',
+    'border-bottom-color': 'rgb(231, 235, 242)',
   });
   expect(
     await styleOf(modal.locator('.om-footer'), ['border-top-width', 'border-top-color']),
   ).toMatchObject({
     'border-top-width': '1px',
-    'border-top-color': 'rgb(231, 230, 239)',
+    'border-top-color': 'rgb(231, 235, 242)',
   });
 
   const primary = modal.locator('.om-btn-primary');
@@ -287,8 +291,8 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
     ]),
   ).toMatchObject({
     height: '40px',
-    'border-radius': '12px',
-    'background-color': 'rgb(91, 76, 240)',
+    'border-radius': '14px',
+    'background-color': 'rgb(31, 79, 255)',
     'background-image': 'none',
     color: 'rgb(255, 255, 255)',
     'font-size': '13px',
@@ -303,9 +307,9 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
     ]),
   ).toMatchObject({
     height: '40px',
-    'border-radius': '12px',
+    'border-radius': '14px',
     'font-size': '13px',
-    color: 'rgb(86, 81, 104)',
+    color: 'rgb(52, 64, 84)',
   });
 
   const payCard = modal.locator('.om-amount-card.om-pay-card').first();
@@ -314,15 +318,15 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
   ).toMatchObject({
     'border-radius': '16px',
     'background-color': 'rgb(255, 255, 255)',
-    'border-color': 'rgb(231, 230, 239)',
+    'border-color': 'rgb(231, 235, 242)',
   });
   const receiveCard = modal.locator('.om-amount-card.om-receive-card').first();
   expect(
     await styleOf(receiveCard, ['border-radius', 'background-color', 'border-color']),
   ).toMatchObject({
     'border-radius': '16px',
-    'background-color': 'rgb(241, 239, 255)',
-    'border-color': 'rgb(216, 209, 255)',
+    'background-color': 'rgb(237, 242, 255)',
+    'border-color': 'rgb(201, 216, 255)',
   });
   expect(
     await styleOf(modal.locator('.om-receive-row .om-amount-input').first(), [
@@ -332,7 +336,7 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
     ]),
   ).toMatchObject({
     'font-size': '36px',
-    color: 'rgb(63, 47, 196)',
+    color: 'rgb(20, 63, 214)',
   });
   expect(
     await styleOf(modal.locator('.om-details'), [
@@ -341,9 +345,9 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
       'border-color',
     ]),
   ).toMatchObject({
-    'border-radius': '12px',
-    'background-color': 'rgb(249, 249, 252)',
-    'border-color': 'rgb(231, 230, 239)',
+    'border-radius': '14px',
+    'background-color': 'rgb(248, 250, 252)',
+    'border-color': 'rgb(231, 235, 242)',
   });
 
   // Footer info notice and sell tone mapping
@@ -355,10 +359,10 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
       'color',
     ]),
   ).toMatchObject({
-    'border-radius': '12px',
-    'background-color': 'rgb(241, 239, 255)',
-    'border-color': 'rgb(216, 209, 255)',
-    color: 'rgb(63, 47, 196)',
+    'border-radius': '14px',
+    'background-color': 'rgb(237, 242, 255)',
+    'border-color': 'rgb(201, 216, 255)',
+    color: 'rgb(20, 63, 214)',
   });
   const sellTone = await modal.evaluate((element) => {
     const primary = element.querySelector('.om-btn-primary') as HTMLElement;
@@ -374,8 +378,8 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
     return result;
   });
   expect(sellTone).toMatchObject({
-    background: 'rgb(225, 29, 72)',
-    border: 'rgb(225, 29, 72)',
+    background: 'rgb(185, 51, 75)',
+    border: 'rgb(185, 51, 75)',
   });
 
   // Currency dropdown
@@ -385,9 +389,9 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
   expect(
     await styleOf(currencyMenu, ['border-radius', 'background-color', 'border-color']),
   ).toMatchObject({
-    'border-radius': '12px',
+    'border-radius': '14px',
     'background-color': 'rgb(255, 255, 255)',
-    'border-color': 'rgb(231, 230, 239)',
+    'border-color': 'rgb(231, 235, 242)',
   });
   expect(
     await styleOf(currencyMenu.locator('.om-currency-option.is-active'), [
@@ -396,9 +400,9 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
       'color',
     ]),
   ).toMatchObject({
-    'border-radius': '8px',
-    'background-color': 'rgb(241, 239, 255)',
-    color: 'rgb(63, 47, 196)',
+    'border-radius': '10px',
+    'background-color': 'rgb(237, 242, 255)',
+    color: 'rgb(20, 63, 214)',
   });
   await page.keyboard.press('Escape');
 
@@ -410,8 +414,8 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
     await styleOf(automation, ['border-radius', 'background-color', 'border-color']),
   ).toMatchObject({
     'border-radius': '16px',
-    'background-color': 'rgb(249, 249, 252)',
-    'border-color': 'rgb(231, 230, 239)',
+    'background-color': 'rgb(248, 250, 252)',
+    'border-color': 'rgb(231, 235, 242)',
   });
   expect(
     await styleOf(automation.locator('.om-mini-field--tp'), [
@@ -420,9 +424,9 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
       'border-color',
     ]),
   ).toMatchObject({
-    'border-radius': '12px',
-    'background-color': 'rgb(233, 249, 243)',
-    'border-color': 'rgb(188, 235, 218)',
+    'border-radius': '14px',
+    'background-color': 'rgb(238, 250, 244)',
+    'border-color': 'rgb(191, 232, 216)',
   });
   expect(
     await styleOf(automation.locator('.om-mini-field--sl'), [
@@ -431,9 +435,9 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
       'border-color',
     ]),
   ).toMatchObject({
-    'border-radius': '12px',
-    'background-color': 'rgb(255, 241, 244)',
-    'border-color': 'rgb(255, 207, 218)',
+    'border-radius': '14px',
+    'background-color': 'rgb(255, 241, 243)',
+    'border-color': 'rgb(246, 204, 212)',
   });
   await modal.getByRole('switch', { name: 'Включить Отложенная' }).click();
   const shift = modal.getByTestId('trade-shift-controls');
@@ -441,12 +445,12 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
   expect(
     await styleOf(shift.locator('.om-shift-value'), ['background-color', 'color']),
   ).toMatchObject({
-    'background-color': 'rgb(241, 239, 255)',
-    color: 'rgb(63, 47, 196)',
+    'background-color': 'rgb(237, 242, 255)',
+    color: 'rgb(20, 63, 214)',
   });
   expect(
     await styleOf(modal.locator('.om-amount-field--highlight .om-amount-input').first(), ['color']),
-  ).toMatchObject({ color: 'rgb(63, 47, 196)' });
+  ).toMatchObject({ color: 'rgb(20, 63, 214)' });
   if (shotsDir) await shot('buy-drawer-automation.png');
   await modal.getByRole('switch', { name: 'Включить Отложенная' }).click();
   await modal.getByRole('switch', { name: 'Включить Автоматика' }).click();
@@ -469,8 +473,8 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
     ]),
   ).toMatchObject({
     height: '36px',
-    'border-radius': '12px',
-    'border-color': 'rgb(213, 211, 225)',
+    'border-radius': '14px',
+    'border-color': 'rgba(0, 0, 0, 0)',
     'font-size': '13px',
   });
   await shot('buy-drawer-manual.png');
@@ -490,15 +494,15 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
   ).toMatchObject({
     'border-radius': '16px',
     'background-color': 'rgb(255, 255, 255)',
-    'border-color': 'rgb(231, 230, 239)',
+    'border-color': 'rgb(231, 235, 242)',
   });
   const seg = journalModal.locator('.om-seg').first();
   expect(
     await styleOf(seg, ['border-radius', 'background-color', 'border-color', 'padding']),
   ).toMatchObject({
     'border-radius': '10px',
-    'background-color': 'rgb(240, 241, 246)',
-    'border-color': 'rgb(231, 230, 239)',
+    'background-color': 'rgb(238, 241, 246)',
+    'border-color': 'rgb(231, 235, 242)',
     padding: '3px',
   });
   expect(
@@ -511,9 +515,9 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
     ]),
   ).toMatchObject({
     height: '32px',
-    'border-radius': '8px',
+    'border-radius': '10px',
     'background-color': 'rgb(255, 255, 255)',
-    color: 'rgb(63, 47, 196)',
+    color: 'rgb(20, 63, 214)',
     'font-weight': '600',
   });
   expect(
@@ -523,9 +527,9 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
       'border-color',
     ]),
   ).toMatchObject({
-    'border-radius': '12px',
-    'background-color': 'rgb(249, 249, 252)',
-    'border-color': 'rgb(231, 230, 239)',
+    'border-radius': '14px',
+    'background-color': 'rgb(248, 250, 252)',
+    'border-color': 'rgb(231, 235, 242)',
   });
   expect(
     await styleOf(journalModal.locator('.om-date-pill button'), [
@@ -551,10 +555,10 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
   expect(
     await styleOf(errorNotice, ['border-radius', 'background-color', 'border-color', 'color']),
   ).toMatchObject({
-    'border-radius': '12px',
-    'background-color': 'rgb(255, 241, 244)',
-    'border-color': 'rgb(255, 207, 218)',
-    color: 'rgb(179, 19, 58)',
+    'border-radius': '14px',
+    'background-color': 'rgb(255, 241, 243)',
+    'border-color': 'rgb(246, 204, 212)',
+    color: 'rgb(159, 42, 64)',
   });
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -564,19 +568,19 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
   expect(totp).toMatchObject({
     radius: '16px',
     background: 'rgb(255, 255, 255)',
-    border: 'rgb(231, 230, 239)',
+    border: 'rgb(231, 235, 242)',
     inputHeight: '36px',
-    inputRadius: '12px',
-    inputBorder: 'rgb(213, 211, 225)',
+    inputRadius: '14px',
+    inputBorder: 'rgb(214, 220, 231)',
     inputBackground: 'rgb(255, 255, 255)',
-    errorColor: 'rgb(179, 19, 58)',
+    errorColor: 'rgb(159, 42, 64)',
     primaryHeight: '36px',
-    primaryRadius: '12px',
-    primaryBackground: 'rgb(91, 76, 240)',
+    primaryRadius: '14px',
+    primaryBackground: 'rgb(31, 79, 255)',
     primaryColor: 'rgb(255, 255, 255)',
     primaryFontSize: '13px',
     ghostHeight: '36px',
-    ghostColor: 'rgb(86, 81, 104)',
+    ghostColor: 'rgb(52, 64, 84)',
   });
 
   // Mobile layout stays within the viewport
@@ -597,50 +601,51 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
   await page.setViewportSize({ width: 1440, height: 900 });
 
   // Dark theme
-  await enableV2(page, 'Тёмная');
+  await ensureSignal(page, 'Signal Dark');
   await openBuyDrawer(page, shot, 'buy-drawer-dark.png');
   const darkModal = page.locator('.om-modal');
   expect(await styleOf(darkModal, ['background-color', 'border-color', 'color'])).toMatchObject({
-    'background-color': 'rgb(26, 24, 35)',
-    'border-color': 'rgb(46, 43, 59)',
-    color: 'rgb(244, 243, 248)',
+    'background-color': 'rgb(21, 29, 43)',
+    'border-color': 'rgb(38, 50, 72)',
+    color: 'rgb(236, 242, 255)',
   });
   expect(await styleOf(darkModal.locator('.om-modal-title'), ['color'])).toMatchObject({
-    color: 'rgb(244, 243, 248)',
+    color: 'rgb(236, 242, 255)',
   });
   expect(
     await styleOf(darkModal.locator('.om-btn-primary'), ['background-color', 'color']),
   ).toMatchObject({
-    'background-color': 'rgb(123, 108, 242)',
+    'background-color': 'rgb(79, 115, 255)',
     color: 'rgb(255, 255, 255)',
   });
   expect(
     await styleOf(darkModal.locator('.om-details'), ['background-color', 'border-color', 'color']),
   ).toMatchObject({
-    'background-color': 'rgb(33, 31, 44)',
-    'border-color': 'rgb(46, 43, 59)',
+    'background-color': 'rgb(27, 37, 54)',
+    'border-color': 'rgb(38, 50, 72)',
   });
   const totpDark = await probeTotp(page);
   expect(totpDark).toMatchObject({
     radius: '16px',
-    background: 'rgb(26, 24, 35)',
-    border: 'rgb(46, 43, 59)',
+    background: 'rgb(21, 29, 43)',
+    border: 'rgb(38, 50, 72)',
     inputHeight: '36px',
-    inputBorder: 'rgb(62, 58, 82)',
-    inputBackground: 'rgb(26, 24, 35)',
-    errorColor: 'rgb(255, 177, 193)',
+    inputBorder: 'rgb(54, 71, 97)',
+    inputBackground: 'rgb(21, 29, 43)',
+    errorColor: 'rgb(255, 159, 176)',
     primaryHeight: '36px',
-    primaryBackground: 'rgb(123, 108, 242)',
+    primaryBackground: 'rgb(79, 115, 255)',
     primaryColor: 'rgb(255, 255, 255)',
     ghostHeight: '36px',
-    ghostColor: 'rgb(188, 183, 204)',
+    ghostColor: 'rgb(197, 208, 226)',
   });
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  // Rollback to legacy restores the original modal styling
+  // Studio legacy restores the original modal styling
   await page.goto('/settings/interface');
-  await page.getByRole('button', { name: 'Светлая', exact: true }).click();
+  await page.getByRole('button', { name: 'Студия', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-design', 'studio');
   await expect(page.locator('html')).not.toHaveAttribute('data-ui', 'v2');
   await expect(page.locator('html')).not.toHaveAttribute('data-ui-scope');
   await openBuyDrawer(page);

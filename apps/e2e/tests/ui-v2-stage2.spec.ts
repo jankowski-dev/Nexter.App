@@ -54,7 +54,7 @@ async function waitLoaded(page: Page): Promise<void> {
   await expect(page.getByRole('status', { name: 'Загрузка страницы' })).toHaveCount(0);
 }
 
-test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and rollback', async ({
+test('Signal styles Trading and Finance, keeps dark and Studio rollback paths', async ({
   page,
 }) => {
   await setupOwner(page);
@@ -67,10 +67,9 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
   };
 
   const html = page.locator('html');
-  await page.goto('/settings/interface');
-  await page.getByRole('button', { name: 'Включить UI 2.0', exact: true }).click();
+  await expect(html).toHaveAttribute('data-design', 'signal');
+  await expect(html).toHaveAttribute('data-theme', 'light');
   await expect(html).toHaveAttribute('data-ui', 'v2');
-  await expect(html).toHaveAttribute('data-ui-scope', 'settings-workspace');
 
   // Finance overview
   await page.goto('/finance');
@@ -80,15 +79,15 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
   await page.waitForTimeout(200);
   await shot('finance-overview-light.png');
   expect(await styleOf(page.locator('#main h1'), ['font-size', 'font-weight'])).toMatchObject({
-    'font-size': '24px',
-    'font-weight': '600',
+    'font-size': '29px',
+    'font-weight': '400',
   });
   const financeTabs = page.getByRole('tablist', { name: 'Разделы финансов' });
   expect(
     await styleOf(financeTabs, ['border-bottom-width', 'border-bottom-color', 'background-color']),
   ).toMatchObject({
     'border-bottom-width': '1px',
-    'border-bottom-color': 'rgb(231, 230, 239)',
+    'border-bottom-color': 'rgb(231, 235, 242)',
     'background-color': 'rgba(0, 0, 0, 0)',
   });
   expect(
@@ -102,11 +101,11 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
     ]),
   ).toMatchObject({
     'border-bottom-width': '2px',
-    'border-bottom-color': 'rgb(91, 76, 240)',
+    'border-bottom-color': 'rgb(31, 79, 255)',
     'border-radius': '0px',
     'background-color': 'rgba(0, 0, 0, 0)',
-    color: 'rgb(27, 24, 41)',
-    'font-weight': '600',
+    color: 'rgb(14, 22, 38)',
+    'font-weight': '500',
   });
   expect(
     await styleOf(page.locator('.finance-workspace .card').first(), [
@@ -118,7 +117,7 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
   ).toMatchObject({
     'border-radius': '16px',
     'background-color': 'rgb(255, 255, 255)',
-    'border-color': 'rgb(231, 230, 239)',
+    'border-color': 'rgb(231, 235, 242)',
   });
   await expect(page.getByRole('button', { name: 'Новая операция' })).toHaveCount(0);
   expect(
@@ -132,10 +131,10 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
     ]),
   ).toMatchObject({
     height: '32px',
-    'border-radius': '8px',
-    'border-color': 'rgb(188, 235, 218)',
-    color: 'rgb(8, 116, 84)',
-    'background-color': 'rgb(233, 249, 243)',
+    'border-radius': '10px',
+    'border-color': 'rgb(191, 232, 216)',
+    color: 'rgb(11, 115, 89)',
+    'background-color': 'rgb(238, 250, 244)',
     'font-size': '12px',
   });
 
@@ -148,7 +147,7 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
   ).toMatchObject({
     'border-radius': '24px',
     'background-color': 'rgb(255, 255, 255)',
-    'border-color': 'rgb(231, 230, 239)',
+    'border-color': 'rgb(231, 235, 242)',
   });
   expect(
     await styleOf(operationDrawer.locator('.fin-amount-hero'), ['border-radius']),
@@ -161,7 +160,7 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
       'border-radius',
       'font-size',
     ]),
-  ).toMatchObject({ height: '44px', 'border-radius': '13px', 'font-size': '14px' });
+  ).toMatchObject({ height: '44px', 'border-radius': '14px', 'font-size': '14px' });
   await page.keyboard.press('Escape');
   await expect(operationDrawer).toHaveCount(0);
 
@@ -180,8 +179,8 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
     ]),
   ).toMatchObject({
     height: '36px',
-    'border-radius': '12px',
-    'border-color': 'rgb(213, 211, 225)',
+    'border-radius': '14px',
+    'border-color': 'rgba(0, 0, 0, 0)',
     'font-size': '13px',
   });
   const financeJournalTabs = page.getByRole('tablist', {
@@ -196,8 +195,8 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
   expect(activeFinancePeriod).toMatchObject({
     height: '32px',
     'border-radius': '999px',
-    'background-color': 'rgb(241, 239, 255)',
-    color: 'rgb(63, 47, 196)',
+    'background-color': 'rgb(237, 242, 255)',
+    color: 'rgb(20, 63, 214)',
   });
 
   // Finance accounts and statistics
@@ -212,8 +211,8 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
     await styleOf(addAccountCard, ['border-radius', 'border-color', 'background-color']),
   ).toMatchObject({
     'border-radius': '16px',
-    'border-color': 'rgb(213, 211, 225)',
-    'background-color': 'rgb(249, 249, 252)',
+    'border-color': 'rgb(214, 220, 231)',
+    'background-color': 'rgb(248, 250, 252)',
   });
 
   await page.goto('/finance/statistics');
@@ -226,7 +225,7 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
   ).toMatchObject({
     'border-radius': '16px',
     'background-color': 'rgb(255, 255, 255)',
-    'border-color': 'rgb(231, 230, 239)',
+    'border-color': 'rgb(231, 235, 242)',
   });
   const kpiAccent = await financeKpi.evaluate((element) => {
     const after = getComputedStyle(element, '::after');
@@ -243,8 +242,8 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
   await page.waitForTimeout(200);
   await shot('trading-overview-light.png');
   expect(await styleOf(page.locator('#main h1'), ['font-size', 'font-weight'])).toMatchObject({
-    'font-size': '24px',
-    'font-weight': '600',
+    'font-size': '29px',
+    'font-weight': '400',
   });
   const tradingSectionTabs = page.getByRole('tablist', { name: 'Разделы трейдинга' });
   expect(
@@ -257,10 +256,10 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
     ]),
   ).toMatchObject({
     'border-bottom-width': '2px',
-    'border-bottom-color': 'rgb(91, 76, 240)',
+    'border-bottom-color': 'rgb(31, 79, 255)',
     'border-radius': '0px',
     'background-color': 'rgba(0, 0, 0, 0)',
-    color: 'rgb(27, 24, 41)',
+    color: 'rgb(14, 22, 38)',
   });
   expect(
     await styleOf(page.locator('#main .ui-card').first(), [
@@ -272,21 +271,21 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
   ).toMatchObject({
     'border-radius': '16px',
     'background-color': 'rgb(255, 255, 255)',
-    'border-color': 'rgb(231, 230, 239)',
+    'border-color': 'rgb(231, 235, 242)',
   });
   const panelHeader = page.locator('#main .ui2-panel-header > div').first();
   await expect(panelHeader).toBeVisible();
   expect(await styleOf(panelHeader, ['font-size', 'font-weight', 'color'])).toMatchObject({
     'font-size': '16px',
     'font-weight': '600',
-    color: 'rgb(27, 24, 41)',
+    color: 'rgb(14, 22, 38)',
   });
   expect(
     await styleOf(page.locator('#main .toc-stat-strip').first(), ['border-radius']),
-  ).toMatchObject({ 'border-radius': '12px' });
+  ).toMatchObject({ 'border-radius': '14px' });
   expect(
     await styleOf(page.locator('#main [data-metric-block]').first(), ['background-color']),
-  ).toMatchObject({ 'background-color': 'rgb(249, 249, 252)' });
+  ).toMatchObject({ 'background-color': 'rgb(248, 250, 252)' });
 
   // Trading tokens
   await page.goto('/trading/tokens');
@@ -295,8 +294,8 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
   await page.waitForTimeout(200);
   await shot('trading-tokens-light.png');
   expect(await styleOf(page.locator('#main h1'), ['font-size', 'font-weight'])).toMatchObject({
-    'font-size': '24px',
-    'font-weight': '600',
+    'font-size': '29px',
+    'font-weight': '400',
   });
   expect(
     await styleOf(page.getByRole('button', { name: 'Новый актив' }).first(), [
@@ -307,8 +306,8 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
     ]),
   ).toMatchObject({
     height: '36px',
-    'border-radius': '12px',
-    'background-color': 'rgb(91, 76, 240)',
+    'border-radius': '14px',
+    'background-color': 'rgb(31, 79, 255)',
     'font-size': '13px',
   });
   expect(
@@ -320,9 +319,9 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
     ]),
   ).toMatchObject({
     height: '36px',
-    'border-radius': '12px',
+    'border-radius': '14px',
     'background-color': 'rgb(255, 255, 255)',
-    'border-color': 'rgb(213, 211, 225)',
+    'border-color': 'rgb(231, 235, 242)',
   });
   expect(
     await styleOf(page.locator('.ui-input').first(), [
@@ -333,8 +332,8 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
     ]),
   ).toMatchObject({
     height: '36px',
-    'border-radius': '12px',
-    'border-color': 'rgb(213, 211, 225)',
+    'border-radius': '14px',
+    'border-color': 'rgba(0, 0, 0, 0)',
     'font-size': '13px',
   });
   const tokenGroups = page.getByRole('tablist', { name: 'Группы токенов' });
@@ -348,8 +347,8 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
   ).toMatchObject({
     height: '32px',
     'border-radius': '999px',
-    'background-color': 'rgb(241, 239, 255)',
-    color: 'rgb(63, 47, 196)',
+    'background-color': 'rgb(237, 242, 255)',
+    color: 'rgb(20, 63, 214)',
   });
 
   // Trading orders
@@ -367,8 +366,8 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
   ).toMatchObject({
     height: '32px',
     'border-radius': '999px',
-    'background-color': 'rgb(241, 239, 255)',
-    color: 'rgb(63, 47, 196)',
+    'background-color': 'rgb(237, 242, 255)',
+    color: 'rgb(20, 63, 214)',
   });
   expect(
     await styleOf(page.locator('#main .ui2-menu-trigger').first(), [
@@ -378,8 +377,8 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
     ]),
   ).toMatchObject({
     height: '36px',
-    'border-radius': '12px',
-    'border-color': 'rgb(213, 211, 225)',
+    'border-radius': '14px',
+    'border-color': 'rgb(214, 220, 231)',
   });
   await page.waitForTimeout(200);
   await shot('trading-orders-light.png');
@@ -398,8 +397,8 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
     ]),
   ).toMatchObject({
     height: '36px',
-    'border-radius': '12px',
-    'background-color': 'rgb(91, 76, 240)',
+    'border-radius': '14px',
+    'background-color': 'rgb(31, 79, 255)',
   });
   expect(
     await styleOf(page.getByRole('tablist', { name: 'Фильтр журнала' }).getByRole('tab').first(), [
@@ -411,12 +410,12 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
   ).toMatchObject({
     height: '32px',
     'border-radius': '999px',
-    'background-color': 'rgb(241, 239, 255)',
-    color: 'rgb(63, 47, 196)',
+    'background-color': 'rgb(237, 242, 255)',
+    color: 'rgb(20, 63, 214)',
   });
   expect(
     await styleOf(page.locator('.ui-input').first(), ['height', 'border-radius', 'font-size']),
-  ).toMatchObject({ height: '36px', 'border-radius': '12px', 'font-size': '13px' });
+  ).toMatchObject({ height: '36px', 'border-radius': '14px', 'font-size': '13px' });
 
   // Trading statistics
   await page.goto('/trading/statistics');
@@ -424,7 +423,7 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
   await waitLoaded(page);
   const statsPage = page.locator('.cs-page').first();
   await expect(statsPage).toBeVisible();
-  expect(await styleOf(statsPage, ['color'])).toMatchObject({ color: 'rgb(27, 24, 41)' });
+  expect(await styleOf(statsPage, ['color'])).toMatchObject({ color: 'rgb(14, 22, 38)' });
   const statsKpi = page.locator('.cs-kpi').first();
   await expect(statsKpi).toBeVisible();
   expect(
@@ -432,7 +431,7 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
   ).toMatchObject({
     'border-radius': '16px',
     'background-color': 'rgb(255, 255, 255)',
-    'border-color': 'rgb(231, 230, 239)',
+    'border-color': 'rgb(231, 235, 242)',
   });
   await page.waitForTimeout(200);
   await shot('trading-statistics-light.png');
@@ -441,6 +440,7 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
   for (const path of ['/trading/robots', '/trading/sandbox', '/dashboard']) {
     await page.goto(path);
     await expect(html).toHaveAttribute('data-ui', 'v2');
+    await expect(html).toHaveAttribute('data-design', 'signal');
     await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
     await waitLoaded(page);
     await expect(page.locator('#main .ui-card').first()).toBeVisible();
@@ -463,10 +463,11 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
     ),
   ).toBeLessThanOrEqual(0);
 
-  // Rollback to legacy
+  // Studio legacy rollback keeps the non-UI-2.0 controls.
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/settings/interface');
-  await page.getByRole('button', { name: 'Светлая', exact: true }).click();
+  await page.getByRole('button', { name: 'Студия', exact: true }).click();
+  await expect(html).toHaveAttribute('data-design', 'studio');
   await expect(html).not.toHaveAttribute('data-ui', 'v2');
   await expect(html).not.toHaveAttribute('data-ui-scope');
   await page.goto('/trading/tokens');
@@ -478,19 +479,21 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
     page.getByRole('button', { name: 'Новый актив' }).first(),
     ['height', 'background-color'],
   );
-  expect(legacyTokenButton.height).toBe('40px');
+  // Studio legacy uses its compact toolbar control (the empty-state button stays 40px).
+  expect(legacyTokenButton.height).toBe('36px');
   expect(legacyTokenButton['background-color']).not.toBe('rgb(91, 76, 240)');
 
-  // Dark theme
+  // Signal Dark theme
   await page.goto('/settings/interface');
-  await page.getByRole('button', { name: 'Тёмная', exact: true }).click();
-  await page.getByRole('button', { name: 'Включить UI 2.0', exact: true }).click();
+  await page.getByRole('button', { name: 'Signal Dark', exact: true }).click();
+  await expect(html).toHaveAttribute('data-design', 'signal');
   await expect(html).toHaveAttribute('data-theme', 'dark');
+  await expect(html).toHaveAttribute('data-ui', 'v2');
   await page.goto('/finance');
   await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
   await expect(page.locator('.finance-workspace .card').first()).toBeVisible();
   await waitLoaded(page);
-  await page.waitForTimeout(200);
+  await page.waitForTimeout(250);
   await shot('finance-overview-dark.png');
   expect(
     await styleOf(page.locator('.finance-workspace .card').first(), [
@@ -499,28 +502,28 @@ test('UI 2.0 stage 2 styles Trading and Finance, keeps exclusions, dark and roll
       'color',
     ]),
   ).toMatchObject({
-    'background-color': 'rgb(26, 24, 35)',
-    'border-color': 'rgb(46, 43, 59)',
-    color: 'rgb(244, 243, 248)',
+    'background-color': 'rgb(21, 29, 43)',
+    'border-color': 'rgb(38, 50, 72)',
+    color: 'rgb(236, 242, 255)',
   });
   expect(
     await styleOf(page.locator('.finance-workspace .flow-metric.green b').first(), ['color']),
   ).toMatchObject({
-    color: 'rgb(18, 168, 122)',
+    color: 'rgb(98, 211, 174)',
   });
 
   await page.goto('/trading');
   await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
   await waitLoaded(page);
-  await page.waitForTimeout(200);
+  await page.waitForTimeout(250);
   await shot('trading-overview-dark.png');
   expect(
     await styleOf(page.locator('#main .ui-card').first(), ['background-color', 'border-color']),
   ).toMatchObject({
-    'background-color': 'rgb(26, 24, 35)',
-    'border-color': 'rgb(46, 43, 59)',
+    'background-color': 'rgb(21, 29, 43)',
+    'border-color': 'rgb(38, 50, 72)',
   });
   expect(await styleOf(page.locator('#main h1'), ['color'])).toMatchObject({
-    color: 'rgb(244, 243, 248)',
+    color: 'rgb(236, 242, 255)',
   });
 });

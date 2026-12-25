@@ -8,6 +8,7 @@ import { Setup2faPage } from '@/features/auth/setup-2fa-page';
 import { SetupPage } from '@/features/auth/setup-page';
 import { TwoFactorPage } from '@/features/auth/two-factor-page';
 import { TradeDetailPage } from '@/features/trades/trade-detail-page';
+import { HealthPage } from '@/features/health/health-page';
 import { TradingPage } from '@/features/trading/trading-page';
 import { WorkspacePage } from '@/features/workspace/workspace-page';
 import { AccountingSettingsPage } from '@/features/settings/accounting-settings-page';
@@ -277,6 +278,38 @@ const workspaceFilesRoute = createRoute({
   component: () => <WorkspacePage tab="files" />,
 });
 
+const healthRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/health',
+  beforeLoad: () => {
+    throw redirect({ to: '/health/nutrition' });
+  },
+});
+
+const healthNutritionRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/health/nutrition',
+  component: () => <HealthPage tab="nutrition" />,
+});
+
+const healthWorkoutsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/health/workouts',
+  component: () => <HealthPage tab="workouts" />,
+});
+
+const healthHabitsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/health/habits',
+  component: () => <HealthPage tab="habits" />,
+});
+
+const healthStatisticsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/health/statistics',
+  component: () => <HealthPage tab="statistics" />,
+});
+
 const importRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/import',
@@ -507,6 +540,11 @@ const routeTree = rootRoute.addChildren([
     workspaceNotesRoute,
     workspaceSecretsRoute,
     workspaceFilesRoute,
+    healthRoute,
+    healthNutritionRoute,
+    healthWorkoutsRoute,
+    healthHabitsRoute,
+    healthStatisticsRoute,
     importRoute,
     financeRoute,
     financeOverviewRoute,

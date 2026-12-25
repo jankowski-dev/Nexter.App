@@ -123,6 +123,28 @@ const messages: Record<string, string> = {
   RECONCILIATION_DISABLED: 'Сверка с сетью выключена на сервере.',
   RECONCILIATION_NO_ADDRESSES: 'Сначала добавьте watch-only адрес кошелька.',
   RECONCILIATION_FAILED: 'Не удалось выполнить сверку с сетью. Попробуйте позже.',
+  HEALTH_DISABLED: 'Раздел «Здоровье» сейчас отключён на сервере.',
+  HEALTH_HABIT_ARCHIVED: 'Привычка в архиве — восстановите её, чтобы менять отметки.',
+  HEALTH_HABIT_FUTURE_DATE: 'Дата отметки не может быть позже сегодняшней.',
+  HEALTH_HABIT_NOT_SCHEDULED: 'Привычка не запланирована на эту дату.',
+  HEALTH_HABIT_SCHEDULE_EMPTY: 'Выберите хотя бы один день недели.',
+  HEALTH_MEAL_FUTURE_DATE:
+    'Будущий день — только планирование: нельзя отметить приём пищи выполненным или пропущенным.',
+  HEALTH_MEAL_NO_ALTERNATIVE: 'Нет другого подходящего рецепта для этого приёма пищи.',
+  HEALTH_MEAL_SLOT_INVALID: 'Некорректный приём пищи.',
+  HEALTH_MEASUREMENT_FUTURE_DATE: 'Дата замера не может быть позже сегодняшней.',
+  HEALTH_RANGE_TOO_LONG: 'Слишком длинный запрашиваемый диапазон.',
+  HEALTH_RECIPE_NOT_FOUND: 'Рецепт не найден.',
+  HEALTH_RECIPE_SLOT_MISMATCH: 'Рецепт не подходит для этого приёма пищи.',
+  HEALTH_WORKOUT_FUTURE_DATE:
+    'Будущий день — только планирование: нельзя завершить или пропустить тренировку.',
+  HEALTH_WORKOUT_ITEM_NOT_FOUND: 'Упражнение не найдено.',
+  HEALTH_WORKOUT_LOCKED:
+    'Тренировка уже завершена или пропущена — верните её в план, чтобы менять упражнения.',
+  HEALTH_WORKOUT_NO_ALTERNATIVE: 'Нет другого подходящего предложения.',
+  HEALTH_WORKOUT_PRESET_NOT_FOUND: 'Тренировка не найдена.',
+  HEALTH_WORKOUT_REST_DAY:
+    'День отдыха нельзя отметить как выполненную тренировку — выберите тренировку или оставьте отдых.',
 };
 
 const reasonMessages: Record<string, string> = {

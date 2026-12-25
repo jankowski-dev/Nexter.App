@@ -7,8 +7,8 @@ function Probe() {
 }
 
 describe('DesignProvider', () => {
-  it('defaults to classic outside the provider', () => {
-    expect(renderToStaticMarkup(<Probe />)).toContain('classic');
+  it('defaults to signal outside the provider', () => {
+    expect(renderToStaticMarkup(<Probe />)).toContain('signal');
   });
 
   it('exposes studio inside the provider', () => {
@@ -21,13 +21,13 @@ describe('DesignProvider', () => {
     ).toContain('studio');
   });
 
-  it('exposes financial inside the provider', () => {
+  it('exposes signal inside the provider', () => {
     expect(
       renderToStaticMarkup(
-        <DesignProvider skin="financial">
+        <DesignProvider skin="signal">
           <Probe />
         </DesignProvider>,
       ),
-    ).toContain('financial');
+    ).toContain('signal');
   });
 });

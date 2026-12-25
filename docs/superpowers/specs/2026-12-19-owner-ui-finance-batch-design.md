@@ -29,7 +29,7 @@ Second owner batch after UI Kit 2.0 finalization: clean up Trading Overview, mak
    - `FinanceAccountDialog`: borderless large name input, visual account-kind grid, currency tabs, balance hero, date/rate fields.
    - `FinanceCreditDialog`: existing/new credit cards, selected credit banner, amount hero, destination cards, summary banner (`Долг после операции`).
    - `FinanceCategoryDialog`: kind tabs, live category preview, borderless name, color swatches, icon grid, preview row.
-   Keep existing validation, API calls, labels/test IDs needed by tests. Style via new `.fin-*` classes scoped in `ui-v2.css` (and base rules in `finance.css`/`styles.css` for legacy legibility). Finance modals open in shared `Drawer size="lg"`.
+     Keep existing validation, API calls, labels/test IDs needed by tests. Style via new `.fin-*` classes scoped in `ui-v2.css` (and base rules in `finance.css`/`styles.css` for legacy legibility). Finance modals open in shared `Drawer size="lg"`.
 
 ## Non-goals
 
@@ -42,7 +42,6 @@ Second owner batch after UI Kit 2.0 finalization: clean up Trading Overview, mak
 - Migration/API/web unit tests updated (contracts, token summaries, finance service, scope, components), web typecheck/build.
 - Playwright: `finance.spec.ts` updated for removed button/blocks + capital toggle + modal flows; new/updated trading overview tests for removed strip/ops, active filter, forget/unforget persistence, plus-button, Journal entry drawer; `ui-v2-stage2b` journal asset picker; regressions.
 - Production: fresh encrypted backup, deploy via main, verify health/ready/ui-config/bundle markers/routes/unauth 401/67 migrations, docs/context pool updates, rollback image recorded.
-
 
 ## Verification and rollout (documented before push)
 

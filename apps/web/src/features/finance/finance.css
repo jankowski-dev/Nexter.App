@@ -2114,8 +2114,7 @@
    Finance production bridges and additions
    ============================================================ */
 
-[data-design='studio'] .finance-workspace,
-[data-design='financial'] .finance-workspace {
+[data-design='studio'] .finance-workspace {
   --violet: var(--positive);
   --violet-2: color-mix(in srgb, var(--positive) 72%, white);
   --violet-deep: color-mix(in srgb, var(--positive) 82%, black);
@@ -2288,8 +2287,7 @@
   background: var(--card);
 }
 
-[data-design='studio'] .finance-workspace .txt-violet,
-[data-design='financial'] .finance-workspace .txt-violet {
+[data-design='studio'] .finance-workspace .txt-violet {
   color: var(--violet-deep) !important;
 }
 

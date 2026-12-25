@@ -25,6 +25,7 @@ import { apiCacheControl } from './shared/http/cache-control';
 import { env } from './shared/config/env';
 import { parseTrustProxy } from './shared/config/trust-proxy';
 import { renderUiConfigScript } from './shared/config/ui-config';
+import { registerThemeScriptRoute } from './shared/config/theme-script';
 import { AllExceptionsFilter } from './shared/errors/all-exceptions.filter';
 import { safeErrorForTelemetry } from './shared/errors/safe-error';
 import { CONTENT_SECURITY_POLICY, HELMET_CSP_DIRECTIVES } from './shared/security/csp';
@@ -147,13 +148,15 @@ async function bootstrap(): Promise<void> {
   app.useGlobalFilters(new AllExceptionsFilter());
   app.enableShutdownHooks();
 
+  const webDistPath = resolve(env.WEB_DIST_PATH ?? join(__dirname, '..', 'public'));
+
   fastify.get('/ui-config.js', (_request, reply) => {
     void reply.header('Cache-Control', 'no-store');
     void reply.type('application/javascript; charset=utf-8');
-    return reply.send(renderUiConfigScript(env.UI_V2_ENABLED));
+    return reply.send(renderUiConfigScript(env.UI_V2_ENABLED, env.HEALTH_ENABLED));
   });
+  registerThemeScriptRoute(fastify, webDistPath);
 
-  const webDistPath = resolve(env.WEB_DIST_PATH ?? join(__dirname, '..', 'public'));
   const hasWebBuild = existsSync(join(webDistPath, 'index.html'));
 
   if (hasWebBuild) {

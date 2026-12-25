@@ -1,7 +1,7 @@
 import { PageHeader } from '@/components/ui/page-header';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Tabs } from '@/components/ui/tabs';
-import { useFinancialDesign, useStudioDesign } from '@/lib/design';
+import { useStudioDesign } from '@/lib/design';
 import { useUi2Scope } from '@/lib/ui-v2';
 import type { ReactNode } from 'react';
 
@@ -28,7 +28,6 @@ export function SectionTabs<T extends string>({
   onChange: (value: T) => void;
 }): ReactNode {
   const studio = useStudioDesign();
-  const financial = useFinancialDesign();
   const ui2 = useUi2Scope();
   return (
     <div className="space-y-2">
@@ -42,7 +41,7 @@ export function SectionTabs<T extends string>({
           onChange={onChange}
           ariaLabel={ariaLabel}
           role="tablist"
-          variant={studio ? 'underline' : financial ? 'financial' : 'default'}
+          variant={studio ? 'underline' : 'default'}
         />
       )}
     </div>
