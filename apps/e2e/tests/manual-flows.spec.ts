@@ -172,7 +172,12 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
   const basedRow = page.getByRole('button', { name: /ордера BASED/ });
   await basedRow.click();
   const basedOrder = page.getByRole('button', { name: 'Ордер BASED №1', exact: true });
-  await basedOrder.getByRole('button', { name: 'Продать' }).click();
+  // UI 2.0 order rows expose the sell action as «Закрыть» (opens the close-order drawer).
+  const sellOrderButton = basedOrder.getByRole('button', {
+    name: 'Закрыть ордер BASED №1',
+    exact: true,
+  });
+  await sellOrderButton.click();
   let sellDrawer = page.getByRole('dialog');
   await expect(sellDrawer.getByRole('heading', { name: 'Закрытие ордера' })).toBeVisible();
   const sellPanel = sellDrawer.getByTestId('trade-data-panel');
@@ -202,7 +207,7 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
   await sellDrawer.getByRole('button', { name: 'Сохранить продажу' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await basedOrder.getByRole('button', { name: 'Продать' }).click();
+  await sellOrderButton.click();
   sellDrawer = page.getByRole('dialog');
   await expect(sellDrawer.getByText('60 BASED', { exact: true }).first()).toBeVisible();
   await sellDrawer.getByRole('button', { name: 'Переключить на ручной режим' }).click();
@@ -218,7 +223,7 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
   await sellDrawer.getByRole('button', { name: 'Сохранить продажу' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await basedOrder.getByRole('button', { name: 'Продать' }).click();
+  await sellOrderButton.click();
   sellDrawer = page.getByRole('dialog');
   await expect(sellDrawer.getByText('50 BASED', { exact: true }).first()).toBeVisible();
   await page.keyboard.press('Escape');

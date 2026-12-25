@@ -193,7 +193,7 @@ export function TradeDetailPage() {
   const assetById = new Map(assets.data?.assets.map((asset) => [asset.id, asset.symbol]) ?? []);
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <PageHeader
         title={`${group.asset.symbol} · сделка`}
         subtitle={`${statusLabels[group.status] ?? group.status} · открыта ${formatDate(group.openedAt)}`}
@@ -219,24 +219,26 @@ export function TradeDetailPage() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card>
+      <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Card className="min-w-0">
           <CardTitle>Покупка</CardTitle>
-          <div className="mt-1 font-mono text-2xl font-semibold text-zinc-900">
+          <div className="mt-1 font-mono text-2xl font-semibold break-words text-zinc-900">
             {formatUsd(group.buyUsd)}
           </div>
           <CardDescription>{group.source}</CardDescription>
         </Card>
-        <Card>
+        <Card className="min-w-0">
           <CardTitle>Продажи</CardTitle>
-          <div className="mt-1 font-mono text-2xl font-semibold text-zinc-900">
+          <div className="mt-1 font-mono text-2xl font-semibold break-words text-zinc-900">
             {formatUsd(group.sellUsd)}
           </div>
           <CardDescription>{consumptions.length} списаний</CardDescription>
         </Card>
-        <Card>
+        <Card className="min-w-0">
           <CardTitle>PL</CardTitle>
-          <div className={`mt-1 font-mono text-2xl font-semibold ${pnlTone(group.totalPnlUsd)}`}>
+          <div
+            className={`mt-1 font-mono text-2xl font-semibold break-words ${pnlTone(group.totalPnlUsd)}`}
+          >
             {formatSignedUsd(group.totalPnlUsd)}
           </div>
           <CardDescription>
@@ -244,25 +246,27 @@ export function TradeDetailPage() {
             {formatSignedUsd(group.unrealizedPnlUsd)}
           </CardDescription>
         </Card>
-        <Card>
+        <Card className="min-w-0">
           <CardTitle>Доходность / срок</CardTitle>
-          <div className={`mt-1 font-mono text-2xl font-semibold ${pnlTone(group.returnPct)}`}>
+          <div
+            className={`mt-1 font-mono text-2xl font-semibold break-words ${pnlTone(group.returnPct)}`}
+          >
             {group.returnPct ? `${group.returnPct}%` : '—'}
           </div>
           <CardDescription>{group.holdingDays} дн.</CardDescription>
         </Card>
       </div>
 
-      <Card>
+      <Card className="min-w-0">
         <CardTitle>Заметка</CardTitle>
         <CardDescription>{group.notes ?? 'Заметки нет.'}</CardDescription>
       </Card>
 
-      <Card>
+      <Card className="min-w-0">
         <CardTitle hint="Проводки покупки и продаж.">Ноги сделки</CardTitle>
         <div className="mt-4 space-y-4">
           {legs.map((leg) => (
-            <div key={leg.id} className="rounded-lg border border-zinc-200 bg-zinc-50 p-3">
+            <div key={leg.id} className="min-w-0 rounded-lg border border-zinc-200 bg-zinc-50 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <div className="flex items-center gap-2">
                   <Badge tone={leg.subtype === 'buy' ? 'info' : 'warning'}>{leg.subtype}</Badge>
@@ -273,10 +277,15 @@ export function TradeDetailPage() {
                   fees {formatUsd(leg.feesUsd)}
                 </span>
               </div>
-              <div className="mt-2 grid gap-1 text-xs text-zinc-600 md:grid-cols-2">
+              <div className="mt-2 grid min-w-0 gap-1 text-xs text-zinc-600 md:grid-cols-2">
                 {leg.postings.map((posting) => (
-                  <div key={posting.id} className="flex justify-between gap-2 font-mono">
-                    <span>{assetById.get(posting.assetId) ?? posting.assetId.slice(0, 8)}</span>
+                  <div
+                    key={posting.id}
+                    className="flex min-w-0 flex-wrap justify-between gap-x-2 font-mono"
+                  >
+                    <span className="min-w-0 break-all">
+                      {assetById.get(posting.assetId) ?? posting.assetId.slice(0, 8)}
+                    </span>
                     <span className="tabular-nums">{formatTokenAmount(posting.amount)}</span>
                     <span className="tabular-nums">{formatUsd(posting.usdValue)}</span>
                   </div>
@@ -288,10 +297,10 @@ export function TradeDetailPage() {
         </div>
       </Card>
 
-      <div className="grid gap-6 xl:grid-cols-2">
-        <Card>
+      <div className="grid min-w-0 gap-6 xl:grid-cols-2">
+        <Card className="min-w-0">
           <CardTitle hint="Себестоимость и остаток.">Лоты</CardTitle>
-          <div className="mt-4 overflow-x-auto">
+          <div className="mt-4 min-w-0 overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-zinc-200 text-left text-xs text-zinc-500">
@@ -324,12 +333,12 @@ export function TradeDetailPage() {
           </div>
         </Card>
 
-        <Card>
+        <Card className="min-w-0">
           <CardTitle hint="Реализованный PL по лотам.">Списания</CardTitle>
           {consumptions.length === 0 ? (
             <p className="mt-4 text-sm text-zinc-600">Списаний нет.</p>
           ) : (
-            <div className="mt-4 overflow-x-auto">
+            <div className="mt-4 min-w-0 overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-zinc-200 text-left text-xs text-zinc-500">
@@ -368,12 +377,12 @@ export function TradeDetailPage() {
         </Card>
       </div>
 
-      <Card>
+      <Card className="min-w-0">
         <CardTitle hint="Связанные записи журнала аудита.">Аудит</CardTitle>
         {audit.length === 0 ? (
           <p className="mt-4 text-sm text-zinc-600">Записей аудита нет.</p>
         ) : (
-          <div className="mt-4 overflow-x-auto">
+          <div className="mt-4 min-w-0 overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-zinc-200 text-left text-xs text-zinc-500">

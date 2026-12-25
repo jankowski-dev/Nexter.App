@@ -168,6 +168,10 @@ test('Signal and UI 2.0 style Settings and Workspace, keep Signal Dark and Studi
   await page.goto('/workspace/tasks');
   await expect(html).toHaveAttribute('data-ui-scope', 'settings-workspace');
   await expect(page.getByRole('status', { name: 'Загрузка страницы' })).toHaveCount(0);
+  const activeTasksTab = page.locator('#main .ui-tabs [role="tab"][aria-selected="true"]');
+  await expect(activeTasksTab).toBeVisible();
+  // The underline animates in; wait for the settled Signal primary colour before sampling.
+  await expect(activeTasksTab).toHaveCSS('border-bottom-color', 'rgb(31, 79, 255)');
   await shot('workspace-tasks-light.png');
   const tasksPage = await page.evaluate(() => {
     const read = (element: Element | null, keys: string[]) => {

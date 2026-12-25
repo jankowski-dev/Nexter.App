@@ -588,7 +588,7 @@ html[data-design='signal'] .signal-topbar [role='listbox'] [role='option'][aria-
 
 .signal-main {
   min-width: 0;
-  padding: 24px 28px 34px;
+  padding: 18px 28px 24px;
   background: var(--nx-bg);
 }
 
@@ -929,7 +929,7 @@ html[data-design='signal'] .finance-workspace {
   }
 
   .signal-main {
-    padding: 20px 22px 28px;
+    padding: 18px 22px 24px;
   }
 }
 
