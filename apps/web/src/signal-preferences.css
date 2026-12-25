@@ -1,8 +1,9 @@
 /* Signal appearance preferences: density, accent, reduced motion and ticker.
    Scoped to Signal so Studio keeps its own tokens and layout. */
 
-/* Accent palette bridge: pages use --cobalt / --fa-accent, shell and UI 2.0 use --nx-primary. */
-html[data-design='signal'] {
+/* Accent palette bridge for non-default accents: pages use --cobalt / --fa-accent,
+   shell and UI 2.0 use --nx-primary. Default cobalt keeps signal.css tokens exactly. */
+html[data-design='signal']:not([data-accent='cobalt']) {
   --nx-primary: var(--fa-accent, #1f4fff);
   --nx-primary-hover: var(--fa-accent-deep, #143fd6);
   --nx-primary-soft: var(--cobalt-soft, #edf2ff);
@@ -10,7 +11,7 @@ html[data-design='signal'] {
   --nx-primary-strong: var(--fa-accent-deep, #143fd6);
 }
 
-html[data-design='signal'][data-theme='dark'] {
+html[data-design='signal'][data-theme='dark']:not([data-accent='cobalt']) {
   --nx-primary: var(--fa-accent, #1f4fff);
   --nx-primary-hover: var(--fa-accent-deep, #143fd6);
   --nx-primary-soft: var(--cobalt-soft, #1b2c52);
