@@ -36,6 +36,8 @@ Updated: 2026-12-26.
 
 ## Signal / Health rollout follow-ups
 
+- **Signal shell scroll/fonts/canvas fix (local `8fd2634`, not deployed yet):** the deployed audit-remediation bundle (`55b02464…`) still has the no-scroll bug (`html[data-design='signal'] { overflow:hidden }`), grey canvas, missing Inter fonts and title 400; these are fixed only in local branch `fix/signal-shell-fidelity` pending owner deploy approval. Do not test scroll with `window.scrollY` on Signal pages after this fix: Signal scrolls inside `#main.signal-main`; `fullPage: true` screenshots contain only the current scrollport content unless scrolled/captured per region. `ui-v2-trading-overview.spec.ts` covers wheel scrolling on `#main`.
+
 Updated 2026-12-26: the original follow-ups below were resolved in `87c303c` and deployed in Railway `55b02464-c97d-456b-98a5-5e4e35a21fbc` (`SUCCESS`). Previous production image `b442ca18-013c-48ae-a914-6937a8ec9636` (`d2f89b4`) remains the rollback target.
 
 - **Resolved locally:** Health client `today` now comes from `GET /health/status` (`today`, `timezone`); legacy `[data-theme='dark'] .finance-workspace` block removed from `finance.css`; neutral base rules restored in `styles.css`; Health routes/CSS lazy-load as `health-page-*.js`/`.css`; Health E2E mock updated for `/health/status`, rest-day formulas and locked meals; clearing stored optional measurement fields sends explicit `null` (new measurement on an occupied date still preserves target values).

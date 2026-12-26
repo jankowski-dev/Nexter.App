@@ -2,6 +2,23 @@
 
 Append-only engineering journal (newest first). Each entry: date, batch, what was investigated/changed, verification, lessons/follow-ups.
 
+## 2026-12-26 — Signal shell / mock fidelity fix (local, not deployed)
+
+**Trigger:** owner opened `/trading` on the deployed audit remediation (`55b02464-c97d-456b-98a5-5e4e35a21fbc`) with a screenshot and reported: no scroll, wrong padding/backgrounds, large mismatch with the approved local Airy Signal mock (`design-preview/ui-v3/airy-signal/*`).
+
+**Root causes:** `signal-mock.css` ported `html[data-design='signal'] { overflow: hidden }` from the mock workspace CSS while the production shell did not have the mock fixed `100dvh` `.app` + scrollable `.content`; the production `#main.signal-main` was painted `--bg` #f3f5f9 (and `ui-v2.css` forced `--nx-bg !important`), not the mock's white `.main`; Inter/Inter Tight were referenced but never bundled (Segoe UI fallback); root `html { font-size: 13.5px }` shrank all rem shell sizes; signal.css forced h1 400/1.12 instead of mock 300/1.05; `SignalPageFrame` wrapped blocks in `[data-trading-content]` without the mock 18px flex gap; desktop media queries reduced comfortable main padding at ≤1600/1360 though the mock's density selectors keep 24/28/34; HeaderTicker used Tailwind mono markup instead of mock `.fa-ticker-*` Inter classes.
+
+**Changes (branch `fix/signal-shell-fidelity`, commit `8fd2634`):**
+
+- Self-hosted Google-font subsets under `apps/web/public/fonts/` (`inter-*.woff2`, `inter-tight-*.woff2`; cyrillic-ext/cyrillic/latin-ext/latin) and declared matching `@font-face` blocks in `apps/web/src/styles.css` (no external runtime requests).
+- `signal.css`: fixed `100dvh` `.signal-app/.signal-frame/.signal-column`, topbar/mobile-nav `flex:none`, `#main.signal-main` as the mock `.content` scroll region (`overflow-y:auto; overflow-x:hidden; min-height:0; overscroll-behavior:contain; scrollbar-width:thin`), white light / `--bg` dark canvas, h1 300/1.05, mock topbar media padding (20px ≤1600, 16px ≤1360), removed obsolete signal ticker mask CSS.
+- `signal-mock.css`: removed root `overflow:hidden` leak and moved `font-size:13.5px` to `html[data-design='signal'] body`; added white/dark `#main.signal-main` `!important` overrides over `ui-v2.css`.
+- `signal-preferences.css`: removed desktop main-padding reductions (comfort stays 24/28/34; mobile override kept), added `[data-trading-content]` flex column gap 18px.
+- `header-ticker.tsx`: Signal branch renders mock `.fa-ticker-marquee/.fa-ticker-track/.fa-ticker-group/.fa-ticker-item/.fa-ticker-price/.fa-ticker-chg`, new `signalTickerPrice()` precision, ` $` suffix, pos/neg tones; Studio branch unchanged. `header-ticker.test.ts` covers price formatting.
+- `ui-v2-trading-overview.spec.ts`: added shell fidelity assertions (16px root, 13.5px body, white main, main overflow auto, main padding 24/28/34, page/content gap 18px, heading 300/1.05, Inter + Inter Tight loaded, wheel scroll moves `#main`, ticker mock DOM/format/Inter price font); `ui-v2-stage1.spec.ts` / `ui-v2-stage2.spec.ts` h1 weight expectations updated from 400 to mock 300.
+
+**Verification:** RED targeted E2E failed on html font-size 13.5 vs 16; diagnostics also showed main bg 243,245,249 / overflowY visible / title 400 / no loaded Inter / wheel scroll 0. After fix: `@nexter/web test` **113 files / 595 tests passed**; root `typecheck` green; `lint` 0 errors (3 pre-existing `public/theme.js` warnings); `format:check` green; `@nexter/web build` green (local `assets/index-CZRou28S.js` 2,480,490 B / `assets/index-C60FRIoD.css` 815,480 B; health lazy `health-page-BAE-NQm6.js` / `health-page-B1_DsFVy.css`); full Playwright **39/39 passed (16.0m)** against rebuilt web + `nexter_test_pw`. Visual mock comparison at 1440/1920 reviewed. Production untouched: remains `55b02464-c97d-456b-98a5-5e4e35a21fbc` (`87c303c`, 68 migrations); no production backup taken for this local-only fix. Next: owner approval → fresh encrypted backup → push/PR/merge → verify production → deploy docs. Rollback target remains `b442ca18-013c-48ae-a914-6937a8ec9636` (`d2f89b4`).
+
 ## 2026-12-26 — Signal / Health audit remediation (deployed)
 
 **Trigger:** owner requested `деплой` after the local remediation and review. Followed runbook: fresh encrypted production backup + round-trip verification, PR #417 CI, squash merge to `main`, Railway deployment, production checks, docs closeout.

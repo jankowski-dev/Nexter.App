@@ -2,6 +2,12 @@
 
 Record of owner requests/batches, their interpretation and where outcomes are recorded. Gists preserve intent, not verbatim long prompts. Newest first.
 
+## 2026-12-26 — Signal shell mock fidelity feedback
+
+- **Request gist (with production `/trading` screenshot):** after the audit-remediation deploy the owner opened the first page and reported no scroll, paddings, backgrounds and a huge mismatch with the local template that should have been applied to the real project.
+- **Interpretation:** stop explaining/approximating; reproduce against the approved `design-preview/ui-v3/airy-signal/*` mock, fix the actual shell/typography/background/scroll/gap causes in production code, cover with failing-first tests, run full gates/Playwright, keep production untouched until explicit deploy approval.
+- **Outcome:** branch `fix/signal-shell-fidelity`, commit `8fd2634`; self-hosted Inter/Inter Tight, fixed `100dvh` Signal frame with scrolling `#main`, white mock canvas, removed root overflow/font-size leaks, restored mock heading 300/1.05, block gap and desktop density padding, ported ticker mock markup/format. Web 113/595, full typecheck, lint/format/build, full Playwright 39/39 green. Production remains `55b02464-c97d-456b-98a5-5e4e35a21fbc` (`87c303c`); awaiting deploy approval. Plan `docs/superpowers/plans/2026-12-26-signal-shell-fidelity-fix.md`; spec addendum in `docs/superpowers/specs/2026-12-25-signal-page-redesign-design.md`.
+
 ## 2026-12-26 — Deploy audit remediation
 
 - **Request gist:** owner replied «деплой» after local audit remediation and review.
