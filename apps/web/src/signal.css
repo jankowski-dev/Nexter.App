@@ -293,6 +293,7 @@ html[data-design='signal'] [role='button']:focus-visible {
 }
 
 .signal-topbar {
+  flex: none;
   height: 62px;
   gap: 14px;
   padding: 0 24px;
@@ -307,54 +308,6 @@ html[data-design='signal'] [role='button']:focus-visible {
 
 .signal-ticker {
   height: 34px;
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent 0,
-    #000 24px,
-    #000 calc(100% - 24px),
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to right,
-    transparent 0,
-    #000 24px,
-    #000 calc(100% - 24px),
-    transparent 100%
-  );
-}
-
-.signal-ticker:hover .ticker-track {
-  animation-play-state: paused;
-}
-
-.signal-ticker .ticker-track {
-  gap: 0;
-}
-
-.signal-ticker .ticker-track > div {
-  gap: 24px;
-  padding-right: 24px;
-}
-
-.signal-ticker .text-zinc-800 {
-  color: var(--nx-text) !important;
-  font-size: 11.5px;
-  letter-spacing: 0.01em;
-}
-
-.signal-ticker .text-zinc-600 {
-  color: var(--nx-text-2) !important;
-  font-weight: 500;
-}
-
-.signal-ticker .text-positive {
-  color: var(--nx-success) !important;
-  font-weight: 500;
-}
-
-.signal-ticker .text-negative {
-  color: var(--nx-danger) !important;
-  font-weight: 500;
 }
 
 .signal-top-btn {
@@ -567,8 +520,35 @@ html[data-design='signal'] .signal-topbar [role='listbox'] [role='option'][aria-
 
 .signal-main {
   min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--nx-border-strong) transparent;
   padding: 18px 28px 24px;
+  background: var(--nx-surface);
+}
+
+html[data-design='signal'][data-theme='dark'] .signal-main {
   background: var(--nx-bg);
+}
+
+/* Mock shell: fixed viewport frame, scrolling content region below the topbar. */
+html[data-design='signal'] .signal-app,
+html[data-design='signal'] .signal-frame {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+html[data-design='signal'] .signal-column {
+  height: 100dvh;
+  min-height: 0;
+}
+
+html[data-design='signal'] .signal-mobile-nav {
+  flex: none;
 }
 
 html[data-design='signal'] .signal-skip-link {
@@ -629,8 +609,8 @@ html[data-design='signal'][data-ui='v2']:is(
   h1 {
   font-family: var(--signal-font-display) !important;
   font-size: 29px !important;
-  font-weight: 400 !important;
-  line-height: 1.12 !important;
+  font-weight: 300 !important;
+  line-height: 1.05 !important;
   letter-spacing: -0.03em !important;
 }
 
@@ -901,14 +881,16 @@ html[data-design='signal'] .finance-workspace {
    Signal responsive & reduced motion
    ============================================================ */
 
+@media (max-width: 1600px) {
+  .signal-topbar {
+    padding: 0 20px;
+  }
+}
+
 @media (max-width: 1360px) {
   .signal-topbar {
     gap: 10px;
-    padding: 0 18px;
-  }
-
-  .signal-main {
-    padding: 18px 22px 24px;
+    padding: 0 16px;
   }
 }
 

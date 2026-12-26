@@ -72,12 +72,23 @@ html[data-design='signal']
 /* Signal page container inherits the mock .content rhythm on our #main. */
 html[data-design='signal'] #main.signal-main {
   padding: 24px 28px 34px;
-  background: var(--bg);
+  background: var(--surface);
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 13.5px;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
+}
+html[data-design='signal'][data-theme='dark'] #main.signal-main {
+  background: var(--bg);
+}
+/* Signal pages use the mock's white .main canvas (light) / --bg canvas (dark),
+   overriding the legacy UI 2.0 #main background rule in ui-v2.css. */
+html[data-design='signal'][data-ui='v2'] #main.signal-main {
+  background-color: var(--surface) !important;
+}
+html[data-design='signal'][data-theme='dark'][data-ui='v2'] #main.signal-main {
+  background-color: var(--bg) !important;
 }
 @media (max-width: 1600px) {
   html[data-design='signal'] #main.signal-main {
@@ -3784,7 +3795,7 @@ html[data-design='signal'] .modal.is-loading .m-head-extra {
 
 /* ===== styles-full.css ===== */
 /* Airy Signal — full local app extension (untracked) */
-html[data-design='signal'] {
+html[data-design='signal'] body {
   font-size: 13.5px;
 }
 html[data-design='signal'] .rail-item {
@@ -8017,9 +8028,6 @@ html[data-design='signal'] .rail-foot {
 /* Airy Signal — Workspace redesign (untracked, local-only): tasks planner, notes canvas, vault, files. */
 html[data-design='signal'] #wsRoot:empty {
   display: none;
-}
-html[data-design='signal'] {
-  overflow: hidden;
 }
 html[data-design='signal'] .ws-hidden {
   display: none !important;

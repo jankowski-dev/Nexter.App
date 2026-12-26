@@ -10,6 +10,18 @@ export function tickerLabel(item: MarketTickerItem): string {
   return `${item.symbol} ${formatPrice(item.priceUsd)} [${formatPct(item.change24hPct)}]`;
 }
 
+/** Airy Signal topbar ticker price formatting (mock precision by magnitude). */
+export function signalTickerPrice(value: string | number | null | undefined): string {
+  if (value === null || value === undefined || value === '') return '—';
+  const number = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(number)) return '—';
+  const digits = number >= 100 ? 0 : number >= 0.01 ? 2 : 4;
+  return new Intl.NumberFormat('ru-RU', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits === 4 ? 8 : digits,
+  }).format(number);
+}
+
 export function HeaderTicker({ className }: { className?: string } = {}) {
   const signalDesign = useSignalDesign();
   const preferences = useSignalPreferences();
@@ -25,6 +37,51 @@ export function HeaderTicker({ className }: { className?: string } = {}) {
 
   const items = query.data?.items ?? [];
   if (items.length === 0) return null;
+
+  if (signalDesign) {
+    return (
+      <div
+        aria-label="Курсы криптовалют"
+        className={cn(
+          'signal-ticker hidden min-w-0 flex-1 items-center overflow-hidden lg:flex',
+          className,
+        )}
+      >
+        <div className="fa-ticker-marquee">
+          <div className="fa-ticker-track">
+            {[0, 1].map((copy) => (
+              <div key={copy} aria-hidden={copy === 1} className="fa-ticker-group">
+                {items.map((item) => {
+                  const change =
+                    item.change24hPct === null || item.change24hPct === ''
+                      ? null
+                      : Number(item.change24hPct);
+                  return (
+                    <span key={`${copy}-${item.id}`} className="fa-ticker-item">
+                      <b>{item.symbol}</b>
+                      <span className="fa-ticker-price">{signalTickerPrice(item.priceUsd)} $</span>
+                      <span
+                        className={cn(
+                          'fa-ticker-chg',
+                          change === null || !Number.isFinite(change)
+                            ? ''
+                            : change >= 0
+                              ? 'pos'
+                              : 'neg',
+                        )}
+                      >
+                        [{formatPct(item.change24hPct)}]
+                      </span>
+                    </span>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

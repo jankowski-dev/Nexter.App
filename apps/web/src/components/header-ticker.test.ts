@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tickerLabel } from './header-ticker';
+import { signalTickerPrice, tickerLabel } from './header-ticker';
 
 describe('tickerLabel', () => {
   it('formats positive and negative changes', () => {
@@ -34,5 +34,15 @@ describe('tickerLabel', () => {
         change24hPct: null,
       }),
     ).toBe('X 1 [—]');
+  });
+});
+
+describe('signalTickerPrice', () => {
+  it('uses the Airy Signal ticker precision by magnitude', () => {
+    expect(signalTickerPrice('92400')).toBe('92\u00A0400');
+    expect(signalTickerPrice('1')).toBe('1,00');
+    expect(signalTickerPrice('2.34')).toBe('2,34');
+    expect(signalTickerPrice('0.0063')).toBe('0,0063');
+    expect(signalTickerPrice('0.00002')).toBe('0,00002');
   });
 });

@@ -211,7 +211,7 @@ test('Signal and UI 2.0 style Settings and Workspace, keep Signal Dark and Studi
       ]),
     };
   });
-  expect(tasksPage.h1).toEqual({ 'font-size': '29px', 'font-weight': '400' });
+  expect(tasksPage.h1).toEqual({ 'font-size': '29px', 'font-weight': '300' });
   expect(tasksPage.calendar).toMatchObject({
     'border-radius': '16px',
     'background-color': 'rgb(255, 255, 255)',

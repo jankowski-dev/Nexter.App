@@ -78,48 +78,6 @@ html[data-design='signal'][data-density='dense'] {
   --pref-set-row-py: 8px;
 }
 
-@media (max-width: 1600px) {
-  html[data-design='signal'],
-  html[data-design='signal'][data-density='comfortable'] {
-    --pref-main-pt: 22px;
-    --pref-main-px: 24px;
-    --pref-main-pb: 30px;
-  }
-
-  html[data-design='signal'][data-density='standard'] {
-    --pref-main-pt: 19px;
-    --pref-main-px: 22px;
-    --pref-main-pb: 28px;
-  }
-
-  html[data-design='signal'][data-density='dense'] {
-    --pref-main-pt: 13px;
-    --pref-main-px: 16px;
-    --pref-main-pb: 20px;
-  }
-}
-
-@media (max-width: 1360px) {
-  html[data-design='signal'],
-  html[data-design='signal'][data-density='comfortable'] {
-    --pref-main-pt: 18px;
-    --pref-main-px: 20px;
-    --pref-main-pb: 26px;
-  }
-
-  html[data-design='signal'][data-density='standard'] {
-    --pref-main-pt: 16px;
-    --pref-main-px: 18px;
-    --pref-main-pb: 24px;
-  }
-
-  html[data-design='signal'][data-density='dense'] {
-    --pref-main-pt: 11px;
-    --pref-main-px: 14px;
-    --pref-main-pb: 18px;
-  }
-}
-
 @media (max-width: 760px) {
   html[data-design='signal'],
   html[data-design='signal'][data-density='comfortable'] {
@@ -147,6 +105,15 @@ html[data-design='signal'] #main.signal-main {
 
 html[data-design='signal'] .fa-page {
   gap: var(--pref-page-gap, 18px);
+}
+
+/* SignalPageFrame wraps mock page blocks in one content node; keep the same
+   vertical rhythm between blocks as the mock .fa-page children. */
+html[data-design='signal'] .fa-page > [data-trading-content] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pref-page-gap, 18px);
+  min-width: 0;
 }
 
 html[data-design='signal'] .fa-card,

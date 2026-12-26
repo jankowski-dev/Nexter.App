@@ -82,7 +82,7 @@ test('Signal styles Trading and Finance, keeps dark and Studio rollback paths', 
     await styleOf(page.locator('#main h1.display-title'), ['font-size', 'font-weight', 'color']),
   ).toMatchObject({
     'font-size': '29px',
-    'font-weight': '400',
+    'font-weight': '300',
     color: 'rgb(14, 22, 38)',
   });
   const financeTabs = page.getByRole('tablist', { name: 'Разделы финансов' });
@@ -211,7 +211,7 @@ test('Signal styles Trading and Finance, keeps dark and Studio rollback paths', 
     await styleOf(page.locator('#main h1.display-title'), ['font-size', 'font-weight', 'color']),
   ).toMatchObject({
     'font-size': '29px',
-    'font-weight': '400',
+    'font-weight': '300',
     color: 'rgb(14, 22, 38)',
   });
   const tradingActiveTab = page.locator('#main .fa-tabs .fa-tab.active');

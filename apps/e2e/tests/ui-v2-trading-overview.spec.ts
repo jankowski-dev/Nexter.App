@@ -196,6 +196,22 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   await expect(html).toHaveAttribute('data-design', 'signal');
   await expect(html).toHaveAttribute('data-ui', 'v2');
 
+  await page.route('**/api/v1/market/ticker', async (route) => {
+    await route.fulfill({
+      json: {
+        items: [
+          {
+            id: 'bitcoin',
+            symbol: 'BTC',
+            name: 'Bitcoin',
+            priceUsd: '92400',
+            change24hPct: '2.14',
+          },
+        ],
+      },
+    });
+  });
+
   await page.goto('/trading');
   await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
   await waitLoaded(page);
@@ -203,6 +219,72 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   await expect(page.getByRole('heading', { name: 'Обзор', exact: true })).toBeVisible();
   await expect(page.locator('.fa-tab.active')).toHaveText(/Обзор/);
   await expect(page.locator('.toc-root, .toc-command, .toc-ops-card')).toHaveCount(0);
+
+  // Shell fidelity: white mock canvas, self-hosted Inter fonts, mock title metrics and
+  // an inner #main scroller matching the local mock's .content scroll region.
+  await page.evaluate(() => document.fonts.ready);
+  const shellFidelity = await page.evaluate(() => {
+    const main = document.getElementById('main');
+    const title = document.querySelector('.fa-page .display-title');
+    const pageFrame = document.querySelector('.fa-page');
+    const content = document.querySelector('[data-trading-content]');
+    const mainStyle = main ? getComputedStyle(main) : null;
+    const titleStyle = title ? getComputedStyle(title) : null;
+    return {
+      htmlFontSize: getComputedStyle(document.documentElement).fontSize,
+      bodyFontSize: getComputedStyle(document.body).fontSize,
+      mainBackground: mainStyle?.backgroundColor ?? null,
+      mainOverflowY: mainStyle?.overflowY ?? null,
+      mainPadding: mainStyle?.padding ?? null,
+      pageGap: pageFrame ? getComputedStyle(pageFrame).gap : null,
+      contentGap: content ? getComputedStyle(content).gap : null,
+      mainScrollHeight: main?.scrollHeight ?? 0,
+      mainClientHeight: main?.clientHeight ?? 0,
+      titleWeight: titleStyle?.fontWeight ?? null,
+      titleLineHeightRatio:
+        titleStyle && titleStyle.lineHeight.endsWith('px') && titleStyle.fontSize.endsWith('px')
+          ? parseFloat(titleStyle.lineHeight) / parseFloat(titleStyle.fontSize)
+          : null,
+      interLoaded: document.fonts.check('12px Inter'),
+      interTightLoaded: document.fonts.check('29px "Inter Tight"'),
+    };
+  });
+  expect(shellFidelity.htmlFontSize).toBe('16px');
+  expect(shellFidelity.bodyFontSize).toBe('13.5px');
+  expect(shellFidelity.mainBackground).toBe('rgb(255, 255, 255)');
+  expect(shellFidelity.mainOverflowY).toBe('auto');
+  expect(shellFidelity.mainPadding).toBe('24px 28px 34px');
+  expect(shellFidelity.pageGap).toBe('18px');
+  expect(shellFidelity.contentGap).toBe('18px');
+  expect(shellFidelity.mainScrollHeight).toBeGreaterThan(shellFidelity.mainClientHeight);
+  expect(shellFidelity.titleWeight).toBe('300');
+  expect(shellFidelity.titleLineHeightRatio).toBeCloseTo(1.05, 2);
+  expect(shellFidelity.interLoaded).toBe(true);
+  expect(shellFidelity.interTightLoaded).toBe(true);
+
+  const signalTicker = page.locator('header.signal-topbar .signal-ticker');
+  await expect(signalTicker).toBeVisible();
+  const signalTickerItem = signalTicker.locator('.fa-ticker-item').first();
+  await expect(signalTickerItem.locator('b')).toHaveText('BTC');
+  await expect(signalTickerItem.locator('.fa-ticker-price')).toHaveText('92\u00A0400 $');
+  await expect(signalTickerItem.locator('.fa-ticker-chg')).toHaveText('[+2,14%]');
+  await expect(signalTickerItem.locator('.fa-ticker-chg')).toHaveClass(/pos/);
+  const signalTickerPriceFont = await signalTickerItem
+    .locator('.fa-ticker-price')
+    .evaluate((element) => getComputedStyle(element).fontFamily);
+  expect(signalTickerPriceFont).toContain('Inter');
+  expect(signalTickerPriceFont).not.toContain('JetBrains Mono');
+
+  const mainScroller = page.locator('#main');
+  await mainScroller.evaluate((element) => {
+    element.scrollTop = 0;
+  });
+  await page.mouse.move(700, 500);
+  await page.mouse.wheel(0, 420);
+  await expect.poll(() => mainScroller.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  await mainScroller.evaluate((element) => {
+    element.scrollTop = 0;
+  });
 
   // Literal mock top row: capital, manual trading and paper robots cards.
   const topCards = page.locator('.fin-overview-top.trade-overview-top > *');
