@@ -492,11 +492,12 @@ test('UI 2.0 trading command center: data, cards, market, positions, orders and 
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Открыть карточку ордера' }).click();
-  const orderDrawer = page.locator('.drawer-panel');
-  await expect(orderDrawer).toBeVisible();
-  await expect(orderDrawer).toContainText('BASED');
+  const orderTicket = page.locator('.signal-order-modal');
+  await expect(orderTicket).toBeVisible();
+  await expect(orderTicket).toContainText('BASED');
+  await expect(orderTicket.getByRole('heading', { name: 'Закрытие ордера' })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.locator('.drawer-panel')).toHaveCount(0);
+  await expect(page.locator('.signal-order-modal')).toHaveCount(0);
 
   // Collapse BASED, expand LINK and toggle forgetting.
   await basedExpanded.getByRole('button', { name: 'Свернуть ордера BASED' }).click();

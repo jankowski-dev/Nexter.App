@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "Nexter",
-  "updatedAt": "2026-12-26T08:37:51Z",
+  "updatedAt": "2026-12-26T12:52:16Z",
   "owner": "single-owner private finance app",
   "production": {
     "url": "https://nexter.up.railway.app",
@@ -43,26 +43,37 @@
   },
   "currentBatch": {
     "date": "2026-12-26",
-    "name": "Signal shell / mock fidelity fix",
-    "plan": "docs/superpowers/plans/2026-12-26-signal-shell-fidelity-fix.md",
+    "name": "Signal P0 order ticket modal + Workspace tasks invariant (local, NOT deployed)",
+    "plan": "docs/superpowers/plans/2026-12-26-signal-order-ticket-and-tasks.md",
+    "checklist": "docs/superpowers/plans/2026-12-26-signal-mock-parity-checklist.md",
     "spec": "docs/superpowers/specs/2026-12-25-signal-page-redesign-design.md",
-    "status": "deployed and verified in production (2026-12-26, deployment cc216e19-cf21-42bc-86de-1a550bc01e45)",
+    "status": "in-flight: implemented locally, review PASS, awaiting deploy approval (production unchanged)",
     "branch": "fix/signal-shell-fidelity",
-    "codeCommit": "8fd2634",
+    "baseCommit": "45520be",
     "mainCommit": "0a37b2b",
-    "deploymentId": "cc216e19-cf21-42bc-86de-1a550bc01e45",
     "migration": "none (68 migrations unchanged)",
-    "preDeployBackup": "C:\\Users\\user\\nexter-backups\\nexter-2026-12-26T01-17-15-681Z.dump.enc",
-    "backupDumpSha256": "f8c7206acb73a7572d92cb4e6480ea85130fd9de4773cc949c738d9ec1cf63a6",
-    "backupEncryptedSha256": "983621e523ffb66ded51c4a3358ec41a7a87bf2973dd25f775bde2d9716b459f",
-    "rollbackDeployment": "55b02464-c97d-456b-98a5-5e4e35a21fbc",
-    "rollbackCodeCommit": "87c303c",
-    "webBundle": "assets/index-CZRou28S.js",
-    "webCss": "assets/index-C60FRIoD.css",
-    "healthBundle": "assets/health-page-BAE-NQm6.js",
-    "healthCss": "assets/health-page-B1_DsFVy.css"
+    "localWebBundle": "assets/index-CJ_SDRfH.js",
+    "localWebCss": "assets/index-8ZpMTp0Q.css"
   },
-  "localFollowUp": null,
+  "localFollowUp": {
+    "status": "pending owner deploy approval (not committed/pushed/deployed)",
+    "plan": "docs/superpowers/plans/2026-12-26-signal-order-ticket-and-tasks.md",
+    "checklist": "docs/superpowers/plans/2026-12-26-signal-mock-parity-checklist.md",
+    "branch": "fix/signal-shell-fidelity",
+    "baseCommit": "45520be",
+    "review": "PASS (P0/P1 closed; P2 docs/defensive)",
+    "tests": {
+      "web": "113 files / 595 passed (Frontend reported)",
+      "contracts": "11 files / 76 passed",
+      "apiE2e": "tasks-list.e2e 1/1 passed",
+      "playwright": "44/44 passed (30 spec files, nexter_test_pw)"
+    },
+    "localWebBundle": "assets/index-CJ_SDRfH.js",
+    "localWebCss": "assets/index-8ZpMTp0Q.css",
+    "screenshots": "C:/Users/user/AppData/Local/Temp/opencode/signal-p0-shots/",
+    "productionUnchanged": "cc216e19-cf21-42bc-86de-1a550bc01e45 (0a37b2b)",
+    "nextAction": "owner approval -> fresh encrypted backup -> commit/push/merge -> deploy -> verify -> update changelog/current-state"
+  },
   "uiV2": {
     "localStorageKey": "nexter-ui-version",
     "values": ["legacy", "v2"],

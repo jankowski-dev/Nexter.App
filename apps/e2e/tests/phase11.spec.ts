@@ -121,7 +121,7 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
     'aria-pressed',
     'true',
   );
-  await expect(page.getByRole('button', { name: /^Фильтр: Открытые/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Фильтр: Все задачи/ })).toBeVisible();
 
   const today = new Date();
   const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(
@@ -171,12 +171,10 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(
-    todayCell.locator('[data-task-id]').filter({ hasText: 'Проверить BASED' }),
-  ).toHaveCount(0);
-  await chooseWorkspaceFilter(page, 'Выполненные');
   const doneChip = todayCell.locator('[data-task-id]').filter({ hasText: 'Проверить BASED' });
+  await expect(doneChip).toBeVisible();
   await expect(doneChip).toHaveAttribute('data-task-status', 'done');
+  await expect(doneChip).toHaveAttribute('data-task-tone', 'done');
 
   await page.getByRole('button', { name: 'Список' }).click();
   await chooseWorkspaceFilter(page, 'Открытые');

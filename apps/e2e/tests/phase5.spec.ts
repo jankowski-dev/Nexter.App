@@ -402,7 +402,7 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await page.getByRole('button', { name: 'Продать · 2' }).click();
   const sellDrawer = page.getByRole('dialog').last();
   await expect(sellDrawer.getByRole('heading', { name: 'Закрытие 2 ордеров' })).toBeVisible();
-  await expect(sellDrawer.getByTestId('trade-data-panel')).toContainText('Текущая сделка');
+  await expect(sellDrawer.getByTestId('trade-data-panel')).toContainText('Сводка продажи');
   await expect(sellDrawer.getByTestId('trade-token-input')).toBeDisabled();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -436,7 +436,7 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
     .click();
   const tradeDialog = page.getByRole('dialog');
   await expect(tradeDialog.getByRole('heading', { name: 'Создание ордера' })).toBeVisible();
-  await tradeDialog.getByRole('button', { name: 'Переключить на ручной режим' }).click();
+  await tradeDialog.getByRole('button', { name: 'Ручной учёт', exact: true }).click();
   const manualOrderForm = tradeDialog.locator('#manual-order-form');
   await expect(manualOrderForm).toBeVisible();
   await expect(tradeDialog.getByTestId('trade-source-select')).toContainText('USDT');
@@ -532,7 +532,7 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
     'true',
   );
   await expect(page.getByRole('button', { name: 'Список' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Фильтр: Открытые/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Фильтр: Все задачи/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Сортировка:/ })).toBeVisible();
   await page.getByRole('button', { name: /^Фильтр:/ }).click();
   for (const label of ['Открытые', 'Выполненные', 'Все задачи']) {

@@ -797,9 +797,12 @@ export async function quoteSwap(body: {
   tokenIn: string;
   tokenOut: string;
   amountIn: string;
+  accountId?: string;
   slippageBps?: number;
   walletAddress?: string;
   closeGroupIds?: string[];
+  stopLossPct?: number | null;
+  takeProfitPct?: number | null;
 }): Promise<SwapOrderDetail> {
   return apiPost('/api/v1/swap/quote', body, swapOrderDetailSchema);
 }
@@ -810,8 +813,12 @@ export async function previewSwap(
     tokenIn: string;
     tokenOut: string;
     amountIn: string;
+    accountId?: string;
     slippageBps?: number;
     walletAddress?: string;
+    closeGroupIds?: string[];
+    stopLossPct?: number | null;
+    takeProfitPct?: number | null;
   },
   signal?: AbortSignal,
 ): Promise<SwapPreview> {

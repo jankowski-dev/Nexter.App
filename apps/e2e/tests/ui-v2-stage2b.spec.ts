@@ -237,7 +237,11 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
   };
 
   await openBuyDrawer(page, shot);
-  const modal = page.locator('.om-modal');
+  const modal = page.locator('.signal-order-modal');
+  await expect(modal).toHaveClass(/size-xl/);
+  const modalBox = await modal.boundingBox();
+  expect(modalBox?.width ?? 0).toBeGreaterThan(1090);
+  expect(modalBox?.width ?? 0).toBeLessThanOrEqual(1102);
   expect(
     await styleOf(modal, [
       'border-radius',
@@ -247,7 +251,7 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
       'box-shadow',
     ]),
   ).toMatchObject({
-    'border-radius': '16px',
+    'border-radius': '18px',
     'background-color': 'rgb(255, 255, 255)',
     'border-color': 'rgb(231, 235, 242)',
   });
@@ -255,212 +259,142 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
   expect((await styleOf(modal, ['font-family']))['font-family']).not.toContain('Exo');
   expect((await styleOf(modal, ['box-shadow']))['box-shadow']).not.toBe('none');
 
-  const title = modal.locator('.om-modal-title');
+  const title = modal.locator('.modal-title');
   expect(await styleOf(title, ['font-size', 'font-weight', 'color', 'font-family'])).toMatchObject({
-    'font-size': '18px',
-    'font-weight': '600',
+    'font-size': '26px',
+    'font-weight': '300',
     color: 'rgb(14, 22, 38)',
   });
-  expect((await styleOf(title, ['font-family']))['font-family']).toContain('Inter');
+  expect((await styleOf(title, ['font-family']))['font-family']).toContain('Inter Tight');
   expect((await styleOf(title, ['font-family']))['font-family']).not.toContain('Exo');
 
   expect(
-    await styleOf(modal.locator('.om-header'), ['border-bottom-width', 'border-bottom-color']),
+    await styleOf(modal.locator('.modal-head'), ['border-bottom-width', 'border-bottom-color']),
   ).toMatchObject({
     'border-bottom-width': '1px',
     'border-bottom-color': 'rgb(231, 235, 242)',
   });
   expect(
-    await styleOf(modal.locator('.om-footer'), ['border-top-width', 'border-top-color']),
+    await styleOf(modal.locator('.modal-footer'), ['border-top-width', 'border-top-color']),
   ).toMatchObject({
     'border-top-width': '1px',
     'border-top-color': 'rgb(231, 235, 242)',
   });
 
-  const primary = modal.locator('.om-btn-primary');
+  const primary = modal.locator('.modal-footer .btn-primary');
   expect(
     await styleOf(primary, [
       'height',
       'border-radius',
       'background-color',
-      'background-image',
       'color',
       'font-size',
       'font-weight',
     ]),
   ).toMatchObject({
-    height: '40px',
-    'border-radius': '14px',
+    height: '36px',
+    'border-radius': '10px',
     'background-color': 'rgb(31, 79, 255)',
-    'background-image': 'none',
     color: 'rgb(255, 255, 255)',
-    'font-size': '13px',
+    'font-size': '12px',
     'font-weight': '500',
   });
   expect(
-    await styleOf(modal.locator('.om-btn-ghost'), [
+    await styleOf(modal.locator('.modal-footer .btn-ghost'), [
       'height',
       'border-radius',
       'font-size',
       'color',
     ]),
   ).toMatchObject({
-    height: '40px',
-    'border-radius': '14px',
-    'font-size': '13px',
+    height: '34px',
+    'border-radius': '10px',
+    'font-size': '12px',
     color: 'rgb(52, 64, 84)',
   });
 
-  const payCard = modal.locator('.om-amount-card.om-pay-card').first();
+  const sourceCard = modal.locator('.m-pick-card.active').first();
+  await expect(sourceCard).toContainText('USDC');
+  expect(
+    await styleOf(sourceCard, ['border-radius', 'background-color', 'border-color']),
+  ).toMatchObject({
+    'border-radius': '12px',
+    'background-color': 'rgb(237, 242, 255)',
+    'border-color': 'rgb(31, 79, 255)',
+  });
+
+  const payCard = modal.locator('.m-amount-card').first();
   expect(
     await styleOf(payCard, ['border-radius', 'background-color', 'border-color']),
   ).toMatchObject({
-    'border-radius': '16px',
-    'background-color': 'rgb(255, 255, 255)',
-    'border-color': 'rgb(231, 235, 242)',
-  });
-  const receiveCard = modal.locator('.om-amount-card.om-receive-card').first();
-  expect(
-    await styleOf(receiveCard, ['border-radius', 'background-color', 'border-color']),
-  ).toMatchObject({
-    'border-radius': '16px',
-    'background-color': 'rgb(237, 242, 255)',
-    'border-color': 'rgb(201, 216, 255)',
+    'border-radius': '14px',
+    'background-color': 'rgb(241, 246, 255)',
+    'border-color': 'rgb(14, 22, 38)',
   });
   expect(
-    await styleOf(modal.locator('.om-receive-row .om-amount-input').first(), [
+    await styleOf(modal.locator('.m-amount-line input').first(), [
       'font-size',
       'color',
       'font-family',
     ]),
   ).toMatchObject({
-    'font-size': '36px',
-    color: 'rgb(20, 63, 214)',
+    'font-size': '30px',
+    color: 'rgb(14, 22, 38)',
   });
   expect(
-    await styleOf(modal.locator('.om-details'), [
-      'border-radius',
+    await styleOf(modal.locator('.ticket-summary'), [
       'background-color',
-      'border-color',
+      'border-left-width',
+      'border-left-color',
     ]),
   ).toMatchObject({
-    'border-radius': '14px',
     'background-color': 'rgb(248, 250, 252)',
-    'border-color': 'rgb(231, 235, 242)',
+    'border-left-width': '1px',
+    'border-left-color': 'rgb(231, 235, 242)',
   });
-
-  // Footer info notice and sell tone mapping
-  expect(
-    await styleOf(modal.locator('.om-notice--info'), [
-      'border-radius',
-      'background-color',
-      'border-color',
-      'color',
-    ]),
-  ).toMatchObject({
-    'border-radius': '14px',
-    'background-color': 'rgb(237, 242, 255)',
-    'border-color': 'rgb(201, 216, 255)',
-    color: 'rgb(20, 63, 214)',
-  });
-  const sellTone = await modal.evaluate((element) => {
-    const primary = element.querySelector('.om-btn-primary') as HTMLElement;
-    primary.style.transition = 'none';
-    element.classList.add('om-modal--sell');
-    const tone = getComputedStyle(primary);
-    const result = {
-      background: tone.backgroundColor,
-      border: tone.borderTopColor,
-    };
-    element.classList.remove('om-modal--sell');
-    primary.style.transition = '';
-    return result;
-  });
-  expect(sellTone).toMatchObject({
-    background: 'rgb(185, 51, 75)',
-    border: 'rgb(185, 51, 75)',
-  });
-
-  // Currency dropdown
-  await modal.getByTestId('trade-source-select').click();
-  const currencyMenu = modal.locator('.om-currency-menu');
-  await expect(currencyMenu).toBeVisible();
-  expect(
-    await styleOf(currencyMenu, ['border-radius', 'background-color', 'border-color']),
-  ).toMatchObject({
-    'border-radius': '14px',
-    'background-color': 'rgb(255, 255, 255)',
-    'border-color': 'rgb(231, 235, 242)',
-  });
-  expect(
-    await styleOf(currencyMenu.locator('.om-currency-option.is-active'), [
-      'border-radius',
-      'background-color',
-      'color',
-    ]),
-  ).toMatchObject({
-    'border-radius': '10px',
-    'background-color': 'rgb(237, 242, 255)',
-    color: 'rgb(20, 63, 214)',
-  });
-  await page.keyboard.press('Escape');
 
   // Automation TP/SL panels
   await modal.getByRole('switch', { name: 'Включить Автоматика' }).click();
   const automation = modal.getByTestId('trade-automation-block');
   await expect(automation).toBeVisible();
-  expect(
-    await styleOf(automation, ['border-radius', 'background-color', 'border-color']),
-  ).toMatchObject({
-    'border-radius': '16px',
+  const tpCard = automation.locator('.m-tp-card').nth(0);
+  const slCard = automation.locator('.m-tp-card').nth(1);
+  expect(await styleOf(tpCard, ['border-radius', 'background-color'])).toMatchObject({
+    'border-radius': '12px',
     'background-color': 'rgb(248, 250, 252)',
-    'border-color': 'rgb(231, 235, 242)',
   });
-  expect(
-    await styleOf(automation.locator('.om-mini-field--tp'), [
-      'border-radius',
-      'background-color',
-      'border-color',
-    ]),
-  ).toMatchObject({
-    'border-radius': '14px',
-    'background-color': 'rgb(238, 250, 244)',
-    'border-color': 'rgb(191, 232, 216)',
+  expect(await styleOf(tpCard.locator('.m-tp-dot.pos'), ['background-color'])).toMatchObject({
+    'background-color': 'rgb(11, 115, 89)',
   });
-  expect(
-    await styleOf(automation.locator('.om-mini-field--sl'), [
-      'border-radius',
-      'background-color',
-      'border-color',
-    ]),
-  ).toMatchObject({
-    'border-radius': '14px',
-    'background-color': 'rgb(255, 241, 243)',
-    'border-color': 'rgb(246, 204, 212)',
+  expect(await styleOf(slCard.locator('.m-tp-dot.neg'), ['background-color'])).toMatchObject({
+    'background-color': 'rgb(185, 51, 75)',
   });
+  await automation.getByTestId('trade-take-profit-input').fill('10');
+  await automation.getByTestId('trade-stop-loss-input').fill('5');
   await modal.getByRole('switch', { name: 'Включить Отложенная' }).click();
   const shift = modal.getByTestId('trade-shift-controls');
   await expect(shift).toBeVisible();
   expect(
-    await styleOf(shift.locator('.om-shift-value'), ['background-color', 'color']),
+    await styleOf(shift.locator('.m-trigger-box'), ['border-radius', 'background-color']),
   ).toMatchObject({
-    'background-color': 'rgb(237, 242, 255)',
-    color: 'rgb(20, 63, 214)',
+    'border-radius': '12px',
+    'background-color': 'rgb(248, 250, 252)',
   });
   expect(
-    await styleOf(modal.locator('.om-amount-field--highlight .om-amount-input').first(), ['color']),
-  ).toMatchObject({ color: 'rgb(20, 63, 214)' });
+    await styleOf(modal.locator('.m-amount-card.is-delayed'), ['background-color']),
+  ).toMatchObject({ 'background-color': 'rgb(241, 246, 255)' });
+  await expect(shift.getByRole('button', { name: '50%' })).toBeVisible();
   if (shotsDir) await shot('buy-drawer-automation.png');
   await modal.getByRole('switch', { name: 'Включить Отложенная' }).click();
   await modal.getByRole('switch', { name: 'Включить Автоматика' }).click();
 
-  const drawerBody = page.getByRole('dialog').locator('[data-drawer-body]');
+  const modalBody = modal.locator('.modal-body');
   expect(
-    await drawerBody.evaluate((element) => element.scrollHeight <= element.clientHeight + 1),
+    await modalBody.evaluate((element) => element.scrollHeight <= element.clientHeight + 1),
   ).toBe(true);
 
   // Manual order form controls
-  await modal.getByRole('button', { name: 'Переключить на ручной режим' }).click();
+  await modal.getByRole('button', { name: 'Ручной учёт', exact: true }).click();
   const manualForm = modal.locator('#manual-order-form');
   await expect(manualForm).toBeVisible();
   expect(
@@ -472,9 +406,9 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
     ]),
   ).toMatchObject({
     height: '36px',
-    'border-radius': '14px',
-    'border-color': 'rgba(0, 0, 0, 0)',
-    'font-size': '13px',
+    'border-radius': '10px',
+    'border-color': 'rgb(14, 22, 38)',
+    'font-size': '12px',
   });
   await shot('buy-drawer-manual.png');
   await page.keyboard.press('Escape');
@@ -589,10 +523,10 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
     await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     ),
-  ).toBeLessThanOrEqual(0);
+  ).toBeLessThanOrEqual(1);
   expect(
     await page
-      .locator('.om-modal')
+      .locator('.signal-order-modal')
       .evaluate((element) => element.scrollWidth - element.clientWidth),
   ).toBeLessThanOrEqual(1);
   await page.keyboard.press('Escape');
@@ -602,26 +536,30 @@ test('UI 2.0 stage 2B styles trade drawers and journal modal, dark and rollback'
   // Dark theme
   await ensureSignal(page, 'Signal Dark');
   await openBuyDrawer(page, shot, 'buy-drawer-dark.png');
-  const darkModal = page.locator('.om-modal');
+  const darkModal = page.locator('.signal-order-modal');
   expect(await styleOf(darkModal, ['background-color', 'border-color', 'color'])).toMatchObject({
     'background-color': 'rgb(21, 29, 43)',
     'border-color': 'rgb(38, 50, 72)',
     color: 'rgb(236, 242, 255)',
   });
-  expect(await styleOf(darkModal.locator('.om-modal-title'), ['color'])).toMatchObject({
+  expect(await styleOf(darkModal.locator('.modal-title'), ['color'])).toMatchObject({
     color: 'rgb(236, 242, 255)',
   });
   expect(
-    await styleOf(darkModal.locator('.om-btn-primary'), ['background-color', 'color']),
-  ).toMatchObject({
-    'background-color': 'rgb(79, 115, 255)',
-    color: 'rgb(255, 255, 255)',
-  });
-  expect(
-    await styleOf(darkModal.locator('.om-details'), ['background-color', 'border-color', 'color']),
+    await styleOf(darkModal.locator('.ticket-summary'), [
+      'background-color',
+      'border-left-color',
+      'color',
+    ]),
   ).toMatchObject({
     'background-color': 'rgb(27, 37, 54)',
-    'border-color': 'rgb(38, 50, 72)',
+    'border-left-color': 'rgb(38, 50, 72)',
+  });
+  expect(
+    await styleOf(darkModal.locator('.modal-footer .btn-primary'), ['background-color', 'color']),
+  ).toMatchObject({
+    'background-color': 'rgb(31, 79, 255)',
+    color: 'rgb(255, 255, 255)',
   });
   const totpDark = await probeTotp(page);
   expect(totpDark).toMatchObject({

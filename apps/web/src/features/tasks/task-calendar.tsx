@@ -77,6 +77,7 @@ function SignalTaskCalendar({
   const [dragCopy, setDragCopy] = useState(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
 
+  const hasCancelled = tasks.some((task) => task.status === 'cancelled');
   const byDate = new Map<string, Task[]>();
   for (const task of tasks) {
     if (!task.dueAt) continue;
@@ -434,6 +435,12 @@ function SignalTaskCalendar({
             <i className="dot overdue" />
             Просроченные
           </span>
+          {hasCancelled ? (
+            <span className="ws-legend-item">
+              <i className="dot cancelled" />
+              Отменённые
+            </span>
+          ) : null}
         </div>
       </div>
       <div className="ws-cal-week">

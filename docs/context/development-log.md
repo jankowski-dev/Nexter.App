@@ -2,6 +2,35 @@
 
 Append-only engineering journal (newest first). Each entry: date, batch, what was investigated/changed, verification, lessons/follow-ups.
 
+## 2026-12-26 — Signal P0: order ticket modal + Workspace tasks invariant (local, review PASS, NOT deployed)
+
+**Trigger:** owner reported production `/workspace` «Задачи 92» showing only 2 tasks in the December 2026 calendar and asked Backend to verify tasks API/contracts/tests plus audit the Signal order-modal backend requirements; Lead tasked Backend with the full Signal mock → production parity checklist (`docs/superpowers/plans/2026-12-26-signal-mock-parity-checklist.md`). Review found P0-A (Buy→Sell leaked delayed/automation; sell button could become «Создать отложенную покупку») and P1 items.
+
+**Diagnosis:**
+
+- `GET /api/v1/tasks` without filters returns all non-archived statuses/dates (`open/done/cancelled`, old/future/`dueAt=null`); 92 ≤ limit 500; backend correct. Frontend Signal regression: default `filter='open'` passed `visibleRows` to `TaskCalendar` (dropping `done`), calendar skipped `dueAt=null` and showed only current month; tab counter 92 was non-archived total.
+- Order-modal backend audit: preview/quote/build/approvals/ready/signing/cancel/recover/resolve/config/balances/protection/pending-orders/manual covered; limits: balances USDC/USDT + connected wallet only, delayed buy only with no auto-execution, TP/SL notification-only, manual sell without TP/SL; web API helper types lacked optional `accountId`/`stopLossPct`/`takeProfitPct`/`closeGroupIds`. No backend changes needed.
+
+**Changes (local uncommitted; Frontend owns web, Backend tests/docs):**
+
+- Backend/contracts: tests only — `packages/contracts/src/tasks.test.ts` (list query defaults/limits/statuses/dates), `apps/api/test/tasks-list.e2e.spec.ts` (all statuses/old dates/no-date/archive/filter/order). No API/schema/migration changes (68 migrations baseline).
+- Frontend (uncommitted working tree on `fix/signal-shell-fidelity` over `45520be`): new Signal centered order ticket `apps/web/src/features/trade/signal-order-modal.tsx` / `.css`, reworked `token-trade-drawer.tsx` (Buy/Sell, manual, delayed, TP/SL, TOTP step-up, FIFO lots informational `.m-lot-index`, summary/validation/success, Signal Dark/mobile, P0-A Buy→Sell reset, TOTP focus/Escape/inert background); `lib/api.ts` helper types; `lib/wallet-context.tsx` loopback-only E2E wallet stub (`127.0.0.1`/`localhost` + `window.__NEXTER_E2E_WALLET__`, `sendTransaction` throws, prod ignores); Workspace tasks invariant (`tasks-page.tsx`, `task-calendar.tsx`, `signal-tasks-fixes.css`): Signal default filter `'all'`, calendar gets all rows, `.ws-all-tasks` panel/summary/groups (today/overdue/nodate/done/cancelled), filter list-only, counter all non-archived, cancelled legend conditional.
+- Tests/e2e updated/new: `apps/e2e/tests/signal-p0-order-tasks.spec.ts` (5 route-mocked tests with fixed clock `2026-12-26 12:00`), updated `swap.spec.ts`, `ui-v2-stage2b.spec.ts`, `ui-v2-trading-overview.spec.ts`, `manual-flows.spec.ts`, `phase5.spec.ts`, `phase11.spec.ts` without weakening important assertions (restored dark primary bg, listbox USDC/Escape, meaningful delayed min checks, `/swap/balances` mock, P0-A test, TOTP focus/error/success/dark, counter under «Открытые»). Parity checklist created with P0/P1/P2 matrix + Review accepted deviations (D-ORD-1/2, D-TASK-1/2/3) + test notes Done.
+- Review: P0-A fixed; P1 closed; Review **PASS** on current diff (P2 docs/defensive).
+- Docs: plan `docs/superpowers/plans/2026-12-26-signal-order-ticket-and-tasks.md`; checklist `docs/superpowers/plans/2026-12-26-signal-mock-parity-checklist.md`; context pool updated for local iteration.
+
+**Verification (local, 2026-12-26; production untouched):**
+
+- Environment: `nexter_test_pw` (68 migrations, disposable), API dist rebuilt from current HEAD, final local web build `assets/index-CJ_SDRfH.js` (2,524,341 B) / `assets/index-8ZpMTp0Q.css` (829,394 B); env `NEXTER_TEST_DB=1`, `SETUP_TOKEN`, `AUTH_ENCRYPTION_KEY`.
+- Contract/API: contracts 11 files / 76 passed (incl. `tasks.test.ts`); API `tasks-list.e2e.spec.ts` 1/1 passed.
+- Web (Frontend reported): 113 files / 595 tests passed; typecheck, changed-path ESLint/Prettier clean, web build green.
+- Baseline Playwright before fixes (web 14:15): 40/41 passed; only fail `ui-v2-trading-overview.spec.ts:494` stale `.drawer-panel` (clicking «Открыть карточку ордера» opens `.signal-order-modal` «Закрытие ордера»).
+- Final full Playwright (`apps/e2e`, 30 spec files, **44/44 passed**, local `nexter_test_pw`): targeted 7 files/11 tests 11 passed (4.3m); 15 files/25 tests 25 passed (5.3m); 7 files/7 tests 7 passed (2.0m); `ui-v2-stage1.spec.ts` standalone 1 passed (38.1s). All requested specs green (`signal-p0-order-tasks` 5/5, `swap`, `ui-v2-stage2b`, `ui-v2-trading-overview`, `manual-flows`, `phase5`, `phase11`).
+- Screenshots: `C:/Users/user/AppData/Local/Temp/opencode/signal-p0-shots/` (buy/sell 1920/1440/390 light, manual, sell-connected, TOTP dark, order dark, tasks panel/dark/390).
+- Status: **local only — no commit/push/deploy; production remains `cc216e19-cf21-42bc-86de-1a550bc01e45` (`0a37b2b`), 68 migrations; awaits owner deploy approval.** Rollback for production is a no-op (current deployment stays); after future deploy rollback target is `cc216e19…` (`0a37b2b`), no migration rollback.
+
+**Lessons:** route-mocked spec + fixed `page.clock.setFixedTime` removes time-of-day task seed flake; the loopback-only E2E wallet stub must never activate outside `127.0.0.1`/`localhost` and keeps `sendTransaction` throwing; `ui-v2-stage1` still must run standalone; build API+web before DB E2E.
+
 ## 2026-12-26 — Signal shell / mock fidelity fix (deployed)
 
 **Trigger:** owner replied «деплой» after local fix and verification.

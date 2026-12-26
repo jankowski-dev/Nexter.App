@@ -1,0 +1,71 @@
+/* Signal Workspace · Tasks: all-tasks panel below the calendar and responsive summary. */
+
+html[data-design='signal'] .ws-all-tasks {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 15px 16px 18px;
+  box-shadow: 0 18px 44px -36px rgba(14, 22, 38, 0.25);
+  min-width: 0;
+}
+
+html[data-design='signal'] .ws-all-tasks-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 13px;
+}
+
+html[data-design='signal'] .ws-all-tasks-head .ws-group-label {
+  display: block;
+  margin: 0 0 3px;
+  font-size: 11px;
+}
+
+html[data-design='signal'] .ws-all-tasks-sub {
+  display: block;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+html[data-design='signal'] .ws-all-tasks-head .ws-group-count {
+  flex: none;
+  margin-top: 1px;
+}
+
+html[data-design='signal'] .ws-list-summary {
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  html[data-design='signal'] .ws-list-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  html[data-design='signal'] .ws-stat {
+    padding: 10px 12px;
+  }
+
+  html[data-design='signal'] .ws-stat b {
+    font-size: 22px;
+  }
+
+  html[data-design='signal'] .ws-all-tasks {
+    padding: 13px 12px 14px;
+  }
+
+  html[data-design='signal'] .ws-all-tasks .ws-task-row-title {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
+
+  html[data-design='signal'] .ws-cal-card {
+    padding: 12px 10px 12px;
+  }
+}

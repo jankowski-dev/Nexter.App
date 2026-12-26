@@ -6,7 +6,7 @@ import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { createTask, fetchTasks, updateTask } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
 import { useSignalDesign } from '@/lib/design';
-import { localDateKey } from '@/lib/tasks';
+import { isTaskOverdue, localDateKey } from '@/lib/tasks';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import type { Task, TaskStatus } from '@nexter/contracts';
@@ -19,6 +19,7 @@ import { WorkspaceMenu } from '../workspace/workspace-menu';
 import { SignalIcon } from '../workspace/signal-icons';
 import { SignalConfirm } from '../workspace/signal-overlays';
 import { addDays, todayKey } from '../workspace/signal-utils';
+import './signal-tasks-fixes.css';
 
 type TaskFilter = 'all' | 'open' | 'done';
 type TaskView = 'list' | 'calendar';
@@ -96,7 +97,7 @@ export function TasksPage({
   const [month, setMonth] = useState(
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
   );
-  const [filter, setFilter] = useState<TaskFilter>('open');
+  const [filter, setFilter] = useState<TaskFilter>(() => (signal ? 'all' : 'open'));
   const [sort, setSort] = useState<TaskSort>(signal ? 'due' : 'updated');
   const [direction, setDirection] = useState<'asc' | 'desc'>(signal ? 'asc' : 'desc');
   const [drawer, setDrawer] = useState<TaskDrawerState | null>(null);
@@ -199,7 +200,7 @@ export function TasksPage({
   const visibleRows = rows.filter((task) => {
     if (filter === 'all') return true;
     if (filter === 'done') return task.status === 'done';
-    return task.status !== 'done';
+    return task.status === 'open';
   });
   const sortedRows = [...visibleRows].sort(compareTasks(sort, direction));
   const now = new Date();
@@ -219,8 +220,11 @@ export function TasksPage({
 
   if (signal) {
     const today = todayKey();
-    const openCount = rows.filter((task) => task.status !== 'done').length;
+    const openCount = rows.filter((task) => task.status === 'open').length;
     const doneCount = rows.filter((task) => task.status === 'done').length;
+    const overdueCount = rows.filter((task) => isTaskOverdue(task, now)).length;
+    const noDateCount = rows.filter((task) => task.status === 'open' && !task.dueAt).length;
+    const cancelledCount = rows.filter((task) => task.status === 'cancelled').length;
     const filterOptions = [
       { value: 'open' as const, label: 'Открытые', count: openCount },
       { value: 'done' as const, label: 'Выполненные', count: doneCount },
@@ -269,19 +273,22 @@ export function TasksPage({
       { id: 'later', label: 'Позже' },
       { id: 'nodate', label: 'Без срока' },
       { id: 'done', label: 'Выполнено' },
+      ...(cancelledCount > 0 ? [{ id: 'cancelled', label: 'Отменено' }] : []),
     ].map((bucket) => {
       let bucketRows: Task[];
       if (bucket.id === 'done') {
         bucketRows = rows.filter((task) => task.status === 'done');
+      } else if (bucket.id === 'cancelled') {
+        bucketRows = rows.filter((task) => task.status === 'cancelled');
       } else {
-        const open = rows.filter((task) => task.status !== 'done');
+        const open = rows.filter((task) => task.status === 'open');
         bucketRows = open.filter((task) => {
           const key = task.dueAt ? localDateKey(task.dueAt) : '';
           switch (bucket.id) {
             case 'overdue':
-              return Boolean(key) && key < today;
+              return isTaskOverdue(task, now);
             case 'today':
-              return key === today;
+              return key === today && !isTaskOverdue(task, now);
             case 'tomorrow':
               return key === addDays(today, 1);
             case 'week':
@@ -299,10 +306,79 @@ export function TasksPage({
       };
     });
     const visibleGroups = groups.filter((bucket) => {
-      if (filter === 'open') return bucket.id !== 'done' && bucket.rows.length > 0;
+      if (filter === 'open') {
+        return bucket.id !== 'done' && bucket.id !== 'cancelled' && bucket.rows.length > 0;
+      }
       if (filter === 'done') return bucket.id === 'done' && bucket.rows.length > 0;
       return bucket.rows.length > 0;
     });
+
+    const summaryStrip = (
+      <div className="ws-list-summary" aria-label="Сводка задач" data-ws-tasks-summary>
+        <div className="ws-stat">
+          <small>Открытые</small>
+          <b>{openCount}</b>
+          <span>активные и на будущее</span>
+        </div>
+        <div className="ws-stat tone-overdue">
+          <small>Просрочено</small>
+          <b>{overdueCount}</b>
+          <span>срок уже прошёл</span>
+        </div>
+        <div className="ws-stat tone-done">
+          <small>Выполнено</small>
+          <b>{doneCount}</b>
+          <span>отмечены готовыми</span>
+        </div>
+        <div className="ws-stat tone-today">
+          <small>Без срока</small>
+          <b>{noDateCount}</b>
+          <span>без даты срока</span>
+        </div>
+      </div>
+    );
+
+    const groupedList = (
+      <div className="ws-task-groups" data-ws-task-groups>
+        {visibleGroups.length === 0 ? (
+          <div className="fa-empty ws-empty">
+            <SignalIcon name="task" size={22} />
+            <b>Задач нет</b>
+            <span>
+              {rows.length === 0
+                ? 'Добавьте первую задачу.'
+                : 'Измените фильтр или поиск, чтобы увидеть остальные задачи.'}
+            </span>
+          </div>
+        ) : null}
+        {visibleGroups.map((bucket) => (
+          <section key={bucket.id} data-ws-group={bucket.id}>
+            <div className="ws-group-head">
+              <span className="ws-group-label">{bucket.label}</span>
+              <span className="ws-group-count">{bucket.rows.length}</span>
+            </div>
+            <div className="ws-task-list">
+              {bucket.rows.map((task) => (
+                <TaskCompactRow
+                  key={task.id}
+                  task={task}
+                  now={now}
+                  onOpen={() => openView(task)}
+                  onToggleStatus={() =>
+                    statusMutation.mutate({
+                      task,
+                      status: task.status === 'done' ? 'open' : 'done',
+                    })
+                  }
+                  onDelete={() => setDeleteTarget(task)}
+                  busy={statusMutation.isPending}
+                />
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    );
 
     return (
       <div
@@ -353,63 +429,47 @@ export function TasksPage({
 
         {!tasks.isPending && !tasks.isError ? (
           view === 'calendar' ? (
-            <TaskCalendar
-              month={month}
-              tasks={visibleRows}
-              onPrevMonth={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
-              onNextMonth={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
-              onToday={() => {
-                const nowDate = new Date();
-                setMonth(new Date(nowDate.getFullYear(), nowDate.getMonth(), 1));
-              }}
-              onOpen={openView}
-              onCreate={(date) => openCreate(date)}
-              onMove={(task, date) => moveMutation.mutate({ task, date })}
-              onPaste={(task, date) => copyMutation.mutate({ task, date })}
-              onToggleStatus={(task) =>
-                statusMutation.mutate({
-                  task,
-                  status: task.status === 'done' ? 'open' : 'done',
-                })
-              }
-              busy={moveMutation.isPending || copyMutation.isPending || statusMutation.isPending}
-            />
-          ) : (
-            <div className="ws-task-groups">
-              {visibleGroups.length === 0 ? (
-                <div className="fa-empty ws-empty">
-                  <SignalIcon name="task" size={22} />
-                  <b>Задач нет</b>
-                  <span>Добавьте первую задачу или измените фильтр.</span>
+            <>
+              <TaskCalendar
+                month={month}
+                tasks={rows}
+                onPrevMonth={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
+                onNextMonth={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
+                onToday={() => {
+                  const nowDate = new Date();
+                  setMonth(new Date(nowDate.getFullYear(), nowDate.getMonth(), 1));
+                }}
+                onOpen={openView}
+                onCreate={(date) => openCreate(date)}
+                onMove={(task, date) => moveMutation.mutate({ task, date })}
+                onPaste={(task, date) => copyMutation.mutate({ task, date })}
+                onToggleStatus={(task) =>
+                  statusMutation.mutate({
+                    task,
+                    status: task.status === 'done' ? 'open' : 'done',
+                  })
+                }
+                busy={moveMutation.isPending || copyMutation.isPending || statusMutation.isPending}
+              />
+              {summaryStrip}
+              <section className="ws-all-tasks" aria-label="Все задачи по срокам">
+                <div className="ws-all-tasks-head">
+                  <div>
+                    <h3 className="ws-group-label">Все задачи по срокам</h3>
+                    <span className="ws-all-tasks-sub">
+                      Просроченные из прошлых месяцев и задачи без срока всегда доступны здесь
+                    </span>
+                  </div>
+                  <span className="ws-group-count">{visibleRows.length}</span>
                 </div>
-              ) : null}
-              {visibleGroups.map((bucket) => (
-                <section key={bucket.id}>
-                  <div className="ws-group-head">
-                    <span className="ws-group-label">{bucket.label}</span>
-                    <span className="ws-group-count">{bucket.rows.length}</span>
-                  </div>
-                  <div className="ws-task-list">
-                    {bucket.rows.map((task) => (
-                      <TaskCompactRow
-                        key={task.id}
-                        task={task}
-                        now={now}
-                        onOpen={() => openView(task)}
-                        onToggleStatus={() =>
-                          statusMutation.mutate({
-                            task,
-                            status: task.status === 'done' ? 'open' : 'done',
-                          })
-                        }
-                        onDelete={() => setDeleteTarget(task)}
-                        busy={statusMutation.isPending}
-                      />
-                    ))}
-                  </div>
-                </section>
-              ))}
-            </div>
+                {groupedList}
+              </section>
+            </>
+          ) : (
+            <>
+              {summaryStrip}
+              {groupedList}
+            </>
           )
         ) : null}
 

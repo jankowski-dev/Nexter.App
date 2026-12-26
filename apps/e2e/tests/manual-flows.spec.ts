@@ -87,7 +87,7 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
     await page.getByTestId('token-block-BASED').getByRole('button', { name: 'Купить' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('heading', { name: 'Создание ордера' })).toBeVisible();
-    await dialog.getByRole('button', { name: 'Переключить на ручной режим' }).click();
+    await dialog.getByRole('button', { name: 'Ручной учёт', exact: true }).click();
     await expect.poll(() => page.evaluate('document.body.style.overflow')).toBe('hidden');
     return dialog;
   }
@@ -184,13 +184,12 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
   let sellDrawer = page.getByRole('dialog');
   await expect(sellDrawer.getByRole('heading', { name: 'Закрытие ордера' })).toBeVisible();
   const sellPanel = sellDrawer.getByTestId('trade-data-panel');
-  await expect(sellPanel).toContainText('Текущая сделка');
-  await expect(sellPanel).toContainText('Тейки и стоп');
-  await expect(sellPanel).toContainText('+10% / −5%');
+  await expect(sellPanel).toContainText('Сводка продажи');
+  await expect(sellPanel).toContainText('TP +10,0% / SL −5,0%');
   await expect(sellDrawer.getByRole('switch', { name: 'Включить Автоматика' })).toHaveCount(0);
   await expect(sellDrawer.getByTestId('trade-token-input')).toHaveValue('100');
   // Partial manual sell from the selected trade.
-  await sellDrawer.getByRole('button', { name: 'Переключить на ручной режим' }).click();
+  await sellDrawer.getByRole('button', { name: 'Ручной учёт', exact: true }).click();
   const firstManualForm = sellDrawer.locator('#manual-order-form');
   await expect(firstManualForm).toBeVisible();
   await expect(sellDrawer.getByTestId('trade-source-select')).toContainText('USDT');
@@ -213,7 +212,7 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
   await sellOrderButton.click();
   sellDrawer = page.getByRole('dialog');
   await expect(sellDrawer.getByText('60 BASED', { exact: true }).first()).toBeVisible();
-  await sellDrawer.getByRole('button', { name: 'Переключить на ручной режим' }).click();
+  await sellDrawer.getByRole('button', { name: 'Ручной учёт', exact: true }).click();
   const secondManualForm = sellDrawer.locator('#manual-order-form');
   await expect(secondManualForm).toBeVisible();
   await expect(sellDrawer.getByTestId('trade-source-select')).toContainText('USDT');

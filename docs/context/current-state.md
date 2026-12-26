@@ -1,6 +1,6 @@
 # Current state
 
-Updated: 2026-12-26 (production: Signal shell / mock fidelity fix deployed and verified).
+Updated: 2026-12-26 (production: Signal shell / mock fidelity fix deployed and verified; local follow-up: Signal P0 order ticket + Workspace tasks invariant pending deploy).
 
 ## Production
 
@@ -24,9 +24,17 @@ Updated: 2026-12-26 (production: Signal shell / mock fidelity fix deployed and v
 
 ## Workspace state
 
+### Local follow-up (not deployed, 2026-12-26)
+
+- **Status:** Signal P0 order ticket modal + Workspace tasks invariant implemented locally on `fix/signal-shell-fidelity` working tree over `45520be` (uncommitted; Frontend code/e2e, Backend tests/docs; no backend/contracts/schema changes; 68 migrations baseline). Review **PASS** (P0-A Buy→Sell delayed/automation leak fixed; P1 closed; P2 docs/defensive). Parity checklist created: `docs/superpowers/plans/2026-12-26-signal-mock-parity-checklist.md` (P0 done locally, P1 backlog after deploy).
+- **Local build/bundle:** `assets/index-CJ_SDRfH.js` (2,524,341 bytes) / `assets/index-8ZpMTp0Q.css` (829,394 bytes); API dist rebuilt from current HEAD; local E2E DB `nexter_test_pw` (68 migrations, disposable).
+- **Verification:** web 113 files / 595 tests (Frontend reported), root typecheck/eslint/prettier/build green; contracts 11 files / 76 passed; API `tasks-list.e2e.spec.ts` 1/1 passed; full local Playwright **44/44 passed** on `nexter_test_pw` (30 spec files; targeted 7 files/11 tests, batch 15/25, batch 7/7, `ui-v2-stage1` standalone). Screenshots `C:/Users/user/AppData/Local/Temp/opencode/signal-p0-shots/`.
+- **Production unchanged:** still `cc216e19-cf21-42bc-86de-1a550bc01e45` (`0a37b2b`, code `8fd2634`), 68 migrations, latest backup `nexter-2026-12-26T01-17-15-681Z.dump.enc`; no deploy/backup taken for this local batch. Plan: `docs/superpowers/plans/2026-12-26-signal-order-ticket-and-tasks.md`.
+- **Next action:** owner deploy approval → fresh encrypted backup → commit/push/merge → Railway deploy → production smoke (`/health`, `/ready`, flags, deep links, 401, migrations) → changelog/current-state production update. After future deploy rollback target is `cc216e19…` (`0a37b2b`), no migration rollback.
+
 ### How to continue right now (fresh-agent handoff)
 
-- **Current state: Signal shell / mock fidelity fix is deployed and verified in production** (`cc216e19-cf21-42bc-86de-1a550bc01e45`, main `0a37b2b`, code `8fd2634`, 68 migrations unchanged). Production serves `assets/index-CZRou28S.js` / `assets/index-C60FRIoD.css` + `health-page-BAE-NQm6.js` / `health-page-B1_DsFVy.css`; rollback target `55b02464-c97d-456b-98a5-5e4e35a21fbc` (`87c303c`); latest backup `nexter-2026-12-26T01-17-15-681Z.dump.enc`. No pending local changes.
+- **Current state: Signal shell / mock fidelity fix is deployed and verified in production** (`cc216e19-cf21-42bc-86de-1a550bc01e45`, main `0a37b2b`, code `8fd2634`, 68 migrations unchanged). Production serves `assets/index-CZRou28S.js` / `assets/index-C60FRIoD.css` + `health-page-BAE-NQm6.js` / `health-page-B1_DsFVy.css`; rollback target `55b02464-c97d-456b-98a5-5e4e35a21fbc` (`87c303c`); latest backup `nexter-2026-12-26T01-17-15-681Z.dump.enc`. Local follow-up pending deploy (see above).
 - **Prior deployed batch (now rollback target): Signal / Health audit remediation** (`55b02464-c97d-456b-98a5-5e4e35a21fbc`, main `87c303c`, PR #417, 68 migrations unchanged); production then served `assets/index-B87ijqi9.js` / `assets/index-BpNBZb6M.css` plus `health-page-B9pCHWlc.js` / `health-page-B1_DsFVy.css`.
 - **Signal shell/mock fidelity fix (this deployment):** self-hosted Inter/Inter Tight subsets and `@font-face` in `styles.css`; fixed `100dvh` Signal frame with `#main.signal-main` as the mock `.content` scroll region and white light / `--bg` dark canvas; removed leaked root `overflow:hidden` and root `font-size:13.5px`; h1 `300/1.05`; `[data-trading-content]` 18px flex gap; mock desktop density padding + responsive topbar padding; mock `.fa-ticker-*` ticker markup/`signalTickerPrice()` with `$`; tests in `ui-v2-trading-overview.spec.ts`, `header-ticker.test.ts`, stage1/stage2 expectations. Verification: web 113/595, root typecheck/format/lint/build, Playwright 39/39.
 - **Prior audit batch shipped:** Health owner-local `today`/`timezone` via `/api/v1/health/status`; Health precision guards, measurement PATCH 404 + transactional PUT upsert + explicit-null clearing, reroll/preset locks, future item guard, statistics fixes and bounded queries; Health UI owner-today, non-unmounting toolbars, newest-first measurements, tones, cm/cross-year formatting, plurals, lazy Health chunks; `equitySeries` `week`/`quarter`; `FinanceSummary.todayExpenseBase`; Dashboard read-all, 7д/30д/90д/1г ranges, today spend, next marker, safe capital fallback, shared watchlist-order market tiles; Trading tab counts, dead `st-*` removal, U+2212, sandbox hash tabs; Finance zero categories/local account selection/four accessible filters/month averages; Signal interface preferences (density/accent/ticker/live/motion/reset) with pre-paint; Russian auth copy, 2FA `autocomplete=off`, demo pill removed, legacy Finance dark CSS removed, neutral base CSS restored; E2E specs updated.
