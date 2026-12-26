@@ -2,6 +2,22 @@
 
 Append-only engineering journal (newest first). Each entry: date, batch, what was investigated/changed, verification, lessons/follow-ups.
 
+## 2026-12-26 — Signal / Health audit remediation (deployed)
+
+**Trigger:** owner requested `деплой` after the local remediation and review. Followed runbook: fresh encrypted production backup + round-trip verification, PR #417 CI, squash merge to `main`, Railway deployment, production checks, docs closeout.
+
+**Implementation commits:** `3e2e6ec` (audit remediation code + plan/docs), `a044e92` (local docs closeout), `79b399c` (Health cross-owner cleanup pauses `audit_log_no_mutation` only during fixture deletion and restores it), `47043a7` (scope Signal accent bridge to non-cobalt accents so default Signal/Signal Dark tokens stay exact). Squash-merged as **`87c303c`**.
+
+**CI findings fixed before deploy:**
+
+- Test step failure: new cross-owner Health e2e cleanup deleted the temporary second user, whose cascade `audit_log.user_id = null` was blocked by the append-only trigger. Test now disables only `audit_log_no_mutation` inside `finally`, deletes fixture, re-enables trigger and recreates `users_singleton_unique`; local targeted test passes; CI Test green.
+- Playwright failure: `signal-preferences.css` overrode `--nx-primary-border` and dark primary for default cobalt. Fixed by matching only `:not([data-accent='cobalt'])`; rebuilt and reran `ui-v2-stage2b.spec.ts` 1/1; CI Playwright 39/39 and all 29 steps green (`51865806548`).
+- Other validation: contract/API/web tests and local Playwright 38/39 before CSS fix (same single failure); no product logic changed by CSS fix.
+
+**Pre-deploy backup:** `nexter-2026-12-25T22-52-19-000Z.dump.enc` (115,246,637 bytes; plaintext 115,246,602; dump SHA-256 `7852c0221d7493011ddb60e82f3b26423feb1c43cf8c953c24753a0660fd7a83`; encrypted SHA-256 `e9e2f6387d2ed1c0c35ae67f7dcef8b97abfc165d8e97da1e451edeab5af9a1f`; `pg_restore --list` 674 lines / 99 `TABLE DATA`; round-trip true; remote/local plaintext cleaned).
+
+**Deployment/production (2026-12-26):** Railway deployment `55b02464-c97d-456b-98a5-5e4e35a21fbc` (`SUCCESS`, created 2026-12-25T23:58:14.802Z), commit `87c303c`. Assets `assets/index-B87ijqi9.js` (2,479,462 B, SHA-256 `c480cd6c…`) / `assets/index-BpNBZb6M.css` (813,982 B, SHA-256 `86f414fd…`) + Health lazy chunks `health-page-B9pCHWlc.js` / `health-page-B1_DsFVy.css`, byte-identical to local. `/health` 200 + HTML 302, `/ready` 200 `database:ok`, `/ui-config.js`/`/theme.js` no-store flags true, 14 deep links 200, unauth settings/dashboard-summary/health-status 401, DB migration count 68. Rollback: `b442ca18-013c-48ae-a914-6937a8ec9636` (`d2f89b4`), no migration.
+
 ## 2026-12-26 — Signal / Health audit remediation (local, not deployed)
 
 **Trigger:** owner requested a full audit of the Signal design integration and the new Health backend against the local `airy-signal` mock; then instructed to fix all findings and use the existing team (`Backend`, `Frontend`, `Review`). Plan: `docs/superpowers/plans/2026-12-25-signal-audit-remediation.md`; spec addendum in `docs/superpowers/specs/2026-12-25-signal-page-redesign-design.md`.

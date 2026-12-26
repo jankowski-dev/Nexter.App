@@ -1,6 +1,6 @@
 # Signal / Health audit remediation implementation plan
 
-Status (2026-12-26): implemented locally on branch `fix/signal-audit-remediation`, commit `3e2e6ec`; not pushed/deployed; Playwright E2E and fresh pre-deploy backup remain before production rollout. Production remains `b442ca18-013c-48ae-a914-6937a8ec9636` (`d2f89b4`, 68 migrations).
+Status (2026-12-26): **deployed**. Implemented on `fix/signal-audit-remediation` (`3e2e6ec` + fixes `79b399c`, `47043a7`), PR #417 CI `51865806548` green (Playwright 39/39), squash-merged as `87c303c`, Railway deployment `55b02464-c97d-456b-98a5-5e4e35a21fbc` `SUCCESS`; pre-deploy backup `nexter-2026-12-25T22-52-19-000Z.dump.enc` verified; production remains 68 migrations.
 
 > **For agentic workers:** This plan is executed by a small team of subagents on disjoint file scopes, coordinated by the lead. Each task ends with tests and a short evidence note; the lead integrates and runs the full gates. Steps use checkbox (`- [ ]`) syntax.
 

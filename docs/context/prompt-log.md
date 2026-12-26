@@ -2,6 +2,11 @@
 
 Record of owner requests/batches, their interpretation and where outcomes are recorded. Gists preserve intent, not verbatim long prompts. Newest first.
 
+## 2026-12-26 — Deploy audit remediation
+
+- **Request gist:** owner replied «деплой» after local audit remediation and review.
+- **Outcome:** took and round-trip verified pre-deploy encrypted backup `nexter-2026-12-25T22-52-19-000Z.dump.enc`; opened PR #417, fixed CI findings (`79b399c` cross-owner fixture cleanup, `47043a7` default cobalt tokens), CI run `51865806548` all 29 steps green incl. Playwright 39/39; squash-merged to `main` as `87c303c`, Railway deployment `55b02464-c97d-456b-98a5-5e4e35a21fbc` SUCCESS; production verification and docs closeout recorded.
+
 ## 2026-12-26 — Signal / Health audit remediation
 
 - **Request gist:** owner asked to scan the project and compare the integrated Signal design against the local mock, verify Health backend/UI and new API + migration `0067`, produce a detailed report; then «все эти проблемы нужно решить, подготовь план и давай задание команде на исправление» and insisted on using the existing team sessions.

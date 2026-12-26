@@ -36,9 +36,9 @@ Updated: 2026-12-26.
 
 ## Signal / Health rollout follow-ups
 
-Updated 2026-12-26: the original follow-ups below were addressed locally on `fix/signal-audit-remediation` (`3e2e6ec`, not deployed). Production remains `b442ca18-013c-48ae-a914-6937a8ec9636` (`d2f89b4`).
+Updated 2026-12-26: the original follow-ups below were resolved in `87c303c` and deployed in Railway `55b02464-c97d-456b-98a5-5e4e35a21fbc` (`SUCCESS`). Previous production image `b442ca18-013c-48ae-a914-6937a8ec9636` (`d2f89b4`) remains the rollback target.
 
 - **Resolved locally:** Health client `today` now comes from `GET /health/status` (`today`, `timezone`); legacy `[data-theme='dark'] .finance-workspace` block removed from `finance.css`; neutral base rules restored in `styles.css`; Health routes/CSS lazy-load as `health-page-*.js`/`.css`; Health E2E mock updated for `/health/status`, rest-day formulas and locked meals; clearing stored optional measurement fields sends explicit `null` (new measurement on an occupied date still preserves target values).
-- **Playwright pending:** E2E specs were updated (Health, Finance journal, dashboard/Trading selectors, auth labels, preferences) and `@nexter/e2e` typechecks, but Playwright was not executed in this local session (no test DB/server). Run the full suite before deploy.
+- **Playwright resolved:** E2E specs were updated (Health, Finance journal, dashboard/Trading selectors, auth labels, preferences); CI run `51865806548` passed Playwright **39/39**; locally 38/39 before the final accent-token fix and targeted `ui-v2-stage2b` 1/1 after fix.
 - **Residual Health backend notes (low risk, no migration):** reroll/preset and measurement guards read state before the transaction in a few paths (single-owner race only); redundant `health_measurements_user_date_idx` and `health_meal_plan_entries_user_date_idx` remain intentionally (drop in a future dedicated migration batch); `audit_log` stores health metrics in `before`/`after` and is owner-only (documented in `docs/project/security.md`).
 - **Residual cosmetic:** Dashboard mobile Notes/Habits stretch whitespace remains cosmetic (see earlier); Finance `signal-finance-extra.css` no longer contains unused `[role='button']` row rule.
