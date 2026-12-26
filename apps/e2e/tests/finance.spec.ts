@@ -124,36 +124,58 @@ test('finance accounts, operations, transfers and overview through the UI', asyn
 
   await page.goto('/finance');
   await expect(page.getByRole('heading', { name: 'Finance' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Обзор' })).toHaveAttribute('aria-selected', 'true');
+  const accountsCard = page
+    .locator('.ui-card')
+    .filter({ has: page.getByRole('heading', { name: 'Счета' }) });
+  await expect(accountsCard).toBeVisible();
+  const cardAccountRow = accountsCard
+    .getByText('Карта', { exact: true })
+    .locator('xpath=ancestor::div[contains(@class,"rounded-xl")][1]');
+  await expect(cardAccountRow).toContainText('750,00 BYN');
+  const cashAccountRow = accountsCard
+    .getByText('Наличные', { exact: true })
+    .locator('xpath=ancestor::div[contains(@class,"rounded-xl")][1]');
+  await expect(cashAccountRow).toContainText('100,00 BYN');
+  const recentCard = page
+    .locator('.ui-card')
+    .filter({ has: page.getByRole('heading', { name: 'Последние операции' }) });
+  await expect(recentCard).toBeVisible();
+  await expect(recentCard.getByText('Зарплата', { exact: true })).toBeVisible();
+
+  await page.getByRole('tab', { name: 'Статистика' }).click();
+  await expect(page).toHaveURL(/\/finance\/statistics$/);
   await expect(page.getByText('Чистый капитал')).toBeVisible();
   await expect(page.getByText('Net worth')).toHaveCount(0);
   await expect(page.getByText('850,00 BYN').first()).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Текущий месяц' })).toHaveAttribute(
+  const periodControl = page.getByRole('group', { name: 'Период статистики' });
+  await expect(periodControl.getByRole('button', { name: 'Текущий месяц' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  await expect(page.getByRole('button', { name: 'Прошлый месяц' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Выбрать месяц' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'За год' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'За всё время' })).toBeVisible();
+  await expect(periodControl.getByRole('button', { name: 'Прошлый месяц' })).toBeVisible();
+  await expect(periodControl.getByRole('button', { name: 'Выбрать месяц' })).toBeVisible();
+  await expect(periodControl.getByRole('button', { name: 'За год' })).toBeVisible();
+  await expect(periodControl.getByRole('button', { name: 'За всё время' })).toBeVisible();
   const flowChart = page.getByRole('img', { name: 'Доходы и расходы по месяцам' });
   await expect(flowChart).toBeVisible();
   await flowChart.getByRole('button').first().hover();
   await expect(page.getByTestId('finance-month-tooltip')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Прошлый месяц' }).click();
-  await expect(page.getByRole('button', { name: 'Прошлый месяц' })).toHaveAttribute(
+  await periodControl.getByRole('button', { name: 'Прошлый месяц' }).click();
+  await expect(periodControl.getByRole('button', { name: 'Прошлый месяц' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
   await expect(page.getByText(previousMonthLabel()).first()).toBeVisible();
-  await page.getByRole('button', { name: 'За всё время' }).click();
-  await expect(page.getByRole('button', { name: 'За всё время' })).toHaveAttribute(
+  await periodControl.getByRole('button', { name: 'За всё время' }).click();
+  await expect(periodControl.getByRole('button', { name: 'За всё время' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  await page.getByRole('button', { name: 'Текущий месяц' }).click();
+  await periodControl.getByRole('button', { name: 'Текущий месяц' }).click();
 
-  await page.getByRole('button', { name: 'Выбрать месяц' }).click();
+  await periodControl.getByRole('button', { name: 'Выбрать месяц' }).click();
   const previousMonth = new Date();
   previousMonth.setDate(1);
   previousMonth.setMonth(previousMonth.getMonth() - 1);
@@ -167,7 +189,7 @@ test('finance accounts, operations, transfers and overview through the UI', asyn
   await expect(page.getByRole('button', { name: /^Месяц периода/ })).toHaveText(
     previousMonthLabel(),
   );
-  await page.getByRole('button', { name: 'Текущий месяц' }).click();
+  await periodControl.getByRole('button', { name: 'Текущий месяц' }).click();
 
   await page.getByRole('tab', { name: 'Категории' }).click();
   await page.getByRole('button', { name: '+ Категория' }).first().click();

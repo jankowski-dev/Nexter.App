@@ -1,11 +1,11 @@
 import { NavIcon } from '@/components/nav-icon';
+import { RobotsTab } from '@/components/robots-tab';
 import { SectionTabs } from '@/components/section-tabs';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useFinancialDesign, useStudioDesign } from '@/lib/design';
 import { JournalPage } from '../journal/journal-page';
 import { OrdersPage } from '../orders/orders-page';
 import { SandboxPage } from '../sandbox/sandbox-page';
-import { TestingPage } from '../testing/testing-page';
 import { WatchlistPage } from '../watchlist/watchlist-page';
 import { TradingOverview } from './trading-overview';
 import { tradingTabs, type TradingTab } from './trading-tabs';
@@ -73,7 +73,7 @@ export function TradingPage({ tab }: { tab: TradingTab }) {
         onChange={(next) => void navigate({ to: routeByTab[next] })}
       />
       {tab === 'overview' ? <TradingOverview /> : null}
-      {tab === 'robots' ? <TestingPage /> : null}
+      {tab === 'robots' ? <RobotsTab /> : null}
       {tab === 'sandbox' ? <SandboxPage embedded /> : null}
     </div>
   );

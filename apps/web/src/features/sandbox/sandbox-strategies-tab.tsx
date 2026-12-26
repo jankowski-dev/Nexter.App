@@ -19,8 +19,8 @@ import {
   useSandboxPresets,
   useUpdateSandboxPreset,
 } from './sandbox-hooks';
-import { StrategyParamInputs } from '../testing/strategy-param-inputs';
-import { formToParams, paramsToForm } from '../testing/strategy-params';
+import { StrategyParamInputs } from '@/components/strategy-param-inputs';
+import { formToParams, paramsToForm } from '@/lib/strategy-params';
 
 const statusLabels: Record<SandboxPresetStatus, string> = {
   draft: 'Черновик',

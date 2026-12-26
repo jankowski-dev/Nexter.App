@@ -21,7 +21,10 @@ const sandboxSources = readdirSync(sandboxDir)
   .filter((file) => file.endsWith('.ts') && !file.endsWith('.spec.ts'))
   .map((file) => ({ file, source: readFileSync(resolve(sandboxDir, file), 'utf8') }));
 
-const contractsSource = readFileSync(resolve(root, 'packages/contracts/src/sandbox.ts'), 'utf8');
+const contractsSource = readFileSync(
+  resolve(root, 'packages/contracts/src/sandbox/sandbox.ts'),
+  'utf8',
+);
 
 describe('legacy AI removal', () => {
   it('removes the AI trading module and its registration', () => {
@@ -47,9 +50,15 @@ describe('legacy AI removal', () => {
       'utf8',
     );
     expect(module).not.toContain('Backtest');
-    const contracts = readFileSync(resolve(root, 'packages/contracts/src/trading-bots.ts'), 'utf8');
+    const contracts = readFileSync(
+      resolve(root, 'packages/contracts/src/trading-bots/trading-bots.ts'),
+      'utf8',
+    );
     expect(contracts).not.toContain('BotBacktest');
-    const settings = readFileSync(resolve(root, 'packages/contracts/src/settings.ts'), 'utf8');
+    const settings = readFileSync(
+      resolve(root, 'packages/contracts/src/settings/settings.ts'),
+      'utf8',
+    );
     expect(settings).not.toContain('backtestDefault');
   });
 });
@@ -135,12 +144,10 @@ describe('sandbox factory isolation', () => {
 
 describe('sandbox cleanup documentation and tooling surface', () => {
   const currentDocs = [
-    'docs/project/data-model.md',
-    'docs/project/agent-guide.md',
-    'docs/project/operations.md',
-    'docs/project/README.md',
+    'docs/reference/DATA_MODEL.md',
+    'docs/reference/OPERATIONS.md',
+    'docs/reference/README.md',
     'docs/runbooks/operations.md',
-    'docs/runbooks/sandbox-stage-3.md',
   ] as const;
 
   it('does not describe dropped tables, live routes or the live runner in current docs', () => {

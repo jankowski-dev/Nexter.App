@@ -1,0 +1,106 @@
+# INDEX — курируемый путеводитель по документации
+
+> Начните с `docs/START_HERE.md`. Полный автоматический список всех markdown-файлов —
+> [`INDEX.generated.md`](INDEX.generated.md) (обновляется `pnpm docs:index`).
+> Актуальное состояние проекта — только `docs/state/CURRENT.md`.
+> В активной зоне — только новая/переработанная документация; вся история — в `docs/archive/` (HISTORICAL).
+> Методика ведения и обновления — [`docs/DOCS_SYSTEM.md`](DOCS_SYSTEM.md).
+
+## Вход и правила
+
+| Документ                                                      | Назначение                                                                   |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| [`AGENTS.md`](../AGENTS.md)                                   | Рабочий контракт агента: инварианты, команды, DoD, правило bootstrap команды |
+| [`docs/START_HERE.md`](START_HERE.md)                         | Онбординг за 10–15 минут, порядок чтения, карта задач                        |
+| [`docs/DOCS_SYSTEM.md`](DOCS_SYSTEM.md)                       | Новая методика ведения/обновления/архивации документации                     |
+| [`docs/state/CURRENT.md`](state/CURRENT.md)                   | Единственный актуальный срез продукта, топологии, флагов и известных проблем |
+| [`docs/agent/PITFALLS.md`](agent/PITFALLS.md)                 | Проверенные грабли и подводные камни                                         |
+| [`docs/agent/CONTEXT_MANIFEST.md`](agent/CONTEXT_MANIFEST.md) | Обязательный контекст, добор знаний, границы полноты                         |
+| [`docs/INDEX.generated.md`](INDEX.generated.md)               | Автогенерируемый полный каталог документов                                   |
+
+## Команда агентов (`agents/`)
+
+| Документ                                                    | Назначение                                                         |
+| ----------------------------------------------------------- | ------------------------------------------------------------------ |
+| [`agents/README.md`](../agents/README.md)                   | Что такое Team OS и как воспроизвести команду                      |
+| [`agents/BOOTSTRAP.md`](../agents/BOOTSTRAP.md)             | Пошаговый сценарий «создай новую команду»                          |
+| [`agents/PROTOCOL.md`](../agents/PROTOCOL.md)               | Роли, RACI, статусы, контракт завершения, watchdog, SLA, эскалация |
+| [`agents/roles/team-lead.md`](../agents/roles/team-lead.md) | Team Lead (и остальные роли — `agents/roles/*.md`)                 |
+| [`agents/templates/`](../agents/templates/)                 | Шаблоны task / handoff / journal / spec / ADR                      |
+
+## Состояние, доска, журнал
+
+| Документ                                           | Назначение                                                 |
+| -------------------------------------------------- | ---------------------------------------------------------- |
+| [`docs/state/BOARD.md`](state/BOARD.md)            | Доска задач: активные, ревью, блокеры, недавно завершённые |
+| [`docs/state/tasks/`](state/tasks/README.md)       | Task-карточки `T-###-*.md`                                 |
+| [`docs/state/handoffs/`](state/handoffs/README.md) | Handoff-отчёты исполнителей и ревью                        |
+| [`docs/journal/2026-12.md`](journal/2026-12.md)    | Журнал изменений/решений/инцидентов (текущий месяц)        |
+
+## Активная работа (`docs/work/`)
+
+- [`docs/work/specs/`](work/specs/README.md) — спецификации незавершённых задач (frontmatter со статусом).
+- [`docs/work/plans/`](work/plans/README.md) — планы незавершённых задач (сейчас активных планов нет; завершённый план переработки структуры перенесён в `docs/archive/work/plans/2026-12-26-file-structure-rework.md`).
+- После завершения/отмены — переносятся в `docs/archive/work/`.
+
+## Действующие справочники (`docs/reference/`, переработаны 2026-12-26)
+
+| Документ                                             | Назначение                                                                    |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------- |
+| [`README.md`](reference/README.md)                   | Указатель справочников, владельцы, что проверять по коду                      |
+| [`ARCHITECTURE.md`](reference/ARCHITECTURE.md)       | Топология, слои, ledger/FIFO, котировки, свопы, финансы, боты, песочница, фон |
+| [`DATA_MODEL.md`](reference/DATA_MODEL.md)           | Группы таблиц, связи, инварианты, спящие объекты                              |
+| [`API.md`](reference/API.md)                         | Правила API и карта эндпоинтов по модулям                                     |
+| [`SECURITY.md`](reference/SECURITY.md)               | Модель угроз, меры, swap-гейты, vault, SSRF, ограничения                      |
+| [`OPERATIONS.md`](reference/OPERATIONS.md)           | Окружения, env, миграции, бэкапы, мониторинг, флаги, rollback, residual-риски |
+| [`TRADING_BOTS.md`](reference/TRADING_BOTS.md)       | Бумажные роботы, стратегии, runner, API/UI                                    |
+| [`TROUBLESHOOTING.md`](reference/TROUBLESHOOTING.md) | Диагностика типовых проблем                                                   |
+
+Локальные гайды: [`apps/api/AGENTS.md`](../apps/api/AGENTS.md), [`apps/web/AGENTS.md`](../apps/web/AGENTS.md),
+[`apps/e2e/AGENTS.md`](../apps/e2e/AGENTS.md), README пакетов в `packages/*/README.md`.
+
+## Эксплуатация (`docs/runbooks/`, переработаны 2026-12-26)
+
+| Документ                                                         | Назначение                                                        |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------- |
+| [`runbooks/README.md`](runbooks/README.md)                       | Индекс runbook'ов и правила выполнения                            |
+| [`runbooks/operations.md`](runbooks/operations.md)               | Ежедневные/еженедельные проверки, deploy, rollback, rate limits   |
+| [`runbooks/railway.md`](runbooks/railway.md)                     | Railway, переменные, роли БД, миграции, troubleshooting деплоя    |
+| [`runbooks/restore.md`](runbooks/restore.md)                     | Бэкапы, PITR, восстановление, verification queries, restore drill |
+| [`runbooks/auth-recovery.md`](runbooks/auth-recovery.md)         | Break-glass восстановление доступа владельца                      |
+| [`runbooks/security-incident.md`](runbooks/security-incident.md) | Обнаружение/локализация/восстановление инцидента                  |
+| [`runbooks/swap.md`](runbooks/swap.md)                           | Свопы: флаги, kill switch, allowlist, Ethereum, rollback          |
+| [`runbooks/swap-reconciler.md`](runbooks/swap-reconciler.md)     | Reconciler/repair: включение, health, review API                  |
+| [`runbooks/reconciliation.md`](runbooks/reconciliation.md)       | Watch-only сверка с сетью                                         |
+| [`runbooks/notion-import.md`](runbooks/notion-import.md)         | Импорт Notion: preview/commit/rollback                            |
+| [`runbooks/sandbox.md`](runbooks/sandbox.md)                     | Песочница: пресеты, исторические прогоны, проверка                |
+| [`runbooks/clean-cutover.md`](runbooks/clean-cutover.md)         | Чистый cutover ledger (ADR 0014)                                  |
+| [`runbooks/audit.md`](runbooks/audit.md)                         | Методика и алгоритм аудита проекта                                |
+
+## ADR (переработанный реестр, `docs/adr/`)
+
+| Документ                              | Назначение                                                          |
+| ------------------------------------- | ------------------------------------------------------------------- |
+| [`docs/adr/README.md`](adr/README.md) | Правила, формат, шаблон; следующий номер — 0112                     |
+| [`docs/adr/INDEX.md`](adr/INDEX.md)   | Автогенерируемый индекс ADR 0001–0111 (нормализованный frontmatter) |
+
+ADR 0001–0111 нормализованы 2026-12-26 (frontmatter/status/дата/связи/source); оригиналы — `docs/archive/legacy/adr/`.
+
+## Архив (`docs/archive/`, только HISTORICAL, NOT CURRENT)
+
+Вся прежняя документация и оригиналы:
+[`archive/README.md`](archive/README.md) — карта архива.
+
+- `archive/legacy/project/` — оригиналы прежних справочников (заменены `docs/reference/`);
+- `archive/legacy/runbooks/` — оригиналы прежних runbook'ов (заменены `docs/runbooks/`; одноразовые cleanup-0050 и sandbox-stage-3 — только история);
+- `archive/legacy/adr/` — оригиналы ADR 0001–0111 (заменены нормализованными `docs/adr/`);
+- `archive/decisions.md`, `archive/agent-guide-2026-11.md`, `archive/superpowers/`, `archive/specs-v1/`, `archive/reviews/`, `archive/plans/`, `archive/phase-reports/`, `archive/sandbox-stage-3/`, `archive/mega-prompt-v2.1.md`, `archive/uat-mvp1.md`, `archive/ui-redesign.md`, `archive/AGENTS-2026-12-12-full.md`.
+
+## Автоматические проверки
+
+```bash
+pnpm docs:check   # обязательные файлы, ссылки, бюджет AGENTS.md, индексы, team sync, запрет legacy-путей
+pnpm docs:index   # перегенерировать INDEX.generated.md и docs/adr/INDEX.md
+pnpm team:sync    # перегенерировать .opencode/agents/* и .opencode/commands/team-* из agents/
+pnpm team:check   # проверить синхронизацию адаптеров
+```

@@ -28,7 +28,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { BotUptimeText } from './bot-uptime';
 import { AiJournalPanel } from './ai-journal-panel';
-import { formatStrategyParamValue } from './strategy-params';
+import { formatStrategyParamValue } from '@/lib/strategy-params';
 import type { BotStatus, BotSummary } from '@nexter/contracts';
 
 const statusLabels: Record<BotStatus, string> = {

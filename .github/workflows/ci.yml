@@ -70,6 +70,9 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: Docs and team instructions check
+        run: pnpm docs:check
+
       - name: Migrate database
         run: pnpm db:migrate
 

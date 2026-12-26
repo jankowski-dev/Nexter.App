@@ -1,66 +1,27 @@
-import { z } from 'zod';
-
-export { scrubSentryBreadcrumb, scrubSentryEvent } from './sentry';
-export * from './auth';
-export * from './accounting';
-export * from './audit';
-export * from './finance';
-export * from './files';
-export * from './habits';
-export * from './imports';
-export * from './market';
-export * from './notes';
-export * from './notifications';
-export * from './pagination';
-export * from './pending-orders';
-export * from './portfolio';
-export * from './reconciliation';
-export * from './reports';
-export * from './sandbox';
-export * from './settings';
-export * from './swap';
-export * from './system';
-export * from './tasks';
-export * from './ai';
-export * from './audio-notes';
-export * from './trading-bots';
-export * from './vault';
-export * from './watchlist';
-
-export const uuidSchema = z.uuid();
-
-export const moneySchema = z
-  .string()
-  .regex(/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/, 'Expected a decimal string');
-
-export const healthResponseSchema = z.object({
-  status: z.literal('ok'),
-  uptime: z.number().nonnegative(),
-  timestamp: z.iso.datetime(),
-  version: z.string().min(1),
-});
-
-export const readinessResponseSchema = z.object({
-  status: z.literal('ready'),
-  database: z.literal('ok'),
-  timestamp: z.iso.datetime(),
-});
-
-export const errorEnvelopeSchema = z.object({
-  error: z.object({
-    code: z.string().min(1),
-    message: z.string().min(1),
-    details: z.unknown().optional(),
-    requestId: z.string().min(1),
-  }),
-});
-
-export const paginationQuerySchema = z.object({
-  limit: z.coerce.number().int().min(1).max(100).default(50),
-  cursor: z.string().min(1).optional(),
-});
-
-export type HealthResponse = z.infer<typeof healthResponseSchema>;
-export type ReadinessResponse = z.infer<typeof readinessResponseSchema>;
-export type ErrorEnvelope = z.infer<typeof errorEnvelopeSchema>;
-export type PaginationQuery = z.infer<typeof paginationQuerySchema>;
+export { scrubSentryBreadcrumb, scrubSentryEvent } from './shared/sentry';
+export * from './shared/base';
+export * from './shared/pagination';
+export * from './auth/auth';
+export * from './accounting/accounting';
+export * from './accounting/portfolio';
+export * from './accounting/reports';
+export * from './audit/audit';
+export * from './finance/finance';
+export * from './files/files';
+export * from './habits/habits';
+export * from './imports/imports';
+export * from './market/market';
+export * from './notes/notes';
+export * from './notifications/notifications';
+export * from './pending-orders/pending-orders';
+export * from './reconciliation/reconciliation';
+export * from './sandbox/sandbox';
+export * from './settings/settings';
+export * from './swap/swap';
+export * from './system/system';
+export * from './tasks/tasks';
+export * from './ai/ai';
+export * from './audio-notes/audio-notes';
+export * from './trading-bots/trading-bots';
+export * from './vault/vault';
+export * from './watchlist/watchlist';

@@ -8,8 +8,8 @@ import { toRussianError } from '@/lib/error-messages';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { BotStrategyTemplate } from '@nexter/contracts';
-import { formatStrategyParamValue } from '../testing/strategy-params';
-import { StrategyIcon } from '../testing/strategy-icon';
+import { formatStrategyParamValue } from '@/lib/strategy-params';
+import { StrategyIcon } from '@/components/strategy-icon';
 import { SettingsPageShell } from './settings-form';
 
 export function StrategiesSettingsPage() {

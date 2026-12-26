@@ -106,6 +106,10 @@ describe('MarketDataService.fetchIcon', () => {
 });
 
 describe('MarketDataService.getPriceHistory', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   function candle(date: string, close: string) {
     return {
       date,
@@ -118,11 +122,17 @@ describe('MarketDataService.getPriceHistory', () => {
   }
 
   it('prefers GeckoTerminal candles and falls back to CoinGecko when they are shorter', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-14T00:00:00.000Z'));
     const gecko = { getDailyCandles: vi.fn().mockResolvedValue([candle('2026-11-13', '1.5')]) };
     const coingecko = {
       getDailyCandles: vi
         .fn()
-        .mockResolvedValue([candle('2026-11-12', '1.2'), candle('2026-11-13', '1.5')]),
+        .mockResolvedValue([
+          candle('2026-10-01', '0.9'),
+          candle('2026-11-12', '1.2'),
+          candle('2026-11-13', '1.5'),
+        ]),
     };
     const service = new MarketDataService(
       {} as never,
@@ -138,6 +148,7 @@ describe('MarketDataService.getPriceHistory', () => {
     expect(gecko.getDailyCandles).toHaveBeenCalledWith('bsc', '0xabc', 365);
     expect(coingecko.getDailyCandles).toHaveBeenCalledWith('token', 365);
     expect(history.source).toBe('coingecko');
+    // 2026-10-01 is outside the 30-day cutoff and must be filtered out.
     expect(history.points).toEqual([
       { date: '2026-11-12', priceUsd: '1.2' },
       { date: '2026-11-13', priceUsd: '1.5' },

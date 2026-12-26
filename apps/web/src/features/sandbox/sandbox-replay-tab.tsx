@@ -33,8 +33,8 @@ import {
   sandboxReplayPreflightSummary,
   type SandboxReplayStatusFilter,
 } from './sandbox-replay-helpers';
-import { StrategyParamInputs } from '../testing/strategy-param-inputs';
-import { formToParams, paramsToForm } from '../testing/strategy-params';
+import { StrategyParamInputs } from '@/components/strategy-param-inputs';
+import { formToParams, paramsToForm } from '@/lib/strategy-params';
 import { SandboxReplayDetail } from './sandbox-replay-detail';
 import { SandboxReplayList } from './sandbox-replay-list';
 import { SandboxTokensDrawer } from './sandbox-tokens-drawer';

@@ -1,4 +1,4 @@
-import { StrategyIcon } from './strategy-icon';
+import { StrategyIcon } from '@/components/strategy-icon';
 
 export function BotIcon({
   icon,

@@ -4,7 +4,6 @@ import { sandboxReplayReportFileName } from './sandbox-replay-helpers';
 import {
   errorEnvelopeSchema,
   sandboxCoverageResponseSchema,
-  sandboxPresetListResponseSchema,
   sandboxPresetSchema,
   sandboxReplayChartResponseSchema,
   sandboxReplayCreateRequestSchema,
@@ -23,8 +22,6 @@ import {
   type SandboxCoverageResponse,
   type SandboxPreset,
   type SandboxPresetCreateRequest,
-  type SandboxPresetListQuery,
-  type SandboxPresetListResponse,
   type SandboxPresetUpdateRequest,
   type SandboxReplayChartResponse,
   type SandboxReplayCreateRequest,
@@ -73,20 +70,7 @@ export const sandboxQueryKeys = {
     ['sandbox', 'presets', status, includeArchived] as const,
 };
 
-export function fetchSandboxPresets(
-  query: SandboxPresetListQuery = { includeArchived: false },
-): Promise<SandboxPresetListResponse> {
-  const params = new URLSearchParams();
-  if (query.status) params.set('status', query.status);
-  if (query.strategyKey) params.set('strategyKey', query.strategyKey);
-  if (query.includeArchived) params.set('includeArchived', 'true');
-  const suffix = params.toString();
-  return apiFetch(
-    `/api/v1/sandbox/presets${suffix ? `?${suffix}` : ''}`,
-    {},
-    sandboxPresetListResponseSchema,
-  );
-}
+export { fetchSandboxPresets } from '@/lib/sandbox-presets-api';
 
 export function createSandboxPreset(body: SandboxPresetCreateRequest): Promise<SandboxPreset> {
   return apiPost('/api/v1/sandbox/presets', body, sandboxPresetSchema);

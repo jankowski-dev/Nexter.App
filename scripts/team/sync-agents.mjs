@@ -7,7 +7,7 @@
  *   node scripts/team/sync-agents.mjs --check  # verify adapters are in sync
  */
 import { existsSync } from 'node:fs';
-import { readFile, readdir, unlink, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, readdir, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 

@@ -12,10 +12,26 @@ function sandboxSourceFiles(): string[] {
   );
 }
 
+function apiClientSources(): string {
+  const apiDir = resolve(webSrc, 'lib/api');
+  const collect = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) return collect(full);
+      if (!/\.(ts|tsx)$/.test(entry.name) || /\.test\.(ts|tsx)$/.test(entry.name)) return [];
+      return [readFileSync(full, 'utf8')];
+    });
+
+  const sources = collect(apiDir);
+  const legacy = resolve(webSrc, 'lib/api.ts');
+  if (existsSync(legacy)) sources.push(readFileSync(legacy, 'utf8'));
+  return sources.join('\n');
+}
+
 describe('legacy AI removal', () => {
   it('removes the AI trading feature, API client and tab', () => {
     expect(existsSync(resolve(webSrc, 'features/ai-trading'))).toBe(false);
-    const api = readFileSync(resolve(webSrc, 'lib/api.ts'), 'utf8');
+    const api = apiClientSources();
     expect(api).not.toContain('/api/v1/ai-trading');
     const tabs = readFileSync(resolve(webSrc, 'features/trading/trading-tabs.ts'), 'utf8');
     expect(tabs).not.toContain("'ai'");
@@ -25,7 +41,7 @@ describe('legacy AI removal', () => {
   it('removes the legacy backtest panel and API helpers', () => {
     expect(existsSync(resolve(webSrc, 'features/testing/backtest-panel.tsx'))).toBe(false);
     expect(existsSync(resolve(webSrc, 'features/testing/backtest-chart.tsx'))).toBe(false);
-    const api = readFileSync(resolve(webSrc, 'lib/api.ts'), 'utf8');
+    const api = apiClientSources();
     expect(api).not.toContain('/trading-bots/backtests');
     expect(api).not.toContain('BotBacktest');
   });
