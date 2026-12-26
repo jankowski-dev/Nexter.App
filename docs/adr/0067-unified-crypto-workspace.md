@@ -1,4 +1,23 @@
+---
+id: ADR-0067
+type: adr
+number: 0067
+slug: unified-crypto-workspace
+title: 'Unified Crypto workspace'
+status: accepted
+date: 2026-11-17
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0067-unified-crypto-workspace.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0067 — Unified Crypto workspace
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0067-unified-crypto-workspace.md`.
 
 ## Status
 

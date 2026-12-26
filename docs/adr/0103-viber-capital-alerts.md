@@ -1,4 +1,23 @@
+---
+id: ADR-0103
+type: adr
+number: 0103
+slug: viber-capital-alerts
+title: 'Viber capital-change alerts'
+status: accepted
+date: 2026-12-04
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0103-viber-capital-alerts.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0103 — Viber capital-change alerts
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0103-viber-capital-alerts.md`.
 
 - Status: accepted, 2026-12-04.
 - Owner request: notify Viber when total capital moves by at least 5% in a 5-minute

@@ -1,4 +1,23 @@
+---
+id: ADR-0022
+type: adr
+number: 0022
+slug: task-tags-images-autosave
+title: 'Task tags, image attachments, and autosave'
+status: accepted
+date: 2026-11-10
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0022-task-tags-images-autosave.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0022 — Task tags, image attachments, and autosave
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0022-task-tags-images-autosave.md`.
 
 ## Status
 

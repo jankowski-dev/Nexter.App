@@ -1,4 +1,23 @@
+---
+id: ADR-0106
+type: adr
+number: 0106
+slug: kyber-price-impact-fallback
+title: 'Price-impact fallback for Kyber routes without `priceImpact`'
+status: accepted
+date: 2026-12-05
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0106-kyber-price-impact-fallback.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0106 — Price-impact fallback for Kyber routes without `priceImpact`
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0106-kyber-price-impact-fallback.md`.
 
 - Status: accepted, 2026-12-05.
 - Owner report: a 10 USDC → POP buy was blocked with "Цена слишком сильно

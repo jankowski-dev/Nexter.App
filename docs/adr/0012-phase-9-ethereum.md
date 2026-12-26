@@ -1,4 +1,23 @@
+---
+id: ADR-0012
+type: adr
+number: 0012
+slug: phase-9-ethereum
+title: 'Phase 9 Ethereum swap execution'
+status: accepted
+date: 2026-11-05
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0012-phase-9-ethereum.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0012 — Phase 9 Ethereum swap execution
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0012-phase-9-ethereum.md`.
 
 ## Status
 

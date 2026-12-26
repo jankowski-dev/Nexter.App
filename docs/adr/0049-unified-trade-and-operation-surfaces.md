@@ -1,4 +1,23 @@
+---
+id: ADR-0049
+type: adr
+number: 0049
+slug: unified-trade-and-operation-surfaces
+title: 'Unified trade order and manual operation surfaces'
+status: accepted
+date: 2026-11-15
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0049-unified-trade-and-operation-surfaces.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0049 — Unified trade order and manual operation surfaces
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0049-unified-trade-and-operation-surfaces.md`.
 
 ## Status
 

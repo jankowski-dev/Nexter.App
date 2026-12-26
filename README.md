@@ -1,173 +1,76 @@
 # Nexter
 
-Private, single-user, modular personal finance application.
+Приватное однопользовательское (single-owner) приложение личных финансов: крипто-портфель и FIFO-ledger,
+некастодиальные DEX-свопы (BSC, Ethereum) через WalletConnect/Tangem, бумажные торговые роботы,
+независимая бумажная «Песочница» (исторические прогоны стратегий), личные финансы в BYN,
+задачи/заметки/привычки/сейф/файлы, DeepSeek-настройки и Viber-аудиозаметки.
 
-Current scope: **production v2.1 (2026-11-25)**. Phases 0–11 are accepted, and the shipped product includes live non-custodial swaps on BSC and Ethereum, paper-trading robots with telemetry, an independent paper `Песочница` with live and historical runs, DeepSeek settings, Viber audio notes, an encrypted vault, tasks, notes, finance tracking, and the redesigned Russian UI. The old `ИИ-торговля` and bot backtest modules were removed (ADR 0090); their DB tables remain dormant. Where older sections of the implementation contract still say "MVP-1", the v2.1 scope amendment in [`docs/mega-prompt.md`](docs/mega-prompt.md), ADR 0063 and ADR 0090 take precedence. The unused `@nexter/worker` service was removed; background work runs in the API process. Ethereum signing is controlled by `SWAP_ETHEREUM_EXECUTION_ENABLED` and the kill switch.
+> **Актуальное состояние проекта и правила работы** — в [`docs/state/CURRENT.md`](docs/state/CURRENT.md)
+> и [`AGENTS.md`](AGENTS.md). Быстрый вход для агента/разработчика: [`docs/START_HERE.md`](docs/START_HERE.md).
+> Каталог документации: [`docs/INDEX.md`](docs/INDEX.md). Правила AI-команды: [`agents/README.md`](agents/README.md).
 
-The implementation contract is in [`docs/mega-prompt.md`](docs/mega-prompt.md).
+## Стек
 
-Current UI state: `Крипта` is one sidebar entry with six tabs (`Обзор`, `Токены`, `Ордера`, `Операции`, `Роботы`, `Статистика`). `Обзор` combines summary cards, consolidated token blocks and the main token list; the other tabs reuse the operations, token-base, journal, bot and statistics pages. The read-only strategy reference moved to `Настройки → Стратегии`. `Песочница` has live runs, historical replay with an action chart/full decision journal, PDF/JSON reports and tokens sourced from `Избранное`. The Viber audio limit is configurable in `Настройки → ИИ → Аудио` (default 8 MB, max 20 MB). Wave 0/1 hardening added disposable-DB test guards, CSRF origin enforcement, TOTP replay protection, an append-only `audit_log` trigger, and removed the unused worker service.
+- Node.js 22.12+ (в Docker/CI — 24), pnpm 10.20, TypeScript strict
+- NestJS 11 + Fastify, PostgreSQL 17 + Drizzle ORM, Zod-контракты (`packages/contracts`)
+- React 19 + Vite + TanStack Router/Query + Tailwind CSS 4
+- Vitest, Supertest, Playwright; Railway + Docker; Cloudflare R2 для бэкапов (план)
 
-## Notion import
-
-The `/import` page accepts three JSON arrays exported from Notion:
-
-- `Source.json` — assets, CoinGecko IDs, and current prices;
-- `Orders.json` — buy/sell order groups;
-- `Transactions.json` — USDT deposits and withdrawals.
-
-Preview is non-destructive: it stages normalized rows and reconciles the 429-order Phase 3 control snapshot. Commit applies the import in one transaction; rollback is allowed only while no later ledger activity exists. See [`docs/adr/0007-notion-import.md`](docs/adr/0007-notion-import.md) and [`docs/runbooks/notion-import.md`](docs/runbooks/notion-import.md).
-
-DB-backed tests and the real 431-row import check are opt-in:
-
-```bash
-NEXTER_TEST_DB=1 \
-DATABASE_URL=postgres://postgres:postgres@127.0.0.1:55432/nexter_local \
-SETUP_TOKEN=test-setup-token \
-AUTH_ENCRYPTION_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
-NOTION_EXPORT_DIR=/path/to/notion-export \
-npx pnpm@10.20.0 --filter @nexter/api test
-```
-
-## Stack
-
-- Node.js 24 LTS in Docker and CI; Node.js 22.12+ is supported locally
-- pnpm workspaces
-- NestJS 11 + Fastify
-- PostgreSQL 17 + Drizzle ORM
-- React 19 + Vite + TanStack Router/Query
-- Tailwind CSS + shadcn-compatible primitives
-- Vitest + Supertest + Playwright; Testcontainers, fast-check, and Anvil planned
-- Railway + Cloudflare + R2
-
-## Repository
+## Структура репозитория
 
 ```text
-apps/api       NestJS API, serves the built SPA in production
+apps/api       NestJS API; в production раздаёт собранный SPA
 apps/web       React SPA
-packages/db    Drizzle schema, migrations, client
-packages/contracts shared Zod schemas and API types
-packages/config shared root env loader
-packages/ui    shared UI utilities
-docs           specs, ADRs, runbooks
+apps/e2e       Playwright acceptance tests
+packages/      contracts, db, config, strategies, sandbox-core
+agents/        Team OS: роли AI-команды, протокол, bootstrap, шаблоны (переносимо вместе с проектом)
+docs/          START_HERE, state, journal, work, project, adr, runbooks, agent, archive
+.opencode/     адаптеры OpenCode (генерируются из agents/ командой pnpm team:sync)
 ```
 
-## Local setup
+Примечание: фоновые задачи работают внутри API под advisory locks (отдельного worker-процесса нет).
+Основные продукты/модули и известные остаточные риски (бэкапы/PITR, наблюдаемость и др.) перечислены в `docs/state/CURRENT.md`.
 
-1. Copy environment file and set `DATABASE_URL`:
+## Быстрый старт
 
-   ```bash
-   cp .env.example .env
-   ```
+1. Скопируйте `.env.example` в `.env` и заполните `DATABASE_URL` и секреты (см. `.env.example`).
+2. Запустите PostgreSQL: `docker compose up -d postgres`.
+3. Установите зависимости и миграции:
 
-   ```dotenv
-   DATABASE_URL=postgres://postgres:postgres@localhost:5432/nexter
-   ```
+```bash
+npx pnpm@10.20.0 install
+npx pnpm@10.20.0 db:migrate
+npx pnpm@10.20.0 dev
+```
 
-   Generate local auth secrets:
+Web: http://localhost:5173 · API health: http://localhost:3000/health · readiness: http://localhost:3000/ready
+Swagger (`/api/docs`) доступен только при `ENABLE_DOCS=true` и `NODE_ENV=development|test`.
 
-   ```bash
-   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-   # use as SETUP_TOKEN
-   node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
-   # use as AUTH_ENCRYPTION_KEY
-   ```
-
-2. Start Postgres:
-
-   ```bash
-   docker compose up -d postgres
-   ```
-
-3. Install dependencies:
-
-   ```bash
-   npx pnpm@10.20.0 install
-   ```
-
-4. Generate and apply the initial migration:
-
-   ```bash
-   npx pnpm@10.20.0 db:generate
-   npx pnpm@10.20.0 db:migrate
-   ```
-
-5. Start development:
-
-   ```bash
-   npx pnpm@10.20.0 dev
-   ```
-
-6. Open:
-
-   - Web: http://localhost:5173
-   - API health: http://localhost:3000/health
-   - API readiness: http://localhost:3000/ready
-   - OpenAPI docs (non-production): http://localhost:3000/api/docs
-
-## Workspace commands
+## Основные команды
 
 ```bash
 npx pnpm@10.20.0 build
 npx pnpm@10.20.0 typecheck
 npx pnpm@10.20.0 lint
 npx pnpm@10.20.0 test
-npx pnpm@10.20.0 format
-npx pnpm@10.20.0 smoke:static
-```
-
-Browser auth E2E and API auth integration tests **truncate auth tables**. Never point them at a database that contains real Nexter data. Create a disposable database (for example `nexter_test`) and set `NEXTER_TEST_DB=1`; without this flag the destructive suites are skipped. The API test global setup also refuses any `DATABASE_URL` whose host is not localhost or whose database name does not contain `test`.
-
-```bash
-export DATABASE_URL=postgres://postgres:postgres@localhost:5432/nexter_test
-export SETUP_TOKEN=test-setup-token
-export AUTH_ENCRYPTION_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
-export NEXTER_TEST_DB=1
-
-npx pnpm@10.20.0 db:migrate
-npx pnpm@10.20.0 test
-npx pnpm@10.20.0 --filter @nexter/e2e exec playwright install chromium
+npx pnpm@10.20.0 format:check
 npx pnpm@10.20.0 test:e2e
+npx pnpm@10.20.0 docs:check && npx pnpm@10.20.0 team:check
 ```
 
-## Documentation
+DB-backed e2e и браузерные auth-тесты требуют отдельную тестовую БД (`NEXTER_TEST_DB=1`, имя БД содержит `test`, хост localhost) — никогда не запускайте их на базе с реальными данными. Подробности — в `docs/START_HERE.md` и `docs/reference/OPERATIONS.md`.
 
-- [`docs/mega-prompt.md`](docs/mega-prompt.md) — implementation contract
-- [`docs/ui-redesign.md`](docs/ui-redesign.md) — UI redesign IA, trade/exchange modal, and delivery order
-- [`docs/specs/`](docs/specs) — product, threat model, accounting, API/UX, KyberSwap
-- [`docs/adr/`](docs/adr) — architecture decisions
-- [`docs/runbooks/`](docs/runbooks) — Railway, restore, and auth break-glass procedures
-- [`docs/phase-1-report.md`](docs/phase-1-report.md) — Phase 1 verification report
-- [`docs/phase-2-report.md`](docs/phase-2-report.md) — Phase 2 verification report
-- [`docs/phase-3-report.md`](docs/phase-3-report.md) — Phase 3 verification report
+## Документация и AI-команда
 
-## Phase status
+- [`docs/START_HERE.md`](docs/START_HERE.md) — с чего начать за 10 минут.
+- [`docs/state/CURRENT.md`](docs/state/CURRENT.md) — что происходит в проекте сейчас (единственный актуальный срез).
+- [`docs/INDEX.md`](docs/INDEX.md) — каталог документации; [`docs/INDEX.generated.md`](docs/INDEX.generated.md) — полный автосписок.
+- [`agents/README.md`](agents/README.md) — как устроена команда агентов. Новая сессия + фраза «создай новую команду» → агент выполняет [`agents/BOOTSTRAP.md`](agents/BOOTSTRAP.md) и восстанавливает ту же команду на любой машине.
+- Архив/история: `docs/archive/` (все прежние документы), `docs/journal/` (новые записи), `docs/adr/` (реестр решений).
 
-- [x] Phase 0 — Design
-- [x] Phase 1 — Foundation (accepted with operational follow-ups)
-- [x] Phase 2 — Auth and security (accepted)
-- [x] Phase 3 — Accounting core (accepted)
-- [x] Phase 4 — Notion import
-- [x] Phase 5 — MVP-1 UI
-- [x] Phase 6 — MVP-1 hardening
-- [x] Phase 7 — Swap foundation
-- [x] Phase 8 — Swap execution (BSC)
-- [x] Phase 9 — Ethereum (accepted)
-- [x] Phase 10 — On-chain reconciliation (implementation accepted; data reconciliation deferred to the clean cutover)
-- [x] Phase 11 — Other modules (vault, tasks, notes)
-- [x] Post-MVP — production UI redesign, live swaps, paper-trading robots, sandbox, AI settings and audio notes
+## Безопасность (кратко)
 
-## Production environment
-
-Production and staging require `DATABASE_URL`, `SETUP_TOKEN`, `AUTH_ENCRYPTION_KEY`, and `APP_URL`. `AUTH_ENCRYPTION_KEY` must be a 32-byte base64 or 64-char hex key. Set `TRUST_PROXY` to the exact Railway/Cloudflare proxy CIDR (default `false`). See `docs/runbooks/railway.md`.
-
-## Security notes
-
-- No private keys or seed phrases on the server.
-- No public signup.
-- Wallet connection is non-custodial (Tangem via WalletConnect); keys never reach the server.
-- Swap execution is allowlisted, simulated, step-up protected above $500, and gated by the kill switch.
-- All mutations must be audited; `audit_log` is protected by an append-only trigger.
-- TOTP codes are single-use per 30-second period; replay returns `TOTP_REPLAY`.
-- Pending sessions before 2FA expire after 15 minutes.
-- Secrets live in environment variables only.
+Нет публичной регистрации; ключи и seed никогда не попадают на сервер; подпись — только в кошельке владельца.
+Свопы — allowlist, симуляция, step-up TOTP > $500, per-chain флаги, kill switch. Все мутации аудируются,
+`audit_log` append-only. Vault шифруется в браузере. Секреты — только в переменных окружения.
+Полные правила и инварианты: [`AGENTS.md`](AGENTS.md), [`docs/reference/SECURITY.md`](docs/reference/SECURITY.md).

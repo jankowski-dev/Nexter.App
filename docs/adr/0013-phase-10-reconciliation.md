@@ -1,4 +1,23 @@
+---
+id: ADR-0013
+type: adr
+number: 0013
+slug: phase-10-reconciliation
+title: 'Phase 10 on-chain reconciliation'
+status: accepted
+date: 2026-11-08
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0013-phase-10-reconciliation.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0013 — Phase 10 on-chain reconciliation
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0013-phase-10-reconciliation.md`.
 
 ## Status
 

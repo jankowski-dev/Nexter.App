@@ -1,115 +1,69 @@
-# Auth Break-Glass Recovery Runbook
+---
+type: runbook
+status: current
+owner: platform-security
+lastVerified: 2026-12-26
+sources:
+  - docs/archive/legacy/runbooks/auth-recovery.md
+verifyWith:
+  - apps/api/src/modules/auth
+  - packages/db/src/schema/index.ts
+---
 
-Use this only when the owner cannot sign in and recovery codes are unavailable. This is an offline, owner-operated procedure. Agents and CI must not run it against production.
+# Auth break-glass recovery
+
+Использовать только когда владелец не может войти, а recovery-коды недоступны. Процедура офлайн,
+выполняется владельцем/оператором; агенты и CI не запускают её против production.
 
 ## Preconditions
 
-1. Confirm the request with the owner out-of-band.
-2. Put the API in maintenance mode or stop the API service so no login attempts race the change.
-3. Take a database backup:
+1. Подтвердить запрос владельца вне канала (out-of-band).
+2. Остановить API или перевести в maintenance, чтобы попытки входа не гонялись с изменением.
+3. Сделать бэкап БД (`pg_dump "$DATABASE_URL" --format=custom --file nexter-before-auth-recovery-<ts>.dump`).
+4. Подключиться к production-БД owner-ролью; зафиксировать инцидент и причину break-glass.
 
-   ```bash
-   pg_dump "$DATABASE_URL" --format=custom --file "nexter-before-auth-recovery-$(date +%Y%m%dT%H%M%S).dump"
-   ```
+## Option A — потерян TOTP, пароль известен
 
-4. Connect to the production database with an owner-level role.
-5. Record the incident and the reason for break-glass access.
-
-## Option A — Lost TOTP device, password still known
-
-This disables TOTP and revokes all sessions. The owner can log in with the password and is forced through TOTP setup again.
+Отключает TOTP и отзывает все сессии; владелец входит по паролю и заново настраивает TOTP.
 
 ```sql
 BEGIN;
-
 UPDATE users
-SET totp_enabled = false,
-    totp_secret_encrypted = NULL,
-    updated_at = now()
-WHERE email = 'owner@example.com'
+SET totp_enabled = false, totp_secret_encrypted = NULL, updated_at = now()
+WHERE email = '<owner-email>'
 RETURNING id, email;
-
-UPDATE sessions
-SET revoked_at = now()
-WHERE user_id = (SELECT id FROM users WHERE email = 'owner@example.com')
-  AND revoked_at IS NULL;
-
+UPDATE sessions SET revoked_at = now()
+WHERE user_id = (SELECT id FROM users WHERE email = '<owner-email>') AND revoked_at IS NULL;
 DELETE FROM rate_limits;
-
 INSERT INTO audit_log (user_id, action, entity_type, entity_id, after)
 SELECT id, 'auth.break_glass_totp_disabled', 'user', id::text,
        jsonb_build_object('reason', 'owner lost TOTP device')
-FROM users
-WHERE email = 'owner@example.com';
-
+FROM users WHERE email = '<owner-email>';
 COMMIT;
 ```
 
-After the owner logs in, verify TOTP again and store new recovery codes.
+После входа — заново включить TOTP и сохранить новые recovery-коды.
 
-## Option B — Password and recovery codes lost
+## Option B — потеряны пароль и recovery-коды
 
-Generate a new Argon2id hash locally and update the owner row. Do not paste the password into shell history; the example reads it with `read -s`.
+Сгенерировать новый Argon2id-хэш локально и обновить владельца (пароль не вводить в историю shell — читать через `read -s`).
+Скрипт ниже повторяет шаги: `UPDATE users.password_hash` (Argon2id, memoryCost 65536, timeCost 3, parallelism 1),
+отзыв всех сессий, очистка `rate_limits`, запись `auth.break_glass_password_reset` в `audit_log` в одной транзакции.
+Полный оригинал скрипта — `docs/archive/legacy/runbooks/auth-recovery.md` (использовать с осторожностью).
 
-```bash
-cd apps/api
-export OWNER_EMAIL='owner@example.com'
-read -s NEW_PASSWORD
-export NEW_PASSWORD
-
-node --input-type=module -e "
-import { Algorithm, hash } from '@node-rs/argon2';
-import pg from 'pg';
-
-const { Client } = pg;
-const client = new Client({ connectionString: process.env.DATABASE_URL });
-await client.connect();
-
-try {
-  await client.query('begin');
-  const passwordHash = await hash(process.env.NEW_PASSWORD, {
-    memoryCost: 65536,
-    timeCost: 3,
-    parallelism: 1,
-    algorithm: Algorithm.Argon2id,
-  });
-  const result = await client.query(
-    'update users set password_hash = \$1, updated_at = now() where email = \$2 returning id',
-    [passwordHash, process.env.OWNER_EMAIL],
-  );
-  if (result.rowCount !== 1) throw new Error('owner not found');
-  const userId = result.rows[0].id;
-  await client.query(
-    'update sessions set revoked_at = now() where user_id = \$1 and revoked_at is null',
-    [userId],
-  );
-  await client.query('delete from rate_limits');
-  await client.query(
-    'insert into audit_log (user_id, action, entity_type, entity_id, after) values (\$1, \$2, \$3, \$4, \$5)',
-    [userId, 'auth.break_glass_password_reset', 'user', userId, JSON.stringify({ reason: 'owner lost password and recovery codes' })],
-  );
-  await client.query('commit');
-} catch (error) {
-  await client.query('rollback');
-  throw error;
-} finally {
-  await client.end();
-}
-"
-unset NEW_PASSWORD
-```
-
-After the owner logs in, verify TOTP, regenerate recovery codes, and store them.
+После входа — включить TOTP, сгенерировать новые recovery-коды и сохранить их офлайн.
 
 ## Post-recovery checks
 
-1. Start the API and confirm `/ready`.
-2. Log in with the owner account and complete TOTP.
-3. List active sessions and revoke anything unexpected.
-4. Confirm audit entries exist for the break-glass action.
-5. Rotate `SETUP_TOKEN` and `AUTH_ENCRYPTION_KEY` only if compromise is suspected. Rotating the encryption key makes existing TOTP secrets unreadable, so disable TOTP first or re-enrol the owner.
-6. Document the incident and the recovery duration.
+1. Запустить API, `/ready` 200.
+2. Войти владельцем, завершить TOTP; проверить список сессий и отозвать неожиданные.
+3. Убедиться в наличии break-glass записи в `audit_log`.
+4. `SETUP_TOKEN`/`AUTH_ENCRYPTION_KEY` ротировать только при подозрении на компрометацию:
+   ротация `AUTH_ENCRYPTION_KEY` делает существующие TOTP-секреты нечитаемыми — сначала отключить TOTP/пере enrol.
+5. Зафиксировать инцидент и длительность восстановления в `docs/journal/YYYY-MM.md`.
 
 ## Quick lock PIN
 
-The quick-lock PIN is client-side only and is not stored in Postgres, so break-glass SQL cannot recover it. If the owner forgets it, use `Забыли код? Сбросить и выйти` on the lock screen (or clear `nexter-lock-pin-v1` from the browser profile), then sign in with password + TOTP. The server session was never replaced by the PIN, so no session revocation is required. Do not add a server-side PIN recovery endpoint without a new ADR and security review.
+Quick-lock PIN хранится только в браузере (не в Postgres). Если забыт — на экране блокировки использовать
+«Забыли код? Сбросить и выйти» (или очистить `nexter-lock-pin-v1`), затем войти по паролю + TOTP.
+Серверная сессия PIN не заменялась, отзыв не требуется. Не добавлять серверный PIN-recovery без ADR и security review.

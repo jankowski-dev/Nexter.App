@@ -1,4 +1,23 @@
+---
+id: ADR-0051
+type: adr
+number: 0051
+slug: server-side-trade-policy
+title: 'Server-side trade policy'
+status: accepted
+date: 2026-11-15
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0051-server-side-trade-policy.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0051 — Server-side trade policy
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0051-server-side-trade-policy.md`.
 
 ## Status
 

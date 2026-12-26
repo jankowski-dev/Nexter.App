@@ -1,4 +1,23 @@
+---
+id: ADR-0036
+type: adr
+number: 0036
+slug: strategy-simplification
+title: 'Strategy simplification and per-token diagnostics'
+status: accepted
+date: 2026-11-13
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0036-strategy-simplification.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0036 — Strategy simplification and per-token diagnostics
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0036-strategy-simplification.md`.
 
 ## Status
 

@@ -1,4 +1,23 @@
+---
+id: ADR-0071
+type: adr
+number: 0071
+slug: ai-trading-control-center
+title: 'AI Trading Control Center'
+status: superseded
+date: 2026-11-18
+owner: analyst-architect
+supersedes: []
+supersededBy: [ADR-0072]
+tags: []
+source: docs/archive/legacy/adr/0071-ai-trading-control-center.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0071 — AI Trading Control Center
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0071-ai-trading-control-center.md`.
 
 Status: accepted (Phase 1–3 implemented); partially superseded by ADR 0072
 Date: 2026-11-18

@@ -1,4 +1,23 @@
+---
+id: ADR-0070
+type: adr
+number: 0070
+slug: per-order-protection
+title: 'Per-order protection and delayed buys'
+status: accepted
+date: 2026-11-18
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0070-per-order-protection.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0070 — Per-order protection and delayed buys
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0070-per-order-protection.md`.
 
 Status: accepted (2026-11-18)
 

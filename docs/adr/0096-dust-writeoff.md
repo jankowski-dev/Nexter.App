@@ -1,4 +1,23 @@
+---
+id: ADR-0096
+type: adr
+number: 0096
+slug: dust-writeoff
+title: 'Manual dust write-off for partial trades'
+status: accepted
+date: 2026-11-30
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0096-dust-writeoff.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0096 — Manual dust write-off for partial trades
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0096-dust-writeoff.md`.
 
 Status: accepted and deployed on 2026-11-30 as `8116110` / deployment
 `c4a017b6-b285-484c-9e70-85900f56c90e`, bundle `assets/index-B-J9Nema.js`.

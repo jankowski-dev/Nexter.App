@@ -1,4 +1,23 @@
+---
+id: ADR-0050
+type: adr
+number: 0050
+slug: readable-amounts-and-kyber-rate-limits
+title: 'Readable amounts and Kyber rate-limit handling'
+status: accepted
+date: 2026-11-15
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0050-readable-amounts-and-kyber-rate-limits.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0050 — Readable amounts and Kyber rate-limit handling
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0050-readable-amounts-and-kyber-rate-limits.md`.
 
 ## Status
 

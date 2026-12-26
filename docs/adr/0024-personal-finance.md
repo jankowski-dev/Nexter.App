@@ -1,4 +1,23 @@
+---
+id: ADR-0024
+type: adr
+number: 0024
+slug: personal-finance
+title: 'Personal finance module'
+status: accepted
+date: 2026-11-10
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0024-personal-finance.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0024 — Personal finance module
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0024-personal-finance.md`.
 
 ## Status
 

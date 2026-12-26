@@ -1,4 +1,23 @@
+---
+id: ADR-0045
+type: adr
+number: 0045
+slug: finance-arithmetic-surfaces-and-portfolio-rates
+title: 'Finance arithmetic, metric surfaces, portfolio rates, and swap balances'
+status: accepted
+date: 2026-11-15
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0045-finance-arithmetic-surfaces-and-portfolio-rates.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0045 — Finance arithmetic, metric surfaces, portfolio rates, and swap balances
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0045-finance-arithmetic-surfaces-and-portfolio-rates.md`.
 
 ## Status
 

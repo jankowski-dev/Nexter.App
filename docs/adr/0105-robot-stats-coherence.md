@@ -1,4 +1,23 @@
+---
+id: ADR-0105
+type: adr
+number: 0105
+slug: robot-stats-coherence
+title: 'Coherent robot statistics'
+status: accepted
+date: 2026-12-04
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0105-robot-stats-coherence.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0105 — Coherent robot statistics
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0105-robot-stats-coherence.md`.
 
 - Status: accepted, 2026-12-04.
 - Owner report: the six robot cards, per-bot rows and period totals did not add up.

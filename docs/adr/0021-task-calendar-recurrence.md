@@ -1,4 +1,23 @@
+---
+id: ADR-0021
+type: adr
+number: 0021
+slug: task-calendar-recurrence
+title: 'Task calendar and recurring occurrences'
+status: accepted
+date: 2026-11-09
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0021-task-calendar-recurrence.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0021 — Task calendar and recurring occurrences
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0021-task-calendar-recurrence.md`.
 
 ## Status
 

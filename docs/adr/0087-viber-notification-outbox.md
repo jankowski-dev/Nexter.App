@@ -1,4 +1,23 @@
+---
+id: ADR-0087
+type: adr
+number: 0087
+slug: viber-notification-outbox
+title: 'Viber notification outbox'
+status: accepted
+date: 2026-11-25
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0087-viber-notification-outbox.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0087 — Viber notification outbox
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0087-viber-notification-outbox.md`.
 
 Status: accepted, 2026-11-25.
 

@@ -1,4 +1,23 @@
+---
+id: ADR-0090
+type: adr
+number: 0090
+slug: remove-ai-trading-and-backtest
+title: 'Remove AI trading and bot backtest modules'
+status: accepted
+date: 2026-11-25
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0090-remove-ai-trading-and-backtest.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0090 — Remove AI trading and bot backtest modules
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0090-remove-ai-trading-and-backtest.md`.
 
 Status: accepted, 2026-11-25.
 

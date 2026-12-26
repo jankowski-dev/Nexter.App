@@ -1,112 +1,84 @@
+---
+type: runbook
+status: current
+owner: platform-security
+lastVerified: 2026-12-26
+sources:
+  - docs/archive/legacy/runbooks/swap-reconciler.md
+verifyWith:
+  - apps/api/src/modules/swap/swap-reconciler.service.ts
+  - apps/api/src/modules/reconciliation/onchain-indexer.service.ts
+  - docs/adr/0101-swap-intent-reconciler.md
+---
+
 # Swap intent reconciler runbook
 
 ## Purpose
 
-The reconciler makes a landed swap independent of the WalletConnect response. It watches the
-owner's wallets, matches token flow to open swap orders, confirms the order and calls the normal
-ledger accounting path.
+Reconciler делает исполненный своп независимым от ответа WalletConnect: следит за кошельками владельца,
+сопоставляет token flow с открытыми swap-ордерами, подтверждает ордер и вызывает обычный accounting.
 
 ## Flags
 
-- `SWAP_RECONCILER_ENABLED` — starts the 5 s reconciler loop.
-- `SWAP_RECONCILER_DRY_RUN` — logs matches without changing orders; use for the first deploy.
-- `SWAP_REPAIR_ENABLED` — starts the accounting repair queue.
-- `BSC_LOGS_RPC_URL` / `ETHEREUM_LOGS_RPC_URL` — optional dedicated log endpoints.
-
-`SWAP_RECONCILER_ENABLED` and `SWAP_REPAIR_ENABLED` default off; `SWAP_RECONCILER_DRY_RUN` defaults on.
-The indexer also requires `RECONCILIATION_ENABLED=true`. The BSC execution endpoint does not
-support `eth_getLogs`; the indexer falls back to block scanning and records `last_index_error`
-if the provider is unhealthy.
+- `SWAP_RECONCILER_ENABLED` — 5-секундный цикл reconciler.
+- `SWAP_RECONCILER_DRY_RUN` — только логирует матчи; для первого деплоя.
+- `SWAP_REPAIR_ENABLED` — очередь повторного учёта.
+- `BSC_LOGS_RPC_URL` / `ETHEREUM_LOGS_RPC_URL` — опциональные выделенные log-endpoint'ы.
+- Также требуется `RECONCILIATION_ENABLED=true` для индексера. BSC execution RPC не поддерживает `eth_getLogs` —
+  индексер автоматически сканирует блоки и пишет `last_index_error` при проблемах провайдера.
 
 ## Enable
 
-1. Apply migration `0063_swap_reconciler` with the pre-deploy encrypted backup in place.
-2. Set `SWAP_RECONCILER_ENABLED=true`, `SWAP_RECONCILER_DRY_RUN=true`, `SWAP_REPAIR_ENABLED=false`.
-3. Wait until `/settings/system-status` shows fresh indexer coverage and `indexed_transfers`
-   grows. If BSC uses block scanning, expect several minutes for the first catch-up.
-4. Inspect dry-run logs for a day (`[dry-run] swap … matched …`).
-5. Set `SWAP_RECONCILER_DRY_RUN=false` and restart. Keep `SWAP_REPAIR_ENABLED=false` until the
-   first auto-confirmed orders look correct.
-6. Enable `SWAP_REPAIR_ENABLED=true`.
+1. Применить миграцию `0063` (или текущую схему) с pre-deploy encrypted backup.
+2. `SWAP_RECONCILER_ENABLED=true`, `SWAP_RECONCILER_DRY_RUN=true`, `SWAP_REPAIR_ENABLED=false`.
+3. Ждать, пока `/settings/system-status` покажет свежее покрытие индексора и рост `indexed_transfers`
+   (для block-scan BSC первый catch-up может занять минуты).
+4. Сутки смотреть dry-run логи (`[dry-run] swap … matched …`).
+5. `SWAP_RECONCILER_DRY_RUN=false`, рестарт; оставить `SWAP_REPAIR_ENABLED=false`, пока первые авто-подтверждения корректны.
+6. Включить `SWAP_REPAIR_ENABLED=true`.
 
 ## Health checks
 
-`GET /api/v1/settings/system-status` returns:
-
-- `indexer[]` — per-chain last indexed block, last update, transfer count;
-- `swapReconciler.indexerLagBlocks`;
-- `swapReconciler.dueRepairs`;
-- `swapReconciler.unwatchedActiveWallets`;
-- `swapReconciler.oldestUnresolvedSwapAgeSeconds`.
-
-Useful SQL:
+`GET /api/v1/settings/system-status`: `indexer[]` (last indexed block/updated/transfers),
+`swapReconciler.indexerLagBlocks`, `dueRepairs`, `unwatchedActiveWallets`, `oldestUnresolvedSwapAgeSeconds`.
 
 ```sql
-select reconciliation_state, count(*)
-from swap_orders
-where accounting_transaction_id is null
-group by reconciliation_state
-order by 2 desc;
+select reconciliation_state, count(*) from swap_orders
+where accounting_transaction_id is null group by 1 order by 2 desc;
 
 select order_id, status, attempts, next_attempt_at, last_error, blocked_by_order_id
-from swap_accounting_repairs
-order by next_attempt_at
-limit 20;
+from swap_accounting_repairs order by next_attempt_at limit 20;
 
 select chain, address, last_indexed_block, last_indexed_at, last_index_error
-from watched_addresses
-where enabled
-order by chain, address;
+from watched_addresses where enabled order by chain, address;
 ```
 
-## Backfill
+## Backfill / repair queue
 
-`OnchainIndexerService.backfill(chain, address, fromBlock, toBlock)` reuses the same indexer
-and is intended for a one-off bounded repair. For a new watched wallet the indexer starts at the
-oldest open order's `built_block_number`; historical orders are `LEGACY` and are not swept
-automatically.
-
-## Repair queue
-
-- Transient RPC errors retry with backoff.
-- `NEGATIVE_BALANCE` looks for an unaccounted inbound transfer. Cash equivalents (USDC/USDT) are
-  auto-deposited 1:1; non-cash cases go to `ACTION_REQUIRED` so the owner sets the basis.
-- If another order is the blocker, the repair stores `blocked_by_order_id` and reopens when the
-  blocker is accounted.
-- After 12 attempts the order goes to `ACTION_REQUIRED`; use the review panel or the API
-  `POST /swap/orders/:id/resolve`.
+- `OnchainIndexerService.backfill(chain, address, fromBlock, toBlock)` — ограниченный one-off ремонт.
+  Новый кошелёк сканируется с `built_block_number` самого старого открытого ордера; исторические ордера `LEGACY` не трогаются.
+- Очередь repair: transient RPC-ошибки ретраятся с backoff; `NEGATIVE_BALANCE` ищет неучтённый входящий перевод
+  (стейблкоины USDC/USDT авто-депозитятся 1:1; non-cash → `ACTION_REQUIRED` для решения владельца).
+- Если мешает другой ордер — сохраняется `blocked_by_order_id`, повтор после его учёта.
+- После 12 попыток — `ACTION_REQUIRED`; дальше review-панель или API resolve.
 
 ## Review API
 
 - `GET /api/v1/swap/orders?reconciliationState=ACTION_REQUIRED`
-- `POST /api/v1/swap/orders/:id/resolve`
-  - `{ "action": "confirm", "txHash": "0x…" }`
-  - `{ "action": "reject" }`
-  - `{ "action": "manual", "transactionId": "<uuid>" }`
+- `POST /api/v1/swap/orders/:id/resolve`: `{"action":"confirm","txHash":"0x…"}` | `{"action":"reject"}` |
+  `{"action":"manual","transactionId":"<uuid>"}`. `MANUALLY_SETTLED` исключается из авто-учёта.
 
-`MANUALLY_SETTLED` orders are excluded from auto-accounting.
+## States
 
-## Common states
+`PENDING`/`CHAIN_UNKNOWN` → ждём покрытие/снятие pending nonce; `MATCHED`/`ACCOUNTING` → ждём подтверждения/проводки;
+`NOT_FOUND` → покрытие есть, pending nonce нет, средства не двигались; `REPAIRING` → retry;
+`ACTION_REQUIRED` → нужен владелец; `DONE` → учтено; `LEGACY` → намеренно не трогаем.
 
-- `PENDING` / `CHAIN_UNKNOWN` — waiting for coverage or the wallet's pending nonce to clear.
-- `MATCHED` / `ACCOUNTING` — evidence found; waiting for confirmations or ledger posting.
-- `NOT_FOUND` — coverage is healthy and there is no pending nonce; funds were not moved.
-- `REPAIRING` — accounting failed and the queue is retrying.
-- `ACTION_REQUIRED` — needs the owner review panel.
-- `DONE` — accounted.
-- `LEGACY` — pre-rollout order; intentionally untouched.
+## Rollback / запреты
 
-## Rollback
-
-Set `SWAP_RECONCILER_ENABLED=false` and `SWAP_REPAIR_ENABLED=false`; restart. The old hash-based
-tracker still handles orders with a hash. Migration `0063` is additive and needs no schema
-rollback. If an automatic accounting action is suspected, restore the pre-deploy encrypted
-backup or use a compensating ledger transaction; never mutate the original posting.
-
-## Do not
-
-- Do not opt in `LEGACY` orders, including `fa105e26…`, without explicit owner approval.
-- Do not add a new router to the allowlist just to make a match succeed.
-- Do not lower confirmations or disable TOTP/allowlist/kill switch for the reconciler.
-- Do not use `eth_getLogs` against the current BSC execution endpoint; use the fallback or a
-  dedicated logs provider.
+- Откат: `SWAP_RECONCILER_ENABLED=false`, `SWAP_REPAIR_ENABLED=false`, рестарт; старый hash-tracker продолжает работать.
+  Миграция `0063` аддитивная, откат схемы не требуется. Подозрение на ошибочный авто-учёт — восстановление из
+  pre-deploy бэкапа или компенсирующая транзакция; исходные проводки не менять.
+- НЕ включать `LEGACY`-ордера (включая `fa105e26…`) без явного одобрения владельца.
+- НЕ добавлять роутер в allowlist ради матча; НЕ снижать confirmations/отключать TOTP/allowlist/kill switch ради reconciler.
+- НЕ использовать `eth_getLogs` против текущего BSC execution endpoint — только fallback/выделенный logs-провайдер.

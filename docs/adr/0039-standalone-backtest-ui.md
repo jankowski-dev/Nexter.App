@@ -1,4 +1,23 @@
+---
+id: ADR-0039
+type: adr
+number: 0039
+slug: standalone-backtest-ui
+title: 'Standalone backtest stand and paper UI consolidation'
+status: accepted
+date: 2026-11-13
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0039-standalone-backtest-ui.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0039 — Standalone backtest stand and paper UI consolidation
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0039-standalone-backtest-ui.md`.
 
 ## Status
 

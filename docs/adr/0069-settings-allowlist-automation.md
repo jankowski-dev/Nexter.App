@@ -1,4 +1,23 @@
+---
+id: ADR-0069
+type: adr
+number: 0069
+slug: settings-allowlist-automation
+title: 'Configurable settings, dynamic swap allowlist and automation proposals'
+status: accepted
+date: 2026-11-18
+owner: analyst-architect
+supersedes: []
+supersededBy: [ADR-0070, ADR-0072]
+tags: []
+source: docs/archive/legacy/adr/0069-settings-allowlist-automation.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0069 — Configurable settings, dynamic swap allowlist and automation proposals
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0069-settings-allowlist-automation.md`.
 
 Status: accepted (2026-11-18)
 

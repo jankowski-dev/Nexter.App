@@ -1,4 +1,23 @@
+---
+id: ADR-0081
+type: adr
+number: 0081
+slug: ai-holdout-top50-and-blocks
+title: 'AI holdout: diversified top-50 and 10-day block consistency'
+status: accepted
+date: 2026-11-22
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0081-ai-holdout-top50-and-blocks.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0081 — AI holdout: diversified top-50 and 10-day block consistency
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0081-ai-holdout-top50-and-blocks.md`.
 
 Status: accepted, 2026-11-22.
 

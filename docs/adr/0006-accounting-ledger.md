@@ -1,4 +1,23 @@
+---
+id: ADR-0006
+type: adr
+number: 0006
+slug: accounting-ledger
+title: 'Accounting ledger schema and FIFO model'
+status: accepted
+date: null
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0006-accounting-ledger.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0006 — Accounting ledger schema and FIFO model
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0006-accounting-ledger.md`.
 
 ## Status
 
@@ -6,7 +25,7 @@ Accepted for Phase 3.
 
 ## Context
 
-Phase 2 established authentication and security. Phase 3 adds the append-only accounting core: accounts, assets, transactions, postings, trade groups, lots, and manual prices. The schema must support the invariants in `docs/specs/accounting-spec.md` without introducing swap or import logic yet.
+Phase 2 established authentication and security. Phase 3 adds the append-only accounting core: accounts, assets, transactions, postings, trade groups, lots, and manual prices. The schema must support the invariants in `docs/archive/specs-v1/accounting-spec.md` without introducing swap or import logic yet.
 
 ## Decision
 

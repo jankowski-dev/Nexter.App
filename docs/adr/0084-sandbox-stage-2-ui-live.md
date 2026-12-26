@@ -1,4 +1,23 @@
+---
+id: ADR-0084
+type: adr
+number: 0084
+slug: sandbox-stage-2-ui-live
+title: 'Sandbox Stage 2: owner-facing Песочница, live paper loop and sandbox schema'
+status: accepted
+date: 2026-11-24
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0084-sandbox-stage-2-ui-live.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0084 — Sandbox Stage 2: owner-facing Песочница, live paper loop and sandbox schema
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0084-sandbox-stage-2-ui-live.md`.
 
 Status: accepted, 2026-11-24.
 

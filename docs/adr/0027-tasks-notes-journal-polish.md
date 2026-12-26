@@ -1,4 +1,23 @@
+---
+id: ADR-0027
+type: adr
+number: 0027
+slug: tasks-notes-journal-polish
+title: 'Task and note journal polish'
+status: accepted
+date: 2026-11-10
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0027-tasks-notes-journal-polish.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0027 — Task and note journal polish
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0027-tasks-notes-journal-polish.md`.
 
 ## Status
 

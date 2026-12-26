@@ -1,4 +1,23 @@
+---
+id: ADR-0065
+type: adr
+number: 0065
+slug: audio-upload-limit
+title: 'Configurable audio upload limit'
+status: superseded
+date: 2026-11-17
+owner: analyst-architect
+supersedes: [ADR-0061]
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0065-audio-upload-limit.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0065 — Configurable audio upload limit
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0065-audio-upload-limit.md`.
 
 ## Status
 

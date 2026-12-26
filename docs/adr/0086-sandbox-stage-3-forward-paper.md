@@ -1,4 +1,23 @@
+---
+id: ADR-0086
+type: adr
+number: 0086
+slug: sandbox-stage-3-forward-paper
+title: 'Sandbox Stage 3: 8-week forward paper validation'
+status: accepted
+date: 2026-11-25
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0086-sandbox-stage-3-forward-paper.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0086 — Sandbox Stage 3: 8-week forward paper validation
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0086-sandbox-stage-3-forward-paper.md`.
 
 Status: accepted, 2026-11-25.
 

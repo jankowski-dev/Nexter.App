@@ -1,4 +1,23 @@
+---
+id: ADR-0060
+type: adr
+number: 0060
+slug: ai-module-and-settings
+title: 'AI module and encrypted DeepSeek settings'
+status: accepted
+date: 2026-11-16
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0060-ai-module-and-settings.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0060 — AI module and encrypted DeepSeek settings
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0060-ai-module-and-settings.md`.
 
 ## Status
 

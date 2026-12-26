@@ -1,4 +1,23 @@
+---
+id: ADR-0057
+type: adr
+number: 0057
+slug: interface-preferences-and-idle-lock
+title: 'Interface preferences and idle auto-lock'
+status: accepted
+date: 2026-11-16
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0057-interface-preferences-and-idle-lock.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0057 — Interface preferences and idle auto-lock
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0057-interface-preferences-and-idle-lock.md`.
 
 ## Status
 

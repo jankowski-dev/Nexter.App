@@ -6,3 +6,6 @@ packages/db/drizzle
 data
 
 .superpowers
+# Generated documentation indexes (run `pnpm docs:index`)
+docs/INDEX.generated.md
+docs/adr/INDEX.md

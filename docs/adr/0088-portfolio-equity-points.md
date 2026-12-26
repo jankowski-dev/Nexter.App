@@ -1,4 +1,23 @@
+---
+id: ADR-0088
+type: adr
+number: 0088
+slug: portfolio-equity-points
+title: 'Portfolio equity points for hourly capital history'
+status: accepted
+date: 2026-11-25
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0088-portfolio-equity-points.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0088 — Portfolio equity points for hourly capital history
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0088-portfolio-equity-points.md`.
 
 Status: accepted, 2026-11-25.
 

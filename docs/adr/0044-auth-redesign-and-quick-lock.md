@@ -1,4 +1,23 @@
+---
+id: ADR-0044
+type: adr
+number: 0044
+slug: auth-redesign-and-quick-lock
+title: 'Auth redesign and quick app lock'
+status: accepted
+date: 2026-11-14
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0044-auth-redesign-and-quick-lock.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0044 — Auth redesign and quick app lock
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0044-auth-redesign-and-quick-lock.md`.
 
 ## Status
 

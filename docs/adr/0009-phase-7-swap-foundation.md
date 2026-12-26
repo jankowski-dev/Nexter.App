@@ -1,4 +1,23 @@
+---
+id: ADR-0009
+type: adr
+number: 0009
+slug: phase-7-swap-foundation
+title: 'Phase 7 swap foundation'
+status: accepted
+date: null
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0009-phase-7-swap-foundation.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0009 — Phase 7 swap foundation
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0009-phase-7-swap-foundation.md`.
 
 ## Status
 
@@ -36,7 +55,7 @@ Phase 7 explicitly does **not** deliver:
 ### Token registry
 
 - The registry is code-owned, not user-editable in Phase 7.
-- Only the BSC tokens listed in `docs/mega-prompt.md` are included: USDC, XNY, BASED, APR, POP, LINK, and native BNB.
+- Only the BSC tokens listed in `docs/archive/mega-prompt-v2.1.md` are included: USDC, XNY, BASED, APR, POP, LINK, and native BNB.
 - Addresses and decimals are committed constants; arbitrary token addresses are rejected.
 - The native BNB sentinel is `0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE`.
 - Ethereum entries are not exposed until Phase 9.

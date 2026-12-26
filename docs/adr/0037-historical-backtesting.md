@@ -1,4 +1,23 @@
+---
+id: ADR-0037
+type: adr
+number: 0037
+slug: historical-backtesting
+title: 'Historical backtesting with daily bars'
+status: accepted
+date: 2026-11-13
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0037-historical-backtesting.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0037 — Historical backtesting with daily bars
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0037-historical-backtesting.md`.
 
 ## Status
 

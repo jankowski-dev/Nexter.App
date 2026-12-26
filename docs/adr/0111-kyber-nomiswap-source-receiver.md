@@ -1,4 +1,23 @@
+---
+id: ADR-0111
+type: adr
+number: 0111
+slug: kyber-nomiswap-source-receiver
+title: 'Exclude Nomiswap stable routes with pool source receivers'
+status: accepted
+date: 2026-12-08
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0111-kyber-nomiswap-source-receiver.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0111 — Exclude Nomiswap stable routes with pool source receivers
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0111-kyber-nomiswap-source-receiver.md`.
 
 - Status: accepted, 2026-12-08.
 - Owner request: USDC → POP buys failed with «Получатели входа не прошли проверку».

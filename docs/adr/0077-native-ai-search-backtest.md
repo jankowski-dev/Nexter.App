@@ -1,4 +1,23 @@
+---
+id: ADR-0077
+type: adr
+number: 0077
+slug: native-ai-search-backtest
+title: 'Native AI search backtest with Decimal trade accounting'
+status: accepted
+date: 2026-11-22
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0077-native-ai-search-backtest.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0077 — Native AI search backtest with Decimal trade accounting
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0077-native-ai-search-backtest.md`.
 
 Status: accepted, 2026-11-22.
 

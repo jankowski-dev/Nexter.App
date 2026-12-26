@@ -1,4 +1,23 @@
+---
+id: ADR-0082
+type: adr
+number: 0082
+slug: ai-holdout-settlement
+title: 'AI holdout settlement per cycle and active-block gate'
+status: accepted
+date: 2026-11-23
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0082-ai-holdout-settlement.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0082 — AI holdout settlement per cycle and active-block gate
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0082-ai-holdout-settlement.md`.
 
 Status: accepted, 2026-11-23.
 

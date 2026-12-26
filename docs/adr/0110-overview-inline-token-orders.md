@@ -1,4 +1,23 @@
+---
+id: ADR-0110
+type: adr
+number: 0110
+slug: overview-inline-token-orders
+title: 'Inline token expansion in Crypto Overview'
+status: accepted
+date: 2026-12-05
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0110-overview-inline-token-orders.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0110 — Inline token expansion in Crypto Overview
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0110-overview-inline-token-orders.md`.
 
 - Status: accepted, 2026-12-05.
 - Owner request: remove the consolidated token modal; clicking a token row should

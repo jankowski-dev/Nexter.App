@@ -1,4 +1,23 @@
+---
+id: ADR-0015
+type: adr
+number: 0015
+slug: position-close-linkage
+title: 'Position-close linkage for swaps'
+status: accepted
+date: 2026-11-08
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0015-position-close-linkage.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0015 — Position-close linkage for swaps
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0015-position-close-linkage.md`.
 
 ## Status
 

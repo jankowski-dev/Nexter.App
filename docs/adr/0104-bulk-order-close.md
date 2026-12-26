@@ -1,4 +1,23 @@
+---
+id: ADR-0104
+type: adr
+number: 0104
+slug: bulk-order-close
+title: 'Close several orders for one token with one swap'
+status: accepted
+date: 2026-12-04
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0104-bulk-order-close.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0104 — Close several orders for one token with one swap
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0104-bulk-order-close.md`.
 
 - Status: accepted, 2026-12-04.
 - Owner request: in Crypto → Overview, open a token's consolidated data, select

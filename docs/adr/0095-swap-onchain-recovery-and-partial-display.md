@@ -1,4 +1,23 @@
+---
+id: ADR-0095
+type: adr
+number: 0095
+slug: swap-onchain-recovery-and-partial-display
+title: 'On-chain swap recovery and partial-trade display'
+status: accepted
+date: 2026-11-29
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0095-swap-onchain-recovery-and-partial-display.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0095 — On-chain swap recovery and partial-trade display
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0095-swap-onchain-recovery-and-partial-display.md`.
 
 Status: accepted for implementation on 2026-11-29; production deployment requires
 explicit owner approval.

@@ -1,4 +1,23 @@
+---
+id: ADR-0055
+type: adr
+number: 0055
+slug: trailing-stop-strategy
+title: 'Trailing stop strategy'
+status: accepted
+date: 2026-11-16
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0055-trailing-stop-strategy.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0055 — Trailing stop strategy
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0055-trailing-stop-strategy.md`.
 
 ## Status
 

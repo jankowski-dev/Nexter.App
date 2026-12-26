@@ -1,4 +1,23 @@
+---
+id: ADR-0073
+type: adr
+number: 0073
+slug: binance-ohlcv-fallback
+title: 'Binance OHLCV fallback for AI research'
+status: accepted
+date: 2026-11-20
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0073-binance-ohlcv-fallback.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0073 — Binance OHLCV fallback for AI research
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0073-binance-ohlcv-fallback.md`.
 
 Status: accepted, 2026-11-20.
 

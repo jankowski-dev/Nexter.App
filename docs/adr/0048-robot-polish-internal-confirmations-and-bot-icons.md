@@ -1,4 +1,23 @@
+---
+id: ADR-0048
+type: adr
+number: 0048
+slug: robot-polish-internal-confirmations-and-bot-icons
+title: 'Robot polish, internal confirmations and custom bot icons'
+status: accepted
+date: 2026-11-15
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0048-robot-polish-internal-confirmations-and-bot-icons.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0048 — Robot polish, internal confirmations and custom bot icons
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0048-robot-polish-internal-confirmations-and-bot-icons.md`.
 
 ## Status
 

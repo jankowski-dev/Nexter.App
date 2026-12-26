@@ -1,4 +1,23 @@
+---
+id: ADR-0099
+type: adr
+number: 0099
+slug: swap-partial-pnl-correction
+title: 'Correct swap-close realized P&L'
+status: accepted
+date: 2026-12-04
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0099-swap-partial-pnl-correction.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0099 — Correct swap-close realized P&L
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0099-swap-partial-pnl-correction.md`.
 
 - Status: accepted, 2026-12-04.
 - Owner request: fix incorrect profit/P&L numbers after a partial sale.

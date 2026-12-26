@@ -1,4 +1,23 @@
+---
+id: ADR-0014
+type: adr
+number: 0014
+slug: clean-cutover
+title: 'Clean cutover at go-live'
+status: accepted
+date: 2026-11-08
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0014-clean-cutover.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0014 — Clean cutover at go-live
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0014-clean-cutover.md`.
 
 ## Status
 

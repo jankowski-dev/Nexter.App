@@ -1,4 +1,23 @@
+---
+id: ADR-0094
+type: adr
+number: 0094
+slug: finance-fx-rates
+title: 'Finance FX rates from NBRB'
+status: accepted
+date: 2026-11-28
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0094-finance-fx-rates.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0094 — Finance FX rates from NBRB
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0094-finance-fx-rates.md`.
 
 ## Status
 

@@ -1,4 +1,23 @@
+---
+id: ADR-0028
+type: adr
+number: 0028
+slug: combined-dashboard-live-trading-habits
+title: 'Combined dashboard, live crypto trading UI, and habits'
+status: accepted
+date: 2026-11-11
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0028-combined-dashboard-live-trading-habits.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0028 — Combined dashboard, live crypto trading UI, and habits
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0028-combined-dashboard-live-trading-habits.md`.
 
 ## Status
 

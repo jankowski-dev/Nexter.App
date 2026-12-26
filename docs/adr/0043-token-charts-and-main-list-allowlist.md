@@ -1,4 +1,23 @@
+---
+id: ADR-0043
+type: adr
+number: 0043
+slug: token-charts-and-main-list-allowlist
+title: 'Token charts, social links, and main-list allowlist'
+status: accepted
+date: 2026-11-14
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0043-token-charts-and-main-list-allowlist.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0043 — Token charts, social links, and main-list allowlist
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0043-token-charts-and-main-list-allowlist.md`.
 
 ## Status
 

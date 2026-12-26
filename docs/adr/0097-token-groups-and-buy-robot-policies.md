@@ -1,4 +1,23 @@
+---
+id: ADR-0097
+type: adr
+number: 0097
+slug: token-groups-and-buy-robot-policies
+title: 'Token groups and buy/robot group policies'
+status: accepted
+date: 2026-12-01
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0097-token-groups-and-buy-robot-policies.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0097 — Token groups and buy/robot group policies
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0097-token-groups-and-buy-robot-policies.md`.
 
 Status: accepted. Phase 1A implemented and deployed 2026-12-01 (PR `adea012`,
 deployment `4a97e3d1-77b9-4c3c-b0a3-cac7b8fe5c8e`, migration `0057`, bundle

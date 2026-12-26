@@ -1,4 +1,23 @@
+---
+id: ADR-0029
+type: adr
+number: 0029
+slug: ui-polish-live-refresh
+title: 'UI polish: scroll lock, navigation, portfolio sub-tabs, live refresh'
+status: accepted
+date: 2026-11-11
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0029-ui-polish-live-refresh.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0029 — UI polish: scroll lock, navigation, portfolio sub-tabs, live refresh
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0029-ui-polish-live-refresh.md`.
 
 ## Status
 

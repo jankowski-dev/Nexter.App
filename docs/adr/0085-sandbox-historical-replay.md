@@ -1,4 +1,23 @@
+---
+id: ADR-0085
+type: adr
+number: 0085
+slug: sandbox-historical-replay
+title: 'Sandbox historical replay in the UI'
+status: proposed
+date: 2026-11-25
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0085-sandbox-historical-replay.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0085 — Sandbox historical replay in the UI
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0085-sandbox-historical-replay.md`.
 
 Status: accepted, 2026-11-25; implemented, awaiting the independent whole-branch
 review. Not deployed; migration `0053` is not applied.

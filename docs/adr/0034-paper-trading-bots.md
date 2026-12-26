@@ -1,4 +1,23 @@
+---
+id: ADR-0034
+type: adr
+number: 0034
+slug: paper-trading-bots
+title: 'Paper trading bots'
+status: accepted
+date: 2026-11-12
+owner: analyst-architect
+supersedes: [ADR-0036]
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0034-paper-trading-bots.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0034 — Paper trading bots
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0034-paper-trading-bots.md`.
 
 ## Status
 

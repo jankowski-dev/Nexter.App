@@ -1,4 +1,23 @@
+---
+id: ADR-0078
+type: adr
+number: 0078
+slug: next-open-execution
+title: 'Next-open execution for AI search backtests'
+status: accepted
+date: 2026-11-22
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0078-next-open-execution.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0078 — Next-open execution for AI search backtests
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0078-next-open-execution.md`.
 
 Status: accepted, 2026-11-22.
 

@@ -1,4 +1,23 @@
+---
+id: ADR-0075
+type: adr
+number: 0075
+slug: ai-search-worker-pool
+title: 'Worker-thread pool for AI mass search'
+status: accepted
+date: 2026-11-21
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0075-ai-search-worker-pool.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0075 — Worker-thread pool for AI mass search
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0075-ai-search-worker-pool.md`.
 
 Status: accepted, 2026-11-21.
 

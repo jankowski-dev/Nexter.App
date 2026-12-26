@@ -1,4 +1,23 @@
+---
+id: ADR-0072
+type: adr
+number: 0072
+slug: recommendation-only-short-swing
+title: 'Recommendation-only AI trading and short-swing search'
+status: accepted
+date: 2026-11-19
+owner: analyst-architect
+supersedes: [ADR-0071]
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0072-recommendation-only-short-swing.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0072 — Recommendation-only AI trading and short-swing search
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0072-recommendation-only-short-swing.md`.
 
 - **Status:** accepted
 - **Date:** 2026-11-19

@@ -1,122 +1,66 @@
+---
+type: runbook
+status: current
+owner: platform-security
+lastVerified: 2026-12-26
+sources:
+  - docs/archive/legacy/runbooks/notion-import.md
+verifyWith:
+  - apps/api/src/modules/imports
+  - docs/adr/0007-notion-import.md
+  - docs/adr/0032-notion-import-control-rule.md
+---
+
 # Notion import runbook
 
-Use this runbook for the Phase 4 Notion journal import. The import is destructive only through its explicit rollback path; preview is always non-destructive.
+Импорт исторических данных из Notion: `/import`. Legacy-путь, не используется для нового ledger без одобрения владельца.
+Preview неразрушающий; commit пишет ledger одной транзакцией; rollback — только последний импорт без более поздних операций.
 
-## 1. Preconditions
+## Preconditions
 
-- Phase 4 migration `0007_wild_leper_queen.sql` has been applied.
-- The owner account exists, TOTP is enabled, and the owner can sign in.
-- A PostgreSQL backup exists:
+- Миграции применены; owner существует, TOTP включён, вход работает.
+- Есть PostgreSQL backup (`pg_dump`/encrypted) и нет параллельных записей в ledger.
+- Экспорт содержит `source.json`, `orders.json`, `transactions.json` (массивы JSON; `Statistics` не экспортировать).
+- Тело запроса ≤ 10 MiB, content-type `application/x-notion-import+json`.
 
-  ```bash
-  pg_dump "$DATABASE_URL" --format=custom \
-    --file "nexter-before-notion-import-$(date +%Y%m%dT%H%M%S).dump"
-  ```
+## Preview
 
-- No other ledger writes are in progress.
-- The Notion export contains `source.json`, `orders.json`, and `transactions.json` as JSON arrays.
+1. Войти, открыть `/import`, выбрать три JSON-файла, нажать «Предпросмотр».
+2. Проверить, что нет ошибок; для исходного экспорта 431 ордера ожидаются: 431 order (412 closed, 19 active),
+   9 transactions, 36 source assets; control-таблица 429 ордеров «Сходится»; известные adjustments `465`, `466`,
+   closed after snapshot `450`, `463`. Контрольные суммы (baseline 431): buy `55293.10`, sell `52846.0362995416`,
+   realized `55.6362995416`, cash `15.7362995416`, active cost `2502.70` USD.
+3. Если контроль не сходится — не коммитить; разобрать разницу.
+4. Для экспортов с ID > 466 исторический 429-control не применяется — warning ожидаем; сверять preview totals.
 
-## 2. Export from Notion
+## Commit
 
-Export the current `Source`, `Orders`, and `Transactions` data sources as JSON arrays. Do not export `Statistics`; it is recomputed.
+1. «Подтвердить импорт» → подтвердить диалог; дождаться «Импорт применён к учёту».
+2. Проверить baseline (431): dashboard summary cash `15.73629954`, positions `1829.88804762`, equity `1845.62434716`,
+   realized `55.63629954`, total P&L `-617.17565284` USD; нет missing prices.
+3. `GET /api/v1/imports` — один committed import; создано 852 transactions (824 closed legs + 19 active buys + 9 cash),
+   431 lots, 412 lot consumptions, 431 trade groups, 35 notion prices; новые 30 активов — unverified BSC без контракта.
 
-Expected current counts:
+## Rollback
 
-- 431 orders (412 closed, 19 active);
-- 9 transactions;
-- 36 source assets.
+Разрешён только если это последний committed import и нет более поздних non-import транзакций:
 
-The export must not be committed to the repository or pasted into logs/screenshots.
+1. Открыть импорт в `/import` → «Откатить импорт».
+2. API удаляет эффекты импорта (transactions/postings/lots/consumptions/groups/prices), восстанавливает лоты/статусы
+   по metadata, ставит статус `rolled_back`, пишет аудит. История skipped/error сохраняется.
+3. `409` = есть более поздняя активность: вручную не удалять; нужен compensating reversal или clean cutover.
 
-## 3. Preview
+## Re-import / incremental refresh
 
-1. Sign in at the production URL.
-2. Open `/import`.
-3. Select the three JSON files.
-4. Click `Предпросмотр`.
+- После rollback повторный preview сбрасывает `rolled_back` в `preview`; commit пересоздаёт эффекты.
+- Новые строки Notion: новый экспорт; preview пропускает существующие source id, а закрывшиеся активные ордера
+  планирует как update (добавляет sell и списывает существующий лот).
+- Incremental после 431-order baseline: не полагаться на старый control; сверить новые/updated/skipped счётчики,
+  warning о частично потреблённом лоте (например, order 439) и неизменность ручных операций.
 
-Verify:
+## Troubleshooting
 
-- no errors;
-- orders: 431, closed 412, active 19;
-- the 429-order control table says `Сходится`;
-- known adjustments: new `465`, `466`; closed after snapshot `450`, `463`;
-- current buy: 55293.10 USD;
-- current sell: 52846.0362995416 USD;
-- current realized: 55.6362995416 USD (full precision);
-- current cash: 15.7362995416 USD;
-- current active cost: 2502.70 USD;
-- current valuation at Source prices: positions 1829.88804762, equity 1845.62434716, unrealized -672.81195238, total P&L -617.17565284 USD;
-- the Phase 3 snapshot valuation is shown separately and is expected to differ because it used audit-time prices;
-- assets: 36, 30 new and 6 reused.
-
-If the applicable 429 baseline is outside ±$0.01, commit is blocked. Do not bypass the error; compare the export and the control snapshot first.
-
-## 4. Commit
-
-1. Click `Подтвердить импорт`.
-2. Confirm the dialog.
-3. Wait for `Импорт применён к учёту` (the commit takes several seconds for 431 orders).
-
-Expected post-commit summary:
-
-- cash: 15.73629954 USD;
-- positions value: 1829.88804762 USD;
-- equity: 1845.62434716 USD;
-- net deposits: 2462.80 USD;
-- realized P&L: 55.63629954 USD;
-- unrealized P&L: -672.81195238 USD;
-- total P&L: -617.17565284 USD;
-- no missing prices.
-
-The accounting identity `equity − netDeposits = totalPnl` must hold.
-
-## 5. Verify
-
-- `GET /api/v1/dashboard/summary` returns the values above.
-- `GET /api/v1/imports` shows one committed import.
-- The import created 852 transactions (824 closed-order legs + 19 active buys + 9 cash), 431 lots, 412 lot consumptions, 431 trade groups, and 35 notion prices.
-- `/api/v1/assets` shows the 30 newly created assets as unverified, BSC, no contract.
-- `prices` rows created by the import have `source='notion'` and `import_id` set.
-
-## 6. Rollback
-
-Rollback is allowed only while this is the newest committed import and there are no later non-import transactions.
-
-1. Open the import in `/import`.
-2. Click `Откатить импорт` and confirm.
-3. The API removes the import's transactions, postings, lots, consumptions, groups, and prices; restores lots for active→closed updates; and restores the previous group status/closedAt from `import_rows.metadata` for status-only and `for_sale`/`reserve` updates.
-4. The import status becomes `rolled_back`; the audit log records the rollback. Skipped/error row history is preserved.
-
-If the API returns `409`, later activity exists. Do not delete rows manually; design a compensating reversal instead.
-
-## 7. Re-import
-
-Re-preview the same export after rollback. The existing `rolled_back` import is reset to `preview`; commit re-creates its ledger effects.
-
-To add new Notion rows, export again. Preview detects existing source ids and skips them. An active order that has since closed is scheduled as an update: commit adds the sell and consumes the existing lot.
-
-## 8. Troubleshooting
-
-- **413 / body too large**: the import preview accepts 10 MiB; other routes keep 1 MiB. Confirm the reverse proxy/edge also allows the 1.7 MiB `orders.json` for `/api/v1/imports/notion/preview`.
-- **`IMPORT_CONFLICT`**: an existing lot amount/cost basis differs, a sell exists without a buy, a close targets a lot partially consumed by a manual trade, or another import changed the state after preview. An active order whose lot was partially consumed later is skipped with a warning instead of being overwritten. Do not force the import; compare the existing import and the new export. If a manual sell consumed the same order, choose one source of truth for that disposal.
-- **`NEGATIVE_BALANCE`**: the final wallet balance would be negative. Check deposits/withdrawals and previous imports.
-- **Control mismatch**: the export is not the expected 429 baseline plus the four known order changes. Do not commit until the difference is explained.
-- **Rollback 409**: later manual activity or a later import exists. Keep the import and prepare a compensating reversal.
-
-## Incremental refresh after the legacy baseline
-
-Use this path when the owner wants current Notion orders after the original 431-order import and a full rollback is blocked by later ledger activity.
-
-1. Read the current `Source`, `Orders`, and `Transactions` data through the `notion` MCP. Do not export `Statistics`.
-2. Keep the three raw JSON arrays in a temporary directory outside the repository.
-3. Preview through `/import` and verify:
-   - source assets 36, orders 436, closed 417, active 19, transactions 9;
-   - `newOrders` is 5, `updatedOrders` is 5, `skippedOrders` is 426, `skippedTransactions` is 9, `newAssets` is 0, `reusedAssets` is 36;
-   - no errors; the warning says the 429-order baseline is not applicable to exports with ids above 466;
-   - totals are buy `55875.80`, sell `53429.1539653516`, realized `-18.0460346484`, cash `16.1539653516`, active cost `2428.60`; realized is about `-73.682334` lower than the 431-order export because five orders were closed;
-   - order `439` is skipped with a warning because its POP lot was partially consumed by later manual activity; its remaining amount must stay unchanged;
-   - all 19 active assets have prices in the preview valuation.
-4. Confirm the later manual ledger activity is untouched (BNB/ETH opening lots and the small USDC→BNB swap).
-5. Commit only after the owner reviews the preview. Rollback follows the normal import rollback path while no later activity exists; otherwise a compensating reversal or the clean cutover is required.
-6. The legacy control is intentionally skipped for exports with order ids above 466. This is documented in ADR 0032; do not treat the warning as a reason to edit the hard-coded snapshot.
+- 413/415 — размер/тип тела; проверить лимит edge/прокси для `/imports/notion/preview`.
+- `IMPORT_CONFLICT` — лот/остаток изменён после preview или ручная продажа пересеклась с импортом; выбрать один источник истины.
+- `NEGATIVE_BALANCE` — итоговый баланс кошелька отрицательный; проверить депозиты/выводы/предыдущие импорты.
+- Control mismatch — не коммитить до объяснения.

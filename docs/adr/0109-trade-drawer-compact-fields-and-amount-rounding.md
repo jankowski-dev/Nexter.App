@@ -1,4 +1,23 @@
+---
+id: ADR-0109
+type: adr
+number: 0109
+slug: trade-drawer-compact-fields-and-amount-rounding
+title: 'Trade drawer field layout and token-amount rounding'
+status: accepted
+date: 2026-12-05
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0109-trade-drawer-compact-fields-and-amount-rounding.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0109 — Trade drawer field layout and token-amount rounding
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0109-trade-drawer-compact-fields-and-amount-rounding.md`.
 
 - Status: accepted, 2026-12-05.
 - Owner request: put the open date next to the token/status, rename and

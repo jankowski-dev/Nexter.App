@@ -1,4 +1,23 @@
+---
+id: ADR-0066
+type: adr
+number: 0066
+slug: trading-page-tabs-and-blocks
+title: 'Trading page tabs and block layout'
+status: accepted
+date: 2026-11-17
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0066-trading-page-tabs-and-blocks.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0066 — Trading page tabs and block layout
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0066-trading-page-tabs-and-blocks.md`.
 
 ## Status
 

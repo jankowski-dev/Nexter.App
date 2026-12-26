@@ -1,4 +1,23 @@
+---
+id: ADR-0101
+type: adr
+number: 0101
+slug: swap-intent-reconciler
+title: 'Server-side swap intent reconciler'
+status: accepted
+date: 2026-12-04
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0101-swap-intent-reconciler.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0101 — Server-side swap intent reconciler
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0101-swap-intent-reconciler.md`.
 
 - Status: accepted, 2026-12-04.
 - Request: the owner should enter an amount, approve in the wallet, and never handle a
@@ -22,7 +41,7 @@ empty.
 ## Decision
 
 Implement the server-side intent reconciler described in
-`docs/superpowers/specs/2026-12-04-swap-intent-reconciler-design.md`:
+`docs/archive/superpowers/specs/2026-12-04-swap-intent-reconciler-design.md`:
 
 1. **Chain indexer**: adaptive `eth_getLogs` ranges, block-scan fallback, transaction indexing,
    per-order backfill and reorg rewind. `RECONCILIATION_INDEX_INTERVAL_SECONDS` is 5 s.

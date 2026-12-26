@@ -1,4 +1,23 @@
+---
+id: ADR-0017
+type: adr
+number: 0017
+slug: watchlist-groups-token-discovery
+title: 'Watchlist groups and contract-address token discovery'
+status: accepted
+date: 2026-11-09
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0017-watchlist-groups-token-discovery.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0017 — Watchlist groups and contract-address token discovery
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0017-watchlist-groups-token-discovery.md`.
 
 ## Status
 

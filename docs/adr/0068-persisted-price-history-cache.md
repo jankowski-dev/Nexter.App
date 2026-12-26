@@ -1,4 +1,23 @@
+---
+id: ADR-0068
+type: adr
+number: 0068
+slug: persisted-price-history-cache
+title: 'persisted daily price history cache'
+status: accepted
+date: 2026-11-17
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0068-persisted-price-history-cache.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0068 — persisted daily price history cache
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0068-persisted-price-history-cache.md`.
 
 Status: accepted (2026-11-17)
 

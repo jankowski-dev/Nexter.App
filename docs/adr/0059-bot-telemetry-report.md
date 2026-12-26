@@ -1,4 +1,23 @@
+---
+id: ADR-0059
+type: adr
+number: 0059
+slug: bot-telemetry-report
+title: 'Bot telemetry report for AI analysis'
+status: accepted
+date: 2026-11-16
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0059-bot-telemetry-report.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0059 — Bot telemetry report for AI analysis
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0059-bot-telemetry-report.md`.
 
 ## Status
 

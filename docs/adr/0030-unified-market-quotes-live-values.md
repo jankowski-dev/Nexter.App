@@ -1,4 +1,23 @@
+---
+id: ADR-0030
+type: adr
+number: 0030
+slug: unified-market-quotes-live-values
+title: 'Unified market quotes, live values, wallet session restore'
+status: accepted
+date: 2026-11-11
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0030-unified-market-quotes-live-values.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0030 — Unified market quotes, live values, wallet session restore
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0030-unified-market-quotes-live-values.md`.
 
 ## Status
 

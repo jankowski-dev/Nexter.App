@@ -1,4 +1,23 @@
+---
+id: ADR-0008
+type: adr
+number: 0008
+slug: phase-5-ui-data
+title: 'Phase 5 MVP-1 UI data contracts'
+status: accepted
+date: null
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0008-phase-5-ui-data.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0008 — Phase 5 MVP-1 UI data contracts
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0008-phase-5-ui-data.md`.
 
 ## Status
 

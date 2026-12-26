@@ -1,4 +1,23 @@
+---
+id: ADR-0004
+type: adr
+number: 0004
+slug: initial-schema
+title: 'Initial schema'
+status: accepted
+date: null
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0004-initial-schema.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0004 — Initial schema
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0004-initial-schema.md`.
 
 ## Status
 

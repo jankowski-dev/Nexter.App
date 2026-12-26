@@ -1,4 +1,23 @@
+---
+id: ADR-0093
+type: adr
+number: 0093
+slug: wallet-response-recovery
+title: 'Recover a swap when the wallet loses the transaction response'
+status: accepted
+date: 2026-11-26
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0093-wallet-response-recovery.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0093 — Recover a swap when the wallet loses the transaction response
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0093-wallet-response-recovery.md`.
 
 Status: accepted, 2026-11-26.
 

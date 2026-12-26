@@ -1,4 +1,23 @@
+---
+id: ADR-0083
+type: adr
+number: 0083
+slug: adaptive-regime-strategy
+title: 'Adaptive regime strategy and exclusive search mode'
+status: accepted
+date: 2026-11-23
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0083-adaptive-regime-strategy.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0083 — Adaptive regime strategy and exclusive search mode
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0083-adaptive-regime-strategy.md`.
 
 Status: accepted, 2026-11-23.
 

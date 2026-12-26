@@ -1,4 +1,23 @@
+---
+id: ADR-0102
+type: adr
+number: 0102
+slug: external-pop-buy-repair
+title: 'Record the missing external POP buy'
+status: accepted
+date: 2026-12-04
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0102-external-pop-buy-repair.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0102 — Record the missing external POP buy
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0102-external-pop-buy-repair.md`.
 
 - Status: accepted, 2026-12-04.
 - Owner request: two POP purchases were made through an external exchange and entered manually; only one was visible in Operations and in the token balance.

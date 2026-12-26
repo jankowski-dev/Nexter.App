@@ -1,4 +1,23 @@
+---
+id: ADR-0056
+type: adr
+number: 0056
+slug: bot-backtest-modal
+title: 'Bot backtest modal instead of a standalone page'
+status: accepted
+date: 2026-11-16
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0056-bot-backtest-modal.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0056 — Bot backtest modal instead of a standalone page
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0056-bot-backtest-modal.md`.
 
 ## Status
 

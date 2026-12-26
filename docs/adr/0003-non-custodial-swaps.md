@@ -1,4 +1,23 @@
+---
+id: ADR-0003
+type: adr
+number: 0003
+slug: non-custodial-swaps
+title: 'Non-custodial swaps'
+status: accepted
+date: null
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0003-non-custodial-swaps.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0003 — Non-custodial swaps
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0003-non-custodial-swaps.md`.
 
 ## Status
 

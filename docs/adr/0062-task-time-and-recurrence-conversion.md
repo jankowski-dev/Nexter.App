@@ -1,4 +1,23 @@
+---
+id: ADR-0062
+type: adr
+number: 0062
+slug: task-time-and-recurrence-conversion
+title: 'Explicit task time and recurrence conversion'
+status: accepted
+date: 2026-11-17
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0062-task-time-and-recurrence-conversion.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0062 — Explicit task time and recurrence conversion
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0062-task-time-and-recurrence-conversion.md`.
 
 ## Status
 

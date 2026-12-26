@@ -1,4 +1,23 @@
+---
+id: ADR-0042
+type: adr
+number: 0042
+slug: honest-backtest-execution
+title: 'Honest historical backtest execution'
+status: accepted
+date: 2026-11-14
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0042-honest-backtest-execution.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0042 — Honest historical backtest execution
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0042-honest-backtest-execution.md`.
 
 ## Status
 

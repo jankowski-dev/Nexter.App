@@ -1,4 +1,23 @@
+---
+id: ADR-0047
+type: adr
+number: 0047
+slug: robot-uptime-token-stats-and-modal-system
+title: 'Robot uptime, token trade summaries, and modal system'
+status: accepted
+date: 2026-11-15
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0047-robot-uptime-token-stats-and-modal-system.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0047 — Robot uptime, token trade summaries, and modal system
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0047-robot-uptime-token-stats-and-modal-system.md`.
 
 ## Status
 

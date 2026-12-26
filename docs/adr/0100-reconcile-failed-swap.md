@@ -1,4 +1,23 @@
+---
+id: ADR-0100
+type: adr
+number: 0100
+slug: reconcile-failed-swap
+title: 'Reconcile a landed swap marked failed'
+status: accepted
+date: 2026-12-04
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0100-reconcile-failed-swap.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0100 — Reconcile a landed swap marked failed
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0100-reconcile-failed-swap.md`.
 
 - Status: accepted, 2026-12-04.
 - Owner request: the POP balance stayed near 18–19M after two USDC → POP buys; find the missing tokens.

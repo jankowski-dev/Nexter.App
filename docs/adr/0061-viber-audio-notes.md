@@ -1,4 +1,23 @@
+---
+id: ADR-0061
+type: adr
+number: 0061
+slug: viber-audio-notes
+title: 'Viber audio notes with local transcription'
+status: superseded
+date: 2026-11-16
+owner: analyst-architect
+supersedes: []
+supersededBy: [ADR-0065]
+tags: []
+source: docs/archive/legacy/adr/0061-viber-audio-notes.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0061 — Viber audio notes with local transcription
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0061-viber-audio-notes.md`.
 
 ## Status
 

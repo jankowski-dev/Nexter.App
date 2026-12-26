@@ -1,4 +1,23 @@
+---
+id: ADR-0064
+type: adr
+number: 0064
+slug: totp-replay-and-immutable-audit-log
+title: 'TOTP replay protection and immutable audit log'
+status: accepted
+date: 2026-11-17
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0064-totp-replay-and-immutable-audit-log.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0064 — TOTP replay protection and immutable audit log
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0064-totp-replay-and-immutable-audit-log.md`.
 
 ## Status
 

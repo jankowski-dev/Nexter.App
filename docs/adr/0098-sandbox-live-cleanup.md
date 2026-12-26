@@ -1,4 +1,23 @@
+---
+id: ADR-0098
+type: adr
+number: 0098
+slug: sandbox-live-cleanup
+title: 'Sandbox live/legacy cleanup'
+status: accepted
+date: 2026-12-04
+owner: analyst-architect
+supersedes: [ADR-0084, ADR-0086]
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0098-sandbox-live-cleanup.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0098 — Sandbox live/legacy cleanup
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0098-sandbox-live-cleanup.md`.
 
 - Status: accepted, 2026-12-04.
 - Owner approval: explicit approval of the cleanup design and all ten implementation tasks on 2026-12-03.

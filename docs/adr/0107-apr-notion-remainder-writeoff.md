@@ -1,4 +1,23 @@
+---
+id: ADR-0107
+type: adr
+number: 0107
+slug: apr-notion-remainder-writeoff
+title: 'Write off the bad APR remainder imported from Notion'
+status: accepted
+date: 2026-12-05
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0107-apr-notion-remainder-writeoff.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0107 — Write off the bad APR remainder imported from Notion
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0107-apr-notion-remainder-writeoff.md`.
 
 - Status: accepted, 2026-12-05.
 - Owner request: the APR token showed a remaining position that was a bad

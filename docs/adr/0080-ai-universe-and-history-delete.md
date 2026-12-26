@@ -1,4 +1,23 @@
+---
+id: ADR-0080
+type: adr
+number: 0080
+slug: ai-universe-and-history-delete
+title: 'Delete AI universe tokens and hide search history runs'
+status: accepted
+date: 2026-11-22
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0080-ai-universe-and-history-delete.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0080 — Delete AI universe tokens and hide search history runs
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0080-ai-universe-and-history-delete.md`.
 
 Status: accepted, 2026-11-22.
 

@@ -1,4 +1,23 @@
+---
+id: ADR-0005
+type: adr
+number: 0005
+slug: auth-sessions-and-rate-limits
+title: 'Auth sessions, rate limits, and single-owner invariants'
+status: accepted
+date: null
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0005-auth-sessions-and-rate-limits.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0005 — Auth sessions, rate limits, and single-owner invariants
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0005-auth-sessions-and-rate-limits.md`.
 
 ## Status
 

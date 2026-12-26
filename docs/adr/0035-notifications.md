@@ -1,4 +1,23 @@
+---
+id: ADR-0035
+type: adr
+number: 0035
+slug: notifications
+title: 'Durable notification center'
+status: accepted
+date: 2026-11-13
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0035-notifications.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0035 — Durable notification center
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0035-notifications.md`.
 
 ## Status
 

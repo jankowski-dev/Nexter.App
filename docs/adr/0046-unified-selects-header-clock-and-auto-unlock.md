@@ -1,4 +1,23 @@
+---
+id: ADR-0046
+type: adr
+number: 0046
+slug: unified-selects-header-clock-and-auto-unlock
+title: 'Unified selects, header clock, and auto-unlock'
+status: accepted
+date: 2026-11-15
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0046-unified-selects-header-clock-and-auto-unlock.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0046 — Unified selects, header clock, and auto-unlock
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0046-unified-selects-header-clock-and-auto-unlock.md`.
 
 ## Status
 

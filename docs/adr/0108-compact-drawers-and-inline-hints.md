@@ -1,4 +1,23 @@
+---
+id: ADR-0108
+type: adr
+number: 0108
+slug: compact-drawers-and-inline-hints
+title: 'Compact drawers and inline hints'
+status: accepted
+date: 2026-12-05
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0108-compact-drawers-and-inline-hints.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0108 — Compact drawers and inline hints
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0108-compact-drawers-and-inline-hints.md`.
 
 - Status: accepted, 2026-12-05.
 - Owner request: the buy/sell drawer should not fill the screen with large

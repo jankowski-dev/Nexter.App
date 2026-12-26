@@ -1,0 +1,238 @@
+---
+type: reference
+status: current
+owner: analyst-architect
+lastVerified: 2026-12-26
+sources:
+  - docs/archive/legacy/project/architecture.md
+verifyWith:
+  - apps/api/src/app.module.ts
+  - apps/api/src/modules
+  - apps/web/src/app/router.tsx
+  - apps/web/src/lib/api
+  - packages/contracts/src
+  - packages/db/src/schema
+  - docs/state/CURRENT.md
+  - eslint.config.mjs
+  - scripts/lint/boundaries-selftest.mjs
+---
+
+# Архитектура Nexter
+
+> Справочник описывает устройство системы на 2026-12-26. Источник фактов — код и `docs/state/CURRENT.md`;
+> прежняя версия — `docs/archive/legacy/project/architecture.md`. Изменения архитектуры — через ADR.
+
+## 1. Контекст
+
+Nexter — приватное однопользовательское приложение личных финансов. Один владелец, без публичной
+регистрации и мультитенантности. UI на русском, первичная навигация и заголовки разделов — на английском;
+базовая крипто-валюта — USD, личные финансы — BYN.
+
+```text
+Владелец → SPA (React 19, Vite, TanStack Router/Query, Tailwind)
+   │ HTTPS /api/v1, HttpOnly cookie + CSRF
+   ▼
+@nexter/api (NestJS 11 + Fastify) — единственная точка записи в PostgreSQL; раздаёт SPA
+   ├─ контроллеры → сервисы → Drizzle ORM → PostgreSQL 17
+   ├─ фоновые сервисы in-process под advisory locks (отдельного worker нет)
+   └─ внешние: DexScreener, CoinGecko, GeckoTerminal, KyberSwap, BSC/Ethereum RPC,
+               NBRB, DeepSeek, Viber-бот (отдельный репозиторий Nexter.Bot)
+```
+
+WalletConnect/Tangem — единственный путь подписи; сервер не хранит приватных ключей и seed.
+RPC/индексер используется для балансов, квитанций и сверки, а не как источник цен.
+
+## 2. Слои API
+
+- **Bootstrap** (`apps/api/src/main.ts`): Sentry, Fastify-адаптер, helmet/CSP, rate limit, лимиты
+  body для импорта/аудио/файлов, статика SPA, Swagger (`ENABLE_DOCS=true`, dev/test).
+- **Guards/interceptors**: cookie-сессия, CSRF, origin check, no-store для API, import-auth hook.
+- **Controllers**: тонкие, валидируют вход Zod-схемами из `@nexter/contracts`.
+- **Services**: бизнес-логика, транзакции, аудит; Drizzle используется напрямую (без репозиториев).
+- **AuditService**: пишет `audit_log` в той же транзакции; критичные мутации — `strict: true`;
+  в production на `audit_log` действует append-only trigger.
+
+Модули (`apps/api/src/modules/`): `accounting`, `auth`, `swap`, `reconciliation`, `market-data`,
+`watchlist`, `pending-orders`, `trading-bots`, `sandbox`, `finance`, `tasks`, `notes`, `habits`,
+`vault`, `files`, `imports`, `notifications`, `audio-notes`, `ai`, `settings`, `system`, `audit`, `health`.
+В `src/modules/` 23 каталога; `app.module.ts` подключает 22 доменных модуля напрямую, `market-data`
+импортируется через `WatchlistModule`.
+
+### 2.1 Структура модулей и пакетов
+
+Крупные сервисы и фронтенд-модули разбиты на фасад/контейнер и доменные подмодули; публичные API, DI,
+маршруты, контракты и поведение сохранены (таблица ниже — фактические пути на 2026-12-26).
+
+- **API (`apps/api/src/modules/`):**
+  - `swap/`: `swap.service.ts` (фасад, 174 строки) + `swap-service/*` (17 файлов, 43–550 строк:
+    `quote`, `preview`, `validate`, `checks`, `build`, `build-failures`, `market-impact`, `ready`,
+    `order-state`, `close-groups`, `resolve`, `access`, `order-access`, `provider-guard`, `route-cache`,
+    `overview`, `shared`); `swap-tracking.service.ts` (91) + `swap-tracking/*` (5 файлов, 39–537:
+    `tracker`, `replacement`, `reorg`, `confirmations`, `shared`).
+  - `imports/`: `notion-import.service.ts` (115) + `notion-import.{parser,preview,commit,commit-ledger,rollback,control}.ts`
+    (парсер — существующий `notion-import.parser.ts`).
+  - `accounting/`: `ledger.service.ts` (268) + `ledger.{postings,fifo,trade-groups,reporting,types}.ts`.
+  - `finance/`: `finance.service.ts` (175) + `finance.{accounts,categories,transactions,transfers,journal,summary,shared,types}.ts`;
+    курсы — `finance-fx-rates.service.ts`.
+  - `trading-bots/`: `trading-bots.service.ts` (156) + `trading-bots.{bots,bots-write,positions,trades,stats,telemetry,shared}.ts`.
+  - `watchlist/`: `watchlist.service.ts` (130) + `watchlist.{entries,groups,discovery,chart,icon,shared}.ts`.
+  - `auth/`: `auth.service.ts` (220) + `auth.{setup,login,sessions,recovery,shared}.ts`.
+- **Контракты (`packages/contracts/src/`):** 23 доменные подпапки (`accounting`, `ai`, `audio-notes`,
+  `audit`, `auth`, `files`, `finance`, `habits`, `imports`, `market`, `notes`, `notifications`,
+  `pending-orders`, `reconciliation`, `sandbox`, `settings`, `shared`, `swap`, `system`, `tasks`,
+  `trading-bots`, `vault`, `watchlist`) + `index.ts` — re-export barrel, единственная публичная точка входа.
+- **Схема БД (`packages/db/src/schema/`):** 15 доменных файлов (`auth`, `accounting`, `market`,
+  `watchlist`, `swap`, `finance`, `tasks`, `notes`, `files`, `vault`, `bots`, `sandbox`, `settings`,
+  `audit`, `notifications`) + `index.ts` (re-export, 82 таблицы); `drizzle.config.ts` смотрит на `schema/index.ts`.
+- **Web API-клиент (`apps/web/src/lib/api/`):** `core.ts` (fetch/CSRF/ошибки/Zod, 161 строка) + 18 доменных
+  модулей (`accounting`, `audit`, `auth`, `bots`, `dashboard`, `files`, `finance`, `habits`, `imports`,
+  `market`, `notes`, `notifications`, `pending-orders`, `settings`, `swap`, `tasks`, `vault`, `watchlist`;
+  крупнейший — `finance.ts`, 233) + `index.ts` (публичный вход; прежние импорты `@/lib/api`) + `boundaries.test.ts` (регрессионный тест границ).
+- **Web-фичи (`apps/web/src/features/`):** 22 каталога (8 `routed` + 14 `nested-used`; целых
+  `legacy-unused`/`duplicate` нет). Крупные страницы — контейнер + подпапка: `trade/token-trade-drawer.tsx`
+  (1192) + `trade/token-trade-drawer/*` (13 модулей), `testing/testing-page.tsx` (592) +
+  `testing/testing-page/*` (6), `import/import-page.tsx` (219) + `import/import-page/*` (10); публичные
+  импорты и маршруты сохранены.
+- **Удалённые артефакты:** `apps/worker/` отсутствует (фоновые задачи — in-process); `packages/ui/` удалён
+  (workspace 9 проектов; `cn()` — `apps/web/src/lib/utils.ts`).
+
+## 3. Аутентификация и сессии
+
+- Пароль — Argon2id; после настройки TOTP обязателен при входе; каждый TOTP-код одноразовый на
+  30-секундный шаг (`users.last_totp_step` потребляется атомарно; повтор → `TOTP_REPLAY`).
+- Сессии хранятся хэшами; cookie `HttpOnly`/`Secure` в production; pending-сессии до 2FA живут 15 минут.
+- Восстановление — recovery-коды; сброс пароля/смена инвалидируют сессии; публичной регистрации нет,
+  первичная настройка — по `SETUP_TOKEN` (singleton-владелец на уровне БД).
+- Step-up TOTP для операций дороже `SWAP_STEP_UP_THRESHOLD_USD` (по умолчанию $500).
+- Rate limit: edge in-memory (auth 10/мин, mutations 60/мин, reads 300/мин) + DB-backed auth-лимиты.
+
+## 4. Учётный контур (ledger)
+
+- `transactions` + `postings` — append-only источник истины (двойная запись по счетам).
+- Покупка создаёт `lots`; продажа/списание списывает FIFO-лоты (`lot_consumptions`) и фиксирует
+  `proceedsUsd` / `realizedPnlUsd`. Частичное закрытие переводит группу в `partial`.
+- `trade_groups` объединяют лоты/сделки актива; `trade_details` хранят reference/execution цены.
+- Типы счетов: `wallet`, `external`, `income`, `expense`, `equity`.
+- Стейблкоины USDT/USDC — cash equivalents: лоты не создаются, учитываются как cash.
+- Газ при покупке капитализируется в cost basis, если включён `includeGasInCostBasis`; иначе — комиссия.
+- Ручные adjustment только добавляют стоимость; уменьшение позиции — продажа/вывод.
+- Исправления — только новыми операциями; удаление строк — аварийная операция с одобрением владельца,
+  бэкапом и аудитом.
+
+## 5. Рыночные данные и оценка
+
+- Приоритет: DexScreener для контрактных токенов с ликвидностью ≥ `MARKET_QUOTE_MIN_LIQUIDITY_USD`
+  ($25k по умолчанию), refresh 60с; CoinGecko — fallback/native и 7d/30d/1y/market cap, refresh 10 мин.
+- `market_quotes.fetched_at` — время проверки; `changed_at` — время изменения цены.
+- `PricingService.latestForAssets` читает `market_quotes`, fallback — ручные `prices`.
+- `MarketHistoryRefreshService` раз в час обновляет 90-дневную историю токенов watchlist не чаще раза в 6 часов;
+  `GET /watchlist` отдаёт `change90dPct` и 12-точечный `sparkline` из `market_history`.
+- Для 1д/7д графиков запрашивается почасовая история GeckoTerminal/CoinGecko с fallback на дневную/ручную;
+  `GET /watchlist/:id/chart` возвращает `granularity` (`hour`/`day`), `source`, `points`.
+- Иконки проксируются `/api/v1/watchlist/icon` (allowlist CoinGecko, кэш 24ч).
+
+## 6. Свопы (BSC, Ethereum)
+
+```text
+QUOTED → BUILT → [APPROVAL_REQUIRED] → READY → AWAITING_SIGNATURE
+   → SUBMITTED → PENDING → CONFIRMED → ACCOUNTED
+```
+
+- Quote/build — KyberSwap Aggregator; сервер проверяет allowlist кошельков/роутеров/executor/селекторов,
+  декодирует calldata (токены, суммы, minOut, recipient, executor, fees, deadline, permit/partial-fill),
+  проводит симуляцию/проверки газа и price impact, gasLimit с буфером (20%, clamp 150k–10M).
+- Подпись — только в кошельке владельца (WalletConnect/Tangem). Сервер не может подписать транзакцию.
+- После `SUBMITTED` tracker опрашивает RPC, ждёт подтверждения, проверяет receipt и создаёт accounting.
+- `OnchainIndexerService` индексирует переводы/транзакции по watch-адресам; на BSC вместо `eth_getLogs`
+  используется сканирование блоков; `SwapReconcilerService` сопоставляет token flow с открытыми интентами,
+  подтверждает ордер и вызывает обычный путь учёта.
+- `SwapAccountingRepairService` повторяет transient RPC-ошибки с backoff, обрабатывает missing cash-equivalent
+  inflow; спорные случаи → `ACTION_REQUIRED` (review-панель/`POST /swap/orders/:id/resolve`).
+- Legacy-ордера (`LEGACY`) автоматически не трогаются; `SWAP_KILL_SWITCH` и per-chain флаги исполнения —
+  аварийные рычаги. Детали и процедуры — `docs/reference/SECURITY.md`, `docs/runbooks/swap*.md`, ADR 0092–0101, 0111.
+
+## 7. Импорт Notion
+
+- `preview` парсит и валидирует `source.json`/`orders.json`/`transactions.json`, staging в `import_rows`.
+- `commit` пишет ledger в одной транзакции; `rollback` возможен только для последнего импорта без
+  последующих операций. `sourceHash` защищает от повторного commit того же экспорта.
+- Исторический control для 429 ордеров применяется только к исходному экспорту с ID ≤ 466 (ADR 0032);
+  новые экспорты используют preview totals и per-row detection.
+
+## 8. Финансы (BYN)
+
+- Отдельный контур: счета (cash/card/bank/credit), категории, операции, переводы, курсы НБРБ с ручными override.
+- Базовая валюта BYN; USD/EUR/CNY счета хранят native balance и курс; исторические `fx_rate`/`base_amount`
+  не пересчитываются при смене курса.
+- Кредит — liability: net worth = активы − долг. Погашение кредита переводом с asset-счёта на credit-счёт
+  входит в cash-flow расходы, но не меняет net worth; получение кредита не доход.
+- Операции не удаляются, а отменяются (soft cancel) и исключаются из статистики.
+
+## 9. Задачи, заметки, привычки, vault, файлы
+
+- `tasks`: повторяющиеся серии (`seriesId`, `recurrence`, `occurrenceIndex`); изменение контента/удаление
+  применяется к серии, выполнение/статус — к конкретному вхождению. Вложения — до 5 × 1.5 МБ.
+- `notes`: безопасный Markdown subset (без HTML), pin, вложения, аудио-заметки, ИИ-улучшение через DeepSeek.
+- `habits`: имя + дата старта + архив; streak считается в UI/API.
+- `vault`: E2E-шифрование в браузере (PBKDF2-SHA-256 600k → AES-256-GCM); сервер хранит salt, iterations,
+  wrapped key, IV и ciphertext, расшифровать не может. Мастер-пароль не сохраняется и не восстанавливается.
+- `files`: общее хранилище Workspace в Postgres (data URL, до 10 МБ/файл), owner-scoped, `source_kind`/`source_id`.
+
+## 10. Бумажные торговые роботы
+
+- Только виртуальные деньги; таблицы `bot_*` изолированы от реального ledger.
+- Стратегии — код-реестр `packages/strategies` (14 стратегий, Zod-параметры); UI справочника — `Настройки → Стратегии`.
+- `BotRunnerService` тикает раз в 60с под `pg_try_advisory_lock('nexter:bot-runner')`; котировки только из
+  `market_quotes` (старше 5 минут пропускаются); paper-execution с комиссией/проскальзыванием, average-cost P&L.
+- Подробности — [`TRADING_BOTS.md`](TRADING_BOTS.md).
+
+## 11. Независимая песочница
+
+- `@nexter/sandbox-core` не импортирует `apps/*`, AI и trading-bots; только paper-режим.
+- Продукт: `Стратегии` (пресеты) и `Прогон` (один исторический прогон на стратегию).
+- `SandboxReplayWorker` — worker thread под `nexter:sandbox-replay-worker`, замораживает стратегию/параметры/seed
+  и gzip-снимок свечей; отчёт (PDF/JSON) и хеши воспроизводимы. `chart`/`decisions` — read-only проекции.
+- Новые токены — только из default-группы `Избранное` по chain+contract. Live-режим и Stage 3 удалены (ADR 0098).
+
+## 12. Фоновые задачи и отказоустойчивость
+
+Интервальные сервисы in-process под advisory locks: котировки, история, индексер, swap tracker/reconciler/repair,
+pending-orders/protection, bot runner, capital alerts, portfolio snapshots, sandbox replay.
+Отдельного worker-процесса нет; при остановленном API тиков нет, повторный запуск безопасен благодаря блокировкам.
+При нескольких репликах все должны использовать одну БД; in-memory edge rate limit не распределён между репликами.
+
+## 13. Наблюдаемость
+
+- `/health` — liveness; `/ready` — готовность + БД; Railway healthcheck — `/ready`.
+- Логи — pino JSON с redaction; Sentry — API, только безопасный контекст (traces 0.1); веб Sentry не отправляет.
+- `/settings/audit`, `/settings/data-quality`, `/settings/system-status`, `external_api_calls`, `swap_events`.
+- Метрик/трейсинга/алертов на 5xx и свежесть данных пока нет — см. `docs/state/CURRENT.md` §5.
+
+## 14. Границы модулей и размер файлов (автоматические правила, T-019)
+
+Правила заданы в `eslint.config.mjs`; `pnpm lint` запускает `eslint .` и self-test правил
+`scripts/lint/boundaries-selftest.mjs` (20 проверок). Нарушение границ — ошибка lint, превышение размера — предупреждение.
+Baseline-списки — замороженные снапшоты с обязательным тикетом в каждой записи; их размеры (51/11/1/42)
+проверяет self-test, поэтому расширение baseline — только осознанным изменением с ревью `platform-security`/Lead.
+
+- **Web-фичи (`apps/web/src/features/*`)**: фича не импортирует внутренности другой фичи (ни `@/features/...`,
+  ни относительными путями); общий код — `components/`, `lib/`, `@nexter/contracts`. Существующие 51
+  кросс-фичевое ребро (T-005) — в `FEATURE_CROSS_IMPORT_BASELINE`; новые ребра запрещены. Общий слой
+  `components/`/`lib/` не импортирует `features/*`; единственное исключение — тонкая композиционная обёртка
+  `components/robots-tab.tsx` → `features/testing/testing-page` (T-005). Рекомендация: при следующей правке
+  перенести композицию в `app/router.tsx`/props. `app/**` — корень композиции, ему импорт фич разрешён.
+- **API-модули (`apps/api/src/modules/<module>/**`)**: междоменные импорты — только через публичную
+  поверхность модуля: `*.module.ts` (DI-модули NestJS), `*.service.ts` (публичные сервисы), `*.types.ts`
+  (типы/контракты), а также публичные auth-декораторы/типы (`auth/current-auth.decorator.ts`,
+  `auth/public.decorator.ts`, `auth/auth.types.ts`). Импорт внутренних файлов другого модуля — ошибка;
+  существующие 11 внутренних рёбер — в `API_INTERNAL_CROSS_IMPORT_BASELINE`. Общий код — `apps/api/src/shared/`.
+- **Песочница (`packages/sandbox-core/src/**`)**: пакет изолирован — только относительные импорты внутри
+  пакета, `node:*` и объявленные зависимости (`decimal.js`, `zod`, `vitest` в тестах); запрещены `apps/*`,
+  `@nexter/*` (включая AI/trading-bots), `ai-trading`, `trading-bots`, `bot-backtest`. Дополнительно действует
+  `apps/api/src/modules/sandbox/sandbox-isolation.spec.ts`.
+- **Удалённые/запрещённые модули**: импорт путей с `ai-trading`, `trading-bots/backtest`, `bot-backtest`,
+  `backtest-panel`/`backtest-chart` — ошибка lint (ADR 0090/0098: AI-торговля, бэктест ботов, live/Stage 3 Песочницы).
+- **Размер файла**: `max-lines` для `apps/**` и `packages/**` (TS/JS) — предупреждение при >600 строк
+  (пустые строки и комментарии учитываются). Снимок `FILE_SIZE_BASELINE` (42 записи; T-019, обновлён
+  в T-023 и T-024: после разбиений T-008/T-012…T-018 удалены 9 записей — файлы стали ≤600 строк)
+  фиксирует лимиты крупных файлов: их рост даёт предупреждение, как и новый файл >600 строк.

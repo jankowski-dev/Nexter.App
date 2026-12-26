@@ -1,4 +1,23 @@
+---
+id: ADR-0074
+type: adr
+number: 0074
+slug: one-click-ai-cycle
+title: 'One-click AI cycle with auto-drafted bots'
+status: accepted
+date: 2026-11-21
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0074-one-click-ai-cycle.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0074 — One-click AI cycle with auto-drafted bots
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0074-one-click-ai-cycle.md`.
 
 Status: accepted, 2026-11-21.
 

@@ -1,4 +1,23 @@
+---
+id: ADR-0023
+type: adr
+number: 0023
+slug: theme-dashboard-design
+title: 'Light/dark themes and dashboard block design'
+status: accepted
+date: 2026-11-10
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0023-theme-dashboard-design.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0023 — Light/dark themes and dashboard block design
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0023-theme-dashboard-design.md`.
 
 ## Status
 

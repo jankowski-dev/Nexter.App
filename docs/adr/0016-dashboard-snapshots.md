@@ -1,4 +1,23 @@
+---
+id: ADR-0016
+type: adr
+number: 0016
+slug: dashboard-snapshots
+title: 'Dashboard analytics and daily portfolio snapshots'
+status: accepted
+date: 2026-11-08
+owner: analyst-architect
+supersedes: []
+supersededBy: []
+tags: []
+source: docs/archive/legacy/adr/0016-dashboard-snapshots.md
+migratedAt: 2026-12-26
+---
+
 # ADR 0016 — Dashboard analytics and daily portfolio snapshots
+
+> Migrated 2026-12-26 from the legacy archive into the normalized ADR register; the decision text below is preserved as evidence (status normalized in frontmatter).
+> Original: `docs/archive/legacy/adr/0016-dashboard-snapshots.md`.
 
 ## Status
 
