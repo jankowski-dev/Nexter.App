@@ -2,11 +2,16 @@
 
 Record of owner requests/batches, their interpretation and where outcomes are recorded. Gists preserve intent, not verbatim long prompts. Newest first.
 
+## 2026-12-26 — Deploy Signal shell fidelity fix
+
+- **Request gist:** owner replied «деплой» after the local Signal shell/mock fidelity fix and verification.
+- **Outcome:** fresh encrypted production backup `nexter-2026-12-26T01-17-15-681Z.dump.enc` taken via Railway SSH, `pg_restore --list` 674 lines / 99 TABLE DATA, `verify_backup.mjs` round-trip true; `0a37b2b` (code `8fd2634` + docs) pushed to `main`; Railway deployment `cc216e19-cf21-42bc-86de-1a550bc01e45` SUCCESS (created 2026-12-26T01:18:11.330Z). Production serves `assets/index-CZRou28S.js` / `assets/index-C60FRIoD.css` + `health-page-BAE-NQm6.js`, byte-identical to local build; `/health`/`/ready`/flags/deep links/401 checks passed; all 8 Inter/Inter Tight fonts 200 immutable and byte-identical; DB migrations 68. Rollback `55b02464-c97d-456b-98a5-5e4e35a21fbc` (`87c303c`); no schema/data rollback.
+
 ## 2026-12-26 — Signal shell mock fidelity feedback
 
 - **Request gist (with production `/trading` screenshot):** after the audit-remediation deploy the owner opened the first page and reported no scroll, paddings, backgrounds and a huge mismatch with the local template that should have been applied to the real project.
 - **Interpretation:** stop explaining/approximating; reproduce against the approved `design-preview/ui-v3/airy-signal/*` mock, fix the actual shell/typography/background/scroll/gap causes in production code, cover with failing-first tests, run full gates/Playwright, keep production untouched until explicit deploy approval.
-- **Outcome:** branch `fix/signal-shell-fidelity`, commit `8fd2634`; self-hosted Inter/Inter Tight, fixed `100dvh` Signal frame with scrolling `#main`, white mock canvas, removed root overflow/font-size leaks, restored mock heading 300/1.05, block gap and desktop density padding, ported ticker mock markup/format. Web 113/595, full typecheck, lint/format/build, full Playwright 39/39 green. Production remains `55b02464-c97d-456b-98a5-5e4e35a21fbc` (`87c303c`); awaiting deploy approval. Plan `docs/superpowers/plans/2026-12-26-signal-shell-fidelity-fix.md`; spec addendum in `docs/superpowers/specs/2026-12-25-signal-page-redesign-design.md`.
+- **Outcome:** branch `fix/signal-shell-fidelity`, commit `8fd2634`; self-hosted Inter/Inter Tight, fixed `100dvh` Signal frame with scrolling `#main`, white mock canvas, removed root overflow/font-size leaks, restored mock heading 300/1.05, block gap and desktop density padding, ported ticker mock markup/format. Web 113/595, full typecheck, lint/format/build, full Playwright 39/39 green. Later deployed same day as `0a37b2b` / `cc216e19-cf21-42bc-86de-1a550bc01e45`. Plan `docs/superpowers/plans/2026-12-26-signal-shell-fidelity-fix.md`; spec addendum in `docs/superpowers/specs/2026-12-25-signal-page-redesign-design.md`.
 
 ## 2026-12-26 — Deploy audit remediation
 

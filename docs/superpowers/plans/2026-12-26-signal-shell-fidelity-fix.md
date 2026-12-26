@@ -1,6 +1,6 @@
 # Signal shell / mock fidelity fix plan (2026-12-26)
 
-Status: **in-flight (local, not pushed/deployed)**. Branch `fix/signal-shell-fidelity`, code commit **`8fd2634`**; production remains Railway deployment `55b02464-c97d-456b-98a5-5e4e35a21fbc` (main `87c303c`, 68 migrations unchanged).
+Status: **deployed and verified** (2026-12-26, main `0a37b2b`, code `8fd2634`, Railway deployment `cc216e19-cf21-42bc-86de-1a550bc01e45` `SUCCESS`; rollback target `55b02464-c97d-456b-98a5-5e4e35a21fbc` / `87c303c`, 68 migrations unchanged).
 
 ## Trigger
 
@@ -33,7 +33,9 @@ After the 2026-12-26 audit-remediation deploy the owner opened the first page (`
 - Full Playwright acceptance: **39/39 passed** (16.0m) against rebuilt web + local disposable DB `nexter_test_pw`.
 - Visual comparison at 1440x900 and 1920x1080 against the mock: white canvas, Inter/Inter Tight, 29px/300 heading, identical card/border/panel rhythm and ticker styling; dark-theme assertions in Playwright remain green.
 
-## Not done / next
+## Deployment (2026-12-26)
 
-- Not pushed, not deployed; no production access used and no fresh production backup taken for this local fix. Production remains Railway `55b02464-c97d-456b-98a5-5e4e35a21fbc` / main `87c303c` (68 migrations).
-- Awaiting owner approval to deploy. Then: fresh encrypted production backup + round-trip verify → push/PR/merge to `main` → watch Railway `SUCCESS` → verify `/health`, `/ready`, `/ui-config.js` + `/theme.js`, new bundle hashes, white `#main` / scroll container / fonts asset 200 (CSP), deep links/401, migrations 68 → docs deploy update. Rollback target remains `b442ca18-013c-48ae-a914-6937a8ec9636` (`d2f89b4`); no schema/data rollback.
+- **Approval / backup:** owner replied «деплой». Pre-deploy encrypted backup `C:\Users\user\nexter-backups\nexter-2026-12-26T01-17-15-681Z.dump.enc` (115,247,713 bytes; plaintext 115,247,678; dump SHA-256 `f8c7206acb73a7572d92cb4e6480ea85130fd9de4773cc949c738d9ec1cf63a6`; encrypted SHA-256 `983621e523ffb66ded51c4a3358ec41a7a87bf2973dd25f775bde2d9716b459f`; xz 28,475,900 bytes; `pg_restore --list` 674 lines / 99 `TABLE DATA`; round-trip true; plaintext/remote temp cleaned).
+- **Push / deploy:** `0a37b2b` (code `8fd2634` + docs) pushed fast-forward to `origin/main`; Railway deployment **`cc216e19-cf21-42bc-86de-1a550bc01e45`** reached `SUCCESS` (created 2026-12-26T01:18:11.330Z), service online.
+- **Production verification:** `/health` 200 JSON + HTML 302 `/health/nutrition`; `/health/nutrition` 200; `/ready` 200 `database:ok`; `/ui-config.js` and `/theme.js` 200 `no-store` (`UI_V2=true`, `HEALTH=true`); served `assets/index-CZRou28S.js` (2,480,488 bytes, SHA-256 `e349892d375098cd29803f31027ecb3ef85004316a0f0037561fea835250aa8f`) / `assets/index-C60FRIoD.css` (815,479 bytes, SHA-256 `cf5972a9da65546a0e573b5f74aae41c8ea2a3e67729a6d8f905820b766048fb`), byte-identical local build, 200 immutable; Health chunk `health-page-BAE-NQm6.js` / CSS `health-page-B1_DsFVy.css` byte-identical; all 8 Inter/Inter Tight font files 200 immutable and byte-identical; CSS contains `@font-face`/`Inter Tight`/`data-trading-content`/`overflow-y:auto`/white `#main`/h1 `300!important`, no `html[data-design=signal]{overflow:hidden}`, root `13.5px` or `fa-demo-pill`; JS contains ticker mock classes, `data-trading-content`, `dashboard-read-all`; 14 deep links 200; unauthenticated `/api/v1/settings`, `/api/v1/dashboard/summary`, `/api/v1/health/status` 401; DB migrations **68**.
+- **Rollback:** redeploy previous Railway deployment `55b02464-c97d-456b-98a5-5e4e35a21fbc` (`87c303c`, bundles `assets/index-B87ijqi9.js` / `assets/index-BpNBZb6M.css`); no schema/data rollback.

@@ -2,7 +2,17 @@
 
 Append-only engineering journal (newest first). Each entry: date, batch, what was investigated/changed, verification, lessons/follow-ups.
 
-## 2026-12-26 — Signal shell / mock fidelity fix (local, not deployed)
+## 2026-12-26 — Signal shell / mock fidelity fix (deployed)
+
+**Trigger:** owner replied «деплой» after local fix and verification.
+
+**Pre-deploy backup:** `C:\Users\user\nexter-backups\nexter-2026-12-26T01-17-15-681Z.dump.enc` (115,247,713 bytes; plaintext 115,247,678; dump SHA-256 `f8c7206acb73a7572d92cb4e6480ea85130fd9de4773cc949c738d9ec1cf63a6`; encrypted SHA-256 `983621e523ffb66ded51c4a3358ec41a7a87bf2973dd25f775bde2d9716b459f`; xz 28,475,900 bytes SHA-256 `7abdb40a8e92216e15cb904565bcfd773f4c8242a8e125b8380c8f33555825e3`; `pg_restore --list` 674 lines / 99 `TABLE DATA`; `verify_backup.mjs` round-trip true; remote/local plaintext cleaned).
+
+**Deployment:** `0a37b2b` (code `8fd2634` + docs `0a37b2b`) pushed fast-forward to `origin/main` (`541f567..0a37b2b`); Railway deployment `cc216e19-cf21-42bc-86de-1a550bc01e45` `SUCCESS` (created 2026-12-26T01:18:11.330Z); service online.
+
+**Production verification:** `/health` 200 JSON and HTML 302 `/health/nutrition`; `/health/nutrition` 200; `/ready` 200 `database:ok`; `/ui-config.js` and `/theme.js` 200 `no-store` (`UI_V2=true`, `HEALTH=true`); `/login` serves `assets/index-CZRou28S.js` (2,480,488 bytes; SHA-256 `e349892d375098cd29803f31027ecb3ef85004316a0f0037561fea835250aa8f`) / `assets/index-C60FRIoD.css` (815,479 bytes; SHA-256 `cf5972a9da65546a0e573b5f74aae41c8ea2a3e67729a6d8f905820b766048fb`), both 200 immutable and byte-identical to local build; Health lazy chunks `health-page-BAE-NQm6.js` / `health-page-B1_DsFVy.css` byte-identical; all 8 Inter/Inter Tight `.woff2` files 200 immutable and byte-identical; JS markers `fa-ticker-marquee`, `fa-ticker-item`, `data-trading-content`, `dashboard-read-all`; CSS markers `@font-face`, `/fonts/inter-latin.woff2`, `/fonts/inter-tight-latin.woff2`, `data-trading-content`, `overflow-y:auto`, white `#main` override and h1 `300!important`; absent `html[data-design=signal]{overflow:hidden}`, root `font-size:13.5px`, `fa-demo-pill`; 14 deep links 200; unauth settings/dashboard-summary/health-status 401; DB migrations 68. Rollback target `55b02464-c97d-456b-98a5-5e4e35a21fbc` (`87c303c`); no migration/schema/data rollback.
+
+## 2026-12-26 — Signal shell / mock fidelity fix (local implementation, deployed later same day)
 
 **Trigger:** owner opened `/trading` on the deployed audit remediation (`55b02464-c97d-456b-98a5-5e4e35a21fbc`) with a screenshot and reported: no scroll, wrong padding/backgrounds, large mismatch with the approved local Airy Signal mock (`design-preview/ui-v3/airy-signal/*`).
 

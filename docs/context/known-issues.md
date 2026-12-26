@@ -36,7 +36,7 @@ Updated: 2026-12-26.
 
 ## Signal / Health rollout follow-ups
 
-- **Signal shell scroll/fonts/canvas fix (local `8fd2634`, not deployed yet):** the deployed audit-remediation bundle (`55b02464…`) still has the no-scroll bug (`html[data-design='signal'] { overflow:hidden }`), grey canvas, missing Inter fonts and title 400; these are fixed only in local branch `fix/signal-shell-fidelity` pending owner deploy approval. Do not test scroll with `window.scrollY` on Signal pages after this fix: Signal scrolls inside `#main.signal-main`; `fullPage: true` screenshots contain only the current scrollport content unless scrolled/captured per region. `ui-v2-trading-overview.spec.ts` covers wheel scrolling on `#main`.
+- **Signal shell scroll/fonts/canvas fix (deployed `cc216e19-cf21-42bc-86de-1a550bc01e45` / `0a37b2b`, code `8fd2634`, 2026-12-26):** resolves the former audit-remediation bundle defects (no page scroll from `html[data-design='signal'] { overflow:hidden }`, grey canvas, missing Inter fonts, title 400). Signal now scrolls inside `#main.signal-main` (not window/document), so avoid asserting `window.scrollY` for Signal pages; `fullPage: true` screenshots capture only the current scrollport unless scrolled/captured per region. `ui-v2-trading-overview.spec.ts` covers wheel scrolling on `#main`; rollback target `55b02464…` still has the old issues.
 
 Updated 2026-12-26: the original follow-ups below were resolved in `87c303c` and deployed in Railway `55b02464-c97d-456b-98a5-5e4e35a21fbc` (`SUCCESS`). Previous production image `b442ca18-013c-48ae-a914-6937a8ec9636` (`d2f89b4`) remains the rollback target.
 
