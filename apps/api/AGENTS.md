@@ -25,7 +25,7 @@ test/                    DB-backed e2e (*.e2e.spec.ts; 33 файла), защи�
 - Фоновые задачи — интервальные сервисы в процессе API под `pg_try_advisory_lock` (котировки, индексер, swap tracker/reconciler/repair, pending-orders, боты, capital alerts, снапшоты, sandbox replay worker thread). Отдельного worker-процесса нет — не создавай его без ADR.
 - Секреты только из env; логирование через pino с redaction; не логируй тела заметок, ciphertext vault, OTP, ключи, персональные данные.
 - Security-гейты свопов (allowlist, calldata, minOut, price impact, gas, step-up TOTP, kill switch, per-chain flags) обязательны и повторяются на сервере; изменения — только с ревью `platform-security`. `KyberSwapClient.buildRoute` — `enableGasEstimation: false` (ADR 0112), первый ERC-20 sell → `APPROVAL_REQUIRED`.
-- Health: только owner-scoped данные, strict audit, привычки soft-archive; `GET /api/v1/health/status` доступен при любом флаге (auth), data-роуты — под `HealthEnabledGuard`; демо-данных/контент-таблиц нет (каталог — `health-data/health-content.ts`). `UI_V2_ENABLED` (default true, kill switch Studio) и `HEALTH_ENABLED` (default false) отдаются через `/ui-config.js` (`no-store`); `/theme.js` — `no-store`.
+- Health: только owner-scoped данные, strict audit, привычки soft-archive; `GET /api/v1/health/status` доступен при любом флаге (auth), data-роуты — под `HealthEnabledGuard`; демо-данных/контент-таблиц нет (каталог — `health-data/health-content.ts`). `HEALTH_ENABLED` (default false) отдаётся через `/ui-config.js` (`no-store`, только `__NEXTER_HEALTH_ENABLED__`); `/theme.js` — `no-store`.
 - `GET /health` вне `/api/v1` — liveness JSON, для `Accept: text/html` → `302 /health/nutrition`; `GET /ready` — БД.
 
 ## Проверки и тесты

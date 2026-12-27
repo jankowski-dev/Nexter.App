@@ -108,7 +108,7 @@ export function RecipeLibraryDrawer({
             }}
             placeholder="Поиск по рецептам и ингредиентам"
             aria-label="Поиск по рецептам"
-            className="ui2-icon-input"
+            className="sig-icon-input"
           />
         </div>
         {swapSlot ? null : (

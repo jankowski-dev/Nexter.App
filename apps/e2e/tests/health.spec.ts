@@ -684,7 +684,7 @@ async function installHealthMocks(
       status: 200,
       contentType: 'application/javascript; charset=utf-8',
       headers: { 'cache-control': 'no-store' },
-      body: `window.__NEXTER_UI_V2_ENABLED__ = true;\nwindow.__NEXTER_HEALTH_ENABLED__ = ${healthEnabled};\n`,
+      body: `window.__NEXTER_HEALTH_ENABLED__ = ${healthEnabled};\n`,
     });
   });
 

@@ -34,7 +34,7 @@ export function StrategyParamInputs({
             ) : (
               <span className="robot-field-control">
                 <Input
-                  className={field.unit ? 'ui2-unit-input robot-input-with-unit' : undefined}
+                  className={field.unit ? 'sig-unit-input robot-input-with-unit' : undefined}
                   type="number"
                   min={field.min}
                   max={field.max}

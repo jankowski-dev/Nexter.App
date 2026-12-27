@@ -1,22 +1,12 @@
 import { Badge } from '@/components/ui/badge';
 import { ChainToggle } from '@/components/chain-toggle';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { Drawer } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
-import { PageHeader } from '@/components/ui/page-header';
-import { ErrorState, LoadingRows } from '@/components/ui/states';
-import { SortIcon, TrashIcon } from '@/components/ui/icons';
 import { TokenIcon } from '@/components/token-icon';
 import { selectDrawerEntry } from './drawer-entry';
 import { GroupChecklist } from './group-checklist';
-import { TokenBlock, TokenMetricsHeader, tokenNetworkLabel } from './token-block';
-import { TokenGroupTabs } from './token-groups';
-import { WorkspaceMenu } from '../workspace/workspace-menu';
-import { WorkspaceToolbar } from '../workspace/workspace-toolbar';
-import { useSignalDesign, useStudioDesign } from '@/lib/design';
-import { useUi2Scope } from '@/lib/ui-v2';
-import { TradingSectionLayout } from '../trading/trading-section-layout';
+import { tokenNetworkLabel } from './token-block';
 import {
   archiveWatchlist,
   createWatchlistFromContract,
@@ -34,7 +24,7 @@ import { filterBySearch } from '@/lib/search';
 import { compressTokenIcon } from '@/lib/image';
 import { useConfirm } from '@/lib/confirm';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { memo, useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type { Asset, WatchlistEntry, WatchlistTokenSearchResult } from '@nexter/contracts';
 import { TokenDrawer } from './token-drawer';
 import { TokenTradeDrawer } from '../trade/token-trade-drawer';
@@ -69,13 +59,6 @@ function isValidIconValue(value: string): boolean {
 
 type TokenSortKey = 'default' | 'marketCap' | 'change24h' | 'symbol';
 
-const TOKEN_SORT_LABELS: Record<TokenSortKey, string> = {
-  default: 'По умолчанию',
-  marketCap: 'Капитализация',
-  change24h: '24ч',
-  symbol: 'По тикеру',
-};
-
 function sortValue(entry: WatchlistEntry, key: Exclude<TokenSortKey, 'default'>): number | null {
   const raw = key === 'marketCap' ? entry.marketCapUsd : entry.change24hPct;
   if (raw === null) return null;
@@ -83,40 +66,11 @@ function sortValue(entry: WatchlistEntry, key: Exclude<TokenSortKey, 'default'>)
   return Number.isFinite(value) ? value : null;
 }
 
-const WatchlistTokenRow = memo(function WatchlistTokenRow({
-  entry,
-  canBuy,
-  onOpen,
-  onBuy,
-}: {
-  entry: WatchlistEntry;
-  canBuy: boolean;
-  onOpen: (entry: WatchlistEntry) => void;
-  onBuy: (asset: Asset, marketPriceUsd: string | null) => void;
-}) {
-  return (
-    <TokenBlock
-      entry={entry}
-      onOpen={() => onOpen(entry)}
-      onBuy={canBuy ? (asset, marketPriceUsd) => onBuy(asset, marketPriceUsd) : undefined}
-    />
-  );
-});
-
-export function WatchlistPage({
-  embedded = false,
-  sectionTabs,
-}: {
-  embedded?: boolean;
-  sectionTabs?: ReactNode;
-}) {
+export function WatchlistPage() {
   const queryClient = useQueryClient();
   const confirm = useConfirm();
-  const studio = useStudioDesign();
-  const signal = useSignalDesign();
-  const ui2 = useUi2Scope();
   const [search, setSearch] = useState('');
-  const [sortKey, setSortKey] = useState<TokenSortKey>(signal ? 'marketCap' : 'default');
+  const [sortKey, setSortKey] = useState<TokenSortKey>('marketCap');
   const [sortDirection, setSortDirection] = useState<'desc' | 'asc'>('desc');
   const [selectedGroupId, setSelectedGroupId] = useState<string | null | undefined>(undefined);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -150,13 +104,11 @@ export function WatchlistPage({
     queryKey: ['watchlist', 'total-count'],
     queryFn: fetchWatchlistTotalCount,
     staleTime: 60_000,
-    enabled: signal,
   });
   const portfolioSummaries = useQuery({
     queryKey: ['portfolio-token-summaries'],
     queryFn: fetchPortfolioTokenSummaries,
     staleTime: 30_000,
-    enabled: signal,
   });
   const defaultGroup = groups.data?.groups.find((group) => group.isDefault);
   const effectiveGroupId =
@@ -208,28 +160,6 @@ export function WatchlistPage({
             }),
     [searchEntries, sortKey, sortDirection],
   );
-
-  function changeSort(next: TokenSortKey): void {
-    if (next === 'default') {
-      setSortKey('default');
-      setSortDirection('desc');
-      return;
-    }
-    if (next === sortKey) {
-      setSortDirection((current) => (current === 'desc' ? 'asc' : 'desc'));
-      return;
-    }
-    setSortKey(next);
-    setSortDirection('desc');
-  }
-
-  const sortOptions = (Object.keys(TOKEN_SORT_LABELS) as TokenSortKey[]).map((key) => ({
-    value: key,
-    label:
-      key === sortKey && key !== 'default'
-        ? `${TOKEN_SORT_LABELS[key]} ${sortDirection === 'desc' ? '↓' : '↑'}`
-        : TOKEN_SORT_LABELS[key],
-  }));
 
   const invalidate = () => {
     for (const key of [
@@ -413,147 +343,6 @@ export function WatchlistPage({
     !/^0x[0-9a-fA-F]{40}$/.test(ethereumContractAddress.trim());
   const iconInvalid = !isValidIconValue(logoUrl);
   const metadataInvalid = bscContractInvalid || ethereumContractInvalid || iconInvalid;
-
-  const headerActions = (
-    <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap">
-      <WorkspaceMenu
-        label="Сортировка"
-        icon={<SortIcon />}
-        value={sortKey}
-        options={sortOptions}
-        onChange={changeSort}
-      />
-      <Input
-        type="search"
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-        placeholder="Введите запрос для поиска"
-        aria-label="Поиск по базе токенов"
-        className={
-          studio
-            ? 'h-9 w-full rounded-full border-zinc-200/70 bg-white px-5 shadow-sm sm:w-[300px] xl:w-[340px] 2xl:w-[380px]'
-            : 'h-9 w-full sm:w-[360px]'
-        }
-      />
-    </div>
-  );
-
-  const tabActions = (
-    <>
-      <Button variant="secondary" onClick={() => setGroupDialogOpen(true)}>
-        Новая группа
-      </Button>
-      <Button onClick={openAddToken}>Новый актив</Button>
-    </>
-  );
-
-  function prefetchGroup(groupId: string | null) {
-    if (groupId === effectiveGroupId) return;
-    void queryClient.prefetchInfiniteQuery({
-      queryKey: ['watchlist', groupId],
-      queryFn: ({ pageParam }) =>
-        fetchWatchlist(false, pageParam ?? undefined, groupId ?? undefined),
-      initialPageParam: null as string | null,
-      staleTime: 30_000,
-    });
-  }
-
-  const filterRow = (
-    <>
-      <TokenGroupTabs
-        groups={groupsToRender}
-        value={effectiveGroupId}
-        onChange={(value) => setSelectedGroupId(value)}
-        onIntent={prefetchGroup}
-      />
-      {effectiveGroupId && effectiveGroupId !== defaultGroup?.id ? (
-        <Button
-          variant="ghost"
-          className="h-9 px-3 text-zinc-500 hover:text-red-700"
-          aria-label="Удалить группу"
-          title="Удалить группу"
-          disabled={deleteGroupMutation.isPending}
-          onClick={async () => {
-            const group = groupsToRender.find((item) => item.id === effectiveGroupId);
-            if (
-              group &&
-              (await confirm({
-                title: 'Удалить группу?',
-                description: `Группа «${group.name}» будет удалена. Токены останутся в других группах; токены без других групп перейдут в «Избранное».`,
-                confirmLabel: 'Удалить группу',
-                variant: 'danger',
-              }))
-            ) {
-              deleteGroupMutation.mutate(group.id);
-            }
-          }}
-        >
-          <TrashIcon />
-        </Button>
-      ) : null}
-    </>
-  );
-
-  const content = (
-    <>
-      {error && !dialogOpen ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {error}
-        </div>
-      ) : null}
-
-      {watchlist.isPending ? <LoadingRows rows={5} /> : null}
-      {watchlist.isError ? (
-        <ErrorState
-          message={toRussianError(watchlist.error, 'Не удалось загрузить наблюдение')}
-          onRetry={() => void watchlist.refetch()}
-        />
-      ) : null}
-
-      {!watchlist.isPending && !watchlist.isError ? (
-        entries.length === 0 ? (
-          <Card>
-            <CardTitle>Список пуст</CardTitle>
-            <CardDescription>Найди токен по контракту и добавь его в группу.</CardDescription>
-            <Button className="mt-4" onClick={openAddToken}>
-              Новый актив
-            </Button>
-          </Card>
-        ) : (
-          <div className="space-y-2">
-            <div className="flex justify-end px-2.5">
-              <TokenMetricsHeader />
-            </div>
-            <div className="space-y-2">
-              {sortedEntries.map((entry) => {
-                return (
-                  <WatchlistTokenRow
-                    key={entry.id}
-                    entry={entry}
-                    canBuy={!entry.groupId || entry.groupId === defaultGroup?.id}
-                    onOpen={openDrawer}
-                    onBuy={buyEntry}
-                  />
-                );
-              })}
-            </div>
-          </div>
-        )
-      ) : null}
-
-      {watchlist.hasNextPage ? (
-        <div className="flex justify-center">
-          <Button
-            variant="secondary"
-            onClick={() => void watchlist.fetchNextPage()}
-            disabled={watchlist.isFetchingNextPage}
-          >
-            {watchlist.isFetchingNextPage ? 'Загружаю…' : 'Загрузить ещё'}
-          </Button>
-        </div>
-      ) : null}
-    </>
-  );
 
   const signalSortValue =
     sortKey === 'marketCap'
@@ -839,26 +628,7 @@ export function WatchlistPage({
 
   return (
     <>
-      {signal ? (
-        signalPage
-      ) : ui2 && embedded ? (
-        <TradingSectionLayout
-          pageTitle="Токены"
-          sectionTabs={sectionTabs}
-          headerActions={headerActions}
-          tabActions={tabActions}
-          filters={filterRow}
-        >
-          {content}
-        </TradingSectionLayout>
-      ) : (
-        <div className="space-y-4">
-          <PageHeader title={embedded ? 'Trading' : 'Токены'} actions={headerActions} />
-          <WorkspaceToolbar sectionTabs={sectionTabs} action={tabActions} />
-          <div className="flex flex-wrap items-center gap-2">{filterRow}</div>
-          {content}
-        </div>
-      )}
+      {signalPage}
 
       <TokenDrawer
         entry={drawerEntry}

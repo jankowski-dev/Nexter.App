@@ -1,5 +1,5 @@
 import { fetchReports, fetchTradeGroups, fetchTradingBots, fetchWatchlist } from '@/lib/api';
-import { fetchAllOrders } from '../orders/signal-orders-query';
+import { fetchAllOrders } from '@/lib/orders-query';
 import { fetchAllTransactions } from '../journal/signal-journal-query';
 import { fetchSandboxReplays, sandboxQueryKeys } from '../sandbox/sandbox-api';
 import { useQuery } from '@tanstack/react-query';

@@ -207,7 +207,7 @@ export function BotFormDrawer({
                   <PencilIcon className="h-4 w-4" />
                 </span>
                 <Input
-                  className="ui2-icon-input robot-input-with-icon"
+                  className="sig-icon-input robot-input-with-icon"
                   value={form.name}
                   onChange={(event) => setForm({ ...form, name: event.target.value })}
                   placeholder="Momentum BSC"
@@ -223,7 +223,7 @@ export function BotFormDrawer({
                   <OmIcon name="bolt" />
                 </span>
                 <Select
-                  className="ui2-icon-select robot-select-with-icon"
+                  className="sig-icon-select robot-select-with-icon"
                   value={form.strategyKey}
                   onChange={(event) => {
                     const template = templates.find((item) => item.key === event.target.value);
@@ -288,7 +288,7 @@ export function BotFormDrawer({
                 <SearchIcon className="h-4 w-4" />
               </span>
               <Input
-                className="ui2-icon-input robot-input-with-icon"
+                className="sig-icon-input robot-input-with-icon"
                 value={tokenSearch}
                 onChange={(event) => setTokenSearch(event.target.value)}
                 placeholder="Найти токен по тикеру или названию"
@@ -442,7 +442,7 @@ export function BotFormDrawer({
                   <OmIcon name="wallet" />
                 </span>
                 <Input
-                  className="ui2-icon-input robot-input-with-icon"
+                  className="sig-icon-input robot-input-with-icon"
                   aria-label="Бюджет, USD"
                   type="number"
                   min={100}
@@ -460,7 +460,7 @@ export function BotFormDrawer({
               <span className="robot-field-label">Макс. позиций</span>
               <span className="robot-field-control">
                 <Input
-                  className="ui2-unit-input robot-input-with-unit"
+                  className="sig-unit-input robot-input-with-unit"
                   type="number"
                   min={1}
                   max={20}
@@ -474,7 +474,7 @@ export function BotFormDrawer({
               <span className="robot-field-label">Размер позиции, %</span>
               <span className="robot-field-control">
                 <Input
-                  className="ui2-unit-input robot-input-with-unit"
+                  className="sig-unit-input robot-input-with-unit"
                   type="number"
                   min={1}
                   max={100}
@@ -488,7 +488,7 @@ export function BotFormDrawer({
               <span className="robot-field-label">Дневной лимит убытка, %</span>
               <span className="robot-field-control">
                 <Input
-                  className="ui2-unit-input robot-input-with-unit"
+                  className="sig-unit-input robot-input-with-unit"
                   type="number"
                   min={0}
                   max={100}
@@ -502,7 +502,7 @@ export function BotFormDrawer({
               <span className="robot-field-label">Пауза после сделки, мин</span>
               <span className="robot-field-control">
                 <Input
-                  className="ui2-unit-input robot-input-with-unit"
+                  className="sig-unit-input robot-input-with-unit"
                   type="number"
                   min={0}
                   max={1440}
@@ -516,7 +516,7 @@ export function BotFormDrawer({
               <span className="robot-field-label">Комиссия, bps</span>
               <span className="robot-field-control">
                 <Input
-                  className="ui2-unit-input robot-input-with-unit"
+                  className="sig-unit-input robot-input-with-unit"
                   type="number"
                   min={0}
                   max={500}
@@ -530,7 +530,7 @@ export function BotFormDrawer({
               <span className="robot-field-label">Проскальзывание, bps</span>
               <span className="robot-field-control">
                 <Input
-                  className="ui2-unit-input robot-input-with-unit"
+                  className="sig-unit-input robot-input-with-unit"
                   type="number"
                   min={0}
                   max={500}

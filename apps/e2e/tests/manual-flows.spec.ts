@@ -175,7 +175,7 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
   const basedRow = page.getByRole('button', { name: /ордера BASED/ });
   await basedRow.click();
   const basedOrder = page.getByRole('button', { name: 'Ордер BASED №1', exact: true });
-  // UI 2.0 order rows expose the sell action as «Закрыть» (opens the close-order drawer).
+  // Signal order rows expose the sell action as «Закрыть» (opens the close-order drawer).
   const sellOrderButton = basedOrder.getByRole('button', {
     name: 'Закрыть ордер BASED №1',
     exact: true,

@@ -1,13 +1,10 @@
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { toRussianError } from '@/lib/error-messages';
 import { useAutoDismissNotice } from '@/lib/use-auto-dismiss-notice';
-import { useSignalDesign } from '@/lib/design';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { BotStrategyTemplate, SandboxPreset, SandboxReplayDetail } from '@nexter/contracts';
-import { TradingSectionLayout } from '../trading/trading-section-layout';
 import { SignalIcon, SignalPageFrame } from '../trading/signal-trading-ui';
 import {
   useSandboxPresets,
@@ -35,7 +32,7 @@ import { SandboxV2Notice } from './sandbox-v2-ui';
 
 const EMPTY_TEMPLATES: BotStrategyTemplate[] = [];
 
-export function SandboxV2Page({ sectionTabs }: { sectionTabs?: ReactNode }) {
+export function SandboxV2Page() {
   const status = useSandboxStatus();
   const enabled = status.data?.enabled === true;
   const tokensQuery = useSandboxTokens(enabled);
@@ -56,7 +53,6 @@ export function SandboxV2Page({ sectionTabs }: { sectionTabs?: ReactNode }) {
   const [wizardStep, setWizardStep] = useState(1);
   const [wizardPreset, setWizardPreset] = useState<SandboxV2PresetLink | null>(null);
   const [flashNotice, setFlashNotice] = useState<string | null>(null);
-  const signal = useSignalDesign();
 
   useAutoDismissNotice(flashNotice, () => setFlashNotice(null), 8000);
 
@@ -94,7 +90,6 @@ export function SandboxV2Page({ sectionTabs }: { sectionTabs?: ReactNode }) {
     }
   }
 
-  const modeBadge = <Badge tone="info">historical-paper · виртуальные деньги</Badge>;
   const signalTitle: Record<SandboxV2Screen, string> = {
     journal: 'Песочница',
     library: 'Стратегии и пресеты',
@@ -159,29 +154,16 @@ export function SandboxV2Page({ sectionTabs }: { sectionTabs?: ReactNode }) {
         Журнал прогонов
       </button>
     ) : null;
-  const frame = (content: ReactNode) => {
-    if (signal) {
-      return (
-        <SignalPageFrame
-          active="sandbox"
-          title={signalTitle[screen]}
-          actions={signalActions ?? undefined}
-          tabs={sandboxSubTabs}
-        >
-          {content}
-        </SignalPageFrame>
-      );
-    }
-    return (
-      <TradingSectionLayout
-        pageTitle="Песочница"
-        sectionTabs={sectionTabs}
-        headerActions={modeBadge}
-      >
-        <div className="sandbox-v2-page">{content}</div>
-      </TradingSectionLayout>
-    );
-  };
+  const frame = (content: ReactNode) => (
+    <SignalPageFrame
+      active="sandbox"
+      title={signalTitle[screen]}
+      actions={signalActions ?? undefined}
+      tabs={sandboxSubTabs}
+    >
+      {content}
+    </SignalPageFrame>
+  );
 
   if (status.isPending) {
     return frame(<LoadingRows rows={4} />);
@@ -313,13 +295,10 @@ export function SandboxV2Page({ sectionTabs }: { sectionTabs?: ReactNode }) {
           </SandboxV2Notice>
         ) : null}
         <SandboxV2Journal
-          onNewReplay={openNewWizard}
           onOpenReplay={(replay) => {
             setFlashNotice(null);
             navigateScreen('report', replay.id);
           }}
-          onOpenTokens={() => openTokens('journal')}
-          onOpenLibrary={() => navigateScreen('library')}
         />
       </>
     );

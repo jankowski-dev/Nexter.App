@@ -1,4 +1,4 @@
-import { AuthBackdrop, AuthOrbit, BrandMark } from '@/app/auth-layout';
+import { AuthBackdrop, AuthOrbit, BrandMark } from '@/app/app-lock-visual';
 import { NexterLogo } from '@/components/nexter-logo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

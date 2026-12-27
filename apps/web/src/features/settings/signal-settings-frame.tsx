@@ -1,5 +1,4 @@
-import { useSignalDesign } from '@/lib/design';
-import { Link, Navigate } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
 export type SettingsSection =
@@ -312,11 +311,11 @@ function SettingsNavLink({
 /**
  * Scoped helpers for the ported mock classes:
  * - restores mock button styling that the mock base reset (button reset specificity) wins over,
- * - lets the mock heading win over the UI 2.0 #main h1 rule,
+ * - lets the mock heading win over the #main h1 rule,
  * - keeps the 21-item nav usable (sticky scroll on desktop, row on mobile).
  */
 const FRAME_CSS = `
-html[data-design='signal'][data-ui='v2'] #main .fa-page h1.display-title {
+html[data-design='signal'] #main .fa-page h1.display-title {
   color: var(--ink) !important;
   font-family: var(--font-display) !important;
   font-size: 29px !important;
@@ -602,7 +601,7 @@ export function SignalSettingsFrame({
   section,
   children,
 }: {
-  section: SettingsSection | 'hub';
+  section: SettingsSection;
   children: ReactNode;
 }) {
   const currentLabel = allItems.find((item) => item.section === section)?.label;
@@ -638,21 +637,15 @@ export function SignalSettingsFrame({
 }
 
 /**
- * Wraps a settings page in the Signal settings frame. Studio keeps the original
- * standalone page. `/settings` itself lands on Interface in Signal, matching the
- * approved Signal template.
+ * Wraps a settings page in the Signal settings frame. `/settings` itself lands on
+ * Interface, matching the approved Signal template.
  */
 export function SettingsRouteFrame({
   section,
   children,
 }: {
-  section: SettingsSection | 'hub';
+  section: SettingsSection;
   children: ReactNode;
 }) {
-  const signal = useSignalDesign();
-  if (!signal) return <>{children}</>;
-  if (section === 'hub') {
-    return <Navigate to="/settings/interface" replace />;
-  }
   return <SignalSettingsFrame section={section}>{children}</SignalSettingsFrame>;
 }

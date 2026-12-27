@@ -791,7 +791,7 @@ export function BotDetailDrawer({
         <div className="robot-foot">
           <Button
             variant="ghost"
-            className="ui2-danger-ghost robot-danger-button"
+            className="sig-danger-ghost robot-danger-button"
             onClick={() => onArchive(bot.id)}
             disabled={busy || positions.length > 0}
             title={positions.length > 0 ? 'Сначала закройте позиции' : undefined}

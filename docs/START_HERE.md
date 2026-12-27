@@ -10,9 +10,9 @@
 бумажные торговые роботы, независимая бумажная «Песочница» (Sandbox V2: исторические прогоны стратегий),
 личные финансы в BYN, задачи/заметки/привычки/секреты/файлы, уведомления/Viber-аудиозаметки, DeepSeek-настройки
 и Health-раздел «Здоровье» (`/health/nutrition`, флаг `HEALTH_ENABLED`, ADR 0114).
-UI на русском, основная навигация и заголовки разделов — на английском. Темы (ADR 0115): Signal (по умолчанию),
-Signal Dark, Studio; классические Light/Dark/Financial удалены. UI 2.0: Signal всегда UI 2.0, Studio — опционально;
-дизайн — только общие примитивы `components/ui/*` и `--nx-*` токены.
+UI на русском, основная навигация и заголовки разделов — на английском. Темы (ADR 0116): только Signal (по умолчанию)
+и Signal Dark; Studio, UI 2.0 и классические Light/Dark/Financial удалены. Дизайн — только общие примитивы `components/ui/*`
+и `--nx-*` токены.
 **Стек:** pnpm-монорепо, NestJS 11 + Fastify, PostgreSQL 17 + Drizzle, React 19 + Vite + TanStack, TypeScript strict.
 
 ## 2. Порядок чтения (обязательный минимум)
@@ -44,12 +44,12 @@ Signal Dark, Studio; классические Light/Dark/Financial удален�
 2. Для команды: задача в `docs/state/tasks/T-###-*.md` (шаблон `agents/templates/task.md`), ветка/worktree.
 3. Схема/контракты/архитектура/безопасность → сначала ADR (`agents/templates/adr.md`), затем код.
 4. Деньги — только `numeric`/decimal-строки; мутации — с аудитом; ledger append-only; UI-копия русская.
-5. Тесты: unit рядом с кодом, DB/e2e — в `apps/api/test` (нужен `NEXTER_TEST_DB=1` и локальный Postgres), Playwright — `apps/e2e` (30 спеков/44 теста; собирай `apps/web/dist` перед прогоном).
-6. Проверки: `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`,
+5. Тесты: unit рядом с кодом, DB/e2e — в `apps/api/test` (нужен `NEXTER_TEST_DB=1` и локальный Postgres), Playwright — `apps/e2e` (29 спеков/43 теста; собирай `apps/web/dist` перед прогоном).
+6. Проверки: `pnpm format:check`, `pnpm lint` (включая signal-only guard), `pnpm typecheck`, `pnpm test`, `pnpm build`,
    плюс `pnpm docs:check` и `pnpm team:check` при изменении документации/команды.
 7. Документы: обнови `docs/state/CURRENT.md` (если изменилось текущее состояние), запись в
    `docs/journal/YYYY-MM.md`, ADR/spec-статус; старое — в `docs/archive/`, не удаляй безвозвратно.
-8. Health-фича (`HEALTH_ENABLED`) и UI 2.0/темы — см. ADR 0114/0115; legacy Studio-ветки и security-гейты не ослаблять.
+8. Health-фича (`HEALTH_ENABLED`) и Signal-темы — см. ADR 0114/0116; UI 2.0/Studio удалены, signal-only guard и security-гейты не ослаблять.
 
 ## 5. Что читать под конкретный тип задачи
 
@@ -61,7 +61,7 @@ Signal Dark, Studio; классические Light/Dark/Financial удален�
 | Боты/стратегии/песочница    | `docs/reference/TRADING_BOTS.md`, `docs/runbooks/sandbox.md`, `packages/strategies/README.md`, `packages/sandbox-core/README.md`     |
 | Финансы/задачи/заметки/сейф | `docs/reference/ARCHITECTURE.md` §8–10, `docs/reference/DATA_MODEL.md`                                                               |
 | Здоровье (Health)           | ADR 0114, `docs/reference/{API,DATA_MODEL,SECURITY,OPERATIONS}.md`, `docs/runbooks/railway.md`                                       |
-| UI 2.0 / темы / дизайн      | ADR 0115, `apps/web/AGENTS.md`, `docs/state/CURRENT.md` §3; историческая справка — `docs/archive/context-2026-12-26/ui-kit-rules.md` |
+| Signal-темы / дизайн        | ADR 0116, `apps/web/AGENTS.md`, `docs/state/CURRENT.md` §3; историческая справка — `docs/archive/context-2026-12-26/ui-kit-rules.md` |
 | Эксплуатация/деплой/бэкапы  | `docs/reference/OPERATIONS.md`, `docs/runbooks/{operations,railway,restore,security-incident}.md`                                    |
 | Документация/команда        | `docs/DOCS_SYSTEM.md`, `agents/README.md`, `agents/PROTOCOL.md`, `agents/BOOTSTRAP.md`                                               |
 | Контекст и границы          | `docs/agent/CONTEXT_MANIFEST.md` — что читать обязательно, как добирать контекст, известные пробелы                                  |

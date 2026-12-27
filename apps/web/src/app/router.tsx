@@ -30,7 +30,6 @@ import { AuditSettingsPage } from '@/features/settings/audit-settings-page';
 import { DataQualityPage } from '@/features/settings/data-quality-page';
 import { InterfaceSettingsPage } from '@/features/settings/interface-settings-page';
 import { SecuritySettingsPage } from '@/features/settings/security-settings-page';
-import { SettingsPage } from '@/features/settings/settings-page';
 import { SettingsRouteFrame } from '@/features/settings/signal-settings-frame';
 import { SystemStatusPage } from '@/features/settings/system-status-page';
 import { Button } from '@/components/ui/button';
@@ -398,11 +397,9 @@ const swapRoute = createRoute({
 const settingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings',
-  component: () => (
-    <SettingsRouteFrame section="hub">
-      <SettingsPage />
-    </SettingsRouteFrame>
-  ),
+  beforeLoad: () => {
+    throw redirect({ to: '/settings/interface' });
+  },
 });
 
 const securitySettingsRoute = createRoute({

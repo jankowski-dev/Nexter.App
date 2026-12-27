@@ -57,14 +57,14 @@ describe('TokensSettingsView', () => {
     );
 
     expect(html).toContain('Токены');
-    expect(html).toContain('Группа для покупки');
-    expect(html).toContain('Группа для роботов');
+    expect(html).toContain('aria-label="Группа для покупки"');
+    expect(html).toContain('aria-label="Группа для роботов"');
     expect(html).toContain('По умолчанию (Избранное)');
     expect(html).toContain('Роботы');
     expect(html).toContain('Наблюдение');
   });
 
-  it('reflects a selected custom group in the select value', () => {
+  it('reflects a selected custom group in the select', () => {
     const selectedId = groups[0].id;
     const html = renderToStaticMarkup(
       <TokensSettingsView
@@ -79,8 +79,7 @@ describe('TokensSettingsView', () => {
       />,
     );
 
-    // The id appears once as the option value and once as the selected select value.
-    const occurrences = html.split(`value="${selectedId}"`).length - 1;
-    expect(occurrences).toBe(2);
+    expect(html).toContain(`value="${selectedId}"`);
+    expect(html).toContain('selected=""');
   });
 });

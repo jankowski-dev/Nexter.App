@@ -23,34 +23,19 @@ describe('SegmentedControl variants', () => {
     expect(html).not.toContain('rounded-xl border-zinc-200 bg-zinc-50');
   });
 
-  it('renders a studio pill group', () => {
+  it('renders a rose active tone for the falling market filter', () => {
     const html = renderToStaticMarkup(
       <SegmentedControl
         value="a"
         options={options}
         onChange={() => undefined}
         ariaLabel="Filters"
-        variant="studio"
-      />,
-    );
-    expect(html).toContain('rounded-full');
-    expect(html).toContain('bg-[#f1edff]');
-  });
-
-  it('renders a red active tone for the falling market filter', () => {
-    const html = renderToStaticMarkup(
-      <SegmentedControl
-        value="a"
-        options={options}
-        onChange={() => undefined}
-        ariaLabel="Filters"
-        variant="studio"
         tone="rose"
       />,
     );
-    expect(html).toContain('bg-negative-soft');
-    expect(html).toContain('text-negative');
-    expect(html).not.toContain('bg-[#f1edff]');
+    expect(html).toContain('bg-rose-50');
+    expect(html).toContain('text-rose-700');
+    expect(html).not.toContain('bg-emerald-50');
   });
 
   it('marks a danger-tone option and applies the danger active state', () => {
@@ -71,7 +56,7 @@ describe('SegmentedControl variants', () => {
     expect(html).toContain('text-rose-700');
   });
 
-  it('renders the default pill group outside Studio', () => {
+  it('renders the default pill group', () => {
     const html = renderToStaticMarkup(
       <SegmentedControl
         value="a"

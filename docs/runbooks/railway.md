@@ -25,7 +25,7 @@ verifyWith:
 - Variables: `NODE_ENV=production`, `DATABASE_URL` (роль `nexter_app`), `MIGRATION_DATABASE_URL` (owner/DDL),
   `APP_URL=https://<domain>`, `SETUP_TOKEN`, `AUTH_ENCRYPTION_KEY` (32 байта base64 или 64 hex),
   `ENABLE_DOCS=false`, `TRUST_PROXY` (для Railway — `1` или точный CIDR; `true` в production запрещён),
-  опционально `SENTRY_DSN`; feature flags по `docs/reference/OPERATIONS.md` (`HEALTH_ENABLED`, `UI_V2_ENABLED`, swap/reconciler и т.д.).
+  опционально `SENTRY_DSN`; feature flags по `docs/reference/OPERATIONS.md` (`HEALTH_ENABLED`, swap/reconciler и т.д.).
 - `WEB_DIST_PATH` уже задан в Dockerfile — не переопределять вручную.
 - Watch patterns (railway.json): `apps/api/**`, `apps/web/**`, `packages/**`, `Dockerfile`, lock/workspace-файлы,
   `railway.json`. Frontend-only изменения требуют пересборки образа API (шаблоны отслеживают `apps/web/**`).
@@ -40,8 +40,8 @@ verifyWith:
 5. Проверить production (read-only):
    - `GET /health` → 200 `status: ok` (для браузерного HTML `Accept: text/html` — 302 на `/health/nutrition`);
    - `GET /ready` → 200 `database: ok`;
-   - `GET /ui-config.js` и `/theme.js` → 200 `Cache-Control: no-store`, актуальные флаги UI 2.0/Health
-     (Signal всегда UI 2.0; Studio зависит от `UI_V2_ENABLED`; `HEALTH_ENABLED=false` → data-API 404 `HEALTH_DISABLED`);
+   - `GET /ui-config.js` и `/theme.js` → 200 `Cache-Control: no-store`; `/ui-config.js` содержит только `__NEXTER_HEALTH_ENABLED__`
+     (`HEALTH_ENABLED=false` → data-API 404 `HEALTH_DISABLED`), `/theme.js` — Signal/Signal Dark pre-paint;
    - `/login` содержит актуальные `assets/index-*.js|css`; ассеты отдаются 200 `immutable`;
    - deep links (`/login`, `/dashboard`, `/trading`, `/trading/tokens`, `/trading/orders`, `/trading/journal`, `/trading/statistics`, `/trading/robots`, `/trading/sandbox`, `/import`, `/finance`, `/workspace/tasks`, `/settings/interface`, `/health/nutrition`) → 200 SPA;
    - неавторизованные `/api/v1/settings`, `/api/v1/dashboard/summary` (и др. приватные) → 401;
@@ -95,7 +95,7 @@ verifyWith:
 
 - Аварийные рычаги: `SWAP_KILL_SWITCH=true`, `SWAP_EXECUTION_ENABLED=false`, `SWAP_ETHEREUM_EXECUTION_ENABLED=false`;
   дождаться завершения/учёта активных ордеров.
-- UI: выключить `UI_V2_ENABLED=false` (restart/redeploy) или переключить тему/интерфейс; для Health — `HEALTH_ENABLED=false`.
+- UI: Signal-темы code-only (rollback = предыдущий deployment); для Health — `HEALTH_ENABLED=false`.
 - Полный откат образа: redeploy предыдущего Railway deployment id (зафиксирован в `docs/state/CURRENT.md`/журнале).
 - БД: при аддитивной миграции — forward fix/оставить новые объекты; restore/PITR — только при destructive-инциденте
   (`docs/runbooks/restore.md`). После отката: `/ready`, вход/2FA, ключевые страницы; сохранить логи и SHA неудачного деплоя.

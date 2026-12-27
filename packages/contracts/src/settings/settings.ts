@@ -82,7 +82,6 @@ export const settingsSchema = settingsInputSchema.extend({
   baseCurrency: z.string(),
   displayCurrency: z.string(),
   taxMethod: z.string(),
-  uiV2Enabled: z.boolean(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

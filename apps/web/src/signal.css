@@ -1,6 +1,6 @@
 /* ============================================================
-   Nexter Signal theme — UI 2.0 token remap + Signal shell
-   Scoped to html[data-design='signal']; Studio stays untouched.
+   Nexter Signal theme — Signal shared token remap + Signal shell
+   Scoped to html[data-design='signal'].
    ============================================================ */
 
 html[data-design='signal'] {
@@ -598,12 +598,12 @@ html[data-design='signal'] .notifications-panel .ui-card {
 }
 
 /* ============================================================
-   Signal page semantics — UI 2.0 tokens remapped to Airy Signal
+   Signal page semantics — Signal shared tokens remapped to Airy Signal
    ============================================================ */
 
-html[data-design='signal'][data-ui='v2']:is(
-    [data-ui-scope='settings-workspace'],
-    [data-ui-scope='trading-finance']
+html[data-design='signal']:is(
+    [data-page-scope='settings-workspace'],
+    [data-page-scope='trading-finance']
   )
   #main
   h1 {
@@ -614,16 +614,16 @@ html[data-design='signal'][data-ui='v2']:is(
   letter-spacing: -0.03em !important;
 }
 
-html[data-design='signal'][data-ui='v2']:is(
-    [data-ui-scope='settings-workspace'],
-    [data-ui-scope='trading-finance']
+html[data-design='signal']:is(
+    [data-page-scope='settings-workspace'],
+    [data-page-scope='trading-finance']
   )
   #main
   .ui-card
   .ui-card-title,
-html[data-design='signal'][data-ui='v2']:is(
-    [data-ui-scope='settings-workspace'],
-    [data-ui-scope='trading-finance']
+html[data-design='signal']:is(
+    [data-page-scope='settings-workspace'],
+    [data-page-scope='trading-finance']
   )
   #main
   .ui-card
@@ -633,9 +633,9 @@ html[data-design='signal'][data-ui='v2']:is(
   letter-spacing: -0.01em !important;
 }
 
-html[data-design='signal'][data-ui='v2']:is(
-    [data-ui-scope='settings-workspace'],
-    [data-ui-scope='trading-finance']
+html[data-design='signal']:is(
+    [data-page-scope='settings-workspace'],
+    [data-page-scope='trading-finance']
   )
   #main
   .ui-card {
@@ -645,9 +645,9 @@ html[data-design='signal'][data-ui='v2']:is(
   box-shadow: var(--nx-shadow-card) !important;
 }
 
-html[data-design='signal'][data-ui='v2']:is(
-    [data-ui-scope='settings-workspace'],
-    [data-ui-scope='trading-finance']
+html[data-design='signal']:is(
+    [data-page-scope='settings-workspace'],
+    [data-page-scope='trading-finance']
   )
   #main
   .ui-card:hover {
@@ -655,9 +655,9 @@ html[data-design='signal'][data-ui='v2']:is(
 }
 
 /* Buttons — cobalt primary, quiet secondary */
-html[data-design='signal'][data-ui='v2']:is(
-    [data-ui-scope='settings-workspace'],
-    [data-ui-scope='trading-finance']
+html[data-design='signal']:is(
+    [data-page-scope='settings-workspace'],
+    [data-page-scope='trading-finance']
   )
   :is(#main, .drawer-panel, .ui-confirm-panel)
   .ui-button {
@@ -666,9 +666,9 @@ html[data-design='signal'][data-ui='v2']:is(
   font-weight: var(--nx-fw-medium) !important;
 }
 
-html[data-design='signal'][data-ui='v2']:is(
-    [data-ui-scope='settings-workspace'],
-    [data-ui-scope='trading-finance']
+html[data-design='signal']:is(
+    [data-page-scope='settings-workspace'],
+    [data-page-scope='trading-finance']
   )
   :is(#main, .drawer-panel, .ui-confirm-panel)
   .ui-button[data-variant='primary'] {
@@ -678,9 +678,9 @@ html[data-design='signal'][data-ui='v2']:is(
   box-shadow: 0 10px 24px -18px color-mix(in srgb, var(--nx-primary) 80%, transparent) !important;
 }
 
-html[data-design='signal'][data-ui='v2']:is(
-    [data-ui-scope='settings-workspace'],
-    [data-ui-scope='trading-finance']
+html[data-design='signal']:is(
+    [data-page-scope='settings-workspace'],
+    [data-page-scope='trading-finance']
   )
   :is(#main, .drawer-panel, .ui-confirm-panel)
   .ui-button[data-variant='primary']:hover:not(:disabled) {
@@ -688,9 +688,9 @@ html[data-design='signal'][data-ui='v2']:is(
   background: var(--nx-primary-hover) !important;
 }
 
-html[data-design='signal'][data-ui='v2']:is(
-    [data-ui-scope='settings-workspace'],
-    [data-ui-scope='trading-finance']
+html[data-design='signal']:is(
+    [data-page-scope='settings-workspace'],
+    [data-page-scope='trading-finance']
   )
   :is(#main, .drawer-panel, .ui-confirm-panel)
   .ui-button[data-variant='secondary'] {
@@ -699,9 +699,9 @@ html[data-design='signal'][data-ui='v2']:is(
   color: var(--nx-text-2) !important;
 }
 
-html[data-design='signal'][data-ui='v2']:is(
-    [data-ui-scope='settings-workspace'],
-    [data-ui-scope='trading-finance']
+html[data-design='signal']:is(
+    [data-page-scope='settings-workspace'],
+    [data-page-scope='trading-finance']
   )
   :is(#main, .drawer-panel, .ui-confirm-panel)
   .ui-button[data-variant='secondary']:hover:not(:disabled) {
@@ -711,9 +711,9 @@ html[data-design='signal'][data-ui='v2']:is(
 }
 
 /* Underline tabs */
-html[data-design='signal'][data-ui='v2']:is(
-    [data-ui-scope='settings-workspace'],
-    [data-ui-scope='trading-finance']
+html[data-design='signal']:is(
+    [data-page-scope='settings-workspace'],
+    [data-page-scope='trading-finance']
   )
   :is(#main, .drawer-panel)
   .ui-tabs {
@@ -721,9 +721,9 @@ html[data-design='signal'][data-ui='v2']:is(
   border-bottom-color: var(--nx-border) !important;
 }
 
-html[data-design='signal'][data-ui='v2']:is(
-    [data-ui-scope='settings-workspace'],
-    [data-ui-scope='trading-finance']
+html[data-design='signal']:is(
+    [data-page-scope='settings-workspace'],
+    [data-page-scope='trading-finance']
   )
   :is(#main, .drawer-panel)
   .ui-tab {
@@ -734,24 +734,24 @@ html[data-design='signal'][data-ui='v2']:is(
   font-weight: var(--nx-fw-regular) !important;
 }
 
-html[data-design='signal'][data-ui='v2']:is(
-    [data-ui-scope='settings-workspace'],
-    [data-ui-scope='trading-finance']
+html[data-design='signal']:is(
+    [data-page-scope='settings-workspace'],
+    [data-page-scope='trading-finance']
   )
   :is(#main, .drawer-panel)
   .ui-tab:hover {
   color: var(--nx-text) !important;
 }
 
-html[data-design='signal'][data-ui='v2']:is(
-    [data-ui-scope='settings-workspace'],
-    [data-ui-scope='trading-finance']
+html[data-design='signal']:is(
+    [data-page-scope='settings-workspace'],
+    [data-page-scope='trading-finance']
   )
   :is(#main, .drawer-panel)
   .ui-tab[aria-selected='true'],
-html[data-design='signal'][data-ui='v2']:is(
-    [data-ui-scope='settings-workspace'],
-    [data-ui-scope='trading-finance']
+html[data-design='signal']:is(
+    [data-page-scope='settings-workspace'],
+    [data-page-scope='trading-finance']
   )
   :is(#main, .drawer-panel)
   .ui-tab--active {
@@ -761,41 +761,10 @@ html[data-design='signal'][data-ui='v2']:is(
 }
 
 /* Soft-blue borderless fields */
-html[data-design='signal'][data-ui='v2']:is(
-    [data-ui-scope='settings-workspace'],
-    [data-ui-scope='trading-finance']
-  )
-  :is(#main, .drawer-panel, .ui-confirm-panel)
-  :is(
-    .ui-input:not(.ui2-borderless-input),
-    .ui-textarea:not(.ui2-borderless-textarea),
-    .ui-select-trigger,
-    .ui-select-native
-  ) {
-  border-color: transparent !important;
-  border-radius: var(--nx-radius-md) !important;
-  background: var(--signal-field) !important;
-  box-shadow: none !important;
-}
 
-html[data-design='signal'][data-ui='v2']:is(
-    [data-ui-scope='settings-workspace'],
-    [data-ui-scope='trading-finance']
-  )
-  :is(#main, .drawer-panel, .ui-confirm-panel)
-  :is(
-    .ui-input:not(.ui2-borderless-input),
-    .ui-textarea:not(.ui2-borderless-textarea),
-    .ui-select-trigger,
-    .ui-select-native
-  ):hover:not(:disabled) {
-  border-color: transparent !important;
-  background: var(--signal-field-hover) !important;
-}
-
-html[data-design='signal'][data-ui='v2']:is(
-    [data-ui-scope='settings-workspace'],
-    [data-ui-scope='trading-finance']
+html[data-design='signal']:is(
+    [data-page-scope='settings-workspace'],
+    [data-page-scope='trading-finance']
   )
   :is(#main, .drawer-panel, .ui-confirm-panel)
   .ui-select:hover
@@ -804,21 +773,9 @@ html[data-design='signal'][data-ui='v2']:is(
   background: var(--signal-field-hover) !important;
 }
 
-html[data-design='signal'][data-ui='v2']:is(
-    [data-ui-scope='settings-workspace'],
-    [data-ui-scope='trading-finance']
-  )
-  :is(#main, .drawer-panel, .ui-confirm-panel)
-  .ui-input:not(.ui2-borderless-input):focus,
-html[data-design='signal'][data-ui='v2']:is(
-    [data-ui-scope='settings-workspace'],
-    [data-ui-scope='trading-finance']
-  )
-  :is(#main, .drawer-panel, .ui-confirm-panel)
-  .ui-textarea:not(.ui2-borderless-textarea):focus,
-html[data-design='signal'][data-ui='v2']:is(
-    [data-ui-scope='settings-workspace'],
-    [data-ui-scope='trading-finance']
+html[data-design='signal']:is(
+    [data-page-scope='settings-workspace'],
+    [data-page-scope='trading-finance']
   )
   :is(#main, .drawer-panel, .ui-confirm-panel)
   .ui-select:focus-within
@@ -828,54 +785,7 @@ html[data-design='signal'][data-ui='v2']:is(
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--nx-primary) 14%, transparent) !important;
 }
 
-html[data-design='signal'][data-ui='v2']:is(
-    [data-ui-scope='settings-workspace'],
-    [data-ui-scope='trading-finance']
-  )
-  :is(#main, .drawer-panel, .ui-confirm-panel)
-  .ui-input:not(.ui2-borderless-input):disabled,
-html[data-design='signal'][data-ui='v2']:is(
-    [data-ui-scope='settings-workspace'],
-    [data-ui-scope='trading-finance']
-  )
-  :is(#main, .drawer-panel, .ui-confirm-panel)
-  .ui-textarea:not(.ui2-borderless-textarea):disabled {
-  border-color: transparent !important;
-  background: var(--nx-surface-2) !important;
-  box-shadow: none !important;
-}
-
 /* Finance page variables follow Signal tokens (light & dark) */
-html[data-design='signal'] .finance-workspace {
-  --ink: var(--nx-text);
-  --ink-2: var(--nx-text-2);
-  --muted: var(--nx-text-3);
-  --soft: var(--nx-text-3);
-  --line: var(--nx-border);
-  --line-soft: var(--nx-surface-2);
-  --bg: var(--nx-bg);
-  --card: var(--nx-surface);
-  --violet: var(--nx-primary);
-  --violet-2: var(--nx-primary-hover);
-  --violet-deep: var(--nx-primary-strong);
-  --violet-soft: var(--nx-primary-soft);
-  --violet-border: var(--nx-primary-border);
-  --green: var(--nx-success-strong);
-  --green-soft: var(--nx-success-soft);
-  --rose: var(--nx-danger);
-  --rose-soft: var(--nx-danger-soft);
-  --sky: var(--nx-primary);
-  --sky-soft: var(--nx-primary-soft);
-  --amber: var(--nx-warning);
-  --amber-soft: var(--nx-warning-soft);
-  --font: var(--nx-font-sans);
-  --shadow: var(--nx-shadow-card);
-  --fw-chart-grid: var(--nx-chart-grid);
-  --fw-chart-line: var(--nx-border-strong);
-  --fw-chart-axis: var(--nx-chart-axis);
-  --fw-chart-select: var(--nx-primary-soft);
-  --fw-axis-strong: var(--nx-text);
-}
 
 /* ============================================================
    Signal responsive & reduced motion

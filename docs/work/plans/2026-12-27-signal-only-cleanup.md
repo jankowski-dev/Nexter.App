@@ -1,7 +1,7 @@
 ---
 id: signal-only-cleanup-2026-12-27
 type: plan
-status: proposed
+status: in_progress
 date: 2026-12-27
 owner: team-lead
 spec: null
@@ -12,7 +12,7 @@ tags: [frontend, design, cleanup, signal, themes, ui2, legacy]
 
 # План: Signal-only — полная чистка Studio, legacy-дизайнов и UI 2.0
 
-> Статус: **proposed** (подготовлен 2026-12-27, ждёт решения владельца).
+> Статус: **in_progress** — T-028…T-033 выполнены, T-034 `in_review` (локальные гейты PASS, Playwright 43/43; production deploy ожидает явного одобрения владельца).
 > Цель владельца: оставить только **Signal (светлая)** и **Signal Dark**; Studio, классические темы, UI 2.0 и весь связанный мёртвый код/CSS удалить.
 > Правила: `agents/PROTOCOL.md`, `docs/DOCS_SYSTEM.md`, `AGENTS.md`. Каждая фаза — отдельная задача с AC/проверками; без изменения бизнес-логики, API-данных, схемы БД и миграций.
 

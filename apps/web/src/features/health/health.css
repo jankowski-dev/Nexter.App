@@ -1,6 +1,5 @@
 /* ============================================================
-   Health section — UI Kit 2.0 semantic tokens with local
-   fallbacks so Studio legacy (no --nx-* layer) still renders.
+   Health section — semantic tokens with local fallbacks.
    Scoped under .health-page / .health-drawer / .health-notice.
    ============================================================ */
 
@@ -154,7 +153,7 @@
   margin-left: auto;
 }
 
-/* Studio legacy fallback for underline Tabs when UI 2.0 scope is off */
+/* Underline tabs fallback */
 .health-page .ui-tabs {
   display: flex;
   flex-wrap: wrap;

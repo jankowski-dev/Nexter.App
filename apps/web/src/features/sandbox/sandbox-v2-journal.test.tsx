@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query';
 import type {
   BotStrategiesResponse,
-  SandboxPresetListResponse,
   SandboxReplayDetail,
   SandboxReplayListResponse,
   SandboxTokensResponse,
@@ -13,14 +12,12 @@ import type {
 vi.mock('./sandbox-hooks', () => ({
   useSandboxReplays: vi.fn(),
   useSandboxTokens: vi.fn(),
-  useSandboxPresets: vi.fn(),
   useUpdateSandboxReplay: vi.fn(),
   useSandboxStrategies: vi.fn(),
 }));
 
 import { SandboxV2Journal } from './sandbox-v2-journal';
 import {
-  useSandboxPresets,
   useSandboxReplays,
   useSandboxStrategies,
   useSandboxTokens,
@@ -30,7 +27,6 @@ import { sandboxReplaySummaryFixture, sandboxTokenId } from './sandbox-test-fixt
 
 const mockedReplays = vi.mocked(useSandboxReplays);
 const mockedTokens = vi.mocked(useSandboxTokens);
-const mockedPresets = vi.mocked(useSandboxPresets);
 const mockedUpdate = vi.mocked(useUpdateSandboxReplay);
 const mockedStrategies = vi.mocked(useSandboxStrategies);
 
@@ -70,15 +66,6 @@ function tokensResult(): UseQueryResult<SandboxTokensResponse, Error> {
     refetch: vi.fn(),
   } as unknown as UseQueryResult<SandboxTokensResponse, Error>;
 }
-function presetsResult(): UseQueryResult<SandboxPresetListResponse, Error> {
-  return {
-    isPending: false,
-    isError: false,
-    data: { presets: [] },
-    error: null,
-    refetch: vi.fn(),
-  } as unknown as UseQueryResult<SandboxPresetListResponse, Error>;
-}
 function strategiesResult(): UseQueryResult<BotStrategiesResponse, Error> {
   return {
     isPending: false,
@@ -105,20 +92,12 @@ function strategiesResult(): UseQueryResult<BotStrategiesResponse, Error> {
 }
 
 function renderJournal(): string {
-  return renderToStaticMarkup(
-    <SandboxV2Journal
-      onNewReplay={vi.fn()}
-      onOpenReplay={vi.fn()}
-      onOpenTokens={vi.fn()}
-      onOpenLibrary={vi.fn()}
-    />,
-  );
+  return renderToStaticMarkup(<SandboxV2Journal onOpenReplay={vi.fn()} />);
 }
 
 beforeEach(() => {
   mockedReplays.mockReturnValue(replaysResult());
   mockedTokens.mockReturnValue(tokensResult());
-  mockedPresets.mockReturnValue(presetsResult());
   mockedStrategies.mockReturnValue(strategiesResult());
   mockedUpdate.mockReturnValue({
     isPending: false,

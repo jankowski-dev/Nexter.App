@@ -2,7 +2,7 @@
 
 > Сгенерировано `pnpm docs:index`. Правила и шаблон — `docs/adr/README.md` и `agents/templates/adr.md`.
 
-Всего ADR: 114.
+Всего ADR: 115.
 
 | ADR | Название | Статус |
 |---|---|---|
@@ -120,3 +120,4 @@
 | [0113](0113-overview-visibility-and-capital-accounts.md) | Overview position visibility and capital account selection | — |
 | [0114](0114-health-section.md) | Health section data backend (Airy Signal «Здоровье») | — |
 | [0115](0115-signal-theme.md) | 0115 — Signal as the primary theme (Studio kept, legacy themes removed) | — |
+| [0116](0116-signal-only-themes-remove-ui2-legacy.md) | Signal and Signal Dark only; remove Studio and UI 2.0 legacy | accepted |

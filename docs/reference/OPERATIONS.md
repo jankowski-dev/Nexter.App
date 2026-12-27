@@ -60,7 +60,6 @@ verifyWith:
 | `VIBER_CAPITAL_ALERTS_ENABLED`, `VIBER_CAPITAL_ALERTS_DRY_RUN`                                  | Капитал-алерты                                              |
 | `BOT_API_TOKEN`                                                                                 | Server-to-server токен для `/bot/*`                         |
 | `DEEPSEEK_BASE_URL`                                                                             | Опциональный base URL DeepSeek                              |
-| `UI_V2_ENABLED`                                                                                 | UI 2.0 для Studio (default `true`; kill switch)             |
 | `HEALTH_ENABLED`                                                                                | Раздел «Здоровье» `/api/v1/health/*` (default `false`)      |
 | `VERSION`                                                                                       | Версия в `/health` (default `0.1.0`)                        |
 | `BACKUP_ENCRYPTION_KEY`                                                                         | Только backup/restore-скрипты; не в API                     |
@@ -97,7 +96,7 @@ verifyWith:
 ## 5. Мониторинг и диагностика
 
 - `/health` (liveness; JSON для probe, `Accept: text/html` → 302 `/health/nutrition`), `/ready` (DB readiness).
-- `/ui-config.js` и `/theme.js` — `no-store`, проверять флаги `UI_V2_ENABLED`/`HEALTH_ENABLED` (pre-paint).
+- `/ui-config.js` и `/theme.js` — `no-store`; `/ui-config.js` содержит только `__NEXTER_HEALTH_ENABLED__`, `theme.js` выставляет Signal/Signal Dark до отрисовки.
 - Логи — pino JSON (без query и секретов); искать `status=5xx`, `auth.rate_limited`, `SWAP_*`, `IMPORT_*`, `HEALTH_*`.
 - Sentry — 5xx/неожиданные ошибки API (секреты редактируются; веб Sentry не отправляет).
 - Внутренние экраны: `/settings/audit`, `/settings/data-quality`, `/settings/system-status`.
@@ -118,7 +117,6 @@ verifyWith:
 | `PORTFOLIO_SNAPSHOTS_ENABLED=false`                          | Остановить снапшоты                                                             |
 | `BOT_RUNNER_ENABLED=false`                                   | Остановить тики бумажных роботов (данные сохраняются)                           |
 | `SANDBOX_ENABLED=false`                                      | Скрыть/остановить песочницу                                                     |
-| `UI_V2_ENABLED=false`                                        | Kill switch UI 2.0 для Studio (Signal всегда UI 2.0)                            |
 | `HEALTH_ENABLED=false`                                       | Скрыть «Здоровье»; data-API `/api/v1/health/*` → 404; `/health/status` доступен |
 
 ## 7. Мониторинг-чеклист и эксплуатационные ограничения

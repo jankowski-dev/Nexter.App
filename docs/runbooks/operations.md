@@ -16,7 +16,7 @@ verifyWith:
 ## Daily
 
 - `GET /health` (JSON; браузерный HTML → 302 `/health/nutrition`) и `GET /ready` → 200; Railway deployment `SUCCESS`, без crash loop.
-- `/ui-config.js` и `/theme.js` — 200 `no-store`; сверить флаги `UI_V2_ENABLED`/`HEALTH_ENABLED` (Signal всегда UI 2.0; Studio зависит от kill switch).
+- `/ui-config.js` и `/theme.js` — 200 `no-store`; `/ui-config.js` содержит только `__NEXTER_HEALTH_ENABLED__`, `theme.js` выставляет Signal/Signal Dark до отрисовки.
 - Sentry: новые 5xx/auth-аномалии; логи API: `auth.rate_limited`, `HEALTH_*`, ошибки импорта, 5xx.
 - Подтвердить свежий ежедневный шифрованный бэкап в R2 (размер/дата правдоподобны).
 - `/settings/data-quality`: без всплесков `negative_balances`, `unverified_assets`, `missing_gas`.

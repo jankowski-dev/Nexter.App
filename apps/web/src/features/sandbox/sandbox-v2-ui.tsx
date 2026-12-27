@@ -109,7 +109,7 @@ export function SandboxV2ParamFields({
           ) : (
             <span className="sandbox-v2-field-control">
               <Input
-                className={field.unit ? 'ui2-unit-input' : undefined}
+                className={field.unit ? 'sig-unit-input' : undefined}
                 type="number"
                 inputMode={field.integer ? 'numeric' : 'decimal'}
                 min={field.min}

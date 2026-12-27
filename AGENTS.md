@@ -15,8 +15,8 @@
 личные финансы BYN (счета, капитал-аккаунты, статистика) с курсами НБРБ, задачи/заметки/привычки/сейф/файлы,
 уведомления/Viber-аудиозаметки, DeepSeek-настройки, Health-раздел «Здоровье» (`/health/nutrition`; флаг `HEALTH_ENABLED`, ADR 0114).
 UI на русском; первичная навигация и заголовки разделов — на английском; базовая крипто-валюта — USD.
-Темы (ADR 0115): Signal (по умолчанию), Signal Dark, Studio; классические Light/Dark/Financial удалены.
-UI 2.0: Signal всегда UI 2.0; Studio — опционально (kill switch `UI_V2_ENABLED`). Дизайн — только общие примитивы
+Темы (ADR 0116): только Signal (по умолчанию, светлая) и Signal Dark; Studio, UI 2.0 и классические
+Light/Dark/Financial удалены (legacy-значения `nexter-theme` мигрируют в `theme.js`). Дизайн — только общие примитивы
 `apps/web/src/components/ui/*` и семантические `--nx-*` токены, без самодельных контролов
 (историческая справка — `docs/archive/context-2026-12-26/ui-kit-rules.md`).
 Стек: pnpm-монорепо, NestJS 11 + Fastify, PostgreSQL 17 + Drizzle, React 19 + Vite + TanStack, TypeScript strict.
@@ -58,8 +58,8 @@ UI 2.0: Signal всегда UI 2.0; Studio — опционально (kill swit
 
 ```text
 apps/api                NestJS/Fastify API + раздача SPA; 24 модуля в src/modules (health + health-data)
-apps/web                React 19 + Vite + TanStack; 24 feature-каталога, темы Signal/Signal Dark/Studio
-apps/e2e                Playwright acceptance tests (30 спеков, ~44 теста)
+apps/web                React 19 + Vite + TanStack; 23 feature-каталога, темы Signal/Signal Dark
+apps/e2e                Playwright acceptance tests (29 спеков, 43 теста)
 packages/contracts      общие Zod-схемы и типы API/web (доменные подпапки)
 packages/db             Drizzle-схема (16 доменных файлов, 87 таблиц), 68 миграций, backup/restore/provision
 packages/config         корневой env-лоадер
@@ -79,7 +79,7 @@ $PNPM install
 $PNPM dev                 # build:packages + dev всех пакетов
 $PNPM build
 $PNPM typecheck
-$PNPM lint
+$PNPM lint                # eslint + boundaries self-test + signal-only guard
 $PNPM test
 $PNPM format:check
 $PNPM db:generate

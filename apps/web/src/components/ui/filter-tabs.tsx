@@ -1,5 +1,4 @@
 import { FolderIcon } from '@/components/ui/icons';
-import { useStudioDesign } from '@/lib/design';
 import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
 
@@ -31,8 +30,6 @@ export function FilterTabs<T extends string>({
   ariaLabel: string;
   className?: string;
 }) {
-  const studio = useStudioDesign();
-
   return (
     <div
       className={cn('ui-filter-tabs flex flex-wrap items-center gap-2', className)}
@@ -54,9 +51,7 @@ export function FilterTabs<T extends string>({
             className={cn(
               'ui-filter-tab inline-flex h-9 items-center gap-2 rounded-full border px-3 text-sm transition',
               active
-                ? studio
-                  ? 'border-[#ddd3ff] bg-[#f1edff] font-medium text-[#5b21b6]'
-                  : 'border-emerald-200 bg-emerald-50 font-medium text-emerald-800'
+                ? 'border-emerald-200 bg-emerald-50 font-medium text-emerald-800'
                 : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-900',
             )}
           >
@@ -66,11 +61,7 @@ export function FilterTabs<T extends string>({
               <span
                 className={cn(
                   'ui-filter-count rounded-full px-1.5 text-[10px] tabular-nums',
-                  active
-                    ? studio
-                      ? 'bg-white/80 text-[#5b21b6]'
-                      : 'bg-white text-emerald-800'
-                    : 'bg-zinc-100 text-zinc-500',
+                  active ? 'bg-white text-emerald-800' : 'bg-zinc-100 text-zinc-500',
                 )}
               >
                 {option.count}

@@ -21,8 +21,8 @@ verifyWith:
 
 # Архитектура Nexter
 
-> Справочник описывает устройство системы на 2026-12-27 (после merge `origin/main` в `refactor/file-structure-rework`:
-> Signal/UI 2.0, Health, Sandbox V2, finance/trading redesign). Источник фактов — код и `docs/state/CURRENT.md`;
+> Справочник описывает устройство системы на 2026-12-27 (Signal-only, ADR 0116: Health, Sandbox V2, finance/trading redesign).
+> Источник фактов — код и `docs/state/CURRENT.md`;
 > прежняя версия — `docs/archive/legacy/project/architecture.md`, upstream-срез 2026-12-26 —
 > `docs/archive/context-2026-12-26/architecture.md` (HISTORICAL). Изменения архитектуры — через ADR.
 
@@ -98,38 +98,37 @@ RPC/индексер используется для балансов, квит�
   модулей (`accounting`, `audit`, `auth`, `bots`, `dashboard`, `files`, `finance`, `habits`, `imports`,
   `market`, `notes`, `notifications`, `pending-orders`, `settings`, `swap`, `tasks`, `vault`, `watchlist`)
   - `index.ts` (публичный вход; прежние импорты `@/lib/api`) + `boundaries.test.ts`.
-- **Web-фичи (`apps/web/src/features/`):** 24 каталога (9 routed: `auth`, `dashboard`, `finance`, `health`,
-  `import`, `settings`, `trades`, `trading`, `workspace`; 14 nested-used: `files`, `journal`, `notes`,
+- **Web-фичи (`apps/web/src/features/`):** 23 каталога (9 routed: `auth`, `dashboard`, `finance`, `health`,
+  `import`, `settings`, `trades`, `trading`, `workspace`; 13 nested-used: `files`, `journal`, `notes`,
   `notifications`, `operations`, `orders`, `portfolio`, `sandbox`, `statistics`, `tasks`, `testing`,
-  `trade`, `vault`, `watchlist`; `reports/reports-page.tsx` из upstream сейчас без импортов — orphan,
-  требует проверки/отдельной задачи). `health` грузится lazy.
-  - Сохранено после merge: `import/import-page.tsx` (219) + `import/import-page/*` (10), `lib/api/*`,
-    `lib/strategy-params.ts`.
-  - Временно возвращены к upstream-монолитам (наш split отложен из-за 120-коммитного дрейфа):
-    `trade/token-trade-drawer.tsx` (3907) и `testing/testing-page.tsx` (1114); `FILE_SIZE_BASELINE` для
-    них не обновлён — возможны `max-lines` warning'и до переразбиения/отдельной задачи.
+  `trade`, `vault`, `watchlist`). `reports/reports-page.tsx` и `components/robots-tab.tsx` удалены как
+  orphan в чистке Signal-only (ADR 0116). `health` грузится lazy.
+  - Сохранено: `import/import-page.tsx` + `import/import-page/*`, `lib/api/*`, `lib/strategy-params.ts`.
+  - `trade/token-trade-drawer.tsx` и `testing/testing-page.tsx` — монолиты (разбиение отложено), их
+    размеры в `FILE_SIZE_BASELINE` не превышены после чистки.
 - **Удалённые артефакты:** `apps/worker/` отсутствует (фоновые задачи — in-process); `packages/ui/` удалён
   (workspace 8 проектов; `cn()` — `apps/web/src/lib/utils.ts`).
 
-### 2.2 UI 2.0, темы, Health и Sandbox V2 (web)
+### 2.2 Signal-темы, Health и Sandbox V2 (web)
 
-- **Темы (ADR 0115):** `ThemePreference = 'signal' | 'signal-dark' | 'studio'` (default `signal`). `Signal`
-  всегда `data-ui="v2"`; `Studio` — с опциональным UI 2.0 и серверным kill switch `UI_V2_ENABLED`.
-  Классические Light/Dark/Financial удалены; legacy-значения мигрируют в `public/theme.js` до отрисовки.
-  `/ui-config.js` и `/theme.js` — `Cache-Control: no-store`; флаги `__NEXTER_UI_V2_ENABLED__`, `__NEXTER_HEALTH_ENABLED__`.
-- **Scope (`resolveUi2Scope` в `lib/ui-preferences.ts`):** `settings-workspace` — `/settings*`, `/workspace*`,
+- **Темы (ADR 0116):** только `ThemePreference = 'signal' | 'signal-dark'` (default `signal`); DOM всегда
+  `data-design="signal"` и `data-theme="light|dark"`. Studio, UI 2.0 и классические Light/Dark/Financial удалены;
+  legacy-значения `nexter-theme` мигрируют в `public/theme.js`/`lib/ui-preferences.ts` до отрисовки, ключ
+  `nexter-ui-version` удаляется. `/ui-config.js` и `/theme.js` — `Cache-Control: no-store`; `/ui-config.js`
+  отдаёт только `__NEXTER_HEALTH_ENABLED__`.
+- **Scope (`resolvePageScope` в `lib/ui-preferences.ts`):** `settings-workspace` — `/settings*`, `/workspace*`,
   `/health*`; `trading-finance` — `/trading*`, `/dashboard`, `/import`, `/finance*`; auth/lock-экраны вне scope.
-  CSS-слои: `signal.css` (токены/оболочка Signal), `signal-mock.css` (mock-слой Signal), `ui-v2.css`
-  (правила UI 2.0), `styles.css` (legacy/Studio), feature-CSS аддитивно. Общие примитивы — `components/ui/*`,
-  токены — `--nx-*`; исторические UI Kit rules — `docs/archive/context-2026-12-26/ui-kit-rules.md`.
+  CSS-слои: `styles.css` (Tailwind/шрифты/база + auth/ом-модалка/статистика), `signal-shared.css` (общие
+  Signal-токены/примитивы), `signal.css` (тема/оболочка Signal), `signal-mock.css` (mock-слой страниц),
+  `signal-preferences.css`, feature-CSS аддитивно. Общие примитивы — `components/ui/*`, токены — `--nx-*`;
+  исторические UI Kit rules — `docs/archive/context-2026-12-26/ui-kit-rules.md`; guard — `scripts/lint/signal-only-guard.mjs`.
 - **Health (ADR 0114):** маршруты `/health` → `/health/nutrition`, `/health/workouts`, `/health/habits`,
   `/health/statistics` (lazy chunk); при `HEALTH_ENABLED=false` пункт навигации скрыт, UI — disabled-экран,
   data-API — 404 `HEALTH_DISABLED`. `GET /health` — liveness JSON для probe / 302 → `/health/nutrition` для HTML;
   `GET /ready` — готовность + БД.
-- **Sandbox V2:** при UI 2.0 `/trading/sandbox` рендерит `SandboxV2Page` (журнал, визард, отчёт, график действий,
-  библиотека стратегий/пресеты, токены; `sandbox-v2.css`); legacy UI (UI 2.0 off) — `SandboxPage`
-  (`Стратегии` + `Прогон`). API/схема/ledger прежние.
-- **Роботы:** `features/testing/*` — UI 2.0-страница роботов/диспетчерские drawer'ы (Variant A), `features/trade/*`
+- **Sandbox V2:** `/trading/sandbox` рендерит `SandboxV2Page` (журнал, визард, отчёт, график действий,
+  библиотека стратегий/пресеты, токены; `sandbox-v2.css`); legacy `SandboxPage` удалена. API/схема/ledger прежние.
+- **Роботы:** `features/testing/*` — Signal-страница роботов/диспетчерские drawer'ы (Variant A), `features/trade/*`
   — trade drawer/order modal (включая Signal P0 order ticket); `trade`/`trades`/`trading` — кластер имён сохранён.
 
 ## 3. Аутентификация и сессии
@@ -238,8 +237,7 @@ QUOTED → BUILT → [APPROVAL_REQUIRED] → READY → AWAITING_SIGNATURE
 ## 11. Независимая песочница
 
 - `@nexter/sandbox-core` не импортирует `apps/*`, AI и trading-bots; только paper-режим.
-- Продукт: `Стратегии` (пресеты) и `Прогон` (один исторический прогон на стратегию); под UI 2.0 `/trading/sandbox`
-  рендерит `SandboxV2Page` (журнал, визард, отчёт, библиотека, токены), legacy UI сохраняет `SandboxPage`.
+- Продукт: `/trading/sandbox` рендерит `SandboxV2Page` (журнал, визард, отчёт, библиотека, токены); legacy `SandboxPage` удалена.
 - `SandboxReplayWorker` — worker thread под `nexter:sandbox-replay-worker`, замораживает стратегию/параметры/seed
   и gzip-снимок свечей; отчёт (PDF/JSON) и хеши воспроизводимы. `chart`/`decisions` — read-only проекции.
 - Новые токены — только из default-группы `Избранное` по chain+contract. Live-режим и Stage 3 удалены (ADR 0098).
@@ -255,7 +253,7 @@ pending-orders/protection, bot runner, capital alerts, portfolio snapshots, sand
 
 - `GET /health` — liveness: JSON `status: ok` для probe/не-HTML клиентов; `Accept: text/html` → `302 /health/nutrition`;
   `/ready` — готовность + БД; Railway healthcheck — `/ready`.
-- `/ui-config.js` (render флагов `UI_V2_ENABLED`, `HEALTH_ENABLED`) и `/theme.js` (pre-paint темы) — `no-store`.
+- `/ui-config.js` (render `__NEXTER_HEALTH_ENABLED__`) и `/theme.js` (pre-paint Signal-темы) — `no-store`.
 - Логи — pino JSON с redaction; Sentry — API, только безопасный контекст (traces 0.1); веб Sentry не отправляет.
 - `/settings/audit`, `/settings/data-quality`, `/settings/system-status`, `external_api_calls`, `swap_events`.
 - Метрик/трейсинга/алертов на 5xx и свежесть данных пока нет — см. `docs/state/CURRENT.md` §5.
@@ -264,15 +262,15 @@ pending-orders/protection, bot runner, capital alerts, portfolio snapshots, sand
 
 Правила заданы в `eslint.config.mjs`; `pnpm lint` запускает `eslint .` и self-test правил
 `scripts/lint/boundaries-selftest.mjs` (20 проверок). Нарушение границ — ошибка lint, превышение размера — предупреждение.
-Baseline-списки — замороженные снапшоты с обязательным тикетом в каждой записи; их размеры (51/11/1/42)
+Baseline-списки — замороженные снапшоты с обязательным тикетом в каждой записи; их размеры (94/14/1/69)
 проверяет self-test, поэтому расширение baseline — только осознанным изменением с ревью `platform-security`/Lead.
+`pnpm lint` также запускает `scripts/lint/signal-only-guard.mjs` (запрет возврата Studio/UI 2.0-токенов).
 
 - **Web-фичи (`apps/web/src/features/*`)**: фича не импортирует внутренности другой фичи (ни `@/features/...`,
-  ни относительными путями); общий код — `components/`, `lib/`, `@nexter/contracts`. Существующие 51
-  кросс-фичевое ребро (T-005) — в `FEATURE_CROSS_IMPORT_BASELINE`; новые ребра запрещены. Общий слой
-  `components/`/`lib/` не импортирует `features/*`; единственное исключение — тонкая композиционная обёртка
-  `components/robots-tab.tsx` → `features/testing/testing-page` (T-005). Рекомендация: при следующей правке
-  перенести композицию в `app/router.tsx`/props. `app/**` — корень композиции, ему импорт фич разрешён.
+  ни относительными путями); общий код — `components/`, `lib/`, `@nexter/contracts`. Существующие 94
+  кросс-фичевых ребра — в `FEATURE_CROSS_IMPORT_BASELINE`; новые ребра запрещены. Общий слой
+  `components/`/`lib/` не импортирует `features/*`; единственное исключение — `lib/app-lock.tsx` →
+  `features/auth/form-helpers` (T-027). `app/**` — корень композиции, ему импорт фич разрешён.
 - **API-модули (`apps/api/src/modules/<module>/**`)**: междоменные импорты — только через публичную
   поверхность модуля: `*.module.ts` (DI-модули NestJS), `*.service.ts` (публичные сервисы), `*.types.ts`
   (типы/контракты), а также публичные auth-декораторы/типы (`auth/current-auth.decorator.ts`,
@@ -285,9 +283,7 @@ Baseline-списки — замороженные снапшоты с обяз�
 - **Удалённые/запрещённые модули**: импорт путей с `ai-trading`, `trading-bots/backtest`, `bot-backtest`,
   `backtest-panel`/`backtest-chart` — ошибка lint (ADR 0090/0098: AI-торговля, бэктест ботов, live/Stage 3 Песочницы).
 - **Размер файла**: `max-lines` для `apps/**` и `packages/**` (TS/JS) — предупреждение при >600 строк
-  (пустые строки и комментарии учитываются). Снимок `FILE_SIZE_BASELINE` (42 записи; T-019, обновлён
-  в T-023 и T-024: после разбиений T-008/T-012…T-018 удалены 9 записей — файлы стали ≤600 строк)
-  фиксирует лимиты крупных файлов: их рост даёт предупреждение, как и новый файл >600 строк.
-  После merge 2026-12-27 `token-trade-drawer.tsx` (3907 строк) и `testing-page.tsx` (1114) временно
-  возвращены к upstream-монолитам — до переразбиения/обновления baseline возможны `max-lines` warning'и;
-  `pnpm lint` на merged-ветке — requires verification.
+  (пустые строки и комментарии учитываются). Снимок `FILE_SIZE_BASELINE` (69 записей) фиксирует лимиты
+  крупных файлов: их рост даёт предупреждение, как и новый файл >600 строк; записи удалённых файлов
+  вычищены в чистке Signal-only. `token-trade-drawer.tsx` и `testing-page.tsx` — монолиты (разбиение
+  отложено), их baseline-лимиты сохранены.

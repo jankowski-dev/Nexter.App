@@ -426,17 +426,12 @@ function buildReportResponse() {
   };
 }
 
-test('Sandbox UI 2.0 Variant B: journal, library, tokens, wizard, report and mobile', async ({
-  page,
-}) => {
+test('Sandbox V2: journal, library, tokens, wizard, report and mobile', async ({ page }) => {
   test.setTimeout(240_000);
   await setupOwner(page);
   await page.setViewportSize({ width: 1920, height: 1080 });
-  await page.goto('/settings/interface');
-  await page.getByRole('button', { name: 'Студия', exact: true }).click();
-  await page.getByRole('button', { name: 'Включить UI 2.0', exact: true }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-ui', 'v2');
-  await expect(page.locator('html')).toHaveAttribute('data-design', 'studio');
+  await expect(page.locator('html')).toHaveAttribute('data-design', 'signal');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
   const shotsDir = process.env.SANDBOX_V2_SHOTS_DIR;
   if (shotsDir) mkdirSync(shotsDir, { recursive: true });
@@ -946,42 +941,54 @@ test('Sandbox UI 2.0 Variant B: journal, library, tokens, wizard, report and mob
 
   // 1. Journal
   await page.goto('/trading/sandbox');
-  await expect(page.getByRole('heading', { name: 'Журнал экспериментов' })).toBeVisible();
-  await expect(page.locator('[data-trading-content] .ui-card').first()).toBeVisible();
-  await expect(page.getByText('Импульс BTC · 90д')).toBeVisible();
-  await expect(page.getByText('Импульс POP · 30д')).toBeVisible();
-  await expect(page.getByText('Архивный прогон')).toHaveCount(0);
-  await expect(page.getByText('Недостаточно свечей 1h в окне оценки после прогрева')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Песочница', level: 1 })).toBeVisible();
+  await expect(page.locator('[data-trading-content] .fa-run-card').first()).toBeVisible();
+  const journalList = page.locator('[data-trading-content] .fa-list');
+  await expect(journalList.getByText('Импульс BTC · 90д')).toBeVisible();
+  await expect(journalList.getByText('Импульс POP · 30д')).toBeVisible();
+  await expect(journalList.getByText('Архивный прогон')).toHaveCount(0);
+  await expect(
+    page.getByText('Недостаточно свечей 1h в окне оценки после прогрева').first(),
+  ).toBeVisible();
   await shot('01-journal.png');
 
   await page.getByTestId('sandbox-v2-filter-favorites').click();
-  await expect(page.getByText('Импульс BTC · 90д')).toBeVisible();
-  await expect(page.getByText('Bollinger LINK · 30д')).toHaveCount(0);
+  await expect(journalList.getByText('Импульс BTC · 90д')).toBeVisible();
+  await expect(journalList.getByText('Bollinger LINK · 30д')).toHaveCount(0);
   await page.getByTestId('sandbox-v2-filter-all').click();
   await page.getByLabel('Поиск экспериментов').fill('Bollinger');
-  await expect(page.getByText('Bollinger LINK · 30д')).toBeVisible();
-  await expect(page.getByText('Импульс BTC · 90д')).toHaveCount(0);
+  await expect(journalList.getByText('Bollinger LINK · 30д')).toBeVisible();
+  await expect(journalList.getByText('Импульс BTC · 90д')).toHaveCount(0);
   await page.getByLabel('Поиск экспериментов').fill('');
-  await page.getByRole('switch', { name: 'Показать архивные прогоны' }).click();
-  await expect(page.getByText('Архивный прогон')).toBeVisible();
-  await page.getByRole('switch', { name: 'Показать архивные прогоны' }).click();
-  await expect(page.getByText('Архивный прогон')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Показать архив', exact: true }).click();
+  await expect(journalList.getByText('Архивный прогон')).toBeVisible();
+  await page.getByRole('button', { name: 'Скрыть архив', exact: true }).click();
+  await expect(journalList.getByText('Архивный прогон')).toHaveCount(0);
 
-  // 2. Library: create, edit, promote, archive
-  await page.getByRole('button', { name: /Библиотека стратегий/ }).click();
-  await expect(page.getByRole('heading', { name: 'Библиотека стратегий' })).toBeVisible();
+  // 2. Library: create preset via wizard editor, edit, promote, archive
+  const subTabs = page.getByRole('navigation', { name: 'Подразделы' });
+  await subTabs.getByRole('button', { name: /^Стратегии и пресеты/ }).click();
+  await expect(page.getByRole('heading', { name: 'Стратегии и пресеты', level: 1 })).toBeVisible();
   await expect(page.getByText('Импульс BTC 5/20')).toBeVisible();
   await expect(page.getByText('Старый пресет')).toHaveCount(0);
   await shot('02-library.png');
 
-  await page.getByRole('button', { name: 'Новый пресет' }).click();
+  await subTabs.getByRole('button', { name: 'Новый прогон', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Новый прогон', level: 1 })).toBeVisible();
+  await expect(page.getByText('Шаг 1 · Стратегия')).toBeVisible();
+  await page.getByRole('button', { name: 'Новый пресет', exact: true }).click();
   const presetDrawer = page.getByRole('dialog').filter({ hasText: 'Новый пресет' });
   await expect(presetDrawer).toBeVisible();
   await presetDrawer.getByLabel('Название пресета').fill('E2E пресет');
   await presetDrawer.getByLabel('Стратегия пресета').selectOption('dca_dip');
   await presetDrawer.getByRole('button', { name: 'Создать' }).click();
-  await expect(page.getByText('Пресет создан.')).toBeVisible();
-  await expect(page.getByText('E2E пресет')).toBeVisible();
+  await expect(presetDrawer).toHaveCount(0);
+
+  await subTabs.getByRole('button', { name: /^Стратегии и пресеты/ }).click();
+  await expect(page.getByTestId(`sandbox-v2-preset-${PRESET_CREATED_ID}`)).toBeVisible();
+  await expect(page.getByTestId(`sandbox-v2-preset-${PRESET_CREATED_ID}`)).toContainText(
+    'E2E пресет',
+  );
 
   await page
     .getByTestId(`sandbox-v2-preset-${PRESET_ACTIVE_ID}`)
@@ -1014,12 +1021,21 @@ test('Sandbox UI 2.0 Variant B: journal, library, tokens, wizard, report and mob
   await page.getByRole('switch', { name: 'Показывать архивные пресеты' }).click();
   await expect(page.getByText('Старый пресет')).toBeVisible();
   await page.getByRole('switch', { name: 'Показывать архивные пресеты' }).click();
-  await page.getByRole('button', { name: 'Журнал' }).click();
-  await expect(page.getByRole('heading', { name: 'Журнал экспериментов' })).toBeVisible();
 
-  // 3. Wizard
-  await page.getByRole('button', { name: 'Новый прогон' }).first().click();
-  await expect(page.getByRole('heading', { name: 'Новый эксперимент' })).toBeVisible();
+  // 3. Tokens: coverage list, add from favorites, toggle and refresh
+  await subTabs.getByRole('button', { name: /^Токены и покрытие/ }).click();
+  await expect(page.getByRole('heading', { name: 'Токены и покрытие', level: 1 })).toBeVisible();
+  await expect(page.getByTestId('sandbox-v2-token-POP')).toBeVisible();
+  await shot('05-tokens.png');
+  await page.getByRole('button', { name: 'Добавить токен' }).click();
+  await expect(page.getByText(/Токен добавлен из «Избранного»/)).toBeVisible();
+  await expect(page.getByTestId('sandbox-v2-token-DOGE')).toBeVisible();
+  await page.getByRole('switch', { name: 'Отключить DOGE' }).click();
+  await expect(page.getByText('DOGE отключён.')).toBeVisible();
+  await page.getByTestId('sandbox-v2-token-DOGE').getByRole('button', { name: 'Обновить' }).click();
+  await expect(page.getByText(/Загружено свечей: 360/)).toBeVisible();
+  await subTabs.getByRole('button', { name: 'Новый прогон', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Новый прогон', level: 1 })).toBeVisible();
   await expect(page.getByText('Шаг 1 · Стратегия')).toBeVisible();
   await expect(page.getByTestId('sandbox-v2-strategy-dca_dip')).toBeVisible();
   await shot('03-wizard-step1.png');
@@ -1045,22 +1061,6 @@ test('Sandbox UI 2.0 Variant B: journal, library, tokens, wizard, report and mob
     page.locator('.sandbox-v2-wizard-main').getByText('50 дн.', { exact: true }),
   ).toBeVisible();
   await shot('04-wizard-step2.png');
-
-  // Tokens screen detour preserves wizard state
-  await page.getByRole('button', { name: 'Токены песочницы' }).click();
-  await expect(page.getByRole('heading', { name: 'Токены и покрытие истории' })).toBeVisible();
-  await expect(page.getByTestId('sandbox-v2-token-POP')).toBeVisible();
-  await shot('05-tokens.png');
-  await page.getByRole('button', { name: 'Добавить токен' }).click();
-  await expect(page.getByText('Токен добавлен из «Избранного».')).toBeVisible();
-  await expect(page.getByTestId('sandbox-v2-token-DOGE')).toBeVisible();
-  await page.getByRole('switch', { name: 'Отключить DOGE' }).click();
-  await expect(page.getByText('DOGE отключён.')).toBeVisible();
-  await page.getByTestId('sandbox-v2-token-DOGE').getByRole('button', { name: 'Обновить' }).click();
-  await expect(page.getByText(/Загружено свечей: 360/)).toBeVisible();
-  await page.getByRole('button', { name: 'К эксперименту' }).click();
-  await expect(page.getByText('Шаг 2 · Токены')).toBeVisible();
-  await expect(page.getByText('Выбрано: 1 из 3')).toBeVisible();
 
   await page.getByTestId('sandbox-v2-wizard-next').click();
   await expect(page.getByText('Шаг 3 · Период, капитал и название')).toBeVisible();
@@ -1096,8 +1096,8 @@ test('Sandbox UI 2.0 Variant B: journal, library, tokens, wizard, report and mob
   const cancelDialog = page.getByRole('dialog').filter({ hasText: 'Отменить прогон?' });
   await cancelDialog.getByRole('button', { name: 'Отменить прогон' }).click();
   await expect(page.getByText('Прогон отменён').first()).toBeVisible();
-  await page.getByRole('button', { name: 'Журнал' }).click();
-  await expect(page.getByRole('heading', { name: 'Журнал экспериментов' })).toBeVisible();
+  await page.getByRole('button', { name: 'Журнал', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Песочница', level: 1 })).toBeVisible();
 
   // 4. Completed report
   await page.getByTestId(`sandbox-v2-run-${COMPLETED_ID}`).click();
@@ -1168,7 +1168,7 @@ test('Sandbox UI 2.0 Variant B: journal, library, tokens, wizard, report and mob
   await expect(page.getByText('Проверить на другом окне.')).toBeVisible();
 
   await page.getByRole('button', { name: 'Повторить' }).click();
-  await expect(page.getByRole('heading', { name: 'Новый эксперимент' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Новый прогон', level: 1 })).toBeVisible();
   await expect(page.locator('.sandbox-v2-passport')).toContainText('Импульс BTC · 90д · повтор');
   await expect(page.locator('.sandbox-v2-passport')).toContainText('Импульс BTC 5/20');
   await expect(page.getByTestId('sandbox-v2-strategy-momentum_breakout')).toHaveAttribute(
@@ -1182,7 +1182,7 @@ test('Sandbox UI 2.0 Variant B: journal, library, tokens, wizard, report and mob
   // 5. Mobile layout
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/trading/sandbox');
-  await expect(page.getByRole('heading', { name: 'Журнал экспериментов' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Песочница', level: 1 })).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -1201,5 +1201,5 @@ test('Sandbox UI 2.0 Variant B: journal, library, tokens, wizard, report and mob
   ).toBeLessThanOrEqual(0);
   await shot('15-mobile-report.png');
   await page.getByRole('button', { name: 'К журналу' }).click();
-  await expect(page.getByRole('heading', { name: 'Журнал экспериментов' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Песочница', level: 1 })).toBeVisible();
 });

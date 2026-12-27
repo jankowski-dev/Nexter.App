@@ -7,7 +7,6 @@ import {
   FolderDownIcon,
   PaperclipIcon,
 } from '@/components/ui/icons';
-import { useStudioDesign } from '@/lib/design';
 import { pluralizeRu } from '@/lib/format';
 import { useMediaQuery } from '@/lib/use-media-query';
 import {
@@ -140,7 +139,6 @@ export function AttachmentsPanel<T extends AttachmentItem>({
   className?: string;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
-  const studio = useStudioDesign();
   const wide = useMediaQuery('(min-width: 640px)');
   const [expanded, setExpanded] = useState(false);
   const [downloadStage, setDownloadStage] = useState<DownloadStage>('idle');
@@ -228,9 +226,9 @@ export function AttachmentsPanel<T extends AttachmentItem>({
 
   return (
     <div
-      className={`ui-attachments relative overflow-hidden border border-dashed p-3 ${
-        studio ? 'rounded-2xl border-zinc-300 bg-white' : 'rounded-xl border-zinc-300 bg-zinc-50/70'
-      } ${editable && !adding && items.length < maxItems ? 'cursor-pointer' : ''} ${className}`}
+      className={`ui-attachments relative overflow-hidden rounded-xl border border-dashed border-zinc-300 bg-zinc-50/70 p-3 ${
+        editable && !adding && items.length < maxItems ? 'cursor-pointer' : ''
+      } ${className}`}
       onClick={() => {
         if (!editable || adding || items.length >= maxItems) return;
         fileRef.current?.click();
@@ -240,22 +238,14 @@ export function AttachmentsPanel<T extends AttachmentItem>({
         <div
           role="progressbar"
           aria-label="Загрузка файлов"
-          className={`pointer-events-none absolute inset-0 ${
-            studio ? 'bg-[#6d4aff]/10' : 'bg-emerald-500/10'
-          }`}
+          className="pointer-events-none absolute inset-0 bg-emerald-500/10"
         />
       ) : null}
 
       <div className="relative">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <span
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
-                studio
-                  ? 'border-zinc-200 bg-white text-zinc-600'
-                  : 'border-zinc-200 bg-white text-emerald-700'
-              }`}
-            >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-white text-emerald-700">
               <PaperclipIcon />
             </span>
             <div className="min-w-0">

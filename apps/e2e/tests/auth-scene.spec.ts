@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { Client } from 'pg';
 
 test.skip(process.env.NEXTER_TEST_DB !== '1', 'Requires a disposable test database.');
@@ -15,17 +15,6 @@ test.beforeAll(async () => {
     await client.end();
   }
 });
-
-async function waitForStudioPanelOpen(page: Page) {
-  await expect
-    .poll(() =>
-      page.evaluate(() => {
-        const wrap = document.querySelector('.auth-panel-wrap');
-        return wrap ? getComputedStyle(wrap).opacity : '0';
-      }),
-    )
-    .toBe('1');
-}
 
 test('Signal auth is an airy split layout with the brand and login form visible at once', async ({
   page,
@@ -87,41 +76,6 @@ test('Signal auth stacks cleanly on mobile and keeps setup usable', async ({ pag
     .toBeLessThanOrEqual(0);
   await expect(page.getByLabel('Повторите пароль')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Создать владельца' })).toBeVisible();
-});
-
-test('Studio keeps the legacy click-to-reveal auth scene', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('nexter-theme', 'studio'));
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/login');
-
-  const visual = page.locator('.auth-visual');
-  const panel = page.locator('.auth-panel');
-  const logo = page.locator('.auth-logo');
-  await expect(visual).toBeVisible();
-  await expect(logo.locator('canvas')).toBeVisible();
-  await expect(panel).toBeHidden();
-  await expect(page.getByLabel('Email')).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Открыть форму' })).toHaveAttribute(
-    'aria-expanded',
-    'false',
-  );
-
-  await page.getByRole('button', { name: 'Открыть форму' }).click();
-  await expect(page.getByRole('button', { name: 'Скрыть форму' })).toHaveAttribute(
-    'aria-expanded',
-    'true',
-  );
-  await waitForStudioPanelOpen(page);
-  await expect(panel).toBeVisible();
-  await expect(page.getByLabel('Email')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Войти' })).toBeVisible();
-
-  await page.getByRole('button', { name: 'Скрыть форму' }).click();
-  await expect(page.getByRole('button', { name: 'Открыть форму' })).toHaveAttribute(
-    'aria-expanded',
-    'false',
-  );
-  await expect(panel).toBeHidden();
 });
 
 test('Signal Dark auth uses dark brand surfaces and readable error and action colors', async ({

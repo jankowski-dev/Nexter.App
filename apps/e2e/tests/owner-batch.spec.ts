@@ -53,7 +53,7 @@ test('owner batch: finance modal concepts, capital settings, journal entry drawe
   test.setTimeout(240_000);
   await setupOwner(page);
   await page.setViewportSize({ width: 1440, height: 900 });
-  const shotsDir = process.env.UI2_SHOTS_DIR;
+  const shotsDir = process.env.SIGNAL_SHOTS_DIR;
   if (shotsDir) mkdirSync(shotsDir, { recursive: true });
   const shot = async (name: string) => {
     if (shotsDir) await page.screenshot({ path: join(shotsDir, name), fullPage: false });
@@ -136,8 +136,7 @@ test('owner batch: finance modal concepts, capital settings, journal entry drawe
 
   const html = page.locator('html');
   await expect(html).toHaveAttribute('data-design', 'signal');
-  await expect(html).toHaveAttribute('data-ui', 'v2');
-  await expect(html).toHaveAttribute('data-ui-scope', 'trading-finance');
+  await expect(html).toHaveAttribute('data-page-scope', 'trading-finance');
 
   // Finance overview: real totals and the primary create action.
   await page.goto('/finance');
@@ -148,7 +147,7 @@ test('owner batch: finance modal concepts, capital settings, journal entry drawe
   await expect(page.locator('.totals-strip')).toHaveCount(0);
   await expect(page.locator('.fx-note')).toHaveCount(0);
   await page.waitForTimeout(200);
-  await shot('finance-overview-ui2.png');
+  await shot('finance-overview-signal.png');
 
   // Finance operation modal (expense) in the airy mock modal shell.
   await page.getByRole('button', { name: 'Новая операция' }).click();
@@ -160,13 +159,13 @@ test('owner batch: finance modal concepts, capital settings, journal entry drawe
   await operationModal.getByRole('option', { name: /Продукты/ }).click();
   await expect(operationModal.getByRole('button', { name: 'Категория: Продукты' })).toBeVisible();
   await page.waitForTimeout(150);
-  await shot('finance-modal-operation-ui2.png');
+  await shot('finance-modal-operation-signal.png');
 
   await operationModal.getByRole('tab', { name: 'Перевод', exact: true }).click();
   await expect(operationModal.getByLabel('Откуда', { exact: true })).toBeVisible();
   await expect(operationModal.getByLabel('Куда', { exact: true })).toBeVisible();
   await page.waitForTimeout(150);
-  await shot('finance-modal-transfer-ui2.png');
+  await shot('finance-modal-transfer-signal.png');
   await page.keyboard.press('Escape');
   await expect(operationModal).toHaveCount(0);
 
@@ -185,7 +184,7 @@ test('owner batch: finance modal concepts, capital settings, journal entry drawe
     'true',
   );
   await page.waitForTimeout(150);
-  await shot('finance-modal-account-ui2.png');
+  await shot('finance-modal-account-signal.png');
   await page.keyboard.press('Escape');
   await expect(accountModal).toHaveCount(0);
 
@@ -197,7 +196,7 @@ test('owner batch: finance modal concepts, capital settings, journal entry drawe
     'true',
   );
   await page.waitForTimeout(150);
-  await shot('finance-modal-credit-ui2.png');
+  await shot('finance-modal-credit-signal.png');
   await page.keyboard.press('Escape');
   await expect(creditModal).toHaveCount(0);
 
@@ -213,7 +212,7 @@ test('owner batch: finance modal concepts, capital settings, journal entry drawe
     .click();
   await expect(categoryModal.getByLabel('Название категории')).toHaveValue('Кафе');
   await page.waitForTimeout(150);
-  await shot('finance-modal-category-ui2.png');
+  await shot('finance-modal-category-signal.png');
   await categoryModal.getByRole('button', { name: 'Создать категорию' }).click();
   await expect(categoryModal).toHaveCount(0);
   await expect(page.getByText('Кафе').first()).toBeVisible();
@@ -226,7 +225,7 @@ test('owner batch: finance modal concepts, capital settings, journal entry drawe
   });
   await capitalSwitch.scrollIntoViewIfNeeded();
   await expect(capitalSwitch).toHaveAttribute('aria-checked', 'true');
-  await shot('finance-settings-capital-ui2.png');
+  await shot('finance-settings-capital-signal.png');
   await capitalSwitch.click();
   await expect(capitalSwitch).toHaveAttribute('aria-checked', 'false');
   await page.goto('/finance');
@@ -250,7 +249,7 @@ test('owner batch: finance modal concepts, capital settings, journal entry drawe
   await expect(entryModal).toBeVisible();
   await expect(entryModal).toContainText('Проводки');
   await page.waitForTimeout(150);
-  await shot('journal-entry-drawer-ui2.png');
+  await shot('journal-entry-drawer-signal.png');
   await entryModal.locator('.modal-x').click();
   await expect(entryModal).toHaveCount(0);
 
@@ -268,7 +267,7 @@ test('owner batch: finance modal concepts, capital settings, journal entry drawe
   await assetTrigger.click();
   await manualModal.getByLabel('Поиск актива: Отдаю').fill('USDT');
   await page.waitForTimeout(150);
-  await shot('journal-asset-picker-ui2.png');
+  await shot('journal-asset-picker-signal.png');
   await page.keyboard.press('Escape');
   await expect(assetPopover).toHaveCount(0);
   await expect(manualModal).toBeVisible();

@@ -6,25 +6,23 @@ import {
   SIGNAL_ACCENTS,
   applyDocumentAppearance,
   applySignalPreferences,
-  isUi2Stage1Path,
+  isSettingsWorkspacePath,
+  isTradingFinancePath,
   normalizeSignalAccent,
   normalizeSignalDensity,
   normalizeSignalMotion,
   normalizeSignalToggle,
   normalizeTheme,
   readAccentColors,
-  readServerUiV2Enabled,
   readSignalPreferences,
   readTheme,
-  readUiVersion,
   resetAppearance,
   resolveAppearance,
-  resolveUi2Scope,
+  resolvePageScope,
   writeAccentColors,
   writeSignalPreference,
   writeSignalPreferences,
   writeTheme,
-  writeUiVersion,
 } from './ui-preferences';
 
 const store = new Map<string, string>();
@@ -60,20 +58,13 @@ function stubDocument(theme: 'light' | 'dark' = 'light') {
 }
 
 describe('theme preference', () => {
-  it('defaults to Signal White when nothing is stored', () => {
+  it('defaults to Signal when nothing is stored', () => {
     stubStorage();
     expect(readTheme()).toBe('signal');
     expect(DEFAULT_THEME).toBe('signal');
   });
 
-  it('persists and reads the studio theme', () => {
-    stubStorage();
-    writeTheme('studio');
-    expect(store.get('nexter-theme')).toBe('studio');
-    expect(readTheme()).toBe('studio');
-  });
-
-  it('persists and reads Signal White and Signal Dark', () => {
+  it('persists and reads Signal and Signal Dark', () => {
     stubStorage();
     writeTheme('signal');
     expect(store.get('nexter-theme')).toBe('signal');
@@ -84,176 +75,101 @@ describe('theme preference', () => {
     expect(readTheme()).toBe('signal-dark');
   });
 
-  it('migrates legacy light, dark and financial values', () => {
+  it('migrates legacy light, financial, studio and dark values', () => {
     stubStorage();
-    store.set('nexter-theme', 'light');
-    expect(readTheme()).toBe('signal');
-    expect(store.get('nexter-theme')).toBe('signal');
+    for (const [legacy, expected] of [
+      ['light', 'signal'],
+      ['financial', 'signal'],
+      ['studio', 'signal'],
+      ['dark', 'signal-dark'],
+    ] as const) {
+      store.set('nexter-theme', legacy);
+      expect(readTheme()).toBe(expected);
+      expect(store.get('nexter-theme')).toBe(expected);
+    }
 
-    store.set('nexter-theme', 'financial');
-    expect(readTheme()).toBe('signal');
-    expect(store.get('nexter-theme')).toBe('signal');
-
-    store.set('nexter-theme', 'dark');
-    expect(readTheme()).toBe('signal-dark');
-    expect(store.get('nexter-theme')).toBe('signal-dark');
-
-    expect(normalizeTheme('studio')).toBe('studio');
+    expect(normalizeTheme('studio')).toBe('signal');
+    expect(normalizeTheme('dark')).toBe('signal-dark');
+    expect(normalizeTheme('signal-dark')).toBe('signal-dark');
   });
 
-  it('falls back to Signal White for an unknown value', () => {
+  it('removes the legacy UI version key when reading the theme', () => {
+    stubStorage();
+    store.set('nexter-theme', 'studio');
+    store.set('nexter-ui-version', 'v2');
+    expect(readTheme()).toBe('signal');
+    expect(store.has('nexter-ui-version')).toBe(false);
+  });
+
+  it('falls back to Signal for an unknown value', () => {
     stubStorage();
     store.set('nexter-theme', 'unknown');
     expect(readTheme()).toBe('signal');
   });
 });
 
-describe('UI version preference', () => {
-  it('defaults to legacy when nothing is stored', () => {
-    stubStorage();
-    expect(readUiVersion()).toBe('legacy');
-    expect(readServerUiV2Enabled()).toBe(true);
-  });
-
-  it('persists and reads UI 2.0', () => {
-    stubStorage();
-    writeUiVersion('v2');
-    expect(store.get('nexter-ui-version')).toBe('v2');
-    expect(readUiVersion()).toBe('v2');
-  });
-
-  it('falls back to legacy for an unknown value', () => {
-    stubStorage();
-    store.set('nexter-ui-version', 'v3');
-    expect(readUiVersion()).toBe('legacy');
-  });
-
-  it('forces legacy for Studio when the server kill switch is off', () => {
-    stubStorage();
-    writeUiVersion('v2');
-    vi.stubGlobal('window', { __NEXTER_UI_V2_ENABLED__: false });
-    expect(readServerUiV2Enabled()).toBe(false);
-    expect(resolveAppearance('studio', readUiVersion(), readServerUiV2Enabled())).toEqual({
-      theme: 'light',
-      design: 'studio',
-      ui: null,
-      themeColor: '#e7ebf1',
-    });
-  });
-});
-
 describe('resolveAppearance', () => {
-  it('resolves Signal White and Signal Dark on UI 2.0', () => {
-    expect(resolveAppearance('signal', 'legacy', true)).toEqual({
+  it('resolves Signal and Signal Dark', () => {
+    expect(resolveAppearance('signal')).toEqual({
       theme: 'light',
-      design: 'signal',
-      ui: 'v2',
       themeColor: '#f3f5f9',
     });
-    expect(resolveAppearance('signal-dark', 'legacy', true)).toEqual({
+    expect(resolveAppearance('signal-dark')).toEqual({
       theme: 'dark',
-      design: 'signal',
-      ui: 'v2',
       themeColor: '#0e1420',
-    });
-  });
-
-  it('keeps UI 2.0 active for Signal regardless of stored UI version or server switch', () => {
-    expect(resolveAppearance('signal', 'v2', false)).toEqual({
-      theme: 'light',
-      design: 'signal',
-      ui: 'v2',
-      themeColor: '#f3f5f9',
-    });
-    expect(resolveAppearance('signal-dark', 'v2', false)).toEqual({
-      theme: 'dark',
-      design: 'signal',
-      ui: 'v2',
-      themeColor: '#0e1420',
-    });
-  });
-
-  it('keeps the Studio path and its opt-in UI 2.0 layer', () => {
-    expect(resolveAppearance('studio', 'legacy', true)).toEqual({
-      theme: 'light',
-      design: 'studio',
-      ui: null,
-      themeColor: '#e7ebf1',
-    });
-    expect(resolveAppearance('studio', 'v2', true)).toEqual({
-      theme: 'light',
-      design: 'studio',
-      ui: 'v2',
-      themeColor: '#f5f6fa',
-    });
-    expect(resolveAppearance('studio', 'v2', false)).toEqual({
-      theme: 'light',
-      design: 'studio',
-      ui: null,
-      themeColor: '#e7ebf1',
     });
   });
 });
 
-describe('UI 2.0 stage 1 scope', () => {
-  it('matches only Settings and Workspace routes', () => {
-    expect(isUi2Stage1Path('/settings')).toBe(true);
-    expect(isUi2Stage1Path('/settings/interface')).toBe(true);
-    expect(isUi2Stage1Path('/workspace')).toBe(true);
-    expect(isUi2Stage1Path('/workspace/tasks')).toBe(true);
-    expect(isUi2Stage1Path('/health')).toBe(true);
-    expect(isUi2Stage1Path('/health/nutrition')).toBe(true);
-    expect(isUi2Stage1Path('/health/statistics')).toBe(true);
-    expect(isUi2Stage1Path('/trading')).toBe(false);
-    expect(isUi2Stage1Path('/settingsx')).toBe(false);
-    expect(isUi2Stage1Path('/workspacefoo')).toBe(false);
-    expect(isUi2Stage1Path('/healthx')).toBe(false);
+describe('page scope', () => {
+  it('matches Settings, Workspace and Health routes', () => {
+    expect(isSettingsWorkspacePath('/settings')).toBe(true);
+    expect(isSettingsWorkspacePath('/settings/interface')).toBe(true);
+    expect(isSettingsWorkspacePath('/workspace')).toBe(true);
+    expect(isSettingsWorkspacePath('/workspace/tasks')).toBe(true);
+    expect(isSettingsWorkspacePath('/health')).toBe(true);
+    expect(isSettingsWorkspacePath('/health/nutrition')).toBe(true);
+    expect(isSettingsWorkspacePath('/health/statistics')).toBe(true);
+    expect(isSettingsWorkspacePath('/trading')).toBe(false);
+    expect(isSettingsWorkspacePath('/settingsx')).toBe(false);
+    expect(isSettingsWorkspacePath('/workspacefoo')).toBe(false);
+    expect(isSettingsWorkspacePath('/healthx')).toBe(false);
   });
 
-  it('activates only for v2 with the server flag on a stage 1 route', () => {
-    expect(resolveUi2Scope('/settings/interface', 'v2', true)).toBe('settings-workspace');
-    expect(resolveUi2Scope('/workspace/tasks', 'v2', true)).toBe('settings-workspace');
-    expect(resolveUi2Scope('/health/nutrition', 'v2', true)).toBe('settings-workspace');
-    expect(resolveUi2Scope('/health/habits', 'v2', true)).toBe('settings-workspace');
-    expect(resolveUi2Scope('/workspace/tasks', 'legacy', true)).toBeNull();
-    expect(resolveUi2Scope('/workspace/tasks', 'v2', false)).toBeNull();
-  });
-});
-
-describe('UI 2.0 stage 2 scope', () => {
-  it('matches every Trading screen, Dashboard and Import', () => {
-    expect(resolveUi2Scope('/trading', 'v2', true)).toBe('trading-finance');
-    expect(resolveUi2Scope('/trading/overview', 'v2', true)).toBe('trading-finance');
-    expect(resolveUi2Scope('/trading/tokens', 'v2', true)).toBe('trading-finance');
-    expect(resolveUi2Scope('/trading/orders', 'v2', true)).toBe('trading-finance');
-    expect(resolveUi2Scope('/trading/journal', 'v2', true)).toBe('trading-finance');
-    expect(resolveUi2Scope('/trading/statistics', 'v2', true)).toBe('trading-finance');
-    expect(resolveUi2Scope('/trading/robots', 'v2', true)).toBe('trading-finance');
-    expect(resolveUi2Scope('/trading/sandbox', 'v2', true)).toBe('trading-finance');
-    expect(resolveUi2Scope('/trading/trades/abc', 'v2', true)).toBe('trading-finance');
-    expect(resolveUi2Scope('/dashboard', 'v2', true)).toBe('trading-finance');
-    expect(resolveUi2Scope('/import', 'v2', true)).toBe('trading-finance');
-    expect(resolveUi2Scope('/dashboard', 'legacy', true)).toBeNull();
-  });
-
-  it('matches all Finance routes and respects legacy/server flags', () => {
-    expect(resolveUi2Scope('/finance', 'v2', true)).toBe('trading-finance');
-    expect(resolveUi2Scope('/finance/overview', 'v2', true)).toBe('trading-finance');
-    expect(resolveUi2Scope('/finance/journal', 'v2', true)).toBe('trading-finance');
-    expect(resolveUi2Scope('/finance/accounts', 'v2', true)).toBe('trading-finance');
-    expect(resolveUi2Scope('/finance/statistics', 'v2', true)).toBe('trading-finance');
-    expect(resolveUi2Scope('/finance/accounts', 'legacy', true)).toBeNull();
-    expect(resolveUi2Scope('/trading/tokens', 'v2', false)).toBeNull();
-    expect(resolveUi2Scope('/financex', 'v2', true)).toBeNull();
+  it('matches every Trading screen, Dashboard, Import and Finance route', () => {
+    for (const path of [
+      '/trading',
+      '/trading/overview',
+      '/trading/tokens',
+      '/trading/orders',
+      '/trading/journal',
+      '/trading/statistics',
+      '/trading/robots',
+      '/trading/sandbox',
+      '/trading/trades/abc',
+      '/dashboard',
+      '/import',
+      '/finance',
+      '/finance/overview',
+      '/finance/journal',
+      '/finance/accounts',
+      '/finance/statistics',
+    ]) {
+      expect(isTradingFinancePath(path)).toBe(true);
+      expect(resolvePageScope(path)).toBe('trading-finance');
+    }
+    expect(isTradingFinancePath('/financex')).toBe(false);
+    expect(resolvePageScope('/financex')).toBeNull();
   });
 
-  it('activates for Signal themes without stored UI version or server switch', () => {
-    expect(resolveUi2Scope('/trading', 'legacy', false, 'signal')).toBe('trading-finance');
-    expect(resolveUi2Scope('/settings/interface', 'legacy', false, 'signal-dark')).toBe(
-      'settings-workspace',
-    );
-    expect(resolveUi2Scope('/dashboard', 'legacy', false, 'studio')).toBeNull();
-    expect(resolveUi2Scope('/settings/interface', 'v2', true, 'studio')).toBe('settings-workspace');
+  it('resolves only the two page scopes and leaves other routes unscoped', () => {
+    expect(resolvePageScope('/settings/interface')).toBe('settings-workspace');
+    expect(resolvePageScope('/workspace/tasks')).toBe('settings-workspace');
+    expect(resolvePageScope('/health/nutrition')).toBe('settings-workspace');
+    expect(resolvePageScope('/health/habits')).toBe('settings-workspace');
+    expect(resolvePageScope('/dashboard')).toBe('trading-finance');
+    expect(resolvePageScope('/login')).toBeNull();
+    expect(resolvePageScope('/')).toBeNull();
   });
 });
 
@@ -392,8 +308,6 @@ describe('Signal appearance preferences', () => {
     store.set('nexter-signal-accent', 'amber');
     applyDocumentAppearance({
       theme: 'dark',
-      design: 'signal',
-      ui: 'v2',
       themeColor: '#0e1420',
     });
 
@@ -402,6 +316,7 @@ describe('Signal appearance preferences', () => {
       design: 'signal',
       accent: 'amber',
     });
+    expect(doc.documentElement.dataset.ui).toBeUndefined();
     expect(doc.properties.get('--cobalt')).toBe(SIGNAL_ACCENTS.amber.base);
     expect(doc.properties.get('--cobalt-soft')).toBe(SIGNAL_ACCENTS.amber.darkSoft);
     expect(doc.properties.get('--ice')).toBe(SIGNAL_ACCENTS.amber.darkIce);
@@ -439,6 +354,7 @@ describe('Signal appearance preferences', () => {
     resetAppearance();
 
     expect(store.get('nexter-theme')).toBe('signal');
+    expect(store.has('nexter-ui-version')).toBe(false);
     expect(store.get('nexter-positive-color')).toBe(DEFAULT_ACCENT_COLORS.positive);
     expect(store.get('nexter-negative-color')).toBe(DEFAULT_ACCENT_COLORS.negative);
     expect(store.get('nexter-signal-density')).toBe('comfortable');
@@ -446,17 +362,16 @@ describe('Signal appearance preferences', () => {
     expect(store.get('nexter-signal-ticker')).toBe('on');
     expect(store.get('nexter-signal-live')).toBe('on');
     expect(store.get('nexter-signal-motion')).toBe('normal');
-    expect(store.get('nexter-ui-version')).toBe('v2');
     expect(readSignalPreferences()).toEqual(DEFAULT_SIGNAL_PREFERENCES);
     expect(doc.documentElement.dataset).toMatchObject({
       theme: 'light',
       design: 'signal',
-      ui: 'v2',
       density: 'comfortable',
       accent: 'cobalt',
       ticker: 'on',
       motion: 'normal',
     });
+    expect(doc.documentElement.dataset.ui).toBeUndefined();
     expect(doc.properties.get('--cobalt')).toBe(SIGNAL_ACCENTS.cobalt.base);
     expect(doc.properties.get('--positive')).toBe(DEFAULT_ACCENT_COLORS.positive);
     expect(doc.properties.get('--negative')).toBe(DEFAULT_ACCENT_COLORS.negative);

@@ -71,13 +71,13 @@ async function expectNoWarning(filePath, code, ruleId, label) {
 
 try {
   assert.deepEqual(boundariesBaselineCounts, {
-    featureCrossImports: 120,
+    featureCrossImports: 94,
     apiInternalCrossImports: 14,
-    componentCompositionAllowlist: 2,
-    fileSizeBaseline: 77,
+    componentCompositionAllowlist: 1,
+    fileSizeBaseline: 69,
   });
   pass(
-    'baseline counts are frozen (120 feature edges / 14 API edges / 2 common-layer / 77 size files)',
+    'baseline counts are frozen (94 feature edges / 14 API edges / 1 common-layer / 69 size files)',
   );
 
   await expectError(
@@ -100,15 +100,15 @@ try {
   );
   await expectNoError(
     'apps/web/src/features/trading/trading-page.tsx',
-    'export { JournalPage } from "../journal/journal-page";',
+    'export { SignalJournalPage } from "../journal/signal-journal-page";',
     'nexter/no-cross-feature-imports',
-    'web: T-005 baseline edge stays allowed',
+    'web: T-027 baseline edge stays allowed',
   );
   await expectNoError(
-    'apps/web/src/components/robots-tab.tsx',
-    'export { TestingPage } from "@/features/testing/testing-page";',
+    'apps/web/src/lib/app-lock.tsx',
+    'export { FormError } from "@/features/auth/form-helpers";',
     'nexter/no-cross-feature-imports',
-    'web: T-005 composition wrapper stays allowed',
+    'web: T-027 auth form-helpers composition stays allowed',
   );
   await expectError(
     'apps/web/src/components/__t019_violator__.tsx',

@@ -3,7 +3,7 @@
 > Сгенерировано `pnpm docs:index` из файлов репозитория. Не редактировать вручную.
 > Курируемый путеводитель — `docs/INDEX.md`; правила — `AGENTS.md`.
 
-Всего документов: 527.
+Всего документов: 542.
 
 ## 00 — Entry & rules
 
@@ -77,6 +77,13 @@
 | [`docs/state/handoffs/2026-12-27-T-026-review.md`](state/handoffs/2026-12-27-T-026-review.md) | Review — T-026 Убрать неиспользуемый импорт `unlink` в `scripts/team/sync-agents.mjs` | — | — |
 | [`docs/state/handoffs/2026-12-27-T-026.md`](state/handoffs/2026-12-27-T-026.md) | Handoff — T-026 Убрать неиспользуемый импорт `unlink` в `scripts/team/sync-agents.mjs` | — | — |
 | [`docs/state/handoffs/2026-12-27-T-027.md`](state/handoffs/2026-12-27-T-027.md) | Handoff — T-027 Интеграция `origin/main` и production deploy | — | — |
+| [`docs/state/handoffs/2026-12-27-T-028.md`](state/handoffs/2026-12-27-T-028.md) | Handoff — T-028 Baseline, ADR 0116 и защитные проверки | — | — |
+| [`docs/state/handoffs/2026-12-27-T-029.md`](state/handoffs/2026-12-27-T-029.md) | Handoff — T-029 UI 2.0 удалён из API/контрактов/env; темы Signal и Signal Dark | — | — |
+| [`docs/state/handoffs/2026-12-27-T-030.md`](state/handoffs/2026-12-27-T-030.md) | Handoff — T-030 CSS Signal-only: миграция и удаление legacy/Studio/UI2 CSS | — | — |
+| [`docs/state/handoffs/2026-12-27-T-031.md`](state/handoffs/2026-12-27-T-031.md) | Handoff — T-031 Signal-only shell, auth, settings и UI-примитивы | — | — |
+| [`docs/state/handoffs/2026-12-27-T-032.md`](state/handoffs/2026-12-27-T-032.md) | Handoff — T-032 Удаление legacy-веток и компонентов в фичах | — | — |
+| [`docs/state/handoffs/2026-12-27-T-033.md`](state/handoffs/2026-12-27-T-033.md) | Handoff — T-033 Signal-only тесты и guard | — | — |
+| [`docs/state/handoffs/2026-12-27-T-034.md`](state/handoffs/2026-12-27-T-034.md) | Handoff — T-034 Финальная проверка, документация и релиз Signal-only | — | — |
 | [`docs/state/handoffs/README.md`](state/handoffs/README.md) | Handoff-отчёты | — | — |
 | [`docs/state/tasks/README.md`](state/tasks/README.md) | Task-карточки команды | — | — |
 | [`docs/state/tasks/T-001-team-docs-bootstrap.md`](state/tasks/T-001-team-docs-bootstrap.md) | T-001 — Перестройка документации и Team OS (agents/, docs/, проверки) | — | — |
@@ -106,6 +113,13 @@
 | [`docs/state/tasks/T-025-sync-finance-e2e-spec.md`](state/tasks/T-025-sync-finance-e2e-spec.md) | T-025 — Синхронизировать `apps/e2e/tests/finance.spec.ts` с актуальным UI | — | — |
 | [`docs/state/tasks/T-026-remove-team-sync-unused-import.md`](state/tasks/T-026-remove-team-sync-unused-import.md) | T-026 — Убрать неиспользуемый импорт `unlink` в `scripts/team/sync-agents.mjs` | — | — |
 | [`docs/state/tasks/T-027-integrate-upstream-and-deploy.md`](state/tasks/T-027-integrate-upstream-and-deploy.md) | T-027 — Интегрировать `origin/main` (120 коммитов), проверить merged-состояние и задеплоить в production | — | — |
+| [`docs/state/tasks/T-028-signal-only-baseline-adr.md`](state/tasks/T-028-signal-only-baseline-adr.md) | T-028 — Baseline, ADR 0116 и план чистки Signal-only | — | — |
+| [`docs/state/tasks/T-029-signal-only-theme-model.md`](state/tasks/T-029-signal-only-theme-model.md) | T-029 — Убрать UI 2.0 из API/контрактов/env и перевести тему на Signal + Signal Dark | — | — |
+| [`docs/state/tasks/T-030-signal-only-css.md`](state/tasks/T-030-signal-only-css.md) | T-030 — CSS: миграция селекторов на Signal-only и удаление legacy/Studio/UI2 CSS | — | — |
+| [`docs/state/tasks/T-031-signal-only-shell-auth-settings.md`](state/tasks/T-031-signal-only-shell-auth-settings.md) | T-031 — Удалить Studio/legacy из shell, auth, настроек и UI-примитивов | — | — |
+| [`docs/state/tasks/T-032-signal-only-legacy-features.md`](state/tasks/T-032-signal-only-legacy-features.md) | T-032 — Удалить legacy-ветки и компоненты в фичах (Dashboard/Finance/Trading/Workspace/Sandbox/Testing и др.) | — | — |
+| [`docs/state/tasks/T-033-signal-only-tests-guard.md`](state/tasks/T-033-signal-only-tests-guard.md) | T-033 — Переписать unit/e2e тесты под Signal-only и добавить guard | — | — |
+| [`docs/state/tasks/T-034-signal-only-release.md`](state/tasks/T-034-signal-only-release.md) | T-034 — Финальная проверка, документация и релиз Signal-only | — | — |
 
 ## 02 — Journal
 
@@ -282,6 +296,7 @@
 | [`docs/adr/0113-overview-visibility-and-capital-accounts.md`](adr/0113-overview-visibility-and-capital-accounts.md) | ADR 0113 — Overview position visibility and capital account selection | — | — |
 | [`docs/adr/0114-health-section.md`](adr/0114-health-section.md) | ADR 0114 — Health section data backend (Airy Signal «Здоровье») | legacy | — |
 | [`docs/adr/0115-signal-theme.md`](adr/0115-signal-theme.md) | 0115 — Signal as the primary theme (Studio kept, legacy themes removed) | — | — |
+| [`docs/adr/0116-signal-only-themes-remove-ui2-legacy.md`](adr/0116-signal-only-themes-remove-ui2-legacy.md) | Signal and Signal Dark only; remove Studio and UI 2.0 legacy | accepted | 2026-12-27 |
 
 ## 07 — Runbooks
 
@@ -305,7 +320,7 @@
 
 | Документ | Заголовок | Статус | Дата |
 |---|---|---|---|
-| [`docs/work/plans/2026-12-27-signal-only-cleanup.md`](work/plans/2026-12-27-signal-only-cleanup.md) | План: Signal-only — полная чистка Studio, legacy-дизайнов и UI 2.0 | proposed | 2026-12-27 |
+| [`docs/work/plans/2026-12-27-signal-only-cleanup.md`](work/plans/2026-12-27-signal-only-cleanup.md) | План: Signal-only — полная чистка Studio, legacy-дизайнов и UI 2.0 | in_progress | 2026-12-27 |
 | [`docs/work/plans/README.md`](work/plans/README.md) | Планы реализации в работе — `docs/work/plans/` | — | — |
 | [`docs/work/specs/README.md`](work/specs/README.md) | Спецификации в работе — `docs/work/specs/` | — | — |
 

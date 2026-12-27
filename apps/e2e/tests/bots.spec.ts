@@ -254,37 +254,36 @@ test('bot create modal has no backtest action and the detail drawer keeps teleme
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Открыть робота Telemetry bot 2' })).toBeVisible();
 
-  // Verify the approved Variant A sheets under the default Signal UI 2.0 theme.
+  // Verify the approved Variant A sheets under the default Signal theme.
   await expect(page.locator('html')).toHaveAttribute('data-design', 'signal');
-  await expect(page.locator('html')).toHaveAttribute('data-ui', 'v2');
   await page.goto('/trading');
   await page.getByRole('link', { name: /^Роботы/ }).click();
   await page.getByRole('button', { name: 'Открыть робота Telemetry bot', exact: true }).click();
-  const ui2Detail = page.getByRole('dialog', { name: 'Telemetry bot', exact: true });
-  await expect(ui2Detail).toBeVisible();
-  await expect(page.locator('html')).toHaveAttribute('data-ui-scope', 'trading-finance');
-  await expect(ui2Detail.getByRole('tab', { name: 'Обзор' })).toHaveAttribute(
+  const botDetail = page.getByRole('dialog', { name: 'Telemetry bot', exact: true });
+  await expect(botDetail).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-page-scope', 'trading-finance');
+  await expect(botDetail.getByRole('tab', { name: 'Обзор' })).toHaveAttribute(
     'aria-selected',
     'true',
   );
-  await shot('robot-detail-ui2.png');
-  await ui2Detail.locator('[data-drawer-body]').evaluate((element) => {
+  await shot('robot-detail-signal.png');
+  await botDetail.locator('[data-drawer-body]').evaluate((element) => {
     element.scrollTop = element.scrollHeight;
   });
-  await shot('robot-detail-ui2-bottom.png');
-  await ui2Detail.locator('[data-drawer-body]').evaluate((element) => {
+  await shot('robot-detail-signal-bottom.png');
+  await botDetail.locator('[data-drawer-body]').evaluate((element) => {
     element.scrollTop = 0;
   });
-  await ui2Detail.getByRole('button', { name: 'Изменить' }).click();
-  const ui2Edit = page.getByRole('dialog').filter({ hasText: 'Настройки робота' });
-  await expect(ui2Edit).toBeVisible();
-  await shot('robot-edit-ui2.png');
-  await ui2Edit.locator('[data-drawer-body]').evaluate((element) => {
+  await botDetail.getByRole('button', { name: 'Изменить' }).click();
+  const botEdit = page.getByRole('dialog').filter({ hasText: 'Настройки робота' });
+  await expect(botEdit).toBeVisible();
+  await shot('robot-edit-signal.png');
+  await botEdit.locator('[data-drawer-body]').evaluate((element) => {
     element.scrollTop = element.scrollHeight;
   });
-  await shot('robot-edit-ui2-risk.png');
-  await ui2Edit.getByRole('button', { name: 'Отмена' }).click();
-  await expect(ui2Edit).toHaveCount(0);
-  await ui2Detail.getByLabel('Закрыть').click();
+  await shot('robot-edit-signal-risk.png');
+  await botEdit.getByRole('button', { name: 'Отмена' }).click();
+  await expect(botEdit).toHaveCount(0);
+  await botDetail.getByLabel('Закрыть').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });

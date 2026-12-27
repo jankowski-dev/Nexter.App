@@ -88,9 +88,8 @@ verifyWith:
 | GET              | `/api/v1/trading-bots/bots/:id/{trades,events,equity,signals,trade-summaries,telemetry}` | Журналы/аналитика                       |
 | GET              | `/api/v1/trading-bots/stats?period=today\|7d\|month`                                     | Агрегированная статистика               |
 
-- UI: `Trading → Роботы` (`features/testing/*`); под UI 2.0 (Signal всегда; Studio — при включённом UI 2.0) —
-  страница с shared `TradingSectionLayout` и диспетчерскими drawer'ами (Variant A: `Обзор / Ордера / Журнал`);
-  legacy Studio-ветка сохраняется. Статистика — переключатель `Сегодня / 7 дней / Месяц` и карточки
+- UI: `Trading → Роботы` (`features/testing/*`) — Signal-страница с диспетчерскими drawer'ами (Variant A:
+  `Обзор / Ордера / Журнал`). Статистика — переключатель `Сегодня / 7 дней / Месяц` и карточки
   PL/Прибыль/Убыток/PF/Бюджет/PL %; только закрытые sell-сделки, архивные исключены; периоды — по timezone владельца.
 - Аудит: `bot.created`, `bot.updated`, `bot.started`, `bot.stopped`, `bot.positions_closed`, `bot.reset`, `bot.deleted`.
 

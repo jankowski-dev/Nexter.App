@@ -5,7 +5,8 @@
 независимая бумажная «Песочница» (Sandbox V2: исторические прогоны стратегий), личные финансы в BYN,
 задачи/заметки/привычки/сейф/файлы, уведомления/Viber-аудиозаметки, DeepSeek-настройки
 и Health-раздел «Здоровье» (`/health/nutrition`, флаг `HEALTH_ENABLED`, ADR 0114).
-Темы (ADR 0115): Signal (default), Signal Dark, Studio; UI 2.0 и общий UI Kit (`components/ui/*`, `--nx-*` токены).
+Темы (ADR 0116): только Signal (default, светлая) и Signal Dark; Studio, UI 2.0 и классические Light/Dark/Financial удалены.
+Дизайн — общий UI Kit (`components/ui/*`, `--nx-*` токены).
 
 > **Актуальное состояние проекта и правила работы** — в [`docs/state/CURRENT.md`](docs/state/CURRENT.md)
 > и [`AGENTS.md`](AGENTS.md). Быстрый вход для агента/разработчика: [`docs/START_HERE.md`](docs/START_HERE.md).
@@ -69,7 +70,7 @@ DB-backed e2e и браузерные auth-тесты требуют отдел�
 
 - [`docs/START_HERE.md`](docs/START_HERE.md) — с чего начать за 10 минут.
 - [`docs/state/CURRENT.md`](docs/state/CURRENT.md) — что происходит в проекте сейчас (единственный актуальный срез).
-- Стек и темы (ADR 0115): Signal/Signal Dark/Studio; UI 2.0 и общий UI Kit (`apps/web/src/components/ui/*`, `--nx-*`).
+- Стек и темы (ADR 0116): Signal/Signal Dark; общий UI Kit (`apps/web/src/components/ui/*`, `--nx-*`).
 - [`docs/INDEX.md`](docs/INDEX.md) — каталог документации; [`docs/INDEX.generated.md`](docs/INDEX.generated.md) — полный автосписок.
 - [`agents/README.md`](agents/README.md) — как устроена команда агентов. Новая сессия + фраза «создай новую команду» → агент выполняет [`agents/BOOTSTRAP.md`](agents/BOOTSTRAP.md) и восстанавливает ту же команду на любой машине.
 - Архив/история: `docs/archive/` (все прежние документы, включая upstream Context Pool `context-2026-12-26/`), `docs/journal/` (новые записи), `docs/adr/` (реестр решений).

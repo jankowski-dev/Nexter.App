@@ -1,7 +1,6 @@
 import { TokenIcon } from '@/components/token-icon';
 import { OmIcon } from '@/components/ui/om-icons';
 import { formatTokenAmount } from '@/lib/format';
-import type { SwapToken } from '@nexter/contracts';
 import { useEffect, useRef, useState } from 'react';
 
 function balanceLabel(value: string | null | undefined): string {
@@ -129,34 +128,5 @@ export function TradeCurrencySelect({
         </div>
       ) : null}
     </div>
-  );
-}
-
-export function StablecoinSelect({
-  options,
-  value,
-  onChange,
-  balances,
-  disabled = false,
-}: {
-  options: SwapToken[];
-  value: string;
-  onChange: (symbol: string) => void;
-  balances: Map<string, string | null>;
-  disabled?: boolean;
-}) {
-  return (
-    <TradeCurrencySelect
-      options={options.map((option) => ({
-        symbol: option.symbol,
-        name: option.name,
-        logoUrl: null,
-        balance: balances.get(option.symbol) ?? null,
-      }))}
-      value={value}
-      onChange={onChange}
-      disabled={disabled}
-      testId="stablecoin-select-trigger"
-    />
   );
 }

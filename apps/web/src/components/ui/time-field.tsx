@@ -1,6 +1,5 @@
 import { ClockIcon } from '@/components/ui/icons';
 import { Select } from '@/components/ui/select';
-import { useStudioDesign } from '@/lib/design';
 import { cn } from '@/lib/utils';
 import { useEffect, useRef, useState } from 'react';
 
@@ -32,7 +31,6 @@ export function TimeField({
   ariaLabel?: string;
 }) {
   const { hour, minute } = splitTime(value);
-  const studio = useStudioDesign();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -131,16 +129,10 @@ export function TimeField({
                 key={preset.value}
                 type="button"
                 className={cn(
-                  'h-7 flex-1 border px-1 text-[11px] transition-colors',
-                  studio && 'rounded-full',
-                  !studio && 'rounded-md',
+                  'h-7 flex-1 rounded-md border px-1 text-[11px] transition-colors',
                   value === preset.value
-                    ? studio
-                      ? 'border-[#ddd3ff] bg-[#f1edff] text-[#5b21b6]'
-                      : 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                    : studio
-                      ? 'border-transparent bg-[#f6f4fb] text-[#8a8a93] hover:text-[#2f3440]'
-                      : 'border-zinc-200 text-zinc-500 hover:border-zinc-300 hover:text-zinc-800',
+                    ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                    : 'border-zinc-200 text-zinc-500 hover:border-zinc-300 hover:text-zinc-800',
                 )}
                 onClick={() => {
                   onChange(preset.value);

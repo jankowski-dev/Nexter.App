@@ -1,12 +1,7 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardTitle } from '@/components/ui/card';
 import { Drawer } from '@/components/ui/drawer';
-import { Input } from '@/components/ui/input';
-import { FilterTabs } from '@/components/ui/filter-tabs';
-import { FolderIcon, PencilIcon, PlayIcon, SortIcon, StopIcon } from '@/components/ui/icons';
-import { PageHeader } from '@/components/ui/page-header';
-import { ErrorState, LoadingRows } from '@/components/ui/states';
 import {
   deleteTradingBot,
   closeTradingBotPositions,
@@ -22,16 +17,12 @@ import {
 } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
 import { useConfirm } from '@/lib/confirm';
-import { useUi2Scope } from '@/lib/ui-v2';
-import { useSignalDesign } from '@/lib/design';
-import { TradingSectionLayout } from '../trading/trading-section-layout';
 import { useRuntimeSettings, useTokenSettings } from '../settings/use-settings';
-import { WorkspaceMenu } from '../workspace/workspace-menu';
 import { filterBySearch } from '@/lib/search';
 import { useAutoDismissNotice } from '@/lib/use-auto-dismiss-notice';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Decimal } from 'decimal.js';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import type {
   BotCreateRequest,
   BotStrategyTemplate,
@@ -41,7 +32,6 @@ import type {
 import { BotDetailDrawer } from './bot-detail-drawer';
 import { BotFormDrawer, type BotFormState, type StaticProjection } from './bot-form-drawer';
 import { fetchSandboxPresets } from '@/lib/sandbox-presets-api';
-import { BotCard } from './bot-card';
 import { BotUptimeText } from './bot-uptime';
 import { StrategyIcon } from '@/components/strategy-icon';
 import {
@@ -56,14 +46,7 @@ import {
 } from '../trading/signal-trading-ui';
 import { formatStrategyParamValue, formToParams, paramsToForm } from '@/lib/strategy-params';
 
-type Sort =
-  'pnl' | 'equity' | 'profitFactor' | 'today_desc' | 'total_desc' | 'budget_desc' | 'name';
-
-const sortOptions: Array<{ value: Sort; label: string }> = [
-  { value: 'pnl', label: 'По PL' },
-  { value: 'equity', label: 'По капиталу' },
-  { value: 'profitFactor', label: 'По профит-фактору' },
-];
+type Sort = 'today_desc' | 'total_desc' | 'budget_desc' | 'name';
 
 const signalSortOptions: Array<{ value: Sort; label: string }> = [
   { value: 'today_desc', label: 'По PL за сегодня' },
@@ -80,13 +63,6 @@ const statusFilterOptions: Array<{ value: BotStatusFilter; label: string }> = [
   { value: 'stopped', label: 'Остановлены' },
   { value: 'draft', label: 'Черновики' },
 ];
-
-const statusFilterIcons = {
-  all: <FolderIcon className="h-4 w-4" />,
-  running: <PlayIcon className="h-4 w-4" />,
-  stopped: <StopIcon className="h-4 w-4" />,
-  draft: <PencilIcon className="h-4 w-4" />,
-} as const;
 
 const defaultParams: Record<string, unknown> = {};
 
@@ -125,29 +101,15 @@ function compareBots(a: BotSummary, b: BotSummary, sort: Sort): number {
   if (sort === 'total_desc') {
     return new Decimal(b.stats.totalPnlUsd).comparedTo(a.stats.totalPnlUsd);
   }
-  if (sort === 'budget_desc') {
-    return new Decimal(b.budgetUsd).comparedTo(a.budgetUsd);
-  }
-  if (sort === 'profitFactor') {
-    const left = a.stats.profitFactor;
-    const right = b.stats.profitFactor;
-    if (left === null && right === null) return 0;
-    if (left === null) return 1;
-    if (right === null) return -1;
-    return new Decimal(right).comparedTo(left);
-  }
-  const field = sort === 'pnl' ? 'totalPnlUsd' : 'equityUsd';
-  return new Decimal(b.stats[field]).comparedTo(a.stats[field]);
+  return new Decimal(b.budgetUsd).comparedTo(a.budgetUsd);
 }
 
-export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
+export function TestingPage() {
   const runtime = useRuntimeSettings();
   const tokenSettings = useTokenSettings();
-  const ui2 = useUi2Scope();
-  const signal = useSignalDesign();
   const queryClient = useQueryClient();
   const confirm = useConfirm();
-  const [sort, setSort] = useState<Sort>(signal ? 'today_desc' : 'pnl');
+  const [sort, setSort] = useState<Sort>('today_desc');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<BotStatusFilter>('all');
   const [botDialogOpen, setBotDialogOpen] = useState(false);
@@ -179,7 +141,6 @@ export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
     queries: ((bots.data?.data ?? []) as BotSummary[]).map((bot) => ({
       queryKey: ['trading-bot', bot.id],
       queryFn: () => fetchTradingBot(bot.id),
-      enabled: signal,
       staleTime: 30_000,
     })),
   });
@@ -610,363 +571,251 @@ export function TestingPage({ sectionTabs }: { sectionTabs?: ReactNode }) {
     closePositionsMutation.isPending ||
     archiveMutation.isPending;
 
-  const headerActions = (
-    <div className="flex flex-wrap items-center gap-2">
-      <WorkspaceMenu
-        label="Сортировка"
-        icon={<SortIcon />}
-        value={sort}
-        options={sortOptions}
-        onChange={setSort}
-      />
-      <Input
-        type="search"
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-        placeholder="Поиск робота по названию"
-        aria-label="Поиск роботов"
-        className="h-9 w-full rounded-full border-zinc-200/70 bg-white px-5 shadow-sm sm:w-[300px] xl:w-[340px]"
-      />
-    </div>
-  );
-
-  const tabActions = <Button onClick={openCreateBot}>Добавить робота</Button>;
-
-  const filters = (
-    <FilterTabs
-      value={statusFilter}
-      onChange={setStatusFilter}
-      ariaLabel="Фильтр роботов"
-      options={statusFilterOptions.map((item) => ({
-        ...item,
-        icon: statusFilterIcons[item.value],
-        testId: `robots-tab-${item.value}`,
-        count: allBots.filter((bot) => item.value === 'all' || bot.status === item.value).length,
-      }))}
-    />
-  );
-
-  const notice = actionError ? (
-    <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-      {actionError}
-    </div>
-  ) : null;
-
-  const listContent = (
-    <>
-      {bots.isPending ? (
-        <LoadingRows rows={6} />
-      ) : bots.isError ? (
-        <ErrorState
-          message={toRussianError(bots.error, 'Не удалось загрузить роботов')}
-          onRetry={() => void bots.refetch()}
-        />
-      ) : allBots.length === 0 ? (
-        <Card>
-          <CardTitle>Роботов пока нет</CardTitle>
-          <CardDescription>
-            Добавьте робота, выберите встроенную стратегию, токены и бюджет.
-          </CardDescription>
-          <Button className="mt-4" onClick={openCreateBot}>
-            Добавить робота
-          </Button>
-        </Card>
-      ) : sortedBots.length === 0 ? (
-        <Card>
-          <p className="text-sm text-zinc-600">Ничего не найдено.</p>
-        </Card>
-      ) : (
-        <div className="space-y-2">
-          {sortedBots.map((bot) => (
-            <BotCard
-              key={bot.id}
-              bot={bot}
-              busy={busy}
-              onOpen={() => openBotDetail(bot.id)}
-              onEdit={() => void openEditBot(bot)}
-              onDuplicate={() => void openDuplicateBot(bot)}
-              onStart={() => startMutation.mutate(bot.id)}
-              onStop={() => stopMutation.mutate(bot.id)}
-            />
-          ))}
-        </div>
-      )}
-    </>
-  );
-
   return (
     <>
-      {signal ? (
-        <SignalPageFrame
-          active="robots"
-          title="Роботы"
-          counts={{ robots: bots.data ? allBots.length : undefined }}
-          actions={
-            <button type="button" className="fa-btn primary" onClick={openCreateBot}>
-              <SignalIcon name="plus" size={14} /> Добавить робота
-            </button>
-          }
-        >
-          {notice ? (
-            <div className="fa-inline-note warn" role="alert">
-              <SignalIcon name="info" size={14} />
-              <span>{actionError}</span>
-            </div>
-          ) : null}
-          <div className="fa-summary-strip">
-            <div className="fa-kpi">
-              <small>Роботов</small>
-              <b>{allBots.length}</b>
-              <span className="sub">
-                {botsKpi.running} работают · {botsKpi.stopped} остановлены
-              </span>
-            </div>
-            <div className="fa-kpi">
-              <small>Бюджет</small>
-              <b>{fmt(num(botsKpi.budget.toString()), 0)} $</b>
-              <span className="sub">суммарный лимит</span>
-            </div>
-            <div className="fa-kpi">
-              <small>Капитал</small>
-              <b>{fmt(num(botsKpi.capital.toString()))} $</b>
-              <span className="sub">текущая оценка</span>
-            </div>
-            <div className="fa-kpi">
-              <small>PL за всё время</small>
-              <b className={botsKpi.pnl.gt(0) ? 'pos' : botsKpi.pnl.lt(0) ? 'neg' : undefined}>
-                {signed(num(botsKpi.pnl.toString()))} $
-              </b>
-              <span className="sub">бумажный результат</span>
-            </div>
-          </div>
-          <div className="fa-toolbar">
-            <div className="fa-pill-row">
-              {statusFilterOptions.map((item) => {
-                const count = allBots.filter(
-                  (bot) => item.value === 'all' || bot.status === item.value,
-                ).length;
-                return (
-                  <button
-                    key={item.value}
-                    type="button"
-                    className={`fa-pill${statusFilter === item.value ? ' active' : ''}`}
-                    aria-pressed={statusFilter === item.value}
-                    data-testid={`robots-tab-${item.value}`}
-                    onClick={() => setStatusFilter(item.value)}
-                  >
-                    {item.label}
-                    <span className="c">{count}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <span className="fa-spacer" />
-            <SignalSearchInput
-              value={search}
-              onChange={setSearch}
-              placeholder="Поиск робота или стратегии…"
-              ariaLabel="Поиск роботов"
-            />
-            <select
-              className="fa-select"
-              aria-label="Сортировка роботов"
-              value={sort}
-              onChange={(event) => setSort(event.target.value as Sort)}
-            >
-              {signalSortOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {bots.isPending ? (
-            <div className="fa-bot-grid">
-              <div className="fa-empty" style={{ gridColumn: '1 / -1' }}>
-                Загрузка роботов…
-              </div>
-            </div>
-          ) : bots.isError ? (
-            <div className="fa-bot-grid">
-              <div className="fa-empty" role="alert" style={{ gridColumn: '1 / -1' }}>
-                <b>Не удалось загрузить роботов</b>
-                {toRussianError(bots.error, 'Повторите позже')}{' '}
-                <button type="button" className="text-link" onClick={() => void bots.refetch()}>
-                  Повторить
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="fa-bot-grid">
-              {sortedBots.map((bot) => {
-                const running = bot.status === 'running';
-                const stopped = bot.status === 'stopped';
-                const today = num(bot.todayStats.plUsd);
-                const total = num(bot.stats.totalPnlUsd);
-                const budget = num(bot.budgetUsd);
-                const todayReturnPct = budget > 0 ? (today / budget) * 100 : 0;
-                const tokens = tokensByBotId.get(bot.id) ?? [];
-                const timeout = bot.evaluationTimeframe || '1h';
-                const statusLabel = running ? 'работает' : stopped ? 'остановлен' : 'черновик';
-                return (
-                  <div key={bot.id} className="fa-bot-card">
-                    <div className="head">
-                      <span
-                        className={`fa-ic-square ${running ? 'mint' : stopped ? 'rose' : 'lav'}`}
-                        style={{ width: 36, height: 36 }}
-                      >
-                        <SignalIcon name="robot" size={17} />
-                      </span>
-                      <div style={{ minWidth: 0 }}>
-                        <h4>{bot.name}</h4>
-                        <small>
-                          {bot.strategy.name} · {statusLabel} · {timeout} ·{' '}
-                          <BotUptimeText startedAt={bot.startedAt} running={running} />
-                        </small>
-                      </div>
-                      <div className="pl">
-                        <b className={today >= 0 ? 'pos' : 'neg'}>{signed(today)} $</b>
-                        <small>сегодня · {signed(todayReturnPct)}%</small>
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                      {tokens.map((symbol) => (
-                        <span
-                          key={symbol}
-                          className="fa-pill"
-                          style={{ height: 25, pointerEvents: 'none' }}
-                        >
-                          <SignalTokenAvatar symbol={symbol} color={tokenColor(symbol)} /> {symbol}
-                        </span>
-                      ))}
-                      <span className="fa-badge neutral" style={{ marginLeft: 'auto' }}>
-                        {timeout}
-                      </span>
-                    </div>
-                    <div className="metric-row">
-                      <div>
-                        <small>Бюджет</small>
-                        <b>{fmt(budget, 0)} $</b>
-                      </div>
-                      <div>
-                        <small>Капитал</small>
-                        <b>{fmt(num(bot.stats.equityUsd))} $</b>
-                      </div>
-                      <div>
-                        <small>PL всего</small>
-                        <b className={total >= 0 ? 'pos' : 'neg'}>{signed(total)} $</b>
-                      </div>
-                      <div>
-                        <small>PF</small>
-                        <b>
-                          {bot.stats.profitFactor !== null ? fmt(num(bot.stats.profitFactor)) : '—'}
-                        </b>
-                      </div>
-                      <div>
-                        <small>Позиций</small>
-                        <b>{bot.stats.openPositions}</b>
-                      </div>
-                      <div>
-                        <small>Сделок</small>
-                        <b>{bot.stats.tradesCount}</b>
-                      </div>
-                      <div>
-                        <small>Доля прибыльных</small>
-                        <b>
-                          {bot.stats.winRate !== null ? `${fmt(num(bot.stats.winRate))}%` : '—'}
-                        </b>
-                      </div>
-                      <div>
-                        <small>Сеть</small>
-                        <b>BSC</b>
-                      </div>
-                    </div>
-                    <div className="fa-main-action-bar">
-                      <button
-                        type="button"
-                        className="fa-btn sm"
-                        aria-label={`Открыть робота ${bot.name}`}
-                        onClick={() => openBotDetail(bot.id)}
-                      >
-                        Открыть
-                      </button>
-                      <button
-                        type="button"
-                        className="fa-btn sm"
-                        onClick={() => void openEditBot(bot)}
-                      >
-                        Изменить
-                      </button>
-                      <button
-                        type="button"
-                        className={`fa-btn sm ${running ? '' : 'soft'}`}
-                        disabled={busy}
-                        onClick={() =>
-                          running ? stopMutation.mutate(bot.id) : startMutation.mutate(bot.id)
-                        }
-                      >
-                        {running ? 'Остановить' : 'Запустить'}
-                      </button>
-                      <span className="fa-spacer" style={{ flex: 1 }} />
-                      <span className={`fa-badge ${running ? 'pos' : stopped ? 'neg' : 'lav'}`}>
-                        {running ? 'Работает' : stopped ? 'Остановлен' : 'Черновик'}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-              {sortedBots.length === 0 ? (
-                <div className="fa-empty" style={{ gridColumn: '1 / -1' }}>
-                  {allBots.length === 0 ? (
-                    <>
-                      <b>Роботов пока нет</b>
-                      Добавьте робота, выберите встроенную стратегию, токены и бюджет.
-                    </>
-                  ) : (
-                    <>
-                      <b>Роботы не найдены</b>
-                      Измените фильтр или создайте нового paper-робота.
-                    </>
-                  )}
-                </div>
-              ) : null}
-            </div>
-          )}
-
-          <div className="fa-inline-note">
+      <SignalPageFrame
+        active="robots"
+        title="Роботы"
+        counts={{ robots: bots.data ? allBots.length : undefined }}
+        actions={
+          <button type="button" className="fa-btn primary" onClick={openCreateBot}>
+            <SignalIcon name="plus" size={14} /> Добавить робота
+          </button>
+        }
+      >
+        {actionError ? (
+          <div className="fa-inline-note warn" role="alert">
             <SignalIcon name="info" size={14} />
-            <span>
-              Paper-торговля использует только сохранённые котировки и не отправляет ордера на
-              биржу. Запуск и остановка робота меняют только локальное paper-состояние.
+            <span>{actionError}</span>
+          </div>
+        ) : null}
+        <div className="fa-summary-strip">
+          <div className="fa-kpi">
+            <small>Роботов</small>
+            <b>{allBots.length}</b>
+            <span className="sub">
+              {botsKpi.running} работают · {botsKpi.stopped} остановлены
             </span>
           </div>
-        </SignalPageFrame>
-      ) : ui2 ? (
-        <TradingSectionLayout
-          pageTitle="Роботы"
-          sectionTabs={sectionTabs}
-          headerActions={headerActions}
-          tabActions={tabActions}
-          filters={filters}
-        >
-          <div className="space-y-4">
-            {notice}
-            {listContent}
+          <div className="fa-kpi">
+            <small>Бюджет</small>
+            <b>{fmt(num(botsKpi.budget.toString()), 0)} $</b>
+            <span className="sub">суммарный лимит</span>
           </div>
-        </TradingSectionLayout>
-      ) : (
-        <div className="space-y-4">
-          <PageHeader title="Trading" actions={headerActions} />
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="min-w-0">{sectionTabs}</div>
-            <div className="ml-auto flex flex-wrap items-center gap-2">{tabActions}</div>
+          <div className="fa-kpi">
+            <small>Капитал</small>
+            <b>{fmt(num(botsKpi.capital.toString()))} $</b>
+            <span className="sub">текущая оценка</span>
           </div>
-          {notice}
-          {filters}
-          {listContent}
+          <div className="fa-kpi">
+            <small>PL за всё время</small>
+            <b className={botsKpi.pnl.gt(0) ? 'pos' : botsKpi.pnl.lt(0) ? 'neg' : undefined}>
+              {signed(num(botsKpi.pnl.toString()))} $
+            </b>
+            <span className="sub">бумажный результат</span>
+          </div>
         </div>
-      )}
+        <div className="fa-toolbar">
+          <div className="fa-pill-row">
+            {statusFilterOptions.map((item) => {
+              const count = allBots.filter(
+                (bot) => item.value === 'all' || bot.status === item.value,
+              ).length;
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  className={`fa-pill${statusFilter === item.value ? ' active' : ''}`}
+                  aria-pressed={statusFilter === item.value}
+                  data-testid={`robots-tab-${item.value}`}
+                  onClick={() => setStatusFilter(item.value)}
+                >
+                  {item.label}
+                  <span className="c">{count}</span>
+                </button>
+              );
+            })}
+          </div>
+          <span className="fa-spacer" />
+          <SignalSearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Поиск робота или стратегии…"
+            ariaLabel="Поиск роботов"
+          />
+          <select
+            className="fa-select"
+            aria-label="Сортировка роботов"
+            value={sort}
+            onChange={(event) => setSort(event.target.value as Sort)}
+          >
+            {signalSortOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {bots.isPending ? (
+          <div className="fa-bot-grid">
+            <div className="fa-empty" style={{ gridColumn: '1 / -1' }}>
+              Загрузка роботов…
+            </div>
+          </div>
+        ) : bots.isError ? (
+          <div className="fa-bot-grid">
+            <div className="fa-empty" role="alert" style={{ gridColumn: '1 / -1' }}>
+              <b>Не удалось загрузить роботов</b>
+              {toRussianError(bots.error, 'Повторите позже')}{' '}
+              <button type="button" className="text-link" onClick={() => void bots.refetch()}>
+                Повторить
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="fa-bot-grid">
+            {sortedBots.map((bot) => {
+              const running = bot.status === 'running';
+              const stopped = bot.status === 'stopped';
+              const today = num(bot.todayStats.plUsd);
+              const total = num(bot.stats.totalPnlUsd);
+              const budget = num(bot.budgetUsd);
+              const todayReturnPct = budget > 0 ? (today / budget) * 100 : 0;
+              const tokens = tokensByBotId.get(bot.id) ?? [];
+              const timeout = bot.evaluationTimeframe || '1h';
+              const statusLabel = running ? 'работает' : stopped ? 'остановлен' : 'черновик';
+              return (
+                <div key={bot.id} className="fa-bot-card">
+                  <div className="head">
+                    <span
+                      className={`fa-ic-square ${running ? 'mint' : stopped ? 'rose' : 'lav'}`}
+                      style={{ width: 36, height: 36 }}
+                    >
+                      <SignalIcon name="robot" size={17} />
+                    </span>
+                    <div style={{ minWidth: 0 }}>
+                      <h4>{bot.name}</h4>
+                      <small>
+                        {bot.strategy.name} · {statusLabel} · {timeout} ·{' '}
+                        <BotUptimeText startedAt={bot.startedAt} running={running} />
+                      </small>
+                    </div>
+                    <div className="pl">
+                      <b className={today >= 0 ? 'pos' : 'neg'}>{signed(today)} $</b>
+                      <small>сегодня · {signed(todayReturnPct)}%</small>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    {tokens.map((symbol) => (
+                      <span
+                        key={symbol}
+                        className="fa-pill"
+                        style={{ height: 25, pointerEvents: 'none' }}
+                      >
+                        <SignalTokenAvatar symbol={symbol} color={tokenColor(symbol)} /> {symbol}
+                      </span>
+                    ))}
+                    <span className="fa-badge neutral" style={{ marginLeft: 'auto' }}>
+                      {timeout}
+                    </span>
+                  </div>
+                  <div className="metric-row">
+                    <div>
+                      <small>Бюджет</small>
+                      <b>{fmt(budget, 0)} $</b>
+                    </div>
+                    <div>
+                      <small>Капитал</small>
+                      <b>{fmt(num(bot.stats.equityUsd))} $</b>
+                    </div>
+                    <div>
+                      <small>PL всего</small>
+                      <b className={total >= 0 ? 'pos' : 'neg'}>{signed(total)} $</b>
+                    </div>
+                    <div>
+                      <small>PF</small>
+                      <b>
+                        {bot.stats.profitFactor !== null ? fmt(num(bot.stats.profitFactor)) : '—'}
+                      </b>
+                    </div>
+                    <div>
+                      <small>Позиций</small>
+                      <b>{bot.stats.openPositions}</b>
+                    </div>
+                    <div>
+                      <small>Сделок</small>
+                      <b>{bot.stats.tradesCount}</b>
+                    </div>
+                    <div>
+                      <small>Доля прибыльных</small>
+                      <b>{bot.stats.winRate !== null ? `${fmt(num(bot.stats.winRate))}%` : '—'}</b>
+                    </div>
+                    <div>
+                      <small>Сеть</small>
+                      <b>BSC</b>
+                    </div>
+                  </div>
+                  <div className="fa-main-action-bar">
+                    <button
+                      type="button"
+                      className="fa-btn sm"
+                      aria-label={`Открыть робота ${bot.name}`}
+                      onClick={() => openBotDetail(bot.id)}
+                    >
+                      Открыть
+                    </button>
+                    <button
+                      type="button"
+                      className="fa-btn sm"
+                      onClick={() => void openEditBot(bot)}
+                    >
+                      Изменить
+                    </button>
+                    <button
+                      type="button"
+                      className={`fa-btn sm ${running ? '' : 'soft'}`}
+                      disabled={busy}
+                      onClick={() =>
+                        running ? stopMutation.mutate(bot.id) : startMutation.mutate(bot.id)
+                      }
+                    >
+                      {running ? 'Остановить' : 'Запустить'}
+                    </button>
+                    <span className="fa-spacer" style={{ flex: 1 }} />
+                    <span className={`fa-badge ${running ? 'pos' : stopped ? 'neg' : 'lav'}`}>
+                      {running ? 'Работает' : stopped ? 'Остановлен' : 'Черновик'}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+            {sortedBots.length === 0 ? (
+              <div className="fa-empty" style={{ gridColumn: '1 / -1' }}>
+                {allBots.length === 0 ? (
+                  <>
+                    <b>Роботов пока нет</b>
+                    Добавьте робота, выберите встроенную стратегию, токены и бюджет.
+                  </>
+                ) : (
+                  <>
+                    <b>Роботы не найдены</b>
+                    Измените фильтр или создайте нового paper-робота.
+                  </>
+                )}
+              </div>
+            ) : null}
+          </div>
+        )}
+
+        <div className="fa-inline-note">
+          <SignalIcon name="info" size={14} />
+          <span>
+            Paper-торговля использует только сохранённые котировки и не отправляет ордера на биржу.
+            Запуск и остановка робота меняют только локальное paper-состояние.
+          </span>
+        </div>
+      </SignalPageFrame>
 
       <BotDetailDrawer
         botId={detailBotId}

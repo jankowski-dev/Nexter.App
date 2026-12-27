@@ -83,7 +83,7 @@ export function WorkoutLibraryDrawer({
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Поиск по тренировкам"
             aria-label="Поиск по тренировкам"
-            className="ui2-icon-input"
+            className="sig-icon-input"
           />
         </div>
         <FilterTabs

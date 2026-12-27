@@ -31,16 +31,16 @@ html[data-design='signal'] .fa-page .fa-account-card .meta .fa-main-action-bar {
   gap: 5px;
 }
 
-/* Restore literal mock table styling when UI 2.0 table overrides are active. */
-html[data-design='signal'][data-ui='v2'] #main .fa-page .fa-table {
+/* Restore literal mock table styling when Signal shared table overrides are active. */
+html[data-design='signal'] #main .fa-page .fa-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 12.5px !important;
 }
-html[data-design='signal'][data-ui='v2'] #main .fa-page .fa-table thead tr {
+html[data-design='signal'] #main .fa-page .fa-table thead tr {
   background: transparent !important;
 }
-html[data-design='signal'][data-ui='v2'] #main .fa-page .fa-table th {
+html[data-design='signal'] #main .fa-page .fa-table th {
   padding: 7px 9px !important;
   border-bottom: 1px solid var(--line) !important;
   color: var(--muted) !important;
@@ -52,10 +52,10 @@ html[data-design='signal'][data-ui='v2'] #main .fa-page .fa-table th {
   text-align: left;
   white-space: nowrap;
 }
-html[data-design='signal'][data-ui='v2'] #main .fa-page .fa-table th.num {
+html[data-design='signal'] #main .fa-page .fa-table th.num {
   text-align: right;
 }
-html[data-design='signal'][data-ui='v2'] #main .fa-page .fa-table td {
+html[data-design='signal'] #main .fa-page .fa-table td {
   padding: 10px 9px !important;
   border-bottom: 1px solid var(--line) !important;
   color: var(--ink-2) !important;
@@ -64,20 +64,20 @@ html[data-design='signal'][data-ui='v2'] #main .fa-page .fa-table td {
   vertical-align: middle;
   white-space: nowrap;
 }
-html[data-design='signal'][data-ui='v2'] #main .fa-page .fa-table td.num {
+html[data-design='signal'] #main .fa-page .fa-table td.num {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-html[data-design='signal'][data-ui='v2'] #main .fa-page .fa-table tr:last-child td {
+html[data-design='signal'] #main .fa-page .fa-table tr:last-child td {
   border-bottom: 0 !important;
 }
-html[data-design='signal'][data-ui='v2'] #main .fa-page .fa-table td.pos {
+html[data-design='signal'] #main .fa-page .fa-table td.pos {
   color: var(--success) !important;
 }
-html[data-design='signal'][data-ui='v2'] #main .fa-page .fa-table td.neg {
+html[data-design='signal'] #main .fa-page .fa-table td.neg {
   color: var(--danger) !important;
 }
-html[data-design='signal'][data-ui='v2'] #main .fa-page .fa-table td b {
+html[data-design='signal'] #main .fa-page .fa-table td b {
   color: inherit;
   font-weight: 500;
 }
@@ -85,8 +85,7 @@ html[data-design='signal'][data-ui='v2'] #main .fa-page .fa-table td b {
 /* Tailwind generates .size-700/.size-800/.size-820 as square utilities; mock modals are width-only. */
 html[data-design='signal'] .modal.size-700,
 html[data-design='signal'] .modal.size-800,
-html[data-design='signal'] .modal.size-820,
-html[data-design='signal'] .modal.size-900 {
+html[data-design='signal'] .modal.size-820 {
   height: auto;
 }
 

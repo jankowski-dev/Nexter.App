@@ -32,8 +32,7 @@ verifyWith:
 - Идемпотентность: ручные транзакции и импорт поддерживают `Idempotency-Key`/`sourceHash`.
 - Health вне `/api/v1`: `GET /health` — liveness JSON (`status: ok`, `uptime`, `version`, `timestamp`);
   для браузерного HTML (`Accept: text/html`) — `302 → /health/nutrition`; `GET /ready` — readiness + DB.
-- `/ui-config.js` (флаги `__NEXTER_UI_V2_ENABLED__`, `__NEXTER_HEALTH_ENABLED__`) и `/theme.js` — `no-store`,
-  вне `/api/v1`.
+- `/ui-config.js` (только `__NEXTER_HEALTH_ENABLED__`) и `/theme.js` — `no-store`, вне `/api/v1`.
 
 ## 2. Карта модулей и маршрутов
 

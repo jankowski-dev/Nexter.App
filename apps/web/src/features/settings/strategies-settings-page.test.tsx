@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { BotStrategyTemplate } from '@nexter/contracts';
-import { StrategiesSettingsView } from './strategies-settings-page';
+import { SignalStrategiesView } from './strategies-settings-page';
 
 const template: BotStrategyTemplate = {
   key: 'trend_pullback',
@@ -19,21 +19,22 @@ const template: BotStrategyTemplate = {
   ],
 };
 
-describe('StrategiesSettingsView', () => {
+describe('SignalStrategiesView', () => {
   it('renders the read-only catalog with guide and risks', () => {
-    const html = renderToStaticMarkup(<StrategiesSettingsView templates={[template]} />);
+    const html = renderToStaticMarkup(<SignalStrategiesView templates={[template]} />);
 
     expect(html).toContain('Стратегии');
     expect(html).toContain('Трендовый откат');
     expect(html).toContain('Системная');
     expect(html).toContain('2 параметров');
+    expect(html).toContain('Риски: Ложные пробои и затяжной боковик.');
     expect(html).not.toContain('Тестировать');
     expect(html).not.toContain('Редактировать');
   });
 
   it('shows an honest empty catalog without inventing strategies', () => {
-    const html = renderToStaticMarkup(<StrategiesSettingsView templates={[]} />);
-    expect(html).toContain('Каталог стратегий');
+    const html = renderToStaticMarkup(<SignalStrategiesView templates={[]} />);
+    expect(html).toContain('Стратегии не загружены');
     expect(html).not.toContain('Трендовый откат');
   });
 });

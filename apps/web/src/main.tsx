@@ -11,7 +11,7 @@ import {
   readSignalPreferences,
 } from './lib/ui-preferences';
 import './styles.css';
-import './ui-v2.css';
+import './signal-shared.css';
 import './features/sandbox/sandbox-v2.css';
 import './signal.css';
 import './signal-mock.css';

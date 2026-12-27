@@ -694,7 +694,7 @@ export function SandboxV2Wizard({
                       <span className="sandbox-v2-field-label">Начальный капитал</span>
                       <span className="sandbox-v2-field-control">
                         <Input
-                          className="ui2-unit-input"
+                          className="sig-unit-input"
                           aria-label="Начальный капитал"
                           type="number"
                           inputMode="decimal"
@@ -770,7 +770,7 @@ export function SandboxV2Wizard({
                         </span>
                         <span className="sandbox-v2-field-control">
                           <Input
-                            className={field.suffix ? 'ui2-unit-input' : undefined}
+                            className={field.suffix ? 'sig-unit-input' : undefined}
                             aria-label={field.label}
                             type="number"
                             inputMode={field.integer ? 'numeric' : 'decimal'}

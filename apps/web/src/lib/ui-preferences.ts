@@ -1,9 +1,8 @@
 import { useSyncExternalStore } from 'react';
 
-export type ThemePreference = 'signal' | 'signal-dark' | 'studio';
+export type ThemePreference = 'signal' | 'signal-dark';
 export type ResolvedTheme = 'light' | 'dark';
-export type UiVersion = 'legacy' | 'v2';
-export type Ui2Scope = 'settings-workspace' | 'trading-finance' | null;
+export type PageScope = 'settings-workspace' | 'trading-finance' | null;
 
 export type SignalDensity = 'comfortable' | 'standard' | 'dense';
 export type SignalAccent = 'cobalt' | 'sage' | 'rose' | 'amber';
@@ -130,8 +129,6 @@ export function normalizeSignalMotion(value: string | null | undefined): SignalM
 
 export interface DocumentAppearance {
   theme: ResolvedTheme;
-  design: 'signal' | 'studio';
-  ui: 'v2' | null;
   themeColor: string;
 }
 
@@ -139,30 +136,21 @@ export const DEFAULT_THEME: ThemePreference = 'signal';
 
 const LEGACY_THEME_MAP: Readonly<Record<string, ThemePreference>> = {
   light: 'signal',
-  dark: 'signal-dark',
   financial: 'signal',
+  studio: 'signal',
+  dark: 'signal-dark',
 };
 
-export function isSignalTheme(theme: ThemePreference): boolean {
-  return theme === 'signal' || theme === 'signal-dark';
-}
-
 export function normalizeTheme(value: string | null | undefined): ThemePreference {
-  if (value === 'signal' || value === 'signal-dark' || value === 'studio') return value;
+  if (value === 'signal' || value === 'signal-dark') return value;
   if (value && Object.prototype.hasOwnProperty.call(LEGACY_THEME_MAP, value)) {
     return LEGACY_THEME_MAP[value]!;
   }
   return DEFAULT_THEME;
 }
 
-declare global {
-  interface Window {
-    __NEXTER_UI_V2_ENABLED__?: boolean;
-  }
-}
-
 const THEME_KEY = 'nexter-theme';
-const UI_VERSION_KEY = 'nexter-ui-version';
+const LEGACY_UI_VERSION_KEY = 'nexter-ui-version';
 const IDLE_LOCK_KEY = 'nexter-idle-lock-minutes';
 const POSITIVE_COLOR_KEY = 'nexter-positive-color';
 const NEGATIVE_COLOR_KEY = 'nexter-negative-color';
@@ -323,7 +311,7 @@ export function resetAppearance(): void {
   writeTheme('signal');
   writeAccentColors({ ...DEFAULT_ACCENT_COLORS });
   writeSignalPreferences({ ...DEFAULT_SIGNAL_PREFERENCES });
-  applyDocumentAppearance(resolveAppearance('signal', readUiVersion(), readServerUiV2Enabled()));
+  applyDocumentAppearance(resolveAppearance('signal'));
 }
 
 export const DEFAULT_IDLE_LOCK_MINUTES = 5;
@@ -343,17 +331,18 @@ export function readTheme(): ThemePreference {
   try {
     const stored = localStorage.getItem(THEME_KEY);
     const theme = normalizeTheme(stored);
-    // Migrate removed themes (light, dark, financial) once so pre-paint stays in sync.
-    if (
-      stored !== null &&
-      stored !== theme &&
-      Object.prototype.hasOwnProperty.call(LEGACY_THEME_MAP, stored)
-    ) {
+    // Migrate removed themes once so pre-paint stays in sync.
+    if (stored !== null && stored !== theme) {
       try {
         localStorage.setItem(THEME_KEY, theme);
       } catch {
         // Storage may be unavailable; the normalized value still applies.
       }
+    }
+    try {
+      localStorage.removeItem(LEGACY_UI_VERSION_KEY);
+    } catch {
+      // Storage may be unavailable; nothing to clean.
     }
     return theme;
   } catch {
@@ -364,61 +353,22 @@ export function readTheme(): ThemePreference {
 export function writeTheme(theme: ThemePreference): void {
   try {
     localStorage.setItem(THEME_KEY, normalizeTheme(theme));
+    localStorage.removeItem(LEGACY_UI_VERSION_KEY);
   } catch {
     // Storage may be unavailable; the current session still uses the theme.
   }
   emitPreference(THEME_KEY);
 }
 
-export function readUiVersion(): UiVersion {
-  try {
-    return localStorage.getItem(UI_VERSION_KEY) === 'v2' ? 'v2' : 'legacy';
-  } catch {
-    return 'legacy';
-  }
-}
-
-export function writeUiVersion(version: UiVersion): void {
-  try {
-    localStorage.setItem(UI_VERSION_KEY, version);
-  } catch {
-    // Storage may be unavailable; the current session still uses the version.
-  }
-  emitPreference(UI_VERSION_KEY);
-}
-
-export function readServerUiV2Enabled(): boolean {
-  if (typeof window === 'undefined') return true;
-  return window.__NEXTER_UI_V2_ENABLED__ !== false;
-}
-
-export function resolveAppearance(
-  theme: ThemePreference,
-  uiVersion: UiVersion,
-  serverUiV2Enabled: boolean,
-): DocumentAppearance {
-  if (isSignalTheme(theme)) {
-    const dark = theme === 'signal-dark';
-    // Signal is built on UI 2.0 tokens, so the layer is always on for it.
-    return {
-      theme: dark ? 'dark' : 'light',
-      design: 'signal',
-      ui: 'v2',
-      themeColor: dark ? '#0e1420' : '#f3f5f9',
-    };
-  }
-
-  const ui = uiVersion === 'v2' && serverUiV2Enabled ? 'v2' : null;
+export function resolveAppearance(theme: ThemePreference): DocumentAppearance {
+  const dark = theme === 'signal-dark';
   return {
-    theme: 'light',
-    design: 'studio',
-    ui,
-    themeColor: ui === 'v2' ? '#f5f6fa' : '#e7ebf1',
+    theme: dark ? 'dark' : 'light',
+    themeColor: dark ? '#0e1420' : '#f3f5f9',
   };
 }
 
-/** Keep route matching in sync with apps/web/public/theme.js pre-paint scope. */
-export function isUi2Stage1Path(pathname: string): boolean {
+export function isSettingsWorkspacePath(pathname: string): boolean {
   return (
     pathname === '/settings' ||
     pathname.startsWith('/settings/') ||
@@ -429,7 +379,7 @@ export function isUi2Stage1Path(pathname: string): boolean {
   );
 }
 
-const UI2_TRADING_PATHS = new Set([
+const TRADING_FINANCE_PATHS = new Set([
   '/trading',
   '/trading/overview',
   '/trading/tokens',
@@ -442,26 +392,19 @@ const UI2_TRADING_PATHS = new Set([
   '/import',
 ]);
 
-export function isUi2TradingFinancePath(pathname: string): boolean {
+export function isTradingFinancePath(pathname: string): boolean {
   const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
   return (
-    UI2_TRADING_PATHS.has(normalized) ||
+    TRADING_FINANCE_PATHS.has(normalized) ||
     normalized.startsWith('/trading/trades/') ||
     normalized === '/finance' ||
     normalized.startsWith('/finance/')
   );
 }
 
-export function resolveUi2Scope(
-  pathname: string,
-  uiVersion: UiVersion,
-  serverUiV2Enabled: boolean,
-  theme?: ThemePreference,
-): Ui2Scope {
-  const signal = theme !== undefined && isSignalTheme(theme);
-  if (!signal && (uiVersion !== 'v2' || !serverUiV2Enabled)) return null;
-  if (isUi2Stage1Path(pathname)) return 'settings-workspace';
-  if (isUi2TradingFinancePath(pathname)) return 'trading-finance';
+export function resolvePageScope(pathname: string): PageScope {
+  if (isSettingsWorkspacePath(pathname)) return 'settings-workspace';
+  if (isTradingFinancePath(pathname)) return 'trading-finance';
   return null;
 }
 
@@ -469,34 +412,11 @@ export function applyDocumentAppearance(appearance: DocumentAppearance): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   root.dataset.theme = appearance.theme;
-  root.dataset.design = appearance.design;
-  if (appearance.ui === 'v2') {
-    root.dataset.ui = 'v2';
-  } else {
-    delete root.dataset.ui;
-  }
+  root.dataset.design = 'signal';
   document
     .querySelector('meta[name="theme-color"]')
     ?.setAttribute('content', appearance.themeColor);
-  if (appearance.design === 'signal') {
-    applySignalPreferences();
-  } else {
-    delete root.dataset.density;
-    delete root.dataset.motion;
-    delete root.dataset.ticker;
-    delete root.dataset.accent;
-    for (const property of [
-      '--cobalt',
-      '--cobalt-deep',
-      '--cobalt-soft',
-      '--ice',
-      '--fa-accent',
-      '--fa-accent-deep',
-      '--fa-accent-soft',
-    ]) {
-      root.style.removeProperty(property);
-    }
-  }
+  applySignalPreferences();
 }
 
 export function readIdleLockMinutes(): number {

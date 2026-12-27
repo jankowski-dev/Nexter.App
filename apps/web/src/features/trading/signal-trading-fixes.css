@@ -1,7 +1,6 @@
 /* Trading-only compatibility rules. Base button styling now comes from signal-mock.css. */
 
 /* Sandbox sub-screens keep their existing logic under the mock frame; hide duplicate old headers. */
-html[data-design='signal'] .fa-page .sandbox-v2 > .sandbox-v2-head,
 html[data-design='signal'] .fa-page .sandbox-v2 > .sandbox-v2-subpage-head {
   display: none;
 }

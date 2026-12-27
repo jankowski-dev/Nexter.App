@@ -51,18 +51,19 @@ lastVerified: 2026-12-27
 - Это **структурированная полная карта проекта**, а не дословный дамп всех 200+ документов и 100% кода.
 - `docs/reference/API.md` — карта модулей/ключевых правил; полный перечень эндпоинтов — контроллеры и Swagger `/api/docs` (dev/test).
 - `docs/reference/*` переработаны из прежних справочников + кода 2026-12-26 и актуализированы 2026-12-27 после merge
-  `origin/main` (Signal/UI 2.0, Health, Sandbox V2, finance/trading redesign); не каждый таблица/эндпоинт перепроверены вручную.
-- Структура после merge 2026-12-27: 24 API-модуля (включая `health`/`health-data`), 24 web-фичи, 68 миграций/87 таблиц,
+  `origin/main` (Signal-темы, Health, Sandbox V2, finance/trading redesign) и чистки Signal-only (ADR 0116, UI 2.0/Studio удалены);
+  не каждый таблица/эндпоинт перепроверены вручную.
+- Структура: 24 API-модуля (включая `health`/`health-data`), 23 web-фичи (orphan `reports` удалён), 68 миграций/87 таблиц,
   16 доменных файлов схемы, 24 доменные подпапки контрактов; сохранены API-фасады ledger/finance/swap/trading-bots/watchlist/auth/imports,
-  `lib/api/*`, разбиение `import-page`; `token-trade-drawer`/`testing-page` временно upstream-монолиты (наш split отложен).
-  Отсутствуют `apps/worker/` и `packages/ui/`; правила границ `51/11/1/42` — в `docs/reference/ARCHITECTURE.md` §2.1/§14 и `CURRENT.md` §5.
-- ADR 0001–0115 (114 файлов; номер 0091 отсутствует): 0001–0111 нормализованы автоматически (`status/date/links` выведены из текста,
-  возможны неточности/пустые даты — сверяйся с `docs/archive/legacy/adr/` или кодом); 0112–0115 добавлены из upstream в исходном формате
-  (0112 swap build без provider gas-estimation, 0113 видимость/капитал-аккаунты, 0114 Health, 0115 Signal-темы).
+  `lib/api/*`, разбиение `import-page`; `token-trade-drawer`/`testing-page` временно монолиты (split отложен).
+  Отсутствуют `apps/worker/` и `packages/ui/`; правила границ `94/14/1/69` — в `docs/reference/ARCHITECTURE.md` §2.1/§14 и `CURRENT.md` §5.
+- ADR 0001–0116 (номер 0091 отсутствует): 0001–0111 нормализованы автоматически (`status/date/links` выведены из текста,
+  возможны неточности/пустые даты — сверяйся с `docs/archive/legacy/adr/` или кодом); 0112–0115 добавлены из upstream, 0116 — Signal-only
+  (0112 swap build без provider gas-estimation, 0113 видимость/капитал-аккаунты, 0114 Health, 0115 Signal-темы, 0116 удаление Studio/UI 2.0).
 - Upstream-контекст `docs/context/` (2026-12-26) и новые upstream-планы/спеки 2026-12-14…26 — в `docs/archive/` (HISTORICAL, not current):
   полезны для расследования истории, но не являются активной правдой.
-- Merged-состояние 2026-12-27 не задеплоено; product-deploy факты в `CURRENT.md` — последний зафиксированный деплой 2026-12-12
-  (в архиве контекста есть upstream-запись 2026-12-26 — сверить с Railway перед релизом).
+- Ветка `refactor/signal-only-cleanup` не задеплоена; product-deploy факты в `CURRENT.md` — последний production-деплой `8816201`
+  (Railway `17aa729a-cf55-4ad6-ba34-063613444e40`); релиз — только после QA и явного одобрения владельца.
 - Секреты и production-доступ агентам не передаются; production-действия — только с явного одобрения владельца.
 - Известные residual-риски (бэкапы/PITR, наблюдаемость, retention, single-process, Health-дублирующие индексы, `max-lines` warning'и
   после возврата монолитов, pre-existing swap e2e) перечислены в `CURRENT.md` §5.
@@ -71,7 +72,7 @@ lastVerified: 2026-12-27
 
 1. Что это за продукт, кто пользователь, какая валюта учёта и язык UI?
 2. Где единственный актуальный срез состояния и чем он отличается от журнала/архива?
-3. Где инварианты по деньгам, ledger, аудиту и безопасности; как устроены Health-флаг и UI 2.0/темы?
+3. Где инварианты по деньгам, ledger, аудиту и безопасности; как устроены Health-флаг и Signal-темы (ADR 0116)?
 4. Как устроены ledger/FIFO, свопы и reconciler?
 5. Где правила ведения документации и что обновить после задачи/релиза?
 6. Что делать при инциденте безопасности, потере доступа, сбое свопа, расхождении с сетью?

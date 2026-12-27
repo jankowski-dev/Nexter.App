@@ -131,14 +131,14 @@ verifyWith:
 
 ## 11. UI, темы, тесты и CI
 
-- «Старый дизайн» на скриншотах: Signal — тема по умолчанию и всегда UI 2.0; Studio выбирается в `Настройки → Интерфейс`
-  (и только Studio слушает `UI_V2_ENABLED`); классические Light/Dark/Financial удалены (ADR 0115). Stored-значения
-  мигрируют через `theme.js` до отрисовки; проверять `data-design`/`data-ui`/`data-ui-scope` на `<html>`.
-- `UI_V2_ENABLED=false` не переводит Signal в legacy (Signal всегда UI 2.0); для проверки legacy использовать Studio.
+- «Старый дизайн» на скриншотах: допустимы только Signal (тема по умолчанию, светлая) и Signal Dark (ADR 0116);
+  Studio, UI 2.0 и классические Light/Dark/Financial удалены. Stored-значения `nexter-theme` мигрируют через
+  `theme.js`/`ui-preferences` до отрисовки; проверять `data-design="signal"`, `data-theme`, `data-page-scope` на `<html>`
+  и отсутствие legacy-атрибутов.
 - Health-роуты `/health/*` грузятся lazy-chunk'ом; если UI пуст — проверить `__NEXTER_HEALTH_ENABLED__` из `/ui-config.js`.
 - DB-тесты пропускаются без `NEXTER_TEST_DB=1` + локальный/CI Postgres (имя БД содержит `test`); CI — авторитет.
-- E2E: 30 спеков / 44 Playwright-теста в `apps/e2e/tests`; Playwright раздаёт `apps/web/dist` — после правок web/CSS
-  пересобери `@nexter/web`; CI использует `PLAYWRIGHT_CHANNEL=chrome`. `ui-v2-stage1.spec.ts` может флейкать в общем
+- E2E: 29 спеков / 43 Playwright-теста в `apps/e2e/tests`; Playwright раздаёт `apps/web/dist` — после правок web/CSS
+  пересобери `@nexter/web`; CI использует `PLAYWRIGHT_CHANNEL=chrome`. `signal-settings-workspace.spec.ts` может флейкать в общем
   прогоне — запускать отдельно.
 - Pre-existing (upstream, проверить на merged): полный `swap.e2e.spec.ts` может падать на `links a swap to selected close groups`
   (порядок `closeGroupIds`); targeted-тесты проходят; не «чинить» ослаблением acceptance-тестов.

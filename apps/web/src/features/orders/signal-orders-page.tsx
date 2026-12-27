@@ -6,7 +6,7 @@ import type { Account, Asset, TradeGroupSummary } from '@nexter/contracts';
 import { TokenTradeDrawer } from '../trade/token-trade-drawer';
 import { TradeGroupDrawer } from '../operations/trade-group-drawer';
 import { tokenNetworkLabel } from '../watchlist/token-block';
-import { fetchAllOrders } from './signal-orders-query';
+import { fetchAllOrders } from '@/lib/orders-query';
 import {
   fmt,
   fmtDateShort,

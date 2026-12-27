@@ -111,4 +111,4 @@ ADR 0112: build Kyber идёт с `enableGasEstimation: false`; проверки
 - In-memory edge rate limit не распределён между репликами.
 - Health — персональные метрики (не медицинская рекомендация/не финансовая логика); guard-проверки в нескольких
   Health-путях читают состояние до транзакции — гонка возможна только для single-owner (низкий риск, ADR 0114).
-- UI-темы (Signal/Signal Dark/Studio) и UI 2.0 не меняют security-модель; `/ui-config.js`/`/theme.js` — только публичные флаги, `no-store`.
+- Signal-темы (Signal / Signal Dark) не меняют security-модель; `/ui-config.js` (только Health-флаг) и `/theme.js` — публичные `no-store`-скрипты.
