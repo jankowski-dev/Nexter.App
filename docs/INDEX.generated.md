@@ -3,7 +3,7 @@
 > Сгенерировано `pnpm docs:index` из файлов репозитория. Не редактировать вручную.
 > Курируемый путеводитель — `docs/INDEX.md`; правила — `AGENTS.md`.
 
-Всего документов: 526.
+Всего документов: 527.
 
 ## 00 — Entry & rules
 
@@ -305,6 +305,7 @@
 
 | Документ | Заголовок | Статус | Дата |
 |---|---|---|---|
+| [`docs/work/plans/2026-12-27-signal-only-cleanup.md`](work/plans/2026-12-27-signal-only-cleanup.md) | План: Signal-only — полная чистка Studio, legacy-дизайнов и UI 2.0 | proposed | 2026-12-27 |
 | [`docs/work/plans/README.md`](work/plans/README.md) | Планы реализации в работе — `docs/work/plans/` | — | — |
 | [`docs/work/specs/README.md`](work/specs/README.md) | Спецификации в работе — `docs/work/specs/` | — | — |
 
