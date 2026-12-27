@@ -10,7 +10,7 @@ owner: analyst-architect
 supersedes: [0115]
 supersededBy: []
 tags: [frontend, themes, design, cleanup]
-source: owner decision 2026-12-27 (plan docs/work/plans/2026-12-27-signal-only-cleanup.md)
+source: owner decision 2026-12-27 (plan docs/archive/work/plans/2026-12-27-signal-only-cleanup.md)
 ---
 
 # ADR 0116 — Signal and Signal Dark only; remove Studio and UI 2.0 legacy
@@ -70,7 +70,7 @@ correctly after the migration; users who chose Studio would see Signal after rol
 
 ## References
 
-- `docs/work/plans/2026-12-27-signal-only-cleanup.md`
+- `docs/archive/work/plans/2026-12-27-signal-only-cleanup.md`
 - `docs/adr/0115-signal-theme.md`
 - `apps/web/public/theme.js`, `apps/web/src/lib/ui-preferences.ts`
 - `apps/api/src/shared/config/{env,ui-config}.ts`

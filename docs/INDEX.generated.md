@@ -320,7 +320,6 @@
 
 | Документ | Заголовок | Статус | Дата |
 |---|---|---|---|
-| [`docs/work/plans/2026-12-27-signal-only-cleanup.md`](work/plans/2026-12-27-signal-only-cleanup.md) | План: Signal-only — полная чистка Studio, legacy-дизайнов и UI 2.0 | in_progress | 2026-12-27 |
 | [`docs/work/plans/README.md`](work/plans/README.md) | Планы реализации в работе — `docs/work/plans/` | — | — |
 | [`docs/work/specs/README.md`](work/specs/README.md) | Спецификации в работе — `docs/work/specs/` | — | — |
 
@@ -596,3 +595,4 @@
 | [`docs/archive/uat-mvp1.md`](archive/uat-mvp1.md) | MVP-1 UAT Checklist | archived | — |
 | [`docs/archive/ui-redesign.md`](archive/ui-redesign.md) | UI redesign — target information architecture | archived | — |
 | [`docs/archive/work/plans/2026-12-26-file-structure-rework.md`](archive/work/plans/2026-12-26-file-structure-rework.md) | План: переработка файловой структуры Nexter (без изменения поведения) | done | 2026-12-26 |
+| [`docs/archive/work/plans/2026-12-27-signal-only-cleanup.md`](archive/work/plans/2026-12-27-signal-only-cleanup.md) | План: Signal-only — полная чистка Studio, legacy-дизайнов и UI 2.0 | done | 2026-12-27 |

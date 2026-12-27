@@ -3,7 +3,7 @@
 - **State:** done
 - **Priority:** P1
 - **Type:** infra · refactor
-- **Requester:** Owner (план `docs/work/plans/2026-12-27-signal-only-cleanup.md`)
+- **Requester:** Owner (план `docs/archive/work/plans/2026-12-27-signal-only-cleanup.md`)
 - **Owner (роль / agent id):** team-lead (backend/frontend части — team-lead)
 - **Depends on:** T-028
 - **SLA / deadline:** по готовности; heartbeat по этапам

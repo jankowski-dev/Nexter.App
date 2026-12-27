@@ -3,7 +3,7 @@
 - **State:** done
 - **Priority:** P2
 - **Type:** infra · docs
-- **Requester:** Owner (план `docs/work/plans/2026-12-27-signal-only-cleanup.md`)
+- **Requester:** Owner (план `docs/archive/work/plans/2026-12-27-signal-only-cleanup.md`)
 - **Owner (роль / agent id):** team-lead (субагенты: general; QA/ревью — team-lead)
 - **Depends on:** —
 - **SLA / deadline:** по готовности; heartbeat по этапам
@@ -13,7 +13,7 @@
 
 ## Цель
 
-См. `docs/work/plans/2026-12-27-signal-only-cleanup.md` (Baseline, ADR 0116 и план чистки Signal-only).
+См. `docs/archive/work/plans/2026-12-27-signal-only-cleanup.md` (Baseline, ADR 0116 и план чистки Signal-only).
 
 ## Scope
 

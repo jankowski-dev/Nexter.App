@@ -5,11 +5,11 @@
 > Статусы: `backlog → ready → in_progress → in_review → changes_requested → done`; отдельно `blocked`, `cancelled`.
 > Только Team Lead переводит задачу в `done`. Карточки — `docs/state/tasks/T-###-*.md`.
 
-Последнее обновление: 2026-12-27 (Signal-only чистка ADR 0116: T-028…T-033 `done`; T-034 `in_review` — локальные гейты PASS, production deploy ожидает явного одобрения владельца; production пока на `8816201` / deployment `17aa729a-cf55-4ad6-ba34-063613444e40`).
+Последнее обновление: 2026-12-27 (Signal-only чистка ADR 0116 завершена: T-028…T-034 `done`; production deploy `e65ef674-18f3-4f88-9107-696e0fef80a7` SUCCESS, commit `f02273f`; smoke PASS; активных задач нет).
 
 ## Активные задачи
 
-> Работа 2026-12-26/27: план `docs/archive/work/plans/2026-12-26-file-structure-rework.md` завершён (T-003…T-020 и follow-up T-021…T-024 — `done`; QA/security-ревью пройдены); T-025 (синхронизация `finance.spec.ts` с IA) и T-026 (lint) — `done`. T-027 (`done`): в `main` влит `origin/main` (120 коммитов) вместе с рефакторингом, проверено и задеплоено в production (`17aa729a…`, commit `8816201`). Signal-only чистка по плану `docs/work/plans/2026-12-27-signal-only-cleanup.md` (ADR 0116): T-028…T-033 — `done`, T-034 — `in_review` (локальные гейты PASS; deploy только после явного одобрения владельца).
+> Работа 2026-12-26/27: план `docs/archive/work/plans/2026-12-26-file-structure-rework.md` завершён (T-003…T-020 и follow-up T-021…T-024 — `done`; QA/security-ревью пройдены); T-025 (синхронизация `finance.spec.ts` с IA) и T-026 (lint) — `done`. T-027 (`done`): в `main` влит `origin/main` (120 коммитов) вместе с рефакторингом, проверено и задеплоено в production (`17aa729a…`, commit `8816201`). Signal-only чистка по плану `docs/archive/work/plans/2026-12-27-signal-only-cleanup.md` (ADR 0116): T-028…T-034 — `done`; production deploy `e65ef674-18f3-4f88-9107-696e0fef80a7` (`f02273f`) SUCCESS после явного одобрения владельца, smoke PASS.
 
 | ID  | Задача             | Owner (роль / session) | Статус | Дедлайн / heartbeat | Карточка |
 | --- | ------------------ | ---------------------- | ------ | ------------------- | -------- |
@@ -17,9 +17,9 @@
 
 ## Ожидают ревью / приёмки
 
-| ID    | Задача                                               | Исполнитель | Ревьюер | Handoff                                   |
-| ----- | ---------------------------------------------------- | ----------- | ------- | ----------------------------------------- |
-| T-034 | Финальная проверка, документация и релиз Signal-only | team-lead   | Owner   | `docs/state/handoffs/2026-12-27-T-034.md` |
+| ID  | Задача | Исполнитель | Ревьюер | Handoff |
+| --- | ------ | ----------- | ------- | ------- |
+| —   | —      | —           | —       | —       |
 
 ## Заблокированы
 
@@ -64,6 +64,7 @@
 | T-031 | Удалены Studio/legacy из shell, auth, настроек и UI-примитивов                                                | done | `docs/state/handoffs/2026-12-27-T-031.md` | 2026-12-27 |
 | T-032 | Удалены legacy-страницы/компоненты фич и orphan-файлы (`reports`, `robots-tab`, `trades-panel`, `TokenBlock`) | done | `docs/state/handoffs/2026-12-27-T-032.md` | 2026-12-27 |
 | T-033 | Unit/e2e тесты переписаны на Signal-only; `themes.spec.ts`; signal-only guard                                 | done | `docs/state/handoffs/2026-12-27-T-033.md` | 2026-12-27 |
+| T-034 | Финальные гейты, документация и production deploy `e65ef674…` (`f02273f`) SUCCESS; smoke PASS                 | done | `docs/state/handoffs/2026-12-27-T-034.md` | 2026-12-27 |
 
 ## Правила ведения борда
 

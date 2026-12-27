@@ -40,9 +40,9 @@
 ## Активная работа (`docs/work/`)
 
 - [`docs/work/specs/`](work/specs/README.md) — спецификации незавершённых задач (frontmatter со статусом).
-- [`docs/work/plans/`](work/plans/README.md) — планы незавершённых задач (активный план — `2026-12-27-signal-only-cleanup.md`; завершённый план переработки структуры перенесён в `docs/archive/work/plans/2026-12-26-file-structure-rework.md`; upstream-планы/спеки 2026-12-14…26 — в `docs/archive/superpowers/`).
+- [`docs/work/plans/`](work/plans/README.md) — планы незавершённых задач (активных планов нет; завершённые планы перенесены в `docs/archive/work/plans/` — `2026-12-26-file-structure-rework.md`, `2026-12-27-signal-only-cleanup.md`; upstream-планы/спеки 2026-12-14…26 — в `docs/archive/superpowers/`).
 - После завершения/отмены — переносятся в `docs/archive/work/`.
-- Срез после чистки Signal-only (ADR 0116) — `docs/state/CURRENT.md`; ветка `refactor/signal-only-cleanup` ждёт QA/одобрения владельца на deploy.
+- Срез после Signal-only чистки (ADR 0116) — `docs/state/CURRENT.md`; production deployment `e65ef674-18f3-4f88-9107-696e0fef80a7` (`f02273f`) SUCCESS.
 
 ## Действующие справочники (`docs/reference/`, переработаны 2026-12-26)
 
