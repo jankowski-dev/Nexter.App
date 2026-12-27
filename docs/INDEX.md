@@ -42,7 +42,7 @@
 - [`docs/work/specs/`](work/specs/README.md) — спецификации незавершённых задач (frontmatter со статусом).
 - [`docs/work/plans/`](work/plans/README.md) — планы незавершённых задач (активных планов нет; завершённые планы перенесены в `docs/archive/work/plans/` — `2026-12-26-file-structure-rework.md`, `2026-12-27-signal-only-cleanup.md`, `2026-12-27-design-platform.md`; upstream-планы/спеки 2026-12-14…26 — в `docs/archive/superpowers/`).
 - После завершения/отмены — переносятся в `docs/archive/work/`.
-- Срез — `docs/state/CURRENT.md`; production deployment `e65ef674-18f3-4f88-9107-696e0fef80a7` (`f02273f`, Signal-only) SUCCESS; фундамент дизайн-платформы ADR 0117 — в ветке `feat/design-platform` (T-035), не задеплоен.
+- Срез — `docs/state/CURRENT.md`; production deployment `001626ea-0c1f-47d6-8405-fc28b8be851c` (`1bd2960`, Signal-only + фундамент дизайн-платформы ADR 0117) SUCCESS.
 
 ## Действующие справочники (`docs/reference/`, переработаны 2026-12-26)
 

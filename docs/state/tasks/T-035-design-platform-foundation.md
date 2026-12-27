@@ -8,7 +8,7 @@
 - **Session ID:** текущая сессия Lead
 - **Depends on:** T-028…T-034 (done; Signal-only база)
 - **SLA / deadline:** по готовности
-- **Branch / worktree:** `feat/design-platform` (от `main` `3d70e84`)
+- **Branch / commit:** `feat/design-platform` (от `main` `3d70e84`) → fast-forward `main` `1bd2960`; production deployment `001626ea-0c1f-47d6-8405-fc28b8be851c` (SUCCESS)
 - **Created / Updated:** 2026-12-27
 - **Handoff path:** `docs/state/handoffs/2026-12-27-T-035.md`
 
@@ -37,11 +37,12 @@
 - [x] `DesignScreen` подменяет экран по `resolveDesignScreenId(pathname)`, иначе Signal-представление; `DesignPicker` в `Настройки → Интерфейс`; `?nexter-design=<id>` escape hatch.
 - [x] `pnpm design:new <slug>` и `pnpm design:check` (в `pnpm lint`); dev-галерея `/_design` только в dev; CSS нового дизайна scoped.
 - [x] Unit/e2e/format/lint/typecheck/build/docs/team PASS (Playwright 44/44); временный второй дизайн проверен в браузере (переключение/перезагрузка/возврат) и удалён.
-- [x] Production не изменялся; ветка готова к ревью/мерджу после решения владельца.
+- [x] Production deploy после явного одобрения владельца: deployment `001626ea-0c1f-47d6-8405-fc28b8be851c` (`1bd2960`) SUCCESS, smoke PASS; backup `nexter-2026-12-27T17-58-05-020Z.dump.enc` проверен; rollback target `e65ef674…` (`f02273f`).
 
 ## История статусов
 
-| Дата       | Статус      | Кто       | Комментарий / ссылка                                                               |
-| ---------- | ----------- | --------- | ---------------------------------------------------------------------------------- |
-| 2026-12-27 | in_progress | team-lead | spec/ADR 0117/план утверждены; ветка `feat/design-platform`; реализация фундамента |
-| 2026-12-27 | done        | team-lead | все гейты PASS; временный второй дизайн проверен и удалён; production не затронут  |
+| Дата       | Статус      | Кто       | Комментарий / ссылка                                                                                                         |
+| ---------- | ----------- | --------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-27 | in_progress | team-lead | spec/ADR 0117/план утверждены; ветка `feat/design-platform`; реализация фундамента                                           |
+| 2026-12-27 | done        | team-lead | все гейты PASS; временный второй дизайн проверен и удалён; production не затронут                                            |
+| 2026-12-27 | done        | team-lead | Owner одобрил merge/deploy; `main` `1bd2960` → Railway `001626ea-0c1f-47d6-8405-fc28b8be851c` SUCCESS; production smoke PASS |
