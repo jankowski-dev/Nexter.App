@@ -44,7 +44,7 @@ UI на русском, основная навигация и заголовк�
 2. Для команды: задача в `docs/state/tasks/T-###-*.md` (шаблон `agents/templates/task.md`), ветка/worktree.
 3. Схема/контракты/архитектура/безопасность → сначала ADR (`agents/templates/adr.md`), затем код.
 4. Деньги — только `numeric`/decimal-строки; мутации — с аудитом; ledger append-only; UI-копия русская.
-5. Тесты: unit рядом с кодом, DB/e2e — в `apps/api/test` (нужен `NEXTER_TEST_DB=1` и локальный Postgres), Playwright — `apps/e2e` (29 спеков/43 теста; собирай `apps/web/dist` перед прогоном).
+5. Тесты: unit рядом с кодом, DB/e2e — в `apps/api/test` (нужен `NEXTER_TEST_DB=1` и локальный Postgres), Playwright — `apps/e2e` (30 спеков/44 теста; собирай `apps/web/dist` перед прогоном).
 6. Проверки: `pnpm format:check`, `pnpm lint` (включая signal-only guard), `pnpm typecheck`, `pnpm test`, `pnpm build`,
    плюс `pnpm docs:check` и `pnpm team:check` при изменении документации/команды.
 7. Документы: обнови `docs/state/CURRENT.md` (если изменилось текущее состояние), запись в
@@ -53,18 +53,18 @@ UI на русском, основная навигация и заголовк�
 
 ## 5. Что читать под конкретный тип задачи
 
-| Задача                      | Документы                                                                                                                            |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Backend/API/DB              | `apps/api/AGENTS.md`, `docs/reference/{ARCHITECTURE,DATA_MODEL,API}.md`, `packages/db/README.md`, `packages/contracts/README.md`     |
-| Frontend/UI                 | `apps/web/AGENTS.md`, `docs/agent/PITFALLS.md`, `docs/reference/API.md`                                                              |
-| Свопы/трейдинг              | `docs/reference/ARCHITECTURE.md` §6, `docs/reference/SECURITY.md`, `docs/runbooks/swap*.md`, ADR 0092–0101, 0111–0112                |
-| Боты/стратегии/песочница    | `docs/reference/TRADING_BOTS.md`, `docs/runbooks/sandbox.md`, `packages/strategies/README.md`, `packages/sandbox-core/README.md`     |
-| Финансы/задачи/заметки/сейф | `docs/reference/ARCHITECTURE.md` §8–10, `docs/reference/DATA_MODEL.md`                                                               |
-| Здоровье (Health)           | ADR 0114, `docs/reference/{API,DATA_MODEL,SECURITY,OPERATIONS}.md`, `docs/runbooks/railway.md`                                       |
-| Signal-темы / дизайн        | ADR 0116, `apps/web/AGENTS.md`, `docs/state/CURRENT.md` §3; историческая справка — `docs/archive/context-2026-12-26/ui-kit-rules.md` |
-| Эксплуатация/деплой/бэкапы  | `docs/reference/OPERATIONS.md`, `docs/runbooks/{operations,railway,restore,security-incident}.md`                                    |
-| Документация/команда        | `docs/DOCS_SYSTEM.md`, `agents/README.md`, `agents/PROTOCOL.md`, `agents/BOOTSTRAP.md`                                               |
-| Контекст и границы          | `docs/agent/CONTEXT_MANIFEST.md` — что читать обязательно, как добирать контекст, известные пробелы                                  |
+| Задача                      | Документы                                                                                                                                                                |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Backend/API/DB              | `apps/api/AGENTS.md`, `docs/reference/{ARCHITECTURE,DATA_MODEL,API}.md`, `packages/db/README.md`, `packages/contracts/README.md`                                         |
+| Frontend/UI                 | `apps/web/AGENTS.md`, `docs/agent/PITFALLS.md`, `docs/reference/API.md`                                                                                                  |
+| Свопы/трейдинг              | `docs/reference/ARCHITECTURE.md` §6, `docs/reference/SECURITY.md`, `docs/runbooks/swap*.md`, ADR 0092–0101, 0111–0112                                                    |
+| Боты/стратегии/песочница    | `docs/reference/TRADING_BOTS.md`, `docs/runbooks/sandbox.md`, `packages/strategies/README.md`, `packages/sandbox-core/README.md`                                         |
+| Финансы/задачи/заметки/сейф | `docs/reference/ARCHITECTURE.md` §8–10, `docs/reference/DATA_MODEL.md`                                                                                                   |
+| Здоровье (Health)           | ADR 0114, `docs/reference/{API,DATA_MODEL,SECURITY,OPERATIONS}.md`, `docs/runbooks/railway.md`                                                                           |
+| Signal-темы / дизайн        | ADR 0116/0117, `docs/runbooks/design-new.md`, `apps/web/AGENTS.md`, `docs/state/CURRENT.md` §3; историческая справка — `docs/archive/context-2026-12-26/ui-kit-rules.md` |
+| Эксплуатация/деплой/бэкапы  | `docs/reference/OPERATIONS.md`, `docs/runbooks/{operations,railway,restore,security-incident}.md`                                                                        |
+| Документация/команда        | `docs/DOCS_SYSTEM.md`, `agents/README.md`, `agents/PROTOCOL.md`, `agents/BOOTSTRAP.md`                                                                                   |
+| Контекст и границы          | `docs/agent/CONTEXT_MANIFEST.md` — что читать обязательно, как добирать контекст, известные пробелы                                                                      |
 
 ## 6. Нештатные ситуации — куда идти
 

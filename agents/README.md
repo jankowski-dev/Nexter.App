@@ -26,12 +26,14 @@
 | `templates/`                 | Шаблоны task-карточки, handoff-отчёта, записи журнала, spec/ADR                             |
 | `commands/team-bootstrap.md` | Шаблон команды `/team-bootstrap`                                                            |
 | `commands/team-status.md`    | Шаблон команды `/team-status`                                                               |
+| `commands/team-design.md`    | Шаблон команды `/team-design` (новый дизайн по runbook `design-new.md`)                     |
 
 Сгенерированные адаптеры (не редактировать вручную — правьте `agents/roles/*.md` и запускайте `pnpm team:sync`):
 
 - `.opencode/agents/<role>.md`
 - `.opencode/commands/team-bootstrap.md`
 - `.opencode/commands/team-status.md`
+- `.opencode/commands/team-design.md`
 
 ## Состав команды (Вариант B — стандартная продуктовая команда)
 

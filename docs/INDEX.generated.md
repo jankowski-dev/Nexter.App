@@ -3,7 +3,7 @@
 > Сгенерировано `pnpm docs:index` из файлов репозитория. Не редактировать вручную.
 > Курируемый путеводитель — `docs/INDEX.md`; правила — `AGENTS.md`.
 
-Всего документов: 547.
+Всего документов: 549.
 
 ## 00 — Entry & rules
 
@@ -135,6 +135,7 @@
 |---|---|---|---|
 | [`agents/BOOTSTRAP.md`](../agents/BOOTSTRAP.md) | Bootstrap — как создать новую команду Nexter | — | — |
 | [`agents/commands/team-bootstrap.md`](../agents/commands/team-bootstrap.md) | team-bootstrap | — | — |
+| [`agents/commands/team-design.md`](../agents/commands/team-design.md) | team-design | — | — |
 | [`agents/commands/team-status.md`](../agents/commands/team-status.md) | team-status | — | — |
 | [`agents/PROTOCOL.md`](../agents/PROTOCOL.md) | Протокол работы AI-команды Nexter | — | — |
 | [`agents/README.md`](../agents/README.md) | Nexter Team OS — переносимая система работы AI-команды | — | — |
@@ -308,6 +309,7 @@
 | [`docs/runbooks/audit.md`](runbooks/audit.md) | Audit runbook — как провести аудит проекта | current | — |
 | [`docs/runbooks/auth-recovery.md`](runbooks/auth-recovery.md) | Auth break-glass recovery | current | — |
 | [`docs/runbooks/clean-cutover.md`](runbooks/clean-cutover.md) | Clean cutover runbook (ADR 0014) | current | — |
+| [`docs/runbooks/design-new.md`](runbooks/design-new.md) | Новый дизайн: от референсов до установленного пакета | current | — |
 | [`docs/runbooks/notion-import.md`](runbooks/notion-import.md) | Notion import runbook | current | — |
 | [`docs/runbooks/operations.md`](runbooks/operations.md) | Operations Runbook | current | — |
 | [`docs/runbooks/railway.md`](runbooks/railway.md) | Railway deployment runbook | current | — |

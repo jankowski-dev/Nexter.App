@@ -2,7 +2,7 @@
 type: runbook-index
 status: current
 owner: docs-curator
-lastVerified: 2026-12-26
+lastVerified: 2026-12-27
 ---
 
 # Runbooks — эксплуатационные процедуры Nexter
@@ -24,6 +24,7 @@ lastVerified: 2026-12-26
 | [`sandbox.md`](sandbox.md)                     | Управление песочницей: пресеты, исторические прогоны, проверка после деплоя                               |
 | [`clean-cutover.md`](clean-cutover.md)         | Чистый cutover ledger по ADR 0014 (специальная процедура, требует одобрения владельца)                    |
 | [`audit.md`](audit.md)                         | Методика и алгоритм аудита проекта: scope, треки, доказательства, верификация, отчёт, исправления         |
+| [`design-new.md`](design-new.md)               | Новый дизайн-пакет: референсы → бриф/концепт → `design:new`/scoped CSS → экраны → QA/релиз (ADR 0117)     |
 
 ## Правила
 

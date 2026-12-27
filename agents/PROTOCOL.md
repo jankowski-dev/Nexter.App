@@ -158,7 +158,7 @@ Watchdog Lead: таблица `session_id → задача → дедлайн` �
 
 ## 11. Механика в OpenCode
 
-- Агенты определены в `.opencode/agents/<id>.md` (генерируются из `agents/roles/`); команды — `.opencode/commands/team-bootstrap.md`, `team-status.md`.
+- Агенты определены в `.opencode/agents/<id>.md` (генерируются из `agents/roles/`); команды — `.opencode/commands/team-bootstrap.md`, `team-status.md`, `team-design.md`.
 - Team Lead запускает субагентов инструментом `subagent` (`agent: <id>`), фиксируя `sessionID` в карточке. Субагенты работают в фоне и возвращают результат Lead автоматически; дополнительно действует контракт завершения (§6).
 - Напоминание/эскалация: сообщение в сессию исполнителя (`send`) с тем же конвертом `[T-###]`.
 - Для параллельных задач Lead создаёт worktree/ветки заранее и указывает их в промпте исполнителю.

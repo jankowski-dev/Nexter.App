@@ -40,9 +40,9 @@
 ## Активная работа (`docs/work/`)
 
 - [`docs/work/specs/`](work/specs/README.md) — спецификации незавершённых задач (frontmatter со статусом).
-- [`docs/work/plans/`](work/plans/README.md) — планы незавершённых задач (активных планов нет; завершённые планы перенесены в `docs/archive/work/plans/` — `2026-12-26-file-structure-rework.md`, `2026-12-27-signal-only-cleanup.md`; upstream-планы/спеки 2026-12-14…26 — в `docs/archive/superpowers/`).
+- [`docs/work/plans/`](work/plans/README.md) — планы незавершённых задач (активных планов нет; завершённые планы перенесены в `docs/archive/work/plans/` — `2026-12-26-file-structure-rework.md`, `2026-12-27-signal-only-cleanup.md`, `2026-12-27-design-platform.md`; upstream-планы/спеки 2026-12-14…26 — в `docs/archive/superpowers/`).
 - После завершения/отмены — переносятся в `docs/archive/work/`.
-- Срез после Signal-only чистки (ADR 0116) — `docs/state/CURRENT.md`; production deployment `e65ef674-18f3-4f88-9107-696e0fef80a7` (`f02273f`) SUCCESS.
+- Срез — `docs/state/CURRENT.md`; production deployment `e65ef674-18f3-4f88-9107-696e0fef80a7` (`f02273f`, Signal-only) SUCCESS; фундамент дизайн-платформы ADR 0117 — в ветке `feat/design-platform` (T-035), не задеплоен.
 
 ## Действующие справочники (`docs/reference/`, переработаны 2026-12-26)
 
@@ -78,6 +78,7 @@
 | [`runbooks/sandbox.md`](runbooks/sandbox.md)                     | Песочница: пресеты, исторические прогоны, проверка                |
 | [`runbooks/clean-cutover.md`](runbooks/clean-cutover.md)         | Чистый cutover ledger (ADR 0014)                                  |
 | [`runbooks/audit.md`](runbooks/audit.md)                         | Методика и алгоритм аудита проекта                                |
+| [`runbooks/design-new.md`](runbooks/design-new.md)               | Новый дизайн: референсы → пакет → экраны → QA/релиз (ADR 0117)    |
 
 ## ADR (переработанный реестр, `docs/adr/`)
 

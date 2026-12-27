@@ -43,6 +43,7 @@ src/styles.css / signal-shared.css / signal.css / signal-mock.css / <feature>.cs
 - Escape hatch: `?nexter-design=<id>` валидирует установленный дизайн, сохраняет выбор, убирает параметр и применяет его; `?nexter-design=signal` всегда возвращает Signal. Неизвестный id/ошибка загрузки → автоматический fallback на Signal.
 - Dev-галерея `/_design` доступна только в dev; в production-роутере её нет. Signal-темы (`nexter-theme`: `signal|signal-dark`) и `data-theme` остаются независимыми от выбора дизайна.
 - Signal CSS пока остаётся встроенным fallback-слоем (Phase 1); новые дизайны изолированы своим scoped CSS. Вынос Signal CSS/классов в семантические хуки — Phase 2.
+- Полный сценарий нового дизайна для агента/владельца — `docs/runbooks/design-new.md`; быстрый запуск — команда `/team-design` (канон `agents/commands/team-design.md`). Не начинай новый дизайн без брифа/референсов и не деплой его в production без отдельного одобрения владельца.
 
 ## Правила
 
