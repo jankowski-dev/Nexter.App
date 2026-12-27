@@ -43,6 +43,7 @@ export function toAccount(row: FinanceAccount) {
     openingDate: row.openingDate,
     fxRate: row.fxRate,
     creditLimit: row.creditLimit,
+    includeInCapital: row.includeInCapital,
     sortOrder: row.sortOrder,
     archivedAt: row.archivedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),

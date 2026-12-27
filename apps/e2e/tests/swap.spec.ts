@@ -29,7 +29,7 @@ test('buy drawer preview and manual operations UI', async ({ page }) => {
   const email = `playwright-swap-${Date.now()}@example.com`;
 
   await page.goto('/setup');
-  await page.getByLabel('Setup token').fill(setupToken);
+  await page.getByLabel('Токен настройки').fill(setupToken);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Пароль (минимум 12 символов)').fill(password);
   await page.getByLabel('Повторите пароль').fill(password);
@@ -54,7 +54,7 @@ test('buy drawer preview and manual operations UI', async ({ page }) => {
         providerMode: 'gateway',
         walletConnectProjectId: '11111111111111111111111111111111',
         buildEnabled: true,
-        executionEnabled: false,
+        executionEnabled: true,
         rpcConfigured: true,
         walletAllowlistConfigured: false,
         chains: [
@@ -74,7 +74,7 @@ test('buy drawer preview and manual operations UI', async ({ page }) => {
               },
             ],
             rpcConfigured: true,
-            executionEnabled: false,
+            executionEnabled: true,
           },
         ],
         quoteTtlSeconds: 15,
@@ -172,14 +172,42 @@ test('buy drawer preview and manual operations UI', async ({ page }) => {
   const linkAssetId = assets.find(
     (asset) => asset.symbol === 'LINK' && asset.chainCode === 'bsc',
   )?.id;
+  const usdtAssetId = assets.find(
+    (asset) => asset.symbol === 'USDT' && asset.chainCode === 'bsc',
+  )?.id;
   expect(basedAssetId).toBeDefined();
   expect(linkAssetId).toBeDefined();
+  expect(usdtAssetId).toBeDefined();
+
+  const accounts = (
+    (await (await page.request.get('/api/v1/accounts')).json()) as {
+      accounts: Array<{ id: string; name: string; type: string }>;
+    }
+  ).accounts;
+  const walletAccount = accounts.find(
+    (account) => account.name === 'Tangem BSC' && account.type === 'wallet',
+  );
+  expect(walletAccount).toBeDefined();
 
   const csrf =
     (await page.context().cookies()).find((cookie) => cookie.name === 'nexter_csrf')?.value ?? '';
+  await page.request.post('/api/v1/transactions', {
+    headers: { 'x-csrf-token': csrf },
+    data: {
+      type: 'deposit',
+      accountId: walletAccount?.id,
+      assetId: usdtAssetId,
+      amount: '1000',
+      usdValue: '1000',
+    },
+  });
   await page.request.post('/api/v1/watchlist', {
     headers: { 'x-csrf-token': csrf },
     data: { assetId: basedAssetId },
+  });
+  await page.request.post(`/api/v1/prices/${basedAssetId}`, {
+    headers: { 'x-csrf-token': csrf },
+    data: { priceUsd: '0.5' },
   });
 
   await page.reload();
@@ -189,28 +217,156 @@ test('buy drawer preview and manual operations UI', async ({ page }) => {
   await basedBlock.getByRole('button', { name: 'Купить' }).click();
 
   const buyDrawer = page.getByRole('dialog');
-  await expect(buyDrawer.getByRole('heading', { name: 'Создание ордера · BASED' })).toBeVisible();
-  const drawerBody = buyDrawer.locator('[data-drawer-body]');
+  await expect(buyDrawer.getByRole('heading', { name: 'Создание ордера' })).toBeVisible();
+  const tradeHeader = buyDrawer.getByTestId('trade-header');
+  await expect(tradeHeader).toContainText('BASED');
+  await expect(tradeHeader).toContainText('BSC');
+  await expect(tradeHeader).toContainText('Создание ордера');
+  await expect(tradeHeader.getByTestId('trade-header-network-badge')).toBeVisible();
+  await expect(buyDrawer.getByRole('button', { name: 'Закрыть' })).toBeVisible();
+  await expect(buyDrawer.getByRole('button', { name: 'Ручной учёт', exact: true })).toBeVisible();
+  await expect(buyDrawer).toHaveClass(/size-xl/);
+  const modalBody = buyDrawer.locator('.modal-body');
   expect(
-    await drawerBody.evaluate((element) => element.scrollHeight <= element.clientHeight + 1),
+    await modalBody.evaluate((element) => element.scrollHeight <= element.clientHeight + 1),
   ).toBe(true);
   await expect(buyDrawer.getByPlaceholder('0x…')).toHaveCount(0);
-  await buyDrawer.getByLabel('Сколько USDC потратить').fill('1');
-  await expect(buyDrawer.getByText('Получите BASED')).toBeVisible();
-  await expect(buyDrawer.getByText('2', { exact: true }).first()).toBeVisible();
-  await expect(buyDrawer.getByTitle('Разница к рынку')).toBeVisible();
-  await expect(buyDrawer.getByRole('tab', { name: 'Вручную' })).toBeVisible();
-  await expect(buyDrawer.getByRole('button', { name: 'Купить BASED' })).toBeDisabled();
+  await expect(buyDrawer.getByTestId('trade-source-select')).toContainText('USDC');
+  const usdInput = buyDrawer.getByTestId('trade-usd-input');
+  const tokenInput = buyDrawer.getByTestId('trade-token-input');
+  await expect(usdInput).toHaveAttribute('placeholder', '0');
+  await expect(tokenInput).toHaveAttribute('placeholder', '0');
+  const dataPanel = buyDrawer.getByTestId('trade-data-panel');
+  await expect(dataPanel).toContainText('Сводка ордера');
+
+  await usdInput.fill('1');
+  await expect(tokenInput).toHaveValue('2');
+  await expect(buyDrawer.getByText('Получу, BASED')).toBeVisible();
+  await expect(dataPanel).toContainText('Минимально получите');
+  await expect(dataPanel).toContainText('Комиссия сети (gas)');
+  await expect(dataPanel).toContainText('Влияние на цену');
+  await expect(dataPanel).toContainText('Проскальзывание');
+  await expect(dataPanel).toContainText('Курс');
+  await expect(dataPanel).toContainText('Позиция после сделки');
+
+  await tokenInput.fill('4');
+  await expect(usdInput).toHaveValue('2');
+  await usdInput.fill('1');
+  await expect(tokenInput).toHaveValue('2');
+
+  const sourceCards = buyDrawer.getByTestId('trade-source-select');
+  await expect(sourceCards.locator('.m-pick-card.active')).toContainText('USDC');
+  await expect(sourceCards.locator('.m-pick-card.active')).toHaveAttribute('aria-pressed', 'true');
+
+  const automationSwitch = buyDrawer.getByRole('switch', { name: 'Включить Автоматика' });
+  await expect(automationSwitch).toHaveAttribute('aria-checked', 'false');
+  await expect(buyDrawer.getByTestId('trade-automation-block')).toHaveCount(0);
+  await automationSwitch.click();
+  await expect(automationSwitch).toHaveAttribute('aria-checked', 'true');
+  const automationBlock = buyDrawer.getByTestId('trade-automation-block');
+  await expect(automationBlock).toBeVisible();
+  await automationBlock.getByTestId('trade-take-profit-input').fill('10');
+  await automationBlock.getByTestId('trade-stop-loss-input').fill('5');
+  await expect(dataPanel).toContainText('Тейк-профит');
+  await expect(dataPanel).toContainText('+10,0%');
+  await expect(dataPanel).toContainText('Стоп-лосс');
+  await expect(dataPanel).toContainText('−5,0%');
+
+  const delayedSwitch = buyDrawer.getByRole('switch', { name: 'Включить Отложенная' });
+  await expect(delayedSwitch).toHaveAttribute('aria-checked', 'false');
+  await delayedSwitch.click();
+  await expect(delayedSwitch).toHaveAttribute('aria-checked', 'true');
+  await expect(usdInput).toBeEnabled();
+  await expect(tokenInput).toBeEnabled();
+  await expect(tokenInput).toHaveClass(/text-sky-700/);
+  await expect(buyDrawer.locator('.m-amount-card.is-delayed')).toHaveCount(1);
+  await automationBlock.getByTestId('trade-take-profit-input').fill('2000');
+  await expect(automationBlock).toContainText('допустимый диапазон 1–1000%');
+  await expect(
+    buyDrawer.getByRole('button', { name: 'Создать отложенную покупку' }),
+  ).toBeDisabled();
+  await automationBlock.getByTestId('trade-take-profit-input').fill('10');
+  const shiftControls = buyDrawer.getByTestId('trade-shift-controls');
+  await expect(shiftControls).toBeVisible();
+  await expect(shiftControls).toContainText('−5%');
+  await expect(dataPanel).toContainText('Позиция после исполнения');
+  await expect(dataPanel).toContainText('Курс');
+  await expect(dataPanel).toContainText('0,475');
+  await expect(dataPanel).toContainText('сдвиг −5%');
+  await expect(dataPanel).toContainText('Инвестировано');
+  await expect(dataPanel).toContainText('К оплате при исполнении');
+  await expect(dataPanel).not.toContainText('Минимально получите');
+  await shiftControls.getByRole('button', { name: '50%' }).click();
+  await expect(dataPanel).toContainText('−50%');
+  await expect(tokenInput).toHaveValue('4');
+  await shiftControls.getByRole('button', { name: 'Уменьшить сдвиг на 1%' }).click();
+  await expect(dataPanel).toContainText('−49%');
+  await shiftControls.getByRole('button', { name: 'Увеличить сдвиг на 1%' }).click();
+  await expect(dataPanel).toContainText('−50%');
+  await tokenInput.fill('10');
+  await expect(usdInput).toHaveValue('2.5');
+  await usdInput.fill('1');
+  await expect(tokenInput).toHaveValue('4');
+  await expect(buyDrawer.getByRole('button', { name: 'Создать отложенную покупку' })).toBeEnabled();
+
+  await delayedSwitch.click();
+  await expect(delayedSwitch).toHaveAttribute('aria-checked', 'false');
+  await expect(usdInput).toBeEnabled();
+  await expect(tokenInput).not.toHaveClass(/text-sky-700/);
+  await expect(buyDrawer.locator('.m-amount-card.is-delayed')).toHaveCount(0);
+  await expect(dataPanel).toContainText('Позиция после сделки');
+  await expect(dataPanel).toContainText('Минимально получите');
+  await expect(tokenInput).toHaveValue('2');
+  await expect(buyDrawer.getByRole('button', { name: 'Подключить кошелёк' })).toBeVisible();
+  await expect(buyDrawer.getByText('Списать остаток')).toHaveCount(0);
 
   const manualForm = buyDrawer.locator('#manual-order-form');
-  await buyDrawer.getByRole('tab', { name: 'Вручную' }).click();
-  await manualForm.getByLabel('Количество BASED').fill('2');
-  await buyDrawer.getByRole('tab', { name: 'Ончейн' }).click();
-  await expect(buyDrawer.getByLabel('Сколько USDC потратить')).toHaveValue('1');
-  await buyDrawer.getByRole('tab', { name: 'Вручную' }).click();
-  await expect(manualForm.getByLabel('Количество BASED')).toHaveValue('2');
+  await buyDrawer.getByRole('button', { name: 'Ручной учёт', exact: true }).click();
+  await expect(buyDrawer.getByRole('button', { name: 'Ончейн', exact: true })).toBeVisible();
+  await expect(manualForm).toBeVisible();
+  await expect(manualForm.getByText('Кошелёк')).toBeVisible();
+  await expect(manualForm.getByText('Дата')).toBeVisible();
+  await expect(manualForm.getByText('Заметка')).toBeVisible();
+  await expect(buyDrawer.getByRole('switch', { name: 'Включить Отложенная' })).toHaveCount(0);
+  await expect(buyDrawer.getByRole('switch', { name: 'Включить Автоматика' })).toBeVisible();
+  await tokenInput.fill('8');
+  await expect(usdInput).toHaveValue('4');
+  await buyDrawer.getByRole('button', { name: 'Ончейн', exact: true }).click();
+  await expect(tokenInput).toHaveValue('8');
+  await expect(usdInput).toHaveValue('4');
+  await buyDrawer.getByRole('button', { name: 'Ручной учёт', exact: true }).click();
+  await expect(tokenInput).toHaveValue('8');
+  await manualForm
+    .locator('select')
+    .nth(0)
+    .selectOption(walletAccount?.id ?? '');
+  await buyDrawer.getByRole('button', { name: 'Сохранить покупку' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect.poll(() => page.evaluate('document.body.style.overflow')).toBe('');
 
-  await buyDrawer.getByRole('button', { name: 'Закрыть' }).click();
+  // Re-open the ticket, switch to sell and exercise the real currency listbox.
+  await basedBlock.getByRole('button', { name: 'Купить' }).click();
+  const orderTicket = page.locator('.signal-order-modal');
+  await expect(orderTicket.getByRole('heading', { name: 'Создание ордера' })).toBeVisible();
+  const sellTab = orderTicket.getByRole('tab', { name: 'Продать' });
+  await expect(sellTab).toBeEnabled({ timeout: 5_000 });
+  await sellTab.click();
+  await expect(orderTicket.getByRole('heading', { name: 'Закрытие ордера' })).toBeVisible();
+  const sellCurrency = orderTicket.getByTestId('trade-source-select');
+  await expect(sellCurrency).toHaveAttribute('aria-haspopup', 'listbox');
+  await sellCurrency.click();
+  const currencyList = orderTicket.getByRole('listbox', { name: 'Валюта получения' });
+  await expect(currencyList).toBeVisible();
+  await expect(orderTicket.getByRole('option', { name: /USDC/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(currencyList).toHaveCount(0);
+  await expect(orderTicket).toBeVisible();
+  await sellCurrency.click();
+  await expect(currencyList).toBeVisible();
+  await orderTicket.getByRole('option', { name: /USDC/ }).click();
+  await expect(sellCurrency).toHaveAttribute('aria-expanded', 'false');
+  await expect(sellCurrency).toContainText('USDC');
+  await orderTicket.getByRole('button', { name: 'Закрыть' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.goto('/trading/operations');

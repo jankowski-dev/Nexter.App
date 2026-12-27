@@ -1,5 +1,5 @@
-import { Input } from '@/components/ui/input';
 import { filterBySearch } from '@/lib/search';
+import { cn } from '@/lib/utils';
 import {
   useEffect,
   useId,
@@ -113,7 +113,7 @@ export function FinanceCategoryPicker({
   }
 
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={rootRef} className="fin-picker">
       <button
         ref={triggerRef}
         type="button"
@@ -122,27 +122,30 @@ export function FinanceCategoryPicker({
         aria-expanded={open}
         aria-controls={open ? listboxId : undefined}
         onClick={() => setOpen((current) => !current)}
-        className="flex h-10 w-full items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-white px-3 text-left text-sm text-zinc-900 transition hover:border-zinc-300"
+        className="fin-picker-trigger"
       >
-        <span className="flex min-w-0 items-center gap-2">
+        <span className="fin-picker-value">
           {selected ? (
             <span
-              className={`h-2.5 w-2.5 shrink-0 rounded-full ${
-                categoryColorClass[selected.color ?? 'default'] ?? categoryColorClass.default
-              }`}
+              className={cn(
+                'fin-dot',
+                categoryColorClass[selected.color ?? 'default'] ?? categoryColorClass.default,
+              )}
             />
           ) : (
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-zinc-300" />
+            <span className="fin-dot fin-dot--muted" />
           )}
-          <span className="truncate">{selected?.name ?? 'Без категории'}</span>
+          <span className="fin-picker-label">{selected?.name ?? 'Без категории'}</span>
         </span>
-        <span className="shrink-0 text-xs text-zinc-500">▾</span>
+        <span className="fin-picker-chevron" aria-hidden="true">
+          ▾
+        </span>
       </button>
 
       {open ? (
-        <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-72 overflow-y-auto rounded-xl border border-zinc-200 bg-white p-1 shadow-xl">
-          <div className="p-1">
-            <Input
+        <div className="fin-picker-menu">
+          <div className="fin-picker-search">
+            <input
               autoFocus
               value={query}
               onChange={(event) => {
@@ -159,10 +162,9 @@ export function FinanceCategoryPicker({
               aria-activedescendant={
                 options[activeIndex] ? `${listboxId}-option-${activeIndex}` : undefined
               }
-              className="h-8 text-xs"
             />
           </div>
-          <div role="listbox" id={listboxId} aria-label="Категории">
+          <div role="listbox" id={listboxId} aria-label="Категории" className="fin-picker-list">
             {options.map((option, index) => {
               const isSelected = value === option.id;
               const isActive = activeIndex === index;
@@ -176,29 +178,26 @@ export function FinanceCategoryPicker({
                   aria-selected={isSelected}
                   onMouseEnter={() => setActiveIndex(index)}
                   onClick={() => choose(option.id)}
-                  className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition ${
-                    isSelected
-                      ? 'bg-emerald-50 font-medium text-emerald-900'
-                      : isActive
-                        ? 'bg-zinc-100 text-zinc-900'
-                        : 'text-zinc-800 hover:bg-zinc-50'
-                  }`}
+                  className={cn(
+                    'fin-picker-option',
+                    isSelected && 'is-selected',
+                    isActive && 'is-active',
+                  )}
                 >
                   <span
-                    className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+                    className={cn(
+                      'fin-dot',
                       option.color
                         ? (categoryColorClass[option.color] ?? categoryColorClass.default)
-                        : 'bg-zinc-300'
-                    }`}
+                        : 'fin-dot--muted',
+                    )}
                   />
-                  <span className="min-w-0 flex-1 truncate">{option.name}</span>
-                  {isSelected ? <span className="ml-auto text-emerald-700">✓</span> : null}
+                  <span className="fin-picker-option-name">{option.name}</span>
+                  {isSelected ? <span className="fin-picker-check">✓</span> : null}
                 </button>
               );
             })}
-            {options.length === 0 ? (
-              <p className="px-2 py-3 text-center text-xs text-zinc-500">Ничего не найдено</p>
-            ) : null}
+            {options.length === 0 ? <p className="fin-picker-empty">Ничего не найдено</p> : null}
           </div>
         </div>
       ) : null}

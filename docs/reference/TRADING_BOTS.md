@@ -2,7 +2,7 @@
 type: reference
 status: current
 owner: backend-engineer
-lastVerified: 2026-12-26
+lastVerified: 2026-12-27
 sources:
   - docs/archive/legacy/project/trading-bots.md
 verifyWith:
@@ -36,14 +36,15 @@ verifyWith:
 
 ## 3. Компоненты
 
-| Компонент                     | Ответственность                                                        |
-| ----------------------------- | ---------------------------------------------------------------------- |
-| `TradingBotsController`       | CRUD, start/stop, позиции, журналы, сигналы, телеметрия                |
-| `TradingBotsService`          | Бюджет, позиции, сделки, статистика, аудит                             |
-| `BotRunnerService`            | Тик раз в 60с под advisory lock, котировки, paper-execution, retention |
-| `BotTelemetryService`         | Read-only JSON schema-v1 для внешнего анализа                          |
-| `TradingNotificationsService` | In-app уведомления о событиях робота                                   |
-| `SettingsService`             | Runtime-настройки роботов (тик, лимиты, дефолты)                       |
+| Компонент                                                                   | Ответственность                                                        |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `TradingBotsController`                                                     | CRUD, start/stop, позиции, журналы, сигналы, телеметрия                |
+| `TradingBotsService`                                                        | Фасад (144 строки): бюджет, позиции, сделки, статистика, аудит         |
+| `trading-bots.{bots,bots-write,positions,trades,stats,telemetry,shared}.ts` | Доменные подмодули фасада (разбиение T-016 сохранено после merge)      |
+| `BotRunnerService`                                                          | Тик раз в 60с под advisory lock, котировки, paper-execution, retention |
+| `BotTelemetryService`                                                       | Read-only JSON schema-v1 для внешнего анализа                          |
+| `TradingNotificationsService`                                               | In-app уведомления о событиях робота                                   |
+| `SettingsService`                                                           | Runtime-настройки роботов (тик, лимиты, дефолты)                       |
 
 Фоновый runner живёт внутри API-процесса; отдельного worker нет.
 
@@ -87,8 +88,10 @@ verifyWith:
 | GET              | `/api/v1/trading-bots/bots/:id/{trades,events,equity,signals,trade-summaries,telemetry}` | Журналы/аналитика                       |
 | GET              | `/api/v1/trading-bots/stats?period=today\|7d\|month`                                     | Агрегированная статистика               |
 
-- UI: `Trading → Роботы`; статистика — переключатель `Сегодня / 7 дней / Месяц` и карточки PL/Прибыль/Убыток/PF/Бюджет/PL %;
-  только закрытые sell-сделки, архивные исключены; периоды — по timezone владельца.
+- UI: `Trading → Роботы` (`features/testing/*`); под UI 2.0 (Signal всегда; Studio — при включённом UI 2.0) —
+  страница с shared `TradingSectionLayout` и диспетчерскими drawer'ами (Variant A: `Обзор / Ордера / Журнал`);
+  legacy Studio-ветка сохраняется. Статистика — переключатель `Сегодня / 7 дней / Месяц` и карточки
+  PL/Прибыль/Убыток/PF/Бюджет/PL %; только закрытые sell-сделки, архивные исключены; периоды — по timezone владельца.
 - Аудит: `bot.created`, `bot.updated`, `bot.started`, `bot.stopped`, `bot.positions_closed`, `bot.reset`, `bot.deleted`.
 
 ## 8. Ограничения и безопасность

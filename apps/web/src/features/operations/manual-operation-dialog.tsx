@@ -1,19 +1,20 @@
-import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Drawer } from '@/components/ui/drawer';
-import { Input } from '@/components/ui/input';
-import { Select } from '@/components/ui/select';
+import { OmIcon, type OmIconName } from '@/components/ui/om-icons';
+import { StatusNotice } from '@/components/ui/status-notice';
+import { TokenIcon } from '@/components/token-icon';
 import { createManualTransaction, fetchAccounts, fetchAssets } from '@/lib/api';
 import { ClientValidationError, toRussianError } from '@/lib/error-messages';
 import { formatPrice, formatUsd } from '@/lib/format';
 import { idempotencyForPayload } from '@/lib/idempotency';
 import { useWallet } from '@/lib/wallet-context';
 import { localDateKey } from '@/lib/tasks';
+import { filterBySearch } from '@/lib/search';
 import { useAssetUsdPrice } from '../portfolio/use-asset-price';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Decimal } from 'decimal.js';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Account, Asset, ManualTransactionRequest } from '@nexter/contracts';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import type { Asset, ManualTransactionRequest } from '@nexter/contracts';
 
 export const MANUAL_OPERATION_INVALIDATION_KEYS = [
   'positions',
@@ -46,6 +47,133 @@ function usdFrom(amount: string, price: string | null, cash: boolean): string | 
   if (cash) return amount;
   if (!price || !positive(price)) return null;
   return new Decimal(amount).mul(price).toFixed(8);
+}
+
+function JournalAssetPicker({
+  value,
+  onChange,
+  selected,
+  assets,
+  ariaLabel,
+  disabled,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  selected: Asset | undefined;
+  assets: readonly Asset[];
+  ariaLabel: string;
+  disabled: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listboxId = useId();
+  const filtered = useMemo(
+    () => filterBySearch(assets, query, (asset) => [asset.symbol, asset.name, asset.chainCode]),
+    [assets, query],
+  );
+
+  useEffect(() => {
+    if (!open) {
+      setQuery('');
+      return;
+    }
+    function onPointerDown(event: MouseEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+      triggerRef.current?.focus();
+    }
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [open]);
+
+  function choose(next: string): void {
+    onChange(next);
+    setOpen(false);
+    triggerRef.current?.focus();
+  }
+
+  return (
+    <div ref={rootRef} className="om-asset-field om-asset-field--custom">
+      <button
+        ref={triggerRef}
+        type="button"
+        className="om-asset-trigger"
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listboxId : undefined}
+        disabled={disabled}
+        onClick={() => setOpen((current) => !current)}
+      >
+        {selected ? (
+          <TokenIcon
+            logoUrl={selected.logoUrl ?? null}
+            symbol={selected.symbol}
+            className="om-token om-token-sm text-[8px]"
+          />
+        ) : (
+          <span className="om-token om-token-sm om-token-placeholder">
+            <OmIcon name="dollar" className="om-icon-xs" />
+          </span>
+        )}
+        <span className="om-asset-symbol">{selected?.symbol ?? 'Актив'}</span>
+        <OmIcon name="chevron-down" className="om-asset-chevron" />
+      </button>
+      {open ? (
+        <div className="om-asset-popover">
+          <div className="om-asset-search">
+            <input
+              autoFocus
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Поиск токена"
+              aria-label={`Поиск актива: ${ariaLabel}`}
+            />
+          </div>
+          <div className="om-asset-list" role="listbox" id={listboxId} aria-label={ariaLabel}>
+            {filtered.map((asset) => {
+              const active = value === asset.id;
+              return (
+                <button
+                  key={asset.id}
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  className={`om-asset-option${active ? ' is-selected' : ''}`}
+                  onClick={() => choose(asset.id)}
+                >
+                  <TokenIcon
+                    logoUrl={asset.logoUrl ?? null}
+                    symbol={asset.symbol}
+                    className="om-token om-token-sm text-[8px]"
+                  />
+                  <span className="om-asset-option-main">
+                    <b>{asset.symbol}</b>
+                    <small>
+                      {asset.name} · {asset.chainCode}
+                    </small>
+                  </span>
+                  {active ? <OmIcon name="check" className="om-asset-option-check" /> : null}
+                </button>
+              );
+            })}
+            {filtered.length === 0 ? <div className="om-asset-empty">Ничего не найдено</div> : null}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 export function ManualOperationDialog({
@@ -259,45 +387,94 @@ export function ManualOperationDialog({
     onError: (err) => setError(toRussianError(err, 'Не удалось сохранить операцию')),
   });
 
-  function assetOption(asset: Asset) {
-    return (
-      <option key={asset.id} value={asset.id}>
-        {asset.symbol} · {asset.chainCode}
-      </option>
-    );
-  }
-
-  function accountOption(account: Account) {
-    return (
-      <option key={account.id} value={account.id}>
-        {account.name}
-        {account.chainCode ? ` · ${account.chainCode}` : ''}
-      </option>
-    );
-  }
-
   const singleUsd = usdValue || autoUsd || '';
+  const modeIcon: Record<Mode, OmIconName> = {
+    exchange: 'swap-h',
+    deposit: 'deposit',
+    withdrawal: 'withdraw',
+    adjustment: 'scale',
+  };
+  const tone = mode === 'adjustment' ? 'adjust' : mode;
+
+  function swapExchangeAssets(): void {
+    setAssetInId(assetOutId);
+    setAssetOutId(assetInId);
+    setAmount(amountOut);
+    setAmountOut(amount);
+    setError(null);
+  }
+
+  function assetSelect(
+    value: string,
+    onChange: (value: string) => void,
+    selected: Asset | undefined,
+    ariaLabel: string,
+  ) {
+    return (
+      <JournalAssetPicker
+        value={value}
+        onChange={onChange}
+        selected={selected}
+        assets={chainAssets}
+        ariaLabel={ariaLabel}
+        disabled={save.isPending}
+      />
+    );
+  }
 
   return (
     <Drawer
       open={open}
       onClose={onClose}
       title="Новая операция"
-      description="Обмен, пополнение, вывод и корректировка. Только ручной ввод."
+      headerStart={
+        <div className="om-header-info jop-header-info">
+          <span className="om-asset-avatar om-journal-avatar">
+            <OmIcon name={modeIcon[mode]} className="om-icon-lg" />
+          </span>
+          <div className="om-header-text">
+            <h2 className="om-modal-title">Новая операция</h2>
+            <div className="om-modal-sub">
+              <b>{modeLabels[mode]}</b> · ручной учёт
+            </div>
+          </div>
+        </div>
+      }
       size="lg"
+      panelClassName={`om-modal om-journal-modal om-modal--${tone}`}
+      headerClassName="om-header"
+      overlayClassName="om-overlay"
+      bodyClassName="om-body jop-body"
+      footerClassName="om-footer"
       footer={
-        <>
-          <Button variant="ghost" onClick={onClose}>
-            Отмена
-          </Button>
-          <Button onClick={() => save.mutate()} disabled={save.isPending}>
-            {save.isPending ? 'Сохраняю…' : 'Сохранить'}
-          </Button>
-        </>
+        <div className="om-footer-inner">
+          {error ? <StatusNotice tone="error">{error}</StatusNotice> : null}
+          <div className="om-footer-actions">
+            <button type="button" className="om-btn-ghost" onClick={onClose}>
+              Отмена
+            </button>
+            <button
+              type="button"
+              className="om-btn-primary"
+              onClick={() => {
+                setError(null);
+                save.mutate();
+              }}
+              disabled={save.isPending}
+            >
+              {save.isPending ? (
+                <span className="om-btn-spinner" aria-hidden="true" />
+              ) : (
+                <OmIcon name={modeIcon[mode]} />
+              )}
+              {save.isPending ? 'Сохраняю…' : 'Сохранить'}
+            </button>
+          </div>
+        </div>
       }
     >
-      <div className="space-y-3">
-        <div className="flex flex-wrap gap-1 rounded-xl border border-zinc-200 bg-zinc-50 p-1">
+      <div className="om-content jop-content">
+        <div className="om-seg jop-tabs" role="group" aria-label="Тип операции">
           {(Object.keys(modeLabels) as Mode[]).map((value) => (
             <button
               key={value}
@@ -306,195 +483,267 @@ export function ManualOperationDialog({
                 setMode(value);
                 setError(null);
               }}
-              className={`rounded-lg px-3 py-1.5 text-sm ${
-                mode === value
-                  ? 'bg-white font-medium text-zinc-900 shadow-sm'
-                  : 'text-zinc-500 hover:text-zinc-900'
-              }`}
+              className={mode === value ? 'active' : undefined}
               aria-pressed={mode === value}
             >
-              {modeLabels[value]}
+              <OmIcon name={modeIcon[value]} className="om-icon-sm" />
+              <span>{modeLabels[value]}</span>
             </button>
           ))}
         </div>
 
-        <label className="block text-sm text-zinc-600">
-          Кошелёк
-          <Select
-            className="mt-1"
-            value={effectiveAccountId}
-            onChange={(event) => {
-              const nextId = event.target.value;
-              const nextAccount = walletAccounts.find((account) => account.id === nextId);
-              if (nextAccount?.chainCode !== chainCode) {
-                setAssetId('');
-                setAssetInId('');
-                setAssetOutId('');
-              }
-              setAccountId(nextId);
-            }}
-          >
-            {chainAccounts.map(accountOption)}
-          </Select>
+        <label className="om-wallet-card jop-wallet">
+          <span className="om-wallet-ico">
+            <OmIcon name="wallet" />
+          </span>
+          <span className="om-wallet-info">
+            <span>Кошелёк для проводки</span>
+            <span className="om-wallet-select-wrap">
+              <select
+                className="om-wallet-select border-0"
+                value={effectiveAccountId}
+                onChange={(event) => {
+                  const nextId = event.target.value;
+                  const nextAccount = walletAccounts.find((account) => account.id === nextId);
+                  if (nextAccount?.chainCode !== chainCode) {
+                    setAssetId('');
+                    setAssetInId('');
+                    setAssetOutId('');
+                  }
+                  setAccountId(nextId);
+                }}
+                disabled={save.isPending}
+              >
+                {chainAccounts.length === 0 ? <option value="">Нет кошелька</option> : null}
+                {chainAccounts.map((account) => (
+                  <option key={account.id} value={account.id}>
+                    {account.name}
+                    {account.chainCode ? ` · ${account.chainCode}` : ''}
+                  </option>
+                ))}
+              </select>
+            </span>
+          </span>
+          <OmIcon name="chevron-down" className="om-wallet-chevron" />
         </label>
 
         {mode === 'exchange' ? (
-          <>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block text-sm text-zinc-600">
-                Отдаю
-                <Select
-                  className="mt-1"
-                  value={assetInId}
-                  onChange={(event) => setAssetInId(event.target.value)}
-                >
-                  <option value="">Выберите актив</option>
-                  {chainAssets.map(assetOption)}
-                </Select>
-              </label>
-              <label className="block text-sm text-zinc-600">
-                Получаю
-                <Select
-                  className="mt-1"
-                  value={assetOutId}
-                  onChange={(event) => setAssetOutId(event.target.value)}
-                >
-                  <option value="">Выберите актив</option>
-                  {chainAssets.map(assetOption)}
-                </Select>
-              </label>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block text-sm text-zinc-600">
-                Количество {selectedIn?.symbol ?? ''}
-                <Input
-                  className="mt-1"
+          <div className="om-stack om-stack--swap jop-exchange">
+            <button
+              type="button"
+              className="om-swap-btn jop-swap-btn"
+              onClick={swapExchangeAssets}
+              title="Поменять активы местами"
+              aria-label="Поменять активы местами"
+              disabled={save.isPending}
+            >
+              <OmIcon name="swap-h" />
+            </button>
+            <div className="om-amount-card om-pay-card jop-amount-card">
+              <div className="om-card-top">
+                <span className="om-card-label">Отдаёте</span>
+                {selectedIn ? <span className="jop-card-token">{selectedIn.symbol}</span> : null}
+              </div>
+              <div className="om-amount-row">
+                <input
+                  className="om-amount-input border-0"
                   inputMode="decimal"
+                  autoComplete="off"
                   value={amount}
                   onChange={(event) => setAmount(event.target.value)}
+                  placeholder="0"
+                  aria-label={`Количество ${selectedIn?.symbol ?? ''}`.trim()}
+                  disabled={save.isPending}
                 />
-                <span className="mt-1 block text-xs text-zinc-500">
-                  {autoUsdIn ? `≈ ${formatUsd(autoUsdIn)}` : 'USD-цена не найдена'}
+                {assetSelect(assetInId, setAssetInId, selectedIn, 'Отдаю')}
+              </div>
+              <div className="om-card-bottom">
+                <span>
+                  {autoUsdIn ? (
+                    <>
+                      ≈ <b>{formatUsd(autoUsdIn)}</b>
+                    </>
+                  ) : (
+                    'USD-цена не найдена'
+                  )}
                 </span>
-              </label>
-              <label className="block text-sm text-zinc-600">
-                Количество {selectedOut?.symbol ?? ''}
-                <Input
-                  className="mt-1"
+                {selectedIn && priceIn && positive(priceIn) ? (
+                  <span className="om-rate-note">
+                    1 {selectedIn.symbol} = ${formatPrice(priceIn)}
+                  </span>
+                ) : null}
+              </div>
+            </div>
+            <div className="om-amount-card om-pay-card om-receive-card jop-amount-card">
+              <div className="om-card-top">
+                <span className="om-card-label">Получаете</span>
+                {selectedOut ? <span className="jop-card-token">{selectedOut.symbol}</span> : null}
+              </div>
+              <div className="om-amount-row">
+                <input
+                  className="om-amount-input border-0"
                   inputMode="decimal"
+                  autoComplete="off"
                   value={amountOut}
                   onChange={(event) => setAmountOut(event.target.value)}
+                  placeholder="0"
+                  aria-label={`Количество ${selectedOut?.symbol ?? ''}`.trim()}
+                  disabled={save.isPending}
                 />
-                <span className="mt-1 block text-xs text-zinc-500">
-                  {autoUsdOut ? `≈ ${formatUsd(autoUsdOut)}` : 'USD-цена не найдена'}
+                {assetSelect(assetOutId, setAssetOutId, selectedOut, 'Получаю')}
+              </div>
+              <div className="om-card-bottom">
+                <span>
+                  {autoUsdOut ? (
+                    <>
+                      ≈ <b>{formatUsd(autoUsdOut)}</b>
+                    </>
+                  ) : (
+                    'USD-цена не найдена'
+                  )}
                 </span>
-              </label>
+                {selectedOut && priceOut && positive(priceOut) ? (
+                  <span className="om-rate-note">
+                    1 {selectedOut.symbol} = ${formatPrice(priceOut)}
+                  </span>
+                ) : null}
+              </div>
             </div>
-          </>
+          </div>
         ) : (
-          <>
-            <label className="block text-sm text-zinc-600">
-              Актив
-              <Select
-                className="mt-1"
-                value={assetId}
-                onChange={(event) => setAssetId(event.target.value)}
-              >
-                <option value="">Выберите актив</option>
-                {chainAssets.map(assetOption)}
-              </Select>
-            </label>
-            <label className="block text-sm text-zinc-600">
-              Количество {selectedAsset?.symbol ?? ''}
-              <Input
-                className="mt-1"
-                inputMode="decimal"
-                value={amount}
-                onChange={(event) => setAmount(event.target.value)}
-              />
-              {mode === 'adjustment' ? (
-                <span className="mt-1 block text-xs text-zinc-500">
-                  {autoUsd ? `≈ ${formatUsd(autoUsd)}` : 'Введите USD-стоимость вручную'}
+          <div className="jop-single">
+            <div className="om-amount-card om-pay-card jop-amount-card">
+              <div className="om-card-top">
+                <span className="om-card-label">
+                  {mode === 'deposit'
+                    ? 'Зачисляете на кошелёк'
+                    : mode === 'withdrawal'
+                      ? 'Списываете с кошелька'
+                      : 'Количество для корректировки'}
                 </span>
-              ) : null}
-            </label>
-            {mode === 'deposit' ? (
-              <label className="block text-sm text-zinc-600">
-                Сколько USD потрачено на токены
-                <Input
-                  className="mt-1"
+                {selectedAsset ? (
+                  <span className="jop-card-token">{selectedAsset.symbol}</span>
+                ) : null}
+              </div>
+              <div className="om-amount-row">
+                <input
+                  className="om-amount-input border-0"
                   inputMode="decimal"
-                  value={usdValue}
-                  onChange={(event) => setUsdValue(event.target.value)}
-                  placeholder="0.00"
+                  autoComplete="off"
+                  value={amount}
+                  onChange={(event) => setAmount(event.target.value)}
+                  placeholder="0"
+                  aria-label={`Количество ${selectedAsset?.symbol ?? ''}`.trim()}
+                  disabled={save.isPending}
                 />
-              </label>
-            ) : null}
-            {mode === 'withdrawal' ? (
-              <label className="block text-sm text-zinc-600">
-                Сколько USD получено
-                <Input
-                  className="mt-1"
+                {assetSelect(assetId, setAssetId, selectedAsset, 'Актив')}
+              </div>
+              <div className="om-card-bottom">
+                <span>
+                  {autoUsd ? (
+                    <>
+                      ≈ <b>{formatUsd(autoUsd)}</b>
+                    </>
+                  ) : (
+                    'USD-цена не найдена'
+                  )}
+                </span>
+                {selectedAsset && priceSingle && positive(priceSingle) ? (
+                  <span className="om-rate-note">
+                    1 {selectedAsset.symbol} = ${formatPrice(priceSingle)}
+                  </span>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="om-line-field jop-money-field">
+              <span className="om-lf-label">
+                <OmIcon name="dollar" className="om-icon-sm" />
+                <span>
+                  {mode === 'deposit'
+                    ? 'Потрачено USD'
+                    : mode === 'withdrawal'
+                      ? 'Получено USD'
+                      : 'USD-стоимость'}
+                  <small>
+                    {mode === 'deposit'
+                      ? 'Цена покупки актива'
+                      : mode === 'withdrawal'
+                        ? 'Цена продажи актива'
+                        : 'Оценка баланса'}
+                  </small>
+                </span>
+              </span>
+              <span className="om-lf-input">
+                <span>$</span>
+                <input
                   inputMode="decimal"
-                  value={usdValue}
+                  autoComplete="off"
+                  className="border-0"
+                  aria-label={
+                    mode === 'deposit'
+                      ? 'Сколько USD потрачено на токены'
+                      : mode === 'withdrawal'
+                        ? 'Сколько USD получено'
+                        : 'USD-стоимость'
+                  }
+                  value={mode === 'adjustment' ? singleUsd : usdValue}
                   onChange={(event) => setUsdValue(event.target.value)}
-                  placeholder="0.00"
+                  placeholder={
+                    mode === 'adjustment' && autoUsd ? `≈ ${formatUsd(autoUsd)}` : '0.00'
+                  }
+                  disabled={save.isPending}
                 />
-              </label>
-            ) : null}
+              </span>
+            </div>
+
             {mode === 'adjustment' ? (
-              <label className="block text-sm text-zinc-600">
-                USD-стоимость
-                <Input
-                  className="mt-1"
-                  inputMode="decimal"
-                  value={singleUsd}
-                  onChange={(event) => setUsdValue(event.target.value)}
-                  placeholder={autoUsd ? `≈ ${formatUsd(autoUsd)}` : '0.00'}
-                />
-              </label>
+              <div className="om-line-field jop-reason-field">
+                <span className="om-lf-label">
+                  <OmIcon name="pencil" className="om-icon-sm" />
+                  <span>
+                    Причина
+                    <small>Коротко опишите изменение</small>
+                  </span>
+                </span>
+                <span className="om-lf-input">
+                  <input
+                    className="border-0"
+                    aria-label="Причина"
+                    value={reason}
+                    onChange={(event) => setReason(event.target.value)}
+                    placeholder="Например, комиссия сети"
+                    disabled={save.isPending}
+                  />
+                </span>
+              </div>
             ) : null}
-            {mode === 'adjustment' ? (
-              <label className="block text-sm text-zinc-600">
-                Причина
-                <Input
-                  className="mt-1"
-                  value={reason}
-                  onChange={(event) => setReason(event.target.value)}
-                  placeholder="Почему меняется баланс"
-                />
-              </label>
-            ) : null}
-          </>
+          </div>
         )}
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="block text-sm text-zinc-600">
-            Дата
-            <div className="mt-1">
+        <div className="jop-meta-grid">
+          <div className="jop-field">
+            <span className="jop-field-label">Дата операции</span>
+            <div className="om-soft-field om-date-pill">
+              <OmIcon name="calendar" className="om-icon-sm" />
               <DatePicker label="Дата" value={occurredAt} onChange={setOccurredAt} />
             </div>
           </div>
-          <label className="block text-sm text-zinc-600">
-            Заметка
-            <Input
-              className="mt-1"
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-              placeholder="Комментарий"
-            />
-          </label>
-        </div>
-
-        {selectedAsset && mode !== 'exchange' ? (
-          <p className="text-xs text-zinc-500">Текущая цена: {formatPrice(priceSingle)} USD.</p>
-        ) : null}
-
-        {error ? (
-          <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-            {error}
+          <div className="jop-field">
+            <span className="jop-field-label">Комментарий</span>
+            <div className="om-soft-field">
+              <OmIcon name="note" className="om-icon-sm" />
+              <input
+                className="border-0"
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+                placeholder="Необязательно"
+                aria-label="Заметка"
+                disabled={save.isPending}
+              />
+            </div>
           </div>
-        ) : null}
+        </div>
       </div>
     </Drawer>
   );

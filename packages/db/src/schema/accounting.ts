@@ -221,6 +221,7 @@ export const tradeGroups = pgTable(
     stopLossPct: numeric('stop_loss_pct', { precision: 5, scale: 2 }),
     takeProfitPct: numeric('take_profit_pct', { precision: 6, scale: 2 }),
     lastProtectionEventKey: text('last_protection_event_key'),
+    hiddenAt: timestamp('hidden_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },

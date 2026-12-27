@@ -1,17 +1,24 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import {
+  financeAccounts,
   financeCategories,
   financeTransactions,
   financeTransfers,
   type Database,
+  type FinanceTransaction,
+  type FinanceTransfer,
 } from '@nexter/db';
 import type {
   FinanceCategoryTotal,
   FinanceMonthTotal,
+  FinanceStatisticsQuery,
+  FinanceStatisticsResponse,
   FinanceSummary,
   FinanceSummaryQuery,
 } from '@nexter/contracts';
 import { Decimal, decimal } from '../../shared/money/decimal';
+import { isoDateInTimeZone, resolveOwnerTimezone } from '../accounting/report-period';
+import { buildFinanceStatistics } from './finance-statistics';
 import { balances } from './finance.shared';
 
 function monthOf(date: string): string {
@@ -26,6 +33,70 @@ function shiftMonth(month: string, delta: number): string {
 
 function currentMonth(): string {
   return new Date().toISOString().slice(0, 7);
+}
+
+/**
+ * Today's expense in BYN base for the owner-local date: posted expenses plus
+ * transfers into credit accounts (principal repayments), matching month totals.
+ */
+export function computeTodayExpenseBase(
+  today: string,
+  source: {
+    transactions: readonly Pick<FinanceTransaction, 'kind' | 'occurredOn' | 'baseAmount'>[];
+    creditRepayments: readonly Pick<FinanceTransfer, 'occurredOn' | 'fromBaseAmount'>[];
+  },
+): string {
+  let total = new Decimal(0);
+  for (const transaction of source.transactions) {
+    if (transaction.kind === 'expense' && transaction.occurredOn === today) {
+      total = total.plus(decimal(transaction.baseAmount));
+    }
+  }
+  for (const transfer of source.creditRepayments) {
+    if (transfer.occurredOn === today) {
+      total = total.plus(decimal(transfer.fromBaseAmount));
+    }
+  }
+  return total.toFixed(2);
+}
+
+export async function statistics(
+  db: Database,
+  userId: string,
+  query: FinanceStatisticsQuery,
+): Promise<FinanceStatisticsResponse> {
+  const anchor = query.anchor ?? new Date().toISOString().slice(0, 10);
+  const [accounts, transactions, transfers, categories] = await Promise.all([
+    db.select().from(financeAccounts).where(eq(financeAccounts.userId, userId)),
+    db
+      .select()
+      .from(financeTransactions)
+      .where(and(eq(financeTransactions.userId, userId), isNull(financeTransactions.archivedAt))),
+    db
+      .select()
+      .from(financeTransfers)
+      .where(and(eq(financeTransfers.userId, userId), isNull(financeTransfers.archivedAt))),
+    db.select().from(financeCategories).where(eq(financeCategories.userId, userId)),
+  ]);
+
+  return buildFinanceStatistics({
+    preset: query.preset,
+    anchor,
+    transactions: transactions.map((row) => ({
+      kind: row.kind,
+      occurredOn: row.occurredOn,
+      baseAmount: row.baseAmount,
+      categoryId: row.categoryId,
+    })),
+    transfers: transfers.map((row) => ({
+      occurredOn: row.occurredOn,
+      fromAccountId: row.fromAccountId,
+      toAccountId: row.toAccountId,
+      fromBaseAmount: row.fromBaseAmount,
+    })),
+    accounts: accounts.map((row) => ({ id: row.id, kind: row.kind })),
+    categories: categories.map((row) => ({ id: row.id, name: row.name })),
+  });
 }
 
 export async function summary(
@@ -65,6 +136,11 @@ export async function summary(
   });
 
   const monthTotals = new Map<string, FinanceMonthTotal>();
+  const ownerTimezone = await resolveOwnerTimezone(db, userId);
+  const todayExpenseBase = computeTodayExpenseBase(isoDateInTimeZone(new Date(), ownerTimezone), {
+    transactions,
+    creditRepayments,
+  });
   const ensureMonth = (key: string): FinanceMonthTotal => {
     const existing = monthTotals.get(key);
     if (existing) return existing;
@@ -183,6 +259,7 @@ export async function summary(
   let assetsBase = new Decimal(0);
   let liabilitiesBase = new Decimal(0);
   for (const row of accountBalances) {
+    if (!row.account.includeInCapital) continue;
     if (row.account.kind === 'credit') {
       if (row.balanceBase.lt(0)) {
         liabilitiesBase = liabilitiesBase.plus(row.balanceBase.abs());
@@ -200,6 +277,7 @@ export async function summary(
     incomeBase: selected.incomeBase,
     expenseBase: selected.expenseBase,
     netBase: selected.netBase,
+    todayExpenseBase,
     assetsBase: assetsBase.toFixed(2),
     liabilitiesBase: liabilitiesBase.toFixed(2),
     netWorthBase: assetsBase.minus(liabilitiesBase).toFixed(2),

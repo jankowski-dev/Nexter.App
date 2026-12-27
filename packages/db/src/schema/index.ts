@@ -5,6 +5,7 @@ export * from './watchlist';
 export * from './swap';
 export * from './finance';
 export * from './tasks';
+export * from './health';
 export * from './notes';
 export * from './files';
 export * from './vault';

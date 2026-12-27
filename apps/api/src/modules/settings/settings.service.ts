@@ -9,6 +9,7 @@ import {
   type UpdateSettingsRequest,
 } from '@nexter/contracts';
 import { AuditService } from '../../shared/audit/audit.service';
+import { env } from '../../shared/config/env';
 import { DB } from '../../shared/db/db.module';
 
 interface SettingsMeta {
@@ -156,6 +157,7 @@ export class SettingsService {
       baseCurrency: row.baseCurrency,
       displayCurrency: row.displayCurrency,
       taxMethod: row.taxMethod,
+      uiV2Enabled: env.UI_V2_ENABLED,
       includeGasInCostBasis: row.includeGasInCostBasis,
       timezone: row.timezone,
       audioMaxMb: clampAudioMaxMb(row.audioMaxMb),

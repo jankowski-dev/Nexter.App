@@ -11,13 +11,7 @@ import {
 } from '@/components/ui/icons';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { TokenIcon } from '@/components/token-icon';
-import {
-  fetchTradingBot,
-  fetchTradingBotStats,
-  fetchTradingBots,
-  fetchWatchlist,
-  fetchWatchlistGroups,
-} from '@/lib/api';
+import { fetchTradingBot, fetchTradingBots, fetchWatchlist, fetchWatchlistGroups } from '@/lib/api';
 import { formatPct, formatPrice, formatSignedUsd, formatUsd, formatUsdCompact } from '@/lib/format';
 import { Decimal } from 'decimal.js';
 import { useQueries, useQuery } from '@tanstack/react-query';
@@ -32,7 +26,7 @@ function sumUsd(values: readonly string[]): string {
 
 function PanelHeader({ title, actions }: { title: string; actions?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="ui2-panel-header flex flex-wrap items-center justify-between gap-2">
       <div className="text-sm font-medium text-zinc-600">{title}</div>
       {actions}
     </div>
@@ -121,7 +115,7 @@ export function TradingStatsGrid({ metrics }: { metrics: TradingMetric[] }) {
 
 function TokenChip({ asset }: { asset: Asset }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 text-[11px] text-zinc-600">
+    <span className="ui2-token-chip inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 text-[11px] text-zinc-600">
       <TokenIcon logoUrl={asset.logoUrl} symbol={asset.symbol} className="h-4 w-4 text-[6px]" />
       {asset.symbol}
     </span>
@@ -132,12 +126,12 @@ export function TradingPnlCard({
   summaries,
   cashUsd,
   depositsUsd,
-  closedPnl24hUsd,
+  closedPnlTodayUsd,
 }: {
   summaries: PortfolioTokenSummary[];
   cashUsd: string;
   depositsUsd: string;
-  closedPnl24hUsd: string;
+  closedPnlTodayUsd: string;
 }) {
   const invested = sumUsd(summaries.map((item) => item.investedUsd));
   const currentValue = sumUsd(summaries.map((item) => item.currentValueUsd));
@@ -154,7 +148,7 @@ export function TradingPnlCard({
     ? new Decimal(total).div(invested).mul(100).toNumber()
     : 0;
   const activeTokens = summaries.filter((item) => item.openOrdersCount > 0);
-  const daily = new Decimal(closedPnl24hUsd || '0');
+  const daily = new Decimal(closedPnlTodayUsd || '0');
   const capitalDiffTone =
     capitalDiff === null
       ? 'text-zinc-400'
@@ -179,7 +173,7 @@ export function TradingPnlCard({
           <div className="text-[10px] uppercase tracking-wide text-zinc-400">PL за сегодня</div>
           <div
             data-testid="pl-today-manual"
-            title="Закрытые сделки за последние 24 часа"
+            title="Закрытые сделки за сегодня"
             className={`font-mono text-2xl font-semibold tabular-nums ${
               daily.lt(0) ? 'text-negative' : daily.gt(0) ? 'text-positive' : 'text-zinc-800'
             }`}
@@ -250,20 +244,17 @@ export function TradingPnlCard({
         ]}
       />
 
-      <div className="mt-auto border-t border-zinc-100 pt-4">
-        <div className="text-[11px] text-zinc-500">Токены в текущих сделках</div>
-        <div className="mt-1.5 flex flex-wrap gap-1.5">
-          {activeTokens.length === 0 ? (
-            <span className="text-xs text-zinc-400">Нет</span>
-          ) : (
-            activeTokens
-              .slice(0, 8)
-              .map((item) => <TokenChip key={item.asset.id} asset={item.asset} />)
-          )}
-          {activeTokens.length > 8 ? (
-            <span className="px-1 text-[11px] text-zinc-400">+{activeTokens.length - 8}</span>
-          ) : null}
-        </div>
+      <div className="mt-4 flex flex-wrap gap-1.5">
+        {activeTokens.length === 0 ? (
+          <span className="text-xs text-zinc-400">Нет</span>
+        ) : (
+          activeTokens
+            .slice(0, 8)
+            .map((item) => <TokenChip key={item.asset.id} asset={item.asset} />)
+        )}
+        {activeTokens.length > 8 ? (
+          <span className="px-1 text-[11px] text-zinc-400">+{activeTokens.length - 8}</span>
+        ) : null}
       </div>
     </Card>
   );
@@ -294,7 +285,7 @@ export function MarketTokenRow({ entry, onOpen }: { entry: WatchlistEntry; onOpe
       tabIndex={0}
       onClick={onOpen}
       onKeyDown={(event) => handleMarketRowKeyDown(event, onOpen)}
-      className="grid cursor-pointer grid-cols-[minmax(0,1fr)_72px_minmax(0,1fr)] items-center gap-2 rounded-lg px-1 py-1.5 text-left transition-colors hover:bg-zinc-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--positive)]"
+      className="ui2-market-row grid cursor-pointer grid-cols-[minmax(0,1fr)_72px_minmax(0,1fr)] items-center gap-2 rounded-lg px-1 py-1.5 text-left transition-colors hover:bg-zinc-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--positive)]"
     >
       <div className="flex min-w-0 items-center gap-2">
         <TokenIcon
@@ -327,8 +318,29 @@ export function MarketTokenRow({ entry, onOpen }: { entry: WatchlistEntry; onOpe
   );
 }
 
+export type MarketSide = 'gainers' | 'losers';
+
+export function marketTodayRows(
+  entries: readonly WatchlistEntry[],
+  side: MarketSide,
+  defaultGroupId: string | null,
+): WatchlistEntry[] {
+  if (defaultGroupId === null) return [];
+  const eligible = entries.filter(
+    (item) =>
+      item.change24hPct !== null &&
+      (item.groupId === defaultGroupId || item.groupIds.includes(defaultGroupId)),
+  );
+  return [...eligible]
+    .sort((left, right) => {
+      const difference = Number(left.change24hPct) - Number(right.change24hPct);
+      return side === 'gainers' ? -difference : difference;
+    })
+    .slice(0, 7);
+}
+
 export function MarketTodayCard({ onOpen }: { onOpen: (entry: WatchlistEntry) => void }) {
-  const [side, setSide] = useState<'gainers' | 'losers'>('gainers');
+  const [side, setSide] = useState<MarketSide>('gainers');
   const market = useQuery({
     queryKey: ['overview-market'],
     queryFn: () => fetchWatchlist(false),
@@ -341,24 +353,10 @@ export function MarketTodayCard({ onOpen }: { onOpen: (entry: WatchlistEntry) =>
   });
   const defaultGroupId = groups.data?.groups.find((group) => group.isDefault)?.id ?? null;
 
-  const rows = useMemo(() => {
-    const entries = (market.data?.data ?? []).filter(
-      (item) =>
-        item.change24hPct !== null &&
-        defaultGroupId !== null &&
-        (item.groupId === defaultGroupId || item.groupIds.includes(defaultGroupId)),
-    );
-    const filtered = entries.filter((item) =>
-      side === 'gainers' ? Number(item.change24hPct) >= 0 : Number(item.change24hPct) < 0,
-    );
-    return [...filtered]
-      .sort((left, right) =>
-        side === 'gainers'
-          ? Number(right.change24hPct) - Number(left.change24hPct)
-          : Number(left.change24hPct) - Number(right.change24hPct),
-      )
-      .slice(0, 6);
-  }, [market.data, defaultGroupId, side]);
+  const rows = useMemo(
+    () => marketTodayRows(market.data?.data ?? [], side, defaultGroupId),
+    [market.data, defaultGroupId, side],
+  );
 
   return (
     <Card className="flex h-full flex-col p-5">
@@ -396,12 +394,7 @@ export function MarketTodayCard({ onOpen }: { onOpen: (entry: WatchlistEntry) =>
 export function BotsPnlCard() {
   const bots = useQuery({
     queryKey: ['trading-bots', 'today', 'overview'],
-    queryFn: () => fetchTradingBots(false, 'today'),
-    staleTime: 60_000,
-  });
-  const dailyStats = useQuery({
-    queryKey: ['trading-bot-stats', '24h', 'overview'],
-    queryFn: () => fetchTradingBotStats('24h'),
+    queryFn: () => fetchTradingBots(false),
     staleTime: 60_000,
   });
 
@@ -446,7 +439,7 @@ export function BotsPnlCard() {
   const activeBots = allBots.filter((bot) => bot.status === 'running').length;
   const openPositions = positions.length;
   const freeCash = sumUsd(allBots.map((bot) => bot.cashUsd));
-  const daily = new Decimal(dailyStats.data?.plUsd ?? '0');
+  const daily = allBots.reduce((total, bot) => total.plus(bot.todayStats.plUsd), new Decimal(0));
 
   return (
     <Card className="flex min-h-[340px] h-full flex-col p-5">
@@ -463,7 +456,7 @@ export function BotsPnlCard() {
           <div className="text-[10px] uppercase tracking-wide text-zinc-400">PL за сегодня</div>
           <div
             data-testid="pl-today-bots"
-            title="Закрытые сделки за последние 24 часа"
+            title="Закрытые сделки за сегодня"
             className={`font-mono text-2xl font-semibold tabular-nums ${
               daily.lt(0) ? 'text-negative' : daily.gt(0) ? 'text-positive' : 'text-zinc-800'
             }`}
@@ -529,18 +522,15 @@ export function BotsPnlCard() {
         ]}
       />
 
-      <div className="mt-auto border-t border-zinc-100 pt-4">
-        <div className="text-[11px] text-zinc-500">Токены в сделках роботов</div>
-        <div className="mt-1.5 flex flex-wrap gap-1.5">
-          {positionAssets.length === 0 ? (
-            <span className="text-xs text-zinc-400">Нет</span>
-          ) : (
-            positionAssets.slice(0, 6).map((asset) => <TokenChip key={asset.id} asset={asset} />)
-          )}
-          {positionAssets.length > 6 ? (
-            <span className="px-1 text-[11px] text-zinc-400">+{positionAssets.length - 6}</span>
-          ) : null}
-        </div>
+      <div className="mt-4 flex flex-wrap gap-1.5">
+        {positionAssets.length === 0 ? (
+          <span className="text-xs text-zinc-400">Нет</span>
+        ) : (
+          positionAssets.slice(0, 6).map((asset) => <TokenChip key={asset.id} asset={asset} />)
+        )}
+        {positionAssets.length > 6 ? (
+          <span className="px-1 text-[11px] text-zinc-400">+{positionAssets.length - 6}</span>
+        ) : null}
       </div>
     </Card>
   );
@@ -550,13 +540,13 @@ export function TradingOverviewCards({
   summaries,
   cashUsd,
   depositsUsd,
-  closedPnl24hUsd,
+  closedPnlTodayUsd,
   onOpenMarketToken,
 }: {
   summaries: PortfolioTokenSummary[];
   cashUsd: string;
   depositsUsd: string;
-  closedPnl24hUsd: string;
+  closedPnlTodayUsd: string;
   onOpenMarketToken: (entry: WatchlistEntry) => void;
 }) {
   return (
@@ -565,10 +555,10 @@ export function TradingOverviewCards({
         summaries={summaries}
         cashUsd={cashUsd}
         depositsUsd={depositsUsd}
-        closedPnl24hUsd={closedPnl24hUsd}
+        closedPnlTodayUsd={closedPnlTodayUsd}
       />
-      <MarketTodayCard onOpen={onOpenMarketToken} />
       <BotsPnlCard />
+      <MarketTodayCard onOpen={onOpenMarketToken} />
     </div>
   );
 }

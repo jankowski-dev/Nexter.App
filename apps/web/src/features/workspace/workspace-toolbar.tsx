@@ -1,8 +1,9 @@
-import { FilterIcon, GridIcon, ListIcon, SortIcon } from '@/components/ui/icons';
-import { useFinancialDesign, useStudioDesign } from '@/lib/design';
+import { GridIcon, ListIcon } from '@/components/ui/icons';
+import { useSignalDesign, useStudioDesign } from '@/lib/design';
+import { useUi2Scope } from '@/lib/ui-v2';
 import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
-import { WorkspaceMenu } from './workspace-menu';
+import { SignalIcon } from './signal-icons';
 
 export type WorkspaceView = 'list' | 'grid';
 
@@ -14,19 +15,50 @@ export function WorkspaceViewToggle({
   onChange: (value: WorkspaceView) => void;
 }) {
   const studio = useStudioDesign();
-  const financial = useFinancialDesign();
+  const signal = useSignalDesign();
+  if (signal) {
+    return (
+      <div role="group" aria-label="Вид отображения" className="ws-seg">
+        <button
+          type="button"
+          aria-label="Список"
+          aria-pressed={value === 'list'}
+          title="Список"
+          onClick={() => onChange('list')}
+          className={cn('ws-seg-btn', value === 'list' && 'active')}
+        >
+          <SignalIcon name="list" size={15} />
+        </button>
+        <button
+          type="button"
+          aria-label="Плитка"
+          aria-pressed={value === 'grid'}
+          title="Плитка"
+          onClick={() => onChange('grid')}
+          className={cn('ws-seg-btn', value === 'grid' && 'active')}
+        >
+          <SignalIcon name="grid" size={15} />
+        </button>
+      </div>
+    );
+  }
   const buttonShape = studio ? 'rounded-full' : 'rounded-md';
+  const activeClass = studio
+    ? 'bg-[#6c4cf1] text-white shadow-sm'
+    : 'bg-white text-zinc-900 shadow-sm';
+  const inactiveClass = studio
+    ? 'text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700'
+    : 'text-zinc-400 hover:bg-white/70 hover:text-zinc-700';
+
   return (
     <div
       role="group"
       aria-label="Вид отображения"
       className={cn(
-        'flex items-center gap-1 p-1',
-        financial
-          ? 'rounded-full bg-[#f6f4fb]'
-          : studio
-            ? 'rounded-full border border-zinc-200/70 bg-white shadow-sm'
-            : 'rounded-xl bg-zinc-100',
+        'ui2-view-toggle flex items-center gap-1 p-1',
+        studio
+          ? 'rounded-full border border-zinc-200/70 bg-white shadow-sm'
+          : 'rounded-xl bg-zinc-100',
       )}
     >
       <button
@@ -36,19 +68,9 @@ export function WorkspaceViewToggle({
         title="Список"
         onClick={() => onChange('list')}
         className={cn(
-          'flex h-7 w-7 items-center justify-center transition-colors',
+          'ui2-view-toggle-option flex h-7 w-7 items-center justify-center transition-colors',
           buttonShape,
-          value === 'list'
-            ? financial
-              ? 'bg-white text-[#6d4aff] shadow-sm'
-              : studio
-                ? 'bg-[#6c4cf1] text-white shadow-sm'
-                : 'bg-white text-zinc-900 shadow-sm'
-            : financial
-              ? 'text-[#8a8a93] hover:bg-white/70 hover:text-[#2f3440]'
-              : studio
-                ? 'text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700'
-                : 'text-zinc-400 hover:bg-white/70 hover:text-zinc-700',
+          value === 'list' ? activeClass : inactiveClass,
         )}
       >
         <ListIcon />
@@ -60,19 +82,9 @@ export function WorkspaceViewToggle({
         title="Плитка"
         onClick={() => onChange('grid')}
         className={cn(
-          'flex h-7 w-7 items-center justify-center transition-colors',
+          'ui2-view-toggle-option flex h-7 w-7 items-center justify-center transition-colors',
           buttonShape,
-          value === 'grid'
-            ? financial
-              ? 'bg-white text-[#6d4aff] shadow-sm'
-              : studio
-                ? 'bg-[#6c4cf1] text-white shadow-sm'
-                : 'bg-white text-zinc-900 shadow-sm'
-            : financial
-              ? 'text-[#8a8a93] hover:bg-white/70 hover:text-[#2f3440]'
-              : studio
-                ? 'text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700'
-                : 'text-zinc-400 hover:bg-white/70 hover:text-zinc-700',
+          value === 'grid' ? activeClass : inactiveClass,
         )}
       >
         <GridIcon />
@@ -81,54 +93,44 @@ export function WorkspaceViewToggle({
   );
 }
 
-export function WorkspaceToolbar<TFilter extends string, TSort extends string>({
+export function WorkspaceToolbar({
   sectionTabs,
-  filters,
-  filter,
-  onFilter,
-  sorts,
-  sort,
-  onSort,
   view,
   onView,
   action,
 }: {
   sectionTabs: ReactNode;
-  filters?: ReadonlyArray<{ value: TFilter; label: string }>;
-  filter?: TFilter;
-  onFilter?: (value: TFilter) => void;
-  sorts?: ReadonlyArray<{ value: TSort; label: string }>;
-  sort?: TSort;
-  onSort?: (value: TSort) => void;
   view?: WorkspaceView;
   onView?: (value: WorkspaceView) => void;
   action?: ReactNode;
 }) {
   const studio = useStudioDesign();
-  const financial = useFinancialDesign();
+  const signal = useSignalDesign();
+  const ui2 = useUi2Scope();
+  if (signal) {
+    return (
+      <div className="ws-tabs-row">
+        {sectionTabs}
+        <div className="ws-tabs-actions">{action}</div>
+      </div>
+    );
+  }
+  if (ui2) {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-0 flex-1">{sectionTabs}</div>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {view && onView ? <WorkspaceViewToggle value={view} onChange={onView} /> : null}
+          {action ? <div className="flex flex-wrap items-center gap-2">{action}</div> : null}
+        </div>
+      </div>
+    );
+  }
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-0">{sectionTabs}</div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          {!studio && filters && filter !== undefined && onFilter ? (
-            <WorkspaceMenu
-              label="Фильтр"
-              icon={<FilterIcon />}
-              value={filter}
-              options={filters}
-              onChange={onFilter}
-            />
-          ) : null}
-          {!studio && sorts && sort !== undefined && onSort ? (
-            <WorkspaceMenu
-              label="Сортировка"
-              icon={<SortIcon />}
-              value={sort}
-              options={sorts}
-              onChange={onSort}
-            />
-          ) : null}
           {studio && action ? (
             <div className="flex flex-wrap items-center gap-2 [&_.ui-button]:h-9">{action}</div>
           ) : null}
@@ -138,9 +140,7 @@ export function WorkspaceToolbar<TFilter extends string, TSort extends string>({
         </div>
       </div>
       {!studio && action ? (
-        <div className={cn('flex flex-wrap items-center gap-2', financial ? 'mt-3' : 'mt-2')}>
-          {action}
-        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-2">{action}</div>
       ) : null}
     </>
   );

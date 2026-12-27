@@ -218,7 +218,7 @@ describe.runIf(canRun)('Viber notifications API', () => {
     expect(closedRows).toHaveLength(1);
     expect(closedRows[0]).toMatchObject({
       title: 'Сделка закрыта: LINK',
-      body: 'P&L: +$20.00 (+40.00%) · ручное закрытие',
+      body: 'PL: +$20.00 (+40.00%) · ручное закрытие',
     });
 
     const viberRows = await db
@@ -227,7 +227,7 @@ describe.runIf(canRun)('Viber notifications API', () => {
       .where(eq(viberNotifications.userId, owner.userId));
     expect(viberRows.filter((row) => row.type === 'trade_closed')).toHaveLength(1);
     expect(viberRows.find((row) => row.type === 'trade_closed')?.body).toBe(
-      'P&L: +$20.00 (+40.00%) · ручное закрытие',
+      'PL: +$20.00 (+40.00%) · ручное закрытие',
     );
   });
 

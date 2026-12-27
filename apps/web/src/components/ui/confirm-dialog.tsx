@@ -84,7 +84,7 @@ export function ConfirmDialog({
 
   return createPortal(
     <div
-      className="dialog-overlay-enter fixed inset-0 z-[120] flex items-center justify-center bg-zinc-950/40 p-4"
+      className="ui-confirm-overlay dialog-overlay-enter fixed inset-0 z-[120] flex items-center justify-center bg-zinc-950/40 p-4"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onCancel();
@@ -95,7 +95,7 @@ export function ConfirmDialog({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`dialog-panel-enter w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl ${
+        className={`ui-confirm-panel dialog-panel-enter w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl ${
           studio ? 'studio-panel' : ''
         }`}
       >

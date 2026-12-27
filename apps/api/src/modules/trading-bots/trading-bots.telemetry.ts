@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, sql } from 'drizzle-orm';
 import { botEquitySnapshots, botEvents, botSignals, type Database } from '@nexter/db';
 import type {
   BotEquityResponse,
@@ -82,10 +82,10 @@ export async function equity(
         since ? gte(botEquitySnapshots.capturedAt, since) : undefined,
       ),
     )
-    .orderBy(asc(botEquitySnapshots.capturedAt))
+    .orderBy(desc(botEquitySnapshots.capturedAt))
     .limit(limit)
     .offset(offset);
-  return { data: rows.map(toEquityPoint) };
+  return { data: rows.reverse().map(toEquityPoint) };
 }
 
 export async function signals(

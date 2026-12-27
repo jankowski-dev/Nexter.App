@@ -3,7 +3,7 @@
 > Начните с `docs/START_HERE.md`. Полный автоматический список всех markdown-файлов —
 > [`INDEX.generated.md`](INDEX.generated.md) (обновляется `pnpm docs:index`).
 > Актуальное состояние проекта — только `docs/state/CURRENT.md`.
-> В активной зоне — только новая/переработанная документация; вся история — в `docs/archive/` (HISTORICAL).
+> В активной зоне — только новая/переработанная документация; вся история — в `docs/archive/` (архив, не активная правда).
 > Методика ведения и обновления — [`docs/DOCS_SYSTEM.md`](DOCS_SYSTEM.md).
 
 ## Вход и правила
@@ -40,21 +40,23 @@
 ## Активная работа (`docs/work/`)
 
 - [`docs/work/specs/`](work/specs/README.md) — спецификации незавершённых задач (frontmatter со статусом).
-- [`docs/work/plans/`](work/plans/README.md) — планы незавершённых задач (сейчас активных планов нет; завершённый план переработки структуры перенесён в `docs/archive/work/plans/2026-12-26-file-structure-rework.md`).
+- [`docs/work/plans/`](work/plans/README.md) — планы незавершённых задач (сейчас активных планов нет; завершённый план переработки структуры перенесён в `docs/archive/work/plans/2026-12-26-file-structure-rework.md`; upstream-планы/спеки 2026-12-14…26 — в `docs/archive/superpowers/`).
 - После завершения/отмены — переносятся в `docs/archive/work/`.
+- Срез после merge `origin/main` (Signal/UI 2.0, Health, Sandbox V2, finance/trading redesign) — `docs/state/CURRENT.md`; merged-состояние ожидает деплоя.
 
 ## Действующие справочники (`docs/reference/`, переработаны 2026-12-26)
 
-| Документ                                             | Назначение                                                                    |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------- |
-| [`README.md`](reference/README.md)                   | Указатель справочников, владельцы, что проверять по коду                      |
-| [`ARCHITECTURE.md`](reference/ARCHITECTURE.md)       | Топология, слои, ledger/FIFO, котировки, свопы, финансы, боты, песочница, фон |
-| [`DATA_MODEL.md`](reference/DATA_MODEL.md)           | Группы таблиц, связи, инварианты, спящие объекты                              |
-| [`API.md`](reference/API.md)                         | Правила API и карта эндпоинтов по модулям                                     |
-| [`SECURITY.md`](reference/SECURITY.md)               | Модель угроз, меры, swap-гейты, vault, SSRF, ограничения                      |
-| [`OPERATIONS.md`](reference/OPERATIONS.md)           | Окружения, env, миграции, бэкапы, мониторинг, флаги, rollback, residual-риски |
-| [`TRADING_BOTS.md`](reference/TRADING_BOTS.md)       | Бумажные роботы, стратегии, runner, API/UI                                    |
-| [`TROUBLESHOOTING.md`](reference/TROUBLESHOOTING.md) | Диагностика типовых проблем                                                   |
+| Документ                                                                                   | Назначение                                                                                          |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| [`README.md`](reference/README.md)                                                         | Указатель справочников, владельцы, что проверять по коду                                            |
+| [`ARCHITECTURE.md`](reference/ARCHITECTURE.md)                                             | Топология, слои, 24 модуля/фичи, ledger/FIFO, свопы, финансы, боты, Sandbox V2, Health, фон, UI 2.0 |
+| [`DATA_MODEL.md`](reference/DATA_MODEL.md)                                                 | 16 доменных файлов схемы (87 таблиц), связи, Health-таблицы, спящие объекты                         |
+| [`API.md`](reference/API.md)                                                               | Правила API и карта эндпоинтов по модулям (включая health-data)                                     |
+| [`SECURITY.md`](reference/SECURITY.md)                                                     | Модель угроз, меры, swap-гейты, vault, SSRF, ограничения                                            |
+| [`OPERATIONS.md`](reference/OPERATIONS.md)                                                 | Окружения, env, миграции, бэкапы, мониторинг, флаги, rollback, residual-риски                       |
+| [`TRADING_BOTS.md`](reference/TRADING_BOTS.md)                                             | Бумажные роботы, стратегии, runner, API/UI                                                          |
+| [`TROUBLESHOOTING.md`](reference/TROUBLESHOOTING.md)                                       | Диагностика типовых проблем (API, auth, свопы, Health, котировки, импорт, боты, тесты)              |
+| [`archive/context-2026-12-26/ui-kit-rules.md`](archive/context-2026-12-26/ui-kit-rules.md) | HISTORICAL: UI Kit rules 2026-12-19/20 (общие примитивы/токены) — не активная правда                |
 
 Локальные гайды: [`apps/api/AGENTS.md`](../apps/api/AGENTS.md), [`apps/web/AGENTS.md`](../apps/web/AGENTS.md),
 [`apps/e2e/AGENTS.md`](../apps/e2e/AGENTS.md), README пакетов в `packages/*/README.md`.
@@ -79,12 +81,13 @@
 
 ## ADR (переработанный реестр, `docs/adr/`)
 
-| Документ                              | Назначение                                                          |
-| ------------------------------------- | ------------------------------------------------------------------- |
-| [`docs/adr/README.md`](adr/README.md) | Правила, формат, шаблон; следующий номер — 0112                     |
-| [`docs/adr/INDEX.md`](adr/INDEX.md)   | Автогенерируемый индекс ADR 0001–0111 (нормализованный frontmatter) |
+| Документ                              | Назначение                                                                         |
+| ------------------------------------- | ---------------------------------------------------------------------------------- |
+| [`docs/adr/README.md`](adr/README.md) | Правила, формат, шаблон; следующий свободный номер — 0116 (README ждёт обновления) |
+| [`docs/adr/INDEX.md`](adr/INDEX.md)   | Автогенерируемый индекс ADR 0001–0115 (114 ADR; номер 0091 отсутствует)            |
 
-ADR 0001–0111 нормализованы 2026-12-26 (frontmatter/status/дата/связи/source); оригиналы — `docs/archive/legacy/adr/`.
+ADR 0001–0111 нормализованы 2026-12-26 (frontmatter/status/дата/связи/source; оригиналы — `docs/archive/legacy/adr/`);
+ADR 0112–0115 добавлены после merge `origin/main` (2026-12-27) в upstream-формате (без нормализованного frontmatter).
 
 ## Архив (`docs/archive/`, только HISTORICAL, NOT CURRENT)
 
@@ -94,7 +97,8 @@ ADR 0001–0111 нормализованы 2026-12-26 (frontmatter/status/дат
 - `archive/legacy/project/` — оригиналы прежних справочников (заменены `docs/reference/`);
 - `archive/legacy/runbooks/` — оригиналы прежних runbook'ов (заменены `docs/runbooks/`; одноразовые cleanup-0050 и sandbox-stage-3 — только история);
 - `archive/legacy/adr/` — оригиналы ADR 0001–0111 (заменены нормализованными `docs/adr/`);
-- `archive/decisions.md`, `archive/agent-guide-2026-11.md`, `archive/superpowers/`, `archive/specs-v1/`, `archive/reviews/`, `archive/plans/`, `archive/phase-reports/`, `archive/sandbox-stage-3/`, `archive/mega-prompt-v2.1.md`, `archive/uat-mvp1.md`, `archive/ui-redesign.md`, `archive/AGENTS-2026-12-12-full.md`.
+- `archive/context-2026-12-26/` — upstream Context Pool 2026-12-26 (HISTORICAL: production-срез того времени, UI Kit rules, runbook, changelog);
+- `archive/decisions.md`, `archive/agent-guide-2026-11.md`, `archive/superpowers/` (включая планы/спеки 2026-12-14…26), `archive/specs-v1/`, `archive/reviews/`, `archive/plans/`, `archive/phase-reports/`, `archive/sandbox-stage-3/`, `archive/mega-prompt-v2.1.md`, `archive/uat-mvp1.md`, `archive/ui-redesign.md`, `archive/AGENTS-2026-12-12-full.md`, `archive/work/`.
 
 ## Автоматические проверки
 

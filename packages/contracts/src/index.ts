@@ -9,6 +9,7 @@ export * from './audit/audit';
 export * from './finance/finance';
 export * from './files/files';
 export * from './habits/habits';
+export * from './health/health-data';
 export * from './imports/imports';
 export * from './market/market';
 export * from './notes/notes';

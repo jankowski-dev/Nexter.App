@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   date,
   index,
@@ -67,6 +68,7 @@ export const financeAccounts = pgTable(
     openingDate: date('opening_date').notNull(),
     fxRate: numeric('fx_rate', { precision: 18, scale: 8 }).notNull().default('1'),
     creditLimit: numeric('credit_limit', { precision: 20, scale: 2 }),
+    includeInCapital: boolean('include_in_capital').notNull().default(true),
     sortOrder: integer('sort_order').notNull().default(0),
     archivedAt: timestamp('archived_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

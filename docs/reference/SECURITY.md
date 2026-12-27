@@ -2,12 +2,13 @@
 type: reference
 status: current
 owner: platform-security
-lastVerified: 2026-12-26
+lastVerified: 2026-12-27
 sources:
   - docs/archive/legacy/project/security.md
+  - docs/archive/context-2026-12-26/known-issues.md
 verifyWith:
   - apps/api/src/shared/security
-  - apps/api/src/modules/{auth,swap,vault,files}
+  - apps/api/src/modules/{auth,swap,vault,files,health-data}
   - docs/adr
 ---
 
@@ -25,21 +26,22 @@ verifyWith:
 
 ## 2. Ключевые меры
 
-| Область      | Меры                                                                                                                                                                                      |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Auth         | Argon2id; TOTP (одноразовый шаг 30с, replay-защита); HttpOnly cookie; CSRF + Origin check; rate limit (edge + DB); 15-мин pending-сессии; recovery-коды; нет публичной регистрации        |
-| Swap         | Allowlist кошельков/роутеров/executor/селекторов; декодирование calldata; точные approve; симуляция; minOut/deadline; price-impact/gas лимиты; step-up TOTP; kill switch; per-chain флаги |
-| Private keys | Никогда не попадают на сервер; подпись только в кошельке владельца (WalletConnect/Tangem)                                                                                                 |
-| Money        | `numeric`/Decimal-строки; без JS float; проверка decimals/positive                                                                                                                        |
-| Audit        | Каждая мутация; критичные пути `strict: true`; append-only trigger на `audit_log`                                                                                                         |
-| Import       | Preview/commit/rollback; `sourceHash`; owner-scoped staging; без секретов в логах                                                                                                         |
-| Vault        | Клиентское E2E AES-256-GCM, PBKDF2 600k; мастер-пароль не покидает браузер и не восстанавливается                                                                                         |
-| AI/audio     | DeepSeek-ключ шифруется в БД и не возвращается; `BOT_API_TOKEN` только server-to-server; аудио-лимит 1–20 МБ (default 8)                                                                  |
-| Notes/files  | Безопасный Markdown subset без HTML; ссылки http/https; allowlist MIME и лимиты (вложения 5×1.5 МБ, файлы 10 МБ); файлы в Postgres без шифрования — осознанный выбор владельца            |
-| Icons        | SSRF allowlist CoinGecko hosts, timeout, проверка content-type/размера, кэш 24ч                                                                                                           |
-| Logs         | pino redaction; URL без query; без тел/секретов; Sentry scrubbing в `@nexter/contracts`                                                                                                   |
-| Headers      | Helmet, CSP, Permissions-Policy, no-store для API                                                                                                                                         |
-| CORS         | Same-origin SPA/API                                                                                                                                                                       |
+| Область      | Меры                                                                                                                                                                                               |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auth         | Argon2id; TOTP (одноразовый шаг 30с, replay-защита); HttpOnly cookie; CSRF + Origin check; rate limit (edge + DB); 15-мин pending-сессии; recovery-коды; нет публичной регистрации                 |
+| Swap         | Allowlist кошельков/роутеров/executor/селекторов; декодирование calldata; точные approve; симуляция; minOut/deadline; price-impact/gas лимиты; step-up TOTP; kill switch; per-chain флаги          |
+| Private keys | Никогда не попадают на сервер; подпись только в кошельке владельца (WalletConnect/Tangem)                                                                                                          |
+| Money        | `numeric`/Decimal-строки; без JS float; проверка decimals/positive                                                                                                                                 |
+| Audit        | Каждая мутация; критичные пути `strict: true`; append-only trigger на `audit_log`                                                                                                                  |
+| Import       | Preview/commit/rollback; `sourceHash`; owner-scoped staging; без секретов в логах                                                                                                                  |
+| Vault        | Клиентское E2E AES-256-GCM, PBKDF2 600k; мастер-пароль не покидает браузер и не восстанавливается                                                                                                  |
+| AI/audio     | DeepSeek-ключ шифруется в БД и не возвращается; `BOT_API_TOKEN` только server-to-server; аудио-лимит 1–20 МБ (default 8)                                                                           |
+| Health       | Owner-only (`userId` в каждом запросе), strict audit `health.*`, `HealthEnabledGuard` (404 `HEALTH_DISABLED`) при `HEALTH_ENABLED=false`; привычки soft-archive (DELETE отозван); без мед. советов |
+| Notes/files  | Безопасный Markdown subset без HTML; ссылки http/https; allowlist MIME и лимиты (вложения 5×1.5 МБ, файлы 10 МБ); файлы в Postgres без шифрования — осознанный выбор владельца                     |
+| Icons        | SSRF allowlist CoinGecko hosts, timeout, проверка content-type/размера, кэш 24ч                                                                                                                    |
+| Logs         | pino redaction; URL без query; без тел/секретов; Sentry scrubbing в `@nexter/contracts`                                                                                                            |
+| Headers      | Helmet, CSP, Permissions-Policy, no-store для API                                                                                                                                                  |
+| CORS         | Same-origin SPA/API                                                                                                                                                                                |
 
 ## 3. Swap security gates
 
@@ -54,6 +56,8 @@ verifyWith:
 
 Клиент не может обойти проверки. `SWAP_CLOSE_GROUP_BUSY` не обходится; закрытие групп сверяет остаток.
 Повторная отправка после `submit_failed` использует тот же hash; двойная подпись запрещена.
+ADR 0112: build Kyber идёт с `enableGasEstimation: false`; проверки баланса/allowance, симуляция и gas-limit —
+на стороне API (без ослабления гейтов); первый ERC-20 sell возвращает `APPROVAL_REQUIRED`.
 
 ## 4. Vault
 
@@ -61,11 +65,17 @@ verifyWith:
 - Сервер хранит salt/iterations/wrapped key/IV/ciphertext; поиск — только в браузере после unlock.
 - При потере мастер-пароля восстановления нет. В логи/аудит — только id/имя/размер, не plaintext/ciphertext.
 
-## 5. Заметки, файлы, задачи
+## 5. Заметки, файлы, задачи, Health
 
 - Markdown рендерится безопасно: HTML не рендерится; ссылки только http/https; `javascript:`/`data:` отклоняются.
 - Вложения проверяются по MIME/размеру (data URL), имя файла не является доверенным.
 - Файлы Workspace хранятся в Postgres data URL (10 МБ/файл) — учитывать рост БД; шифрование не применяется.
+- Personal preferences (скрытие позиций Overview `trade_groups.hidden_at`, `finance_accounts.include_in_capital`) —
+  presentation-only, не меняют ledger/статистику; мутации аудируются (ADR 0113).
+- Health (ADR 0114): данные owner-scoped, strict audit (`health.*`); `audit_log` хранит Health-метрики в `before`/`after`
+  (доступен только владельцу). `GET /api/v1/health/status` требует auth и остаётся доступен при выключенном флаге
+  (не раскрывает метрики); остальные data-роуты — 404 `HEALTH_DISABLED`. Привычки не удаляются (soft-archive),
+  DELETE отозван у `nexter_app`; дублирующие Health-индексы — принятый residual (отдельная cleanup-миграция).
 
 ## 6. API / SSRF / инъекции
 
@@ -99,3 +109,6 @@ verifyWith:
 - Reconciliation/indexer read-only и не гарантирует полноту ledger; исправления — только новые операции.
 - Native TRON/Solana — manual-only; автоматических свопов нет.
 - In-memory edge rate limit не распределён между репликами.
+- Health — персональные метрики (не медицинская рекомендация/не финансовая логика); guard-проверки в нескольких
+  Health-путях читают состояние до транзакции — гонка возможна только для single-owner (низкий риск, ADR 0114).
+- UI-темы (Signal/Signal Dark/Studio) и UI 2.0 не меняют security-модель; `/ui-config.js`/`/theme.js` — только публичные флаги, `no-store`.

@@ -27,7 +27,7 @@ test('creates a strategy preset and configures one strategy for a replay', async
   const email = `playwright-sandbox-factory-${Date.now()}@example.com`;
 
   await page.goto('/setup');
-  await page.getByLabel('Setup token').fill(setupToken);
+  await page.getByLabel('Токен настройки').fill(setupToken);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Пароль (минимум 12 символов)').fill(password);
   await page.getByLabel('Повторите пароль').fill(password);
@@ -38,32 +38,41 @@ test('creates a strategy preset and configures one strategy for a replay', async
   await page.getByRole('button', { name: 'Включить 2FA' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
-  await page.goto('/trading/sandbox#strategies');
-  await expect(page.getByRole('heading', { name: 'Стратегии', exact: true })).toBeVisible();
-  const sandboxTabs = page.getByRole('tablist', { name: 'Разделы песочницы' });
-  await expect(sandboxTabs.getByRole('tab')).toHaveCount(2);
-  await expect(sandboxTabs.getByRole('tab', { name: 'Стратегии' })).toBeVisible();
-  await expect(sandboxTabs.getByRole('tab', { name: 'Прогон' })).toBeVisible();
-  for (const legacyTab of ['Обзор', 'Запуски', 'Журнал', 'Отчёты']) {
-    await expect(sandboxTabs.getByRole('tab', { name: legacyTab })).toHaveCount(0);
-  }
+  await page.goto('/trading/sandbox');
+  await expect(page.getByRole('heading', { name: 'Песочница', exact: true })).toBeVisible();
+  await expect(page.locator('.fa-page')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Журнал прогонов/ }).first()).toBeVisible();
 
-  await page.getByRole('button', { name: 'Новый пресет' }).click();
-  const presetDrawer = page.getByRole('dialog').filter({ hasText: 'Новый пресет' });
+  await page.getByRole('button', { name: /^Стратегии и пресеты/ }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Стратегии и пресеты', exact: true }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Новый пресет' }).first().click();
+  const presetDrawer = page.getByRole('dialog', { name: 'Новый пресет' });
   await expect(presetDrawer).toBeVisible();
-  await presetDrawer.getByLabel('Название').fill('E2E momentum preset');
+  await presetDrawer.getByLabel('Название пресета').fill('E2E momentum preset');
   await presetDrawer.getByRole('button', { name: 'Создать' }).click();
   await expect(page.getByText('Пресет создан.')).toBeVisible();
-  await expect(page.getByText('E2E momentum preset')).toBeVisible();
-  await expect(page.getByText('Черновик')).toBeVisible();
+  const presetCard = page
+    .locator('.sandbox-v2-preset-card')
+    .filter({ hasText: 'E2E momentum preset' });
+  await expect(presetCard).toBeVisible();
+  await expect(presetCard).toContainText('Черновик');
 
-  await page.getByRole('tab', { name: 'Прогон' }).click();
-  await page.getByRole('button', { name: 'Новый прогон' }).click();
-  const replayDrawer = page.getByRole('dialog').filter({ hasText: 'Новый прогон' });
-  await expect(replayDrawer).toBeVisible();
-  const strategySelect = replayDrawer.getByLabel('Стратегия прогона');
-  await expect(strategySelect).toBeVisible();
-  await strategySelect.selectOption('dca_dip');
-  await expect(replayDrawer.getByText('Макс. докупок')).toBeVisible();
-  await expect(replayDrawer.getByText('Один прогон проверяет одну стратегию')).toBeVisible();
+  await page
+    .locator('.fa-tabs')
+    .getByRole('button', { name: /^Журнал прогонов/ })
+    .click();
+  await expect(page.getByRole('heading', { name: 'Песочница', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Новый прогон' }).first().click();
+  await expect(page.getByRole('heading', { name: 'Новый прогон', exact: true })).toBeVisible();
+  const strategyTile = page.getByTestId('sandbox-v2-strategy-dca_dip');
+  await expect(strategyTile).toBeVisible();
+  await strategyTile.click();
+  await expect(strategyTile).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('Макс. докупок')).toBeVisible();
+  await expect(page.getByTestId('sandbox-v2-wizard-step-1')).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
 });

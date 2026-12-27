@@ -29,7 +29,7 @@ test('configures buy and robot token groups and reflects the robot group in the 
   const email = `playwright-token-settings-${Date.now()}@example.com`;
 
   await page.goto('/setup');
-  await page.getByLabel('Setup token').fill(setupToken);
+  await page.getByLabel('Токен настройки').fill(setupToken);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Пароль (минимум 12 символов)').fill(password);
   await page.getByLabel('Повторите пароль').fill(password);
@@ -93,7 +93,7 @@ test('configures buy and robot token groups and reflects the robot group in the 
 
   // The bot dialog picks up the configured robot group name.
   await page.goto('/trading');
-  await page.getByRole('tab', { name: 'Роботы' }).click();
+  await page.getByRole('link', { name: /^Роботы/ }).click();
   await page.getByRole('button', { name: 'Добавить робота' }).first().click();
 
   const botDialog = page.getByRole('dialog').filter({ hasText: 'Новый робот' });

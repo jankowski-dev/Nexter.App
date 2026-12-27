@@ -43,15 +43,15 @@ test('setup, TOTP, login and password change through the real UI', async ({ page
   const email = `playwright-${Date.now()}@example.com`;
 
   await page.goto('/setup');
-  await expect(page.getByRole('heading', { name: 'Первый запуск' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Создание кабинета' })).toBeVisible();
 
-  await page.getByLabel('Setup token').fill(setupToken);
+  await page.getByLabel('Токен настройки').fill(setupToken);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Пароль (минимум 12 символов)').fill(password);
   await page.getByLabel('Повторите пароль').fill(password);
   await page.getByRole('button', { name: 'Создать владельца' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Сохраните recovery codes' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Сохраните коды восстановления' })).toBeVisible();
   await page.getByRole('button', { name: 'Я сохранил коды — продолжить' }).click();
 
   await expect(page.getByRole('heading', { name: 'Включите 2FA' })).toBeVisible();
@@ -62,9 +62,7 @@ test('setup, TOTP, login and password change through the real UI', async ({ page
   await page.getByRole('button', { name: 'Включить 2FA' }).click();
 
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(
-    page.getByRole('progressbar', { name: 'Выполнение задач на сегодня' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Капитал', exact: true })).toBeVisible();
 
   await page.goto('/setup-2fa');
   await expect(page).toHaveURL(/\/dashboard$/);
@@ -76,7 +74,7 @@ test('setup, TOTP, login and password change through the real UI', async ({ page
   await page.getByLabel('Пароль').fill(password);
   await page.getByRole('button', { name: 'Войти' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Двухфакторная проверка' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Код подтверждения' })).toBeVisible();
   await resetTotpStep();
   await page.getByLabel('Код').fill(generateSync({ secret }));
   await page.getByRole('button', { name: 'Подтвердить' }).click();
@@ -84,6 +82,7 @@ test('setup, TOTP, login and password change through the real UI', async ({ page
 
   await page.goto('/settings/security');
   await expect(page.getByRole('heading', { name: 'Безопасность' })).toBeVisible();
+  await page.getByRole('button', { name: 'Сменить пароль' }).click();
 
   await page.getByLabel('Текущий пароль').fill(password);
   await page.getByLabel('Новый пароль (минимум 12 символов)').fill(newPassword);
@@ -96,7 +95,7 @@ test('setup, TOTP, login and password change through the real UI', async ({ page
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Пароль').fill(newPassword);
   await page.getByRole('button', { name: 'Войти' }).click();
-  await expect(page.getByRole('heading', { name: 'Двухфакторная проверка' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Код подтверждения' })).toBeVisible();
   await resetTotpStep();
   await page.getByLabel('Код').fill(generateSync({ secret }));
   await page.getByRole('button', { name: 'Подтвердить' }).click();
@@ -109,6 +108,41 @@ test('setup, TOTP, login and password change through the real UI', async ({ page
   await page.getByRole('button', { name: 'Сохранить и заблокировать' }).click();
 
   await expect(page.getByText('Приложение заблокировано')).toBeVisible();
+  await expect(page.locator('.auth-page--lock .auth-panel')).toBeVisible();
+  await expect(page.locator('.auth-page--lock .auth-orbit')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Разблокировать' })).toBeVisible();
+  const lockScene = await page.locator('.auth-page--lock .auth-panel').evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { background: style.backgroundImage, backdrop: style.backdropFilter };
+  });
+  expect(lockScene.background).toContain('rgba(');
+  expect(lockScene.backdrop).toContain('blur');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const lockMobile = await page.locator('.auth-page--lock').evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return {
+      overflow: element.scrollWidth - element.clientWidth,
+      left: rect.left,
+      right: rect.right,
+      viewport: window.innerWidth,
+    };
+  });
+  expect(lockMobile.overflow).toBeLessThanOrEqual(0);
+  expect(lockMobile.left).toBeGreaterThanOrEqual(0);
+  expect(lockMobile.right).toBeLessThanOrEqual(lockMobile.viewport);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const lockLogo = page.locator('.auth-logo');
+  const lockCanvas = lockLogo.locator('canvas');
+  await expect(lockLogo).toHaveAttribute('aria-label', 'Nexter');
+  await expect(lockCanvas).toBeVisible();
+  const lockFrameA = await lockCanvas.evaluate((element) =>
+    (element as HTMLCanvasElement).toDataURL(),
+  );
+  await page.waitForTimeout(350);
+  const lockFrameB = await lockCanvas.evaluate((element) =>
+    (element as HTMLCanvasElement).toDataURL(),
+  );
+  expect(lockFrameB).not.toBe(lockFrameA);
   await page.getByLabel('Код блокировки').fill('000000');
   await expect(page.getByRole('alert')).toContainText('Неверный код');
 

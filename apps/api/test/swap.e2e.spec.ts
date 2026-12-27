@@ -163,6 +163,7 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
   let buildAmountOut = '2000000000000000000';
   let quotePriceImpact: string | null = '0.0010';
   let quoteGasUsd: string | null = '0.05';
+  let buildGas: string | null = '120000';
   let buildGasUsd: string | null = '0.05';
   let quoteAmountInUsd: string | number | null = '1.00';
   let quoteAmountOutUsd: string | number | null = '0.999';
@@ -218,7 +219,7 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
         amountIn: buildAmountIn,
         amountOut: buildAmountOut,
         transactionValue: buildValue,
-        gas: '120000',
+        gas: buildGas,
         gasUsd: buildGasUsd,
         sender: input.sender,
         recipient: input.recipient,
@@ -342,6 +343,7 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
     buildAmountOut = '2000000000000000000';
     quotePriceImpact = '0.0010';
     quoteGasUsd = '0.05';
+    buildGas = '120000';
     buildGasUsd = '0.05';
     quoteAmountInUsd = '1.00';
     quoteAmountOutUsd = '0.999';
@@ -1582,6 +1584,45 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
       .expect(409);
   }, 60_000);
 
+  it('builds a first-time ERC-20 approval when the provider omits gas estimation', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    allowance = '0';
+    buildGas = null;
+    buildGasUsd = null;
+
+    const quoted = await agent
+      .post('/api/v1/swap/quote')
+      .set('x-csrf-token', owner.csrf)
+      .send({ chain: 'bsc', tokenIn, tokenOut, amountIn: '1', walletAddress: wallet })
+      .expect(201);
+    const orderId = quoted.body.id as string;
+
+    const built = await agent
+      .post('/api/v1/swap/build')
+      .set('x-csrf-token', owner.csrf)
+      .send({ orderId, walletAddress: wallet })
+      .expect(201);
+    expect(built.body).toMatchObject({
+      status: 'APPROVAL_REQUIRED',
+      approvalRequired: true,
+      allowance: '0',
+      simulation: null,
+      gasLimit: null,
+    });
+
+    allowance = '1000000000000000000';
+    const ready = await agent
+      .post(`/api/v1/swap/orders/${orderId}/ready`)
+      .set('x-csrf-token', owner.csrf)
+      .expect(200);
+    expect(ready.body).toMatchObject({
+      status: 'READY',
+      approvalRequired: false,
+      gasLimit: '150000',
+    });
+  }, 60_000);
+
   it('enforces the gas cost cap at quote and build', async () => {
     const agent = request.agent(app.getHttpServer());
     const owner = await setupOwner(agent);
@@ -1628,6 +1669,15 @@ describe.runIf(canRun)('Phase 8 swap execution API', () => {
       code: 'SWAP_VALIDATION_FAILED',
       details: { reason: 'SWAP_GAS_MISSING' },
     });
+
+    await db.update(swapOrders).set({ gasUsd: '0.05' }).where(eq(swapOrders.id, quoted.body.id));
+    buildGasUsd = '0';
+    const zeroProviderGas = await agent
+      .post('/api/v1/swap/build')
+      .set('x-csrf-token', owner.csrf)
+      .send({ orderId: quoted.body.id, walletAddress: wallet })
+      .expect(201);
+    expect(Number(zeroProviderGas.body.gasUsd)).toBeGreaterThan(0);
     buildGasUsd = '0.05';
   }, 60_000);
 

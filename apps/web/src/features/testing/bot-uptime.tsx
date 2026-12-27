@@ -8,10 +8,10 @@ export function formatUptime(startedAt: string | null, now: number): string {
   const minutes = Math.floor((seconds % 3600) / 60);
   const rest = seconds % 60;
 
-  if (days > 0) return `${days} д ${hours} ч ${minutes} мин`;
-  if (hours > 0) return `${hours} ч ${minutes} мин`;
-  if (minutes > 0) return `${minutes} мин ${rest} с`;
-  return `${rest} с`;
+  if (days > 0) return `${days}d ${hours}h ${minutes}m`;
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  if (minutes > 0) return `${minutes}m ${rest}s`;
+  return `${rest}s`;
 }
 
 export function BotUptimeText({

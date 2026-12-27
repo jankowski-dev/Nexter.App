@@ -2,9 +2,10 @@
 type: reference
 status: current
 owner: platform-security
-lastVerified: 2026-12-26
+lastVerified: 2026-12-27
 sources:
   - docs/archive/legacy/project/troubleshooting.md
+  - docs/archive/context-2026-12-26/known-issues.md
 verifyWith:
   - apps/api/src
   - apps/web/src
@@ -47,6 +48,7 @@ verifyWith:
 | `SWAP_STEP_UP_REQUIRED`                                        | Ввести TOTP step-up                                                       |
 | `SWAP_CLOSE_AMOUNT_MISMATCH`                                   | Продажа больше остатка группы                                             |
 | `SWAP_CLOSE_GROUP_BUSY`                                        | Активный close-ордер; дождаться/отменить                                  |
+| `APPROVAL_REQUIRED` на первом ERC-20 sell                      | Норма (ADR 0112): точный approve в кошельке, затем `ready`/подпись        |
 | `submit_failed`                                                | Hash уже подписан: повторить отправку, не подписывать заново              |
 | Кошелёк молчит                                                 | Не подписывать повторно; ждать reconciler/проверить `reconciliationState` |
 | `ACTION_REQUIRED`                                              | Review-панель/`POST /swap/orders/:id/resolve`; разобрать кейс             |
@@ -84,6 +86,22 @@ verifyWith:
 - Пустой период: даты inclusive и timezone владельца.
 - Импорт финансов: preview counts/totals, rollback только последнего импорта.
 
+## 7b. Здоровье (Health)
+
+- Раздел скрыт / `404 HEALTH_DISABLED` на `/api/v1/health/*` — `HEALTH_ENABLED=false` (default); включить флаг и
+  перезапустить/передеплоить API; `GET /api/v1/health/status` (auth) покажет `enabled:false` даже при выключенном флаге.
+- `GET /health` в браузере/`curl -H 'Accept: text/html'` отдаёт `302 /health/nutrition` — это норма; probe должен
+  запрашивать `/health` без HTML-accept (JSON) или использовать `/ready`.
+- Нет таблиц/грантов Health — применить миграцию `0067_health_section` под owner-ролью и проверить гранты `nexter_app`
+  (`health_*` + 5 колонок `habits`); см. `docs/runbooks/railway.md`.
+- `409 HEALTH_WORKOUT_LOCKED` / `HEALTH_MEAL_LOCKED` — день уже `done`/`skipped` (reroll/preset запрещён);
+  `409 HEALTH_WORKOUT_FUTURE_DATE`/`HEALTH_MEAL_FUTURE_DATE` — дата после owner-local `today`;
+  `404 HEALTH_MEASUREMENT_NOT_FOUND` — PATCH несуществующего замера (используйте PUT-upsert);
+  `HEALTH_RANGE_TOO_LONG` — диапазон тренировок >366 дней; `GET /health/status` отдаёт `today`/`timezone` владельца.
+- Привычки не удаляются: `archived: true` (soft-archive); hard delete API отсутствует намеренно (ADR 0114).
+- Дублирующие индексы `health_measurements_user_date_idx`/`health_meal_plan_entries_user_date_idx` — известный
+  residual (не считать ошибкой миграции). Demo-данных нет: пустая статистика у нового владельца — норма.
+
 ## 8. Бумажные роботы
 
 - Бот запущен, но сделок нет: нет свежей котировки (>5 мин), недостаточно истории `bot_quote_samples`,
@@ -111,9 +129,18 @@ verifyWith:
 - Диагностика: `/settings/audit`, `/settings/data-quality`, `/settings/system-status`, `swap_events`,
   `external_api_calls`, pino-логи Railway, Sentry.
 
-## 11. Тесты и CI
+## 11. UI, темы, тесты и CI
 
+- «Старый дизайн» на скриншотах: Signal — тема по умолчанию и всегда UI 2.0; Studio выбирается в `Настройки → Интерфейс`
+  (и только Studio слушает `UI_V2_ENABLED`); классические Light/Dark/Financial удалены (ADR 0115). Stored-значения
+  мигрируют через `theme.js` до отрисовки; проверять `data-design`/`data-ui`/`data-ui-scope` на `<html>`.
+- `UI_V2_ENABLED=false` не переводит Signal в legacy (Signal всегда UI 2.0); для проверки legacy использовать Studio.
+- Health-роуты `/health/*` грузятся lazy-chunk'ом; если UI пуст — проверить `__NEXTER_HEALTH_ENABLED__` из `/ui-config.js`.
 - DB-тесты пропускаются без `NEXTER_TEST_DB=1` + локальный/CI Postgres (имя БД содержит `test`); CI — авторитет.
-- E2E требует Chrome/Playwright; CI использует `PLAYWRIGHT_CHANNEL=chrome`.
-- Migration drift: `pnpm db:generate`, review SQL/journal.
+- E2E: 30 спеков / 44 Playwright-теста в `apps/e2e/tests`; Playwright раздаёт `apps/web/dist` — после правок web/CSS
+  пересобери `@nexter/web`; CI использует `PLAYWRIGHT_CHANNEL=chrome`. `ui-v2-stage1.spec.ts` может флейкать в общем
+  прогоне — запускать отдельно.
+- Pre-existing (upstream, проверить на merged): полный `swap.e2e.spec.ts` может падать на `links a swap to selected close groups`
+  (порядок `closeGroupIds`); targeted-тесты проходят; не «чинить» ослаблением acceptance-тестов.
+- Migration drift: `pnpm db:generate`, review SQL/journal; сейчас 68 миграций (последняя `0067_health_section`).
 - Windows CRLF-предупреждения Prettier не блокируют CI (коммиты LF).

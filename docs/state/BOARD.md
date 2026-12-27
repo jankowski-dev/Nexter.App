@@ -5,15 +5,15 @@
 > Статусы: `backlog → ready → in_progress → in_review → changes_requested → done`; отдельно `blocked`, `cancelled`.
 > Только Team Lead переводит задачу в `done`. Карточки — `docs/state/tasks/T-###-*.md`.
 
-Последнее обновление: 2026-12-27 (T-025/T-026 — `done` после QA PASS; все проверки зелёные, решение владельца «1+2+3» выполнено, рабочее дерево фиксируется двумя коммитами в ветке `refactor/file-structure-rework`; активных задач нет).
+Последнее обновление: 2026-12-27 (T-025/T-026 — `done`; в ветку `refactor/file-structure-rework` влит `origin/main` — 120 коммитов: Signal/UI 2.0, Health, Sandbox V2, finance/trading redesign; активна T-027: проверка merged-состояния и production deploy).
 
 ## Активные задачи
 
-> Работа 2026-12-26/27: план `docs/archive/work/plans/2026-12-26-file-structure-rework.md` завершён (T-003…T-020 и follow-up T-021…T-024 — `done`; QA/security-ревью пройдены); локальные DB-backed e2e и Playwright проверены, `AUDIT-REPORT-2026-12-06.md` удалён; T-025 (синхронизация `finance.spec.ts` с IA, Playwright 16/16) и T-026 (lint 0 warnings) — `done` по решению владельца «1+2+3». Активных задач нет.
+> Работа 2026-12-26/27: план `docs/archive/work/plans/2026-12-26-file-structure-rework.md` завершён (T-003…T-020 и follow-up T-021…T-024 — `done`; QA/security-ревью пройдены); T-025 (синхронизация `finance.spec.ts` с IA) и T-026 (lint) — `done`. В ветку влит `origin/main` (120 коммитов; конфликты разрешены, merged-состояние проверяется и готовится к деплою в рамках T-027).
 
-| ID  | Задача             | Owner (роль / session) | Статус | Дедлайн / heartbeat | Карточка |
-| --- | ------------------ | ---------------------- | ------ | ------------------- | -------- |
-| —   | Нет активных задач | —                      | —      | —                   | —        |
+| ID    | Задача                                                                                           | Owner (роль / session)                       | Статус      | Дедлайн / heartbeat   | Карточка                                                  |
+| ----- | ------------------------------------------------------------------------------------------------ | -------------------------------------------- | ----------- | --------------------- | --------------------------------------------------------- |
+| T-027 | Интегрировать `origin/main` (120 коммитов), проверить merged-состояние и задеплоить в production | team-lead (`ses_d4d4ad1b6ffdxMvvgnYgdnh2tD`) | in_progress | 2026-12-27; по этапам | `docs/state/tasks/T-027-integrate-upstream-and-deploy.md` |
 
 ## Ожидают ревью / приёмки
 

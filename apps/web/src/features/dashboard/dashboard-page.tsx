@@ -6,7 +6,6 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { Drawer } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
 import {
-  clearNotifications,
   createHabit,
   fetchDashboardSummary,
   fetchFinanceAccounts,
@@ -17,21 +16,23 @@ import {
   fetchNotes,
   fetchNotifications,
   fetchTasks,
+  markAllNotificationsRead,
   refreshFinanceFxRates,
   updateHabit,
   updateNote,
   updateTask,
 } from '@/lib/api';
-import { useConfirm } from '@/lib/confirm';
+import { useSignalDesign } from '@/lib/design';
 import { cn } from '@/lib/utils';
 import { toRussianError } from '@/lib/error-messages';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
-import type { Habit, Note, Task } from '@nexter/contracts';
+import type { Habit, Note, NotificationsResponse, Task } from '@nexter/contracts';
 import { TaskCompactRow } from '../tasks/task-row';
 import { TaskDialog } from '../tasks/task-dialog';
 import { NoteDrawer } from '../notes/note-drawer';
+import { ManualOperationDialog } from '../operations/manual-operation-dialog';
 import { useRuntimeSettings } from '../settings/use-settings';
 import { useNotificationsPanel } from '../notifications/notifications-panel-context';
 import { DashboardSectionTitle } from './dashboard-section-title';
@@ -39,6 +40,7 @@ import { dashboardTasksForToday, findUsdRate, taskProgress } from './dashboard-u
 import { TaskAquarium } from './task-aquarium';
 import { CapitalCard, FinanceCard } from './dashboard-metrics';
 import { NotesCard, NotificationsCard } from './dashboard-feed';
+import { SignalDashboard } from './signal-dashboard';
 
 function currentMonthKey(): string {
   const now = new Date();
@@ -61,11 +63,12 @@ function habitDays(startedOn: string): number {
 
 export function DashboardPage() {
   const queryClient = useQueryClient();
-  const confirm = useConfirm();
+  const signal = useSignalDesign();
   const { open: openNotifications } = useNotificationsPanel();
-  const [taskDrawer, setTaskDrawer] = useState<{ task: Task } | null>(null);
+  const [taskDrawer, setTaskDrawer] = useState<{ task: Task | null } | null>(null);
   const [taskToDelete, setTaskToDelete] = useState<Task | null>(null);
-  const [noteDrawer, setNoteDrawer] = useState<Note | null>(null);
+  const [noteDrawer, setNoteDrawer] = useState<{ note: Note | null } | null>(null);
+  const [manualOperationOpen, setManualOperationOpen] = useState(false);
   const [habitForm, setHabitForm] = useState<{ habit?: Habit } | null>(null);
   const [habitName, setHabitName] = useState('');
   const [habitStartedOn, setHabitStartedOn] = useState(localDateKey);
@@ -85,7 +88,7 @@ export function DashboardPage() {
   });
   const finance = useQuery({
     queryKey: ['dashboard-finance', monthKey],
-    queryFn: () => fetchFinanceSummary({ month: monthKey, months: 1 }),
+    queryFn: () => fetchFinanceSummary({ month: monthKey, months: 6 }),
     refetchInterval: dashboardPoll * 6,
   });
   const accounts = useQuery({
@@ -120,7 +123,7 @@ export function DashboardPage() {
   });
   const notes = useQuery({
     queryKey: ['dashboard-notes'],
-    queryFn: () => fetchNotes({ limit: 5 }),
+    queryFn: () => fetchNotes({ limit: 50 }),
     refetchInterval: Math.max(60_000, dashboardPoll * 6),
   });
   const refreshRates = useMutation({
@@ -177,15 +180,31 @@ export function DashboardPage() {
     },
     onError: (err) => setError(toRussianError(err, 'Не удалось удалить задачу')),
   });
-  const clearAllNotifications = useMutation({
-    mutationFn: clearNotifications,
+  const readAllNotifications = useMutation({
+    mutationFn: markAllNotificationsRead,
     onSuccess: () => {
-      queryClient.setQueryData(['dashboard-notifications'], { data: [], unreadCount: 0 });
+      queryClient.setQueryData<NotificationsResponse | undefined>(
+        ['dashboard-notifications'],
+        (current) =>
+          current
+            ? {
+                ...current,
+                unreadCount: 0,
+                data: current.data.map((notification) =>
+                  notification.readAt
+                    ? notification
+                    : { ...notification, readAt: new Date().toISOString() },
+                ),
+              }
+            : current,
+      );
+      queryClient.setQueryData(['notifications-unread-count'], { count: 0 });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard-notifications'] });
       void queryClient.invalidateQueries({ queryKey: ['notifications'] });
       void queryClient.invalidateQueries({ queryKey: ['notifications-unread-count'] });
       setError(null);
     },
-    onError: (err) => setError(toRussianError(err, 'Не удалось очистить уведомления')),
+    onError: (err) => setError(toRussianError(err, 'Не удалось отметить уведомления прочитанными')),
   });
   const saveHabit = useMutation({
     mutationFn: () => {
@@ -236,17 +255,6 @@ export function DashboardPage() {
     setError(null);
   }
 
-  function clearNotificationsWithConfirm() {
-    void confirm({
-      title: 'Очистить уведомления?',
-      description: 'Все уведомления будут скрыты из списка.',
-      confirmLabel: 'Очистить',
-      variant: 'danger',
-    }).then((confirmed) => {
-      if (confirmed) clearAllNotifications.mutate();
-    });
-  }
-
   const taskRows = tasks.data?.data ?? [];
   const progress = taskProgress(taskRows);
   const todayTasks = dashboardTasksForToday(taskRows);
@@ -286,6 +294,189 @@ export function DashboardPage() {
   const habitError = habits.isError
     ? toRussianError(habits.error, 'Не удалось загрузить привычки')
     : null;
+
+  const invalidateFinance = () => {
+    void queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
+    void queryClient.invalidateQueries({ queryKey: ['dashboard-finance'] });
+    void queryClient.invalidateQueries({ queryKey: ['dashboard-finance-accounts'] });
+    void queryClient.invalidateQueries({ queryKey: ['finance-dashboard-accounts'] });
+    void queryClient.invalidateQueries({ queryKey: ['finance-accounts'] });
+    void queryClient.invalidateQueries({ queryKey: ['finance-summary'] });
+    void queryClient.invalidateQueries({ queryKey: ['finance-statistics'] });
+  };
+
+  const overlays = (
+    <>
+      <Drawer
+        open={Boolean(habitForm)}
+        onClose={() => setHabitForm(null)}
+        title={habitForm?.habit ? 'Изменить привычку' : 'Новая привычка'}
+        description="Название и дата начала воздержания. Изменение даты сбрасывает счётчик."
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setHabitForm(null)}>
+              Отмена
+            </Button>
+            <Button
+              onClick={() => saveHabit.mutate()}
+              disabled={saveHabit.isPending || !habitName.trim() || !habitStartedOn}
+            >
+              {saveHabit.isPending ? 'Сохраняю…' : 'Сохранить'}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <label className="block text-sm text-zinc-600">
+            Название
+            <Input
+              className="mt-1"
+              value={habitName}
+              onChange={(event) => setHabitName(event.target.value)}
+              placeholder="Без сахара, без алкоголя…"
+            />
+          </label>
+          <div className="block text-sm text-zinc-600">
+            Дата начала воздержания
+            <div className="mt-1">
+              <DatePicker
+                label="Дата начала воздержания"
+                value={habitStartedOn}
+                max={localDateKey()}
+                onChange={setHabitStartedOn}
+              />
+            </div>
+          </div>
+        </div>
+      </Drawer>
+
+      <ConfirmDialog
+        open={Boolean(habitToDelete)}
+        title="Удалить привычку?"
+        description="Привычка переместится в архив и не будет отображаться на дашборде."
+        busy={archiveHabit.isPending}
+        onConfirm={() => {
+          if (habitToDelete) archiveHabit.mutate(habitToDelete);
+        }}
+        onCancel={() => setHabitToDelete(null)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(taskToDelete)}
+        title="Удалить задачу?"
+        description="Задача переместится в архив, откуда её можно вернуть."
+        busy={deleteTaskMutation.isPending}
+        error={taskToDelete ? error : null}
+        onConfirm={() => {
+          if (taskToDelete) deleteTaskMutation.mutate(taskToDelete);
+        }}
+        onCancel={() => setTaskToDelete(null)}
+      />
+
+      {taskDrawer ? (
+        <TaskDialog
+          task={taskDrawer.task}
+          onClose={() => setTaskDrawer(null)}
+          onSaved={invalidateTasks}
+          onDeleted={() => {
+            invalidateTasks();
+            setTaskDrawer(null);
+          }}
+        />
+      ) : null}
+
+      {noteDrawer ? (
+        <NoteDrawer
+          note={noteDrawer.note}
+          onClose={() => setNoteDrawer(null)}
+          onSaved={invalidateNotes}
+          onDeleted={() => {
+            invalidateNotes();
+            setNoteDrawer(null);
+          }}
+        />
+      ) : null}
+    </>
+  );
+
+  if (signal) {
+    const activeAccountCount = (accounts.data?.accounts ?? []).filter(
+      (account) => !account.archivedAt,
+    ).length;
+    return (
+      <>
+        <SignalDashboard
+          summary={summary.data}
+          summaryLoading={summary.isPending}
+          summaryError={
+            summary.isError
+              ? toRussianError(summary.error, 'Не удалось загрузить капитал')
+              : undefined
+          }
+          onRetrySummary={() => void summary.refetch()}
+          finance={finance.data}
+          financeLoading={financeLoading}
+          financeError={financeError}
+          onRetryFinance={retryFinance}
+          selectedAccounts={selectedAccounts}
+          totalAccountsCount={activeAccountCount}
+          emptyAccountSelection={!dashboardAccounts.isPending && selectedIds.size === 0}
+          usdRate={usdRate}
+          tasks={todayTasks}
+          tasksLoading={tasks.isPending}
+          taskError={taskError ?? undefined}
+          onRetryTasks={() => void tasks.refetch()}
+          onOpenTask={(task) => setTaskDrawer({ task })}
+          onNewTask={() => setTaskDrawer({ task: null })}
+          onToggleTask={(task) => statusMutation.mutate(task)}
+          onDeleteTask={(task) => setTaskToDelete(task)}
+          taskBusy={statusMutation.isPending}
+          habits={visibleHabits}
+          habitsLoading={habits.isPending}
+          habitsError={habitError ?? undefined}
+          onRetryHabits={() => void habits.refetch()}
+          showArchivedHabits={showArchivedHabits}
+          onToggleArchivedHabits={() => setShowArchivedHabits((value) => !value)}
+          onOpenHabit={openHabit}
+          onResetHabit={(habit) => resetHabit.mutate(habit)}
+          onRestoreHabit={(habit) => restoreHabit.mutate(habit)}
+          onDeleteHabit={(habit) => setHabitToDelete(habit)}
+          habitBusy={resetHabit.isPending || restoreHabit.isPending || archiveHabit.isPending}
+          notes={notes.data?.data ?? []}
+          notesLoading={notes.isPending}
+          notesError={
+            notes.isError ? toRussianError(notes.error, 'Не удалось загрузить заметки') : undefined
+          }
+          onRetryNotes={() => void notes.refetch()}
+          onOpenNote={(note) => setNoteDrawer({ note })}
+          onNewNote={() => setNoteDrawer({ note: null })}
+          onTogglePin={(note) => pinNote.mutate(note)}
+          notifications={notifications.data?.data ?? []}
+          unreadCount={notifications.data?.unreadCount ?? 0}
+          notificationsLoading={notifications.isPending}
+          notificationsError={
+            notifications.isError
+              ? toRussianError(notifications.error, 'Не удалось загрузить уведомления')
+              : undefined
+          }
+          onRetryNotifications={() => void notifications.refetch()}
+          onReadAllNotifications={() => readAllNotifications.mutate()}
+          readingNotifications={readAllNotifications.isPending}
+          onOpenAllNotifications={openNotifications}
+          onNewOperation={() => setManualOperationOpen(true)}
+          error={error}
+        />
+        {manualOperationOpen ? (
+          <ManualOperationDialog
+            open
+            onClose={() => setManualOperationOpen(false)}
+            onSaved={invalidateFinance}
+          />
+        ) : null}
+        {overlays}
+      </>
+    );
+  }
 
   return (
     <div
@@ -366,9 +557,7 @@ export function DashboardPage() {
                   ? toRussianError(notifications.error, 'Не удалось загрузить уведомления')
                   : undefined
               }
-              onClear={clearNotificationsWithConfirm}
               onOpenAll={openNotifications}
-              clearing={clearAllNotifications.isPending}
               onRetry={() => void notifications.refetch()}
             />
           </div>
@@ -382,7 +571,7 @@ export function DashboardPage() {
                   ? toRussianError(notes.error, 'Не удалось загрузить заметки')
                   : undefined
               }
-              onOpen={setNoteDrawer}
+              onOpen={(note) => setNoteDrawer({ note })}
               onTogglePin={(note) => pinNote.mutate(note)}
               onRetry={() => void notes.refetch()}
             />
@@ -600,95 +789,7 @@ export function DashboardPage() {
         </div>
       ) : null}
 
-      <Drawer
-        open={Boolean(habitForm)}
-        onClose={() => setHabitForm(null)}
-        title={habitForm?.habit ? 'Изменить привычку' : 'Новая привычка'}
-        description="Название и дата начала воздержания. Изменение даты сбрасывает счётчик."
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setHabitForm(null)}>
-              Отмена
-            </Button>
-            <Button
-              onClick={() => saveHabit.mutate()}
-              disabled={saveHabit.isPending || !habitName.trim() || !habitStartedOn}
-            >
-              {saveHabit.isPending ? 'Сохраняю…' : 'Сохранить'}
-            </Button>
-          </>
-        }
-      >
-        <div className="space-y-3">
-          <label className="block text-sm text-zinc-600">
-            Название
-            <Input
-              className="mt-1"
-              value={habitName}
-              onChange={(event) => setHabitName(event.target.value)}
-              placeholder="Без сахара, без алкоголя…"
-            />
-          </label>
-          <div className="block text-sm text-zinc-600">
-            Дата начала воздержания
-            <div className="mt-1">
-              <DatePicker
-                label="Дата начала воздержания"
-                value={habitStartedOn}
-                max={localDateKey()}
-                onChange={setHabitStartedOn}
-              />
-            </div>
-          </div>
-        </div>
-      </Drawer>
-
-      <ConfirmDialog
-        open={Boolean(habitToDelete)}
-        title="Удалить привычку?"
-        description="Привычка переместится в архив и не будет отображаться на дашборде."
-        busy={archiveHabit.isPending}
-        onConfirm={() => {
-          if (habitToDelete) archiveHabit.mutate(habitToDelete);
-        }}
-        onCancel={() => setHabitToDelete(null)}
-      />
-
-      <ConfirmDialog
-        open={Boolean(taskToDelete)}
-        title="Удалить задачу?"
-        description="Задача переместится в архив, откуда её можно вернуть."
-        busy={deleteTaskMutation.isPending}
-        error={taskToDelete ? error : null}
-        onConfirm={() => {
-          if (taskToDelete) deleteTaskMutation.mutate(taskToDelete);
-        }}
-        onCancel={() => setTaskToDelete(null)}
-      />
-
-      {taskDrawer ? (
-        <TaskDialog
-          task={taskDrawer.task}
-          onClose={() => setTaskDrawer(null)}
-          onSaved={invalidateTasks}
-          onDeleted={() => {
-            invalidateTasks();
-            setTaskDrawer(null);
-          }}
-        />
-      ) : null}
-
-      {noteDrawer ? (
-        <NoteDrawer
-          note={noteDrawer}
-          onClose={() => setNoteDrawer(null)}
-          onSaved={invalidateNotes}
-          onDeleted={() => {
-            invalidateNotes();
-            setNoteDrawer(null);
-          }}
-        />
-      ) : null}
+      {overlays}
     </div>
   );
 }

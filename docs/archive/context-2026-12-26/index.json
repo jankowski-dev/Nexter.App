@@ -1,0 +1,209 @@
+{
+  "schemaVersion": 1,
+  "project": "Nexter",
+  "updatedAt": "2026-12-26T12:52:16Z",
+  "owner": "single-owner private finance app",
+  "production": {
+    "url": "https://nexter.up.railway.app",
+    "service": "@nexter/api",
+    "railwayProject": "Nexter System",
+    "migrations": 68,
+    "uiV2EnabledDefault": true,
+    "deploymentId": "cc216e19-cf21-42bc-86de-1a550bc01e45",
+    "codeCommit": "0a37b2b",
+    "webBundle": "assets/index-CZRou28S.js",
+    "webCss": "assets/index-C60FRIoD.css",
+    "healthEnabled": true,
+    "preDeployBackup": "C:\\Users\\user\\nexter-backups\\nexter-2026-12-26T01-17-15-681Z.dump.enc",
+    "backupDumpSha256": "f8c7206acb73a7572d92cb4e6480ea85130fd9de4773cc949c738d9ec1cf63a6",
+    "backupEncryptedSha256": "983621e523ffb66ded51c4a3358ec41a7a87bf2973dd25f775bde2d9716b459f",
+    "healthBundle": "assets/health-page-BAE-NQm6.js",
+    "healthCss": "assets/health-page-B1_DsFVy.css"
+  },
+  "quickLinks": {
+    "agentContract": "AGENTS.md",
+    "decisions": "docs/decisions.md",
+    "adr": "docs/adr/",
+    "projectDocs": "docs/project/",
+    "specs": "docs/superpowers/specs/",
+    "plans": "docs/superpowers/plans/",
+    "runbooks": "docs/runbooks/",
+    "uiV2Css": "apps/web/src/ui-v2.css",
+    "uiV2Scope": "apps/web/src/lib/ui-preferences.ts",
+    "uiV2PrePaint": "apps/web/public/theme.js",
+    "tradingFrame": "apps/web/src/features/trading/trading-section-layout.tsx",
+    "journalModal": "apps/web/src/features/operations/manual-operation-dialog.tsx",
+    "signalCss": "apps/web/src/signal.css",
+    "signalShell": "apps/web/src/app/signal-shell.tsx",
+    "healthApi": "apps/api/src/modules/health-data/health-data.controller.ts",
+    "healthWeb": "apps/web/src/features/health/health-page.tsx",
+    "signalPageSpec": "docs/superpowers/specs/2026-12-25-signal-page-redesign-design.md",
+    "signalMockCss": "apps/web/src/signal-mock.css",
+    "signalMockOverridesCss": "apps/web/src/signal-mock-overrides.css"
+  },
+  "currentBatch": {
+    "date": "2026-12-26",
+    "name": "Signal P0 order ticket modal + Workspace tasks invariant (local, NOT deployed)",
+    "plan": "docs/superpowers/plans/2026-12-26-signal-order-ticket-and-tasks.md",
+    "checklist": "docs/superpowers/plans/2026-12-26-signal-mock-parity-checklist.md",
+    "spec": "docs/superpowers/specs/2026-12-25-signal-page-redesign-design.md",
+    "status": "in-flight: implemented locally, review PASS, awaiting deploy approval (production unchanged)",
+    "branch": "fix/signal-shell-fidelity",
+    "baseCommit": "45520be",
+    "mainCommit": "0a37b2b",
+    "migration": "none (68 migrations unchanged)",
+    "localWebBundle": "assets/index-CJ_SDRfH.js",
+    "localWebCss": "assets/index-8ZpMTp0Q.css"
+  },
+  "localFollowUp": {
+    "status": "pending owner deploy approval (not committed/pushed/deployed)",
+    "plan": "docs/superpowers/plans/2026-12-26-signal-order-ticket-and-tasks.md",
+    "checklist": "docs/superpowers/plans/2026-12-26-signal-mock-parity-checklist.md",
+    "branch": "fix/signal-shell-fidelity",
+    "baseCommit": "45520be",
+    "review": "PASS (P0/P1 closed; P2 docs/defensive)",
+    "tests": {
+      "web": "113 files / 595 passed (Frontend reported)",
+      "contracts": "11 files / 76 passed",
+      "apiE2e": "tasks-list.e2e 1/1 passed",
+      "playwright": "44/44 passed (30 spec files, nexter_test_pw)"
+    },
+    "localWebBundle": "assets/index-CJ_SDRfH.js",
+    "localWebCss": "assets/index-8ZpMTp0Q.css",
+    "screenshots": "C:/Users/user/AppData/Local/Temp/opencode/signal-p0-shots/",
+    "productionUnchanged": "cc216e19-cf21-42bc-86de-1a550bc01e45 (0a37b2b)",
+    "nextAction": "owner approval -> fresh encrypted backup -> commit/push/merge -> deploy -> verify -> update changelog/current-state"
+  },
+  "uiV2": {
+    "localStorageKey": "nexter-ui-version",
+    "values": ["legacy", "v2"],
+    "serverFlag": "UI_V2_ENABLED",
+    "scopes": {
+      "settings-workspace": [
+        "/settings",
+        "/settings/*",
+        "/workspace",
+        "/workspace/*",
+        "/health",
+        "/health/*"
+      ],
+      "trading-finance": [
+        "/trading",
+        "/trading/overview",
+        "/trading/tokens",
+        "/trading/orders",
+        "/trading/journal",
+        "/trading/statistics",
+        "/trading/robots",
+        "/trading/sandbox",
+        "/trading/trades/*",
+        "/dashboard",
+        "/import",
+        "/finance",
+        "/finance/*"
+      ]
+    },
+    "outsideScope": [
+      "/login",
+      "/setup",
+      "/2fa",
+      "/recovery",
+      "/reset-password",
+      "app-lock overlays"
+    ],
+    "settings-workspace-scope-note": "includes Health routes (/health, /health/*)",
+    "themes": ["signal", "signal-dark", "studio"],
+    "defaultTheme": "signal",
+    "healthFlag": "HEALTH_ENABLED"
+  },
+  "entries": [
+    {
+      "id": "readme",
+      "kind": "index",
+      "title": "Context Pool guide",
+      "path": "docs/context/README.md",
+      "summary": "How to use and update the pool; update protocol; mandatory iteration closeout checklist for every change (including local-only loops).",
+      "tags": ["context", "protocol"]
+    },
+    {
+      "id": "project-brief",
+      "kind": "memory",
+      "title": "Project brief",
+      "path": "docs/context/project-brief.md",
+      "summary": "Product scope, hard rules, domains, routes, environments, glossary.",
+      "tags": ["product", "constraints"]
+    },
+    {
+      "id": "ui-kit-rules",
+      "kind": "memory",
+      "title": "UI Kit rules (mandatory)",
+      "path": "docs/context/ui-kit-rules.md",
+      "summary": "All design changes must use shared UI Kit 2.0 primitives/tokens; no one-off switches, sizes or colours; clean kit surfaces over decoration; screenshots in Studio + UI 2.0 (1920x1080) + mobile 390. Incident log: forget toggle, blue hero stripe, 8-cell metrics ribbon.",
+      "tags": ["ui-kit", "design-rules", "mandatory", "ui-v2"]
+    },
+    {
+      "id": "architecture",
+      "kind": "memory",
+      "title": "Architecture memory",
+      "path": "docs/context/architecture.md",
+      "summary": "System/API/ledger invariants and UI 2.0 architecture (scopes, tokens, Trading frame, Journal modal, remaining pages).",
+      "tags": ["architecture", "frontend", "ui-v2", "accounting"]
+    },
+    {
+      "id": "current-state",
+      "kind": "memory",
+      "title": "Current state",
+      "path": "docs/context/current-state.md",
+      "summary": "Production deployment, bundle, migrations, latest backup, workspace/test state, UI 2.0 rollout state.",
+      "tags": ["state", "production", "deploy"]
+    },
+    {
+      "id": "known-issues",
+      "kind": "memory",
+      "title": "Known issues",
+      "path": "docs/context/known-issues.md",
+      "summary": "Pre-existing failures, flakes, testing gotchas, product limitations and operational cautions.",
+      "tags": ["issues", "flakes", "limitations"]
+    },
+    {
+      "id": "runbook",
+      "kind": "memory",
+      "title": "Runbook",
+      "path": "docs/context/runbook.md",
+      "summary": "Local dev, Playwright env, encrypted backup, deploy/verify, rollback and Railway CLI commands.",
+      "tags": ["runbook", "commands", "backup", "deploy"]
+    },
+    {
+      "id": "changelog",
+      "kind": "log",
+      "title": "Release / change log",
+      "path": "docs/context/changelog.md",
+      "summary": "Reverse-chronological deployed releases with commits, deployment IDs, bundles, backups and verification.",
+      "tags": ["changelog", "releases", "production"]
+    },
+    {
+      "id": "development-log",
+      "kind": "log",
+      "title": "Development log",
+      "path": "docs/context/development-log.md",
+      "summary": "Engineering journal: changes, root causes, bugs, verification, lessons.",
+      "tags": ["log", "engineering", "verification"]
+    },
+    {
+      "id": "prompt-log",
+      "kind": "log",
+      "title": "Prompt log",
+      "path": "docs/context/prompt-log.md",
+      "summary": "Owner requests/batches, interpretation and outcome links.",
+      "tags": ["log", "owner", "requirements"]
+    },
+    {
+      "id": "plans-index",
+      "kind": "index",
+      "title": "Plans & specs index",
+      "path": "docs/context/plans-index.md",
+      "summary": "Plans/specs by date with status and result.",
+      "tags": ["plans", "specs", "index"]
+    }
+  ]
+}

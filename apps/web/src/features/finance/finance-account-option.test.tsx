@@ -10,8 +10,7 @@ describe('FinanceAccountOption', () => {
 
     expect(html).toContain('Карта');
     expect(html).toContain('17,00');
-    expect(html).toContain('bg-emerald-50');
-    expect(html).toContain('text-emerald-700');
+    expect(html).toContain('fin-account-balance--positive');
   });
 
   it('uses a grey badge for a zero balance', () => {
@@ -19,8 +18,7 @@ describe('FinanceAccountOption', () => {
       <FinanceAccountOption account={{ name: 'Евро', currency: 'EUR', balance: '0.00' }} />,
     );
 
-    expect(html).toContain('bg-zinc-100');
-    expect(html).toContain('text-zinc-600');
+    expect(html).toContain('fin-account-balance--neutral');
   });
 
   it('uses a red badge for a negative balance', () => {
@@ -30,7 +28,6 @@ describe('FinanceAccountOption', () => {
       />,
     );
 
-    expect(html).toContain('bg-rose-50');
-    expect(html).toContain('text-rose-700');
+    expect(html).toContain('fin-account-balance--negative');
   });
 });

@@ -230,6 +230,7 @@ export async function updateAccount(
       ...(input.openingDate !== undefined ? { openingDate: input.openingDate } : {}),
       fxRate: targetFxRate,
       ...(input.creditLimit !== undefined ? { creditLimit: input.creditLimit } : {}),
+      ...(input.includeInCapital !== undefined ? { includeInCapital: input.includeInCapital } : {}),
       ...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),
       ...(input.archived !== undefined ? { archivedAt: input.archived ? new Date() : null } : {}),
       updatedAt: new Date(),
@@ -253,6 +254,7 @@ export async function updateAccount(
         openingBalance: existing.openingBalance,
         fxRate: existing.fxRate,
         creditLimit: existing.creditLimit,
+        includeInCapital: existing.includeInCapital,
         archivedAt: existing.archivedAt,
       },
       after: {
@@ -262,6 +264,7 @@ export async function updateAccount(
         openingBalance: updated.openingBalance,
         fxRate: updated.fxRate,
         creditLimit: updated.creditLimit,
+        includeInCapital: updated.includeInCapital,
         archivedAt: updated.archivedAt,
       },
       ip: meta.ip,

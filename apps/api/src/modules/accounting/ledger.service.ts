@@ -17,6 +17,7 @@ import { AccountingBootstrapService } from './accounting-bootstrap.service';
 import { AccountsService } from './accounts.service';
 import { AssetsService } from './assets.service';
 import { FifoService } from './fifo.service';
+import { autoWriteOffDustAfterSale } from './ledger.dust';
 import { applyLotWork, buildTradeEntry } from './ledger.fifo';
 import {
   assertBalanced,
@@ -28,18 +29,12 @@ import {
 } from './ledger.postings';
 import { getTransaction, listTransactions, toTransactionContract } from './ledger.reporting';
 import { notifyClosedGroups, shouldNotifyClosedGroups } from './ledger.trade-groups';
-import type { LedgerSourceOverride, ManualEntryState } from './ledger.types';
+import type { LedgerMeta, LedgerSourceOverride, ManualEntryState } from './ledger.types';
+import { PricingService } from './pricing.service';
 import { TradeIntentService } from './trade-intent.service';
 import { TradePolicyService } from './trade-policy.service';
 
-export interface LedgerMeta {
-  ip?: string;
-  userAgent?: string;
-  intentId?: string;
-  tradeSource?: string;
-}
-
-export type { LedgerSourceOverride } from './ledger.types';
+export type { LedgerMeta, LedgerSourceOverride } from './ledger.types';
 export { shouldNotifyClosedGroups } from './ledger.trade-groups';
 
 @Injectable()
@@ -52,6 +47,7 @@ export class LedgerService {
     private readonly accounts: AccountsService,
     private readonly assets: AssetsService,
     private readonly fifo: FifoService,
+    private readonly pricing: PricingService,
     private readonly audit: AuditService,
     private readonly policy: TradePolicyService,
     private readonly intents: TradeIntentService,
@@ -211,7 +207,7 @@ export class LedgerService {
     });
 
     const closedGroupIds =
-      input.type === 'sell' || input.type === 'writeoff'
+      input.type === 'sell'
         ? input.tradeGroupId
           ? [input.tradeGroupId]
           : []
@@ -234,6 +230,21 @@ export class LedgerService {
           }`,
         );
       }
+    }
+
+    if (input.type === 'sell' || input.type === 'swap') {
+      await autoWriteOffDustAfterSale(
+        {
+          db: this.db,
+          pricing: this.pricing,
+          logger: this.logger,
+          createManual: (targetUserId, writeoffInput, writeoffMeta, idempotencyKey, source) =>
+            this.createManual(targetUserId, writeoffInput, writeoffMeta, idempotencyKey, source),
+        },
+        userId,
+        result.transaction.id,
+        meta,
+      );
     }
 
     return {

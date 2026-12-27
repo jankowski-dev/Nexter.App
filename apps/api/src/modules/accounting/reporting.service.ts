@@ -36,6 +36,7 @@ import { AccountingBootstrapService } from './accounting-bootstrap.service';
 import { PricingService } from './pricing.service';
 import { TradeGroupsService } from './trade-groups.service';
 import { splitUnrealizedPnl } from './unrealized-split';
+import { resolveTimezone } from './report-period';
 
 export function hourlyEquityNote(firstBucketAt: Date | null): string {
   if (!firstBucketAt) {
@@ -50,6 +51,53 @@ export function groupMonthlyEquityPoints(points: EquityCurvePoint[]): EquityCurv
     byMonth.set(point.date.slice(0, 7), point);
   }
   return [...byMonth.values()].sort((left, right) => left.date.localeCompare(right.date));
+}
+
+export function equitySeriesPlan(range: Exclude<EquitySeriesRange, 'hour'>): {
+  lookbackDays: number | null;
+  granularity: 'day' | 'month';
+  note: string;
+} {
+  switch (range) {
+    case 'week':
+      return {
+        lookbackDays: 7,
+        granularity: 'day',
+        note: 'Ежедневные снимки капитала за последние 7 дней.',
+      };
+    case 'day':
+      return {
+        lookbackDays: 30,
+        granularity: 'day',
+        note: 'Ежедневные снимки капитала за последние 30 дней.',
+      };
+    case 'quarter':
+      return {
+        lookbackDays: 90,
+        granularity: 'day',
+        note: 'Ежедневные снимки капитала за последние 90 дней.',
+      };
+    case 'month':
+      return {
+        lookbackDays: null,
+        granularity: 'month',
+        note: 'Последний дневной снимок каждого месяца.',
+      };
+  }
+}
+
+export function equitySeriesSince(
+  range: Exclude<EquitySeriesRange, 'hour'>,
+  now = new Date(),
+): string {
+  const plan = equitySeriesPlan(range);
+  const from = new Date(now);
+  if (plan.lookbackDays !== null) {
+    from.setUTCDate(from.getUTCDate() - plan.lookbackDays);
+  } else {
+    from.setUTCMonth(from.getUTCMonth() - 12);
+  }
+  return from.toISOString().slice(0, 10);
 }
 
 @Injectable()
@@ -259,6 +307,7 @@ export class ReportingService {
     const netDeposits = await this.netDeposits(userId);
     const deposits = await this.deposits(userId);
     const closedPnl24h = await this.closedPnl24h(userId);
+    const closedPnlToday = await this.closedPnlToday(userId);
     const lastPriceUpdatedAt = positions.positions.reduce<string | null>(
       (latest, position) =>
         position.priceUpdatedAt && (!latest || position.priceUpdatedAt > latest)
@@ -392,6 +441,7 @@ export class ReportingService {
       positionsValueUsd: positions.positionsValueUsd,
       equityUsd: positions.equityUsd,
       closedPnl24hUsd: usdString(closedPnl24h),
+      closedPnlTodayUsd: usdString(closedPnlToday),
       priceUpdatedAt: lastPriceUpdatedAt,
       priceFetchedAt: lastPriceFetchedAt,
       depositsUsd: usdString(deposits),
@@ -811,28 +861,19 @@ export class ReportingService {
       };
     }
 
-    const from = new Date();
-    if (range === 'day') {
-      from.setUTCDate(from.getUTCDate() - 30);
-    } else {
-      from.setUTCMonth(from.getUTCMonth() - 12);
-    }
+    const plan = equitySeriesPlan(range);
+    const from = equitySeriesSince(range);
     const rows = await this.db
       .select()
       .from(portfolioSnapshots)
-      .where(
-        and(
-          eq(portfolioSnapshots.userId, userId),
-          gte(portfolioSnapshots.snapshotDate, from.toISOString().slice(0, 10)),
-        ),
-      )
+      .where(and(eq(portfolioSnapshots.userId, userId), gte(portfolioSnapshots.snapshotDate, from)))
       .orderBy(asc(portfolioSnapshots.snapshotDate));
 
     if (rows.length === 0) {
       const point = await this.currentEquityPoint(userId);
       return {
         range,
-        granularity: range,
+        granularity: plan.granularity,
         valuation: 'daily-snapshots',
         note: 'Снимков пока нет: показана текущая оценка капитала.',
         points: [point],
@@ -848,12 +889,9 @@ export class ReportingService {
 
     return {
       range,
-      granularity: range,
+      granularity: plan.granularity,
       valuation: 'daily-snapshots',
-      note:
-        range === 'month'
-          ? 'Последний дневной снимок каждого месяца.'
-          : 'Ежедневные снимки капитала за последние 30 дней.',
+      note: plan.note,
       points: range === 'month' ? groupMonthlyEquityPoints(points) : points,
     };
   }
@@ -961,6 +999,32 @@ export class ReportingService {
           eq(lots.userId, userId),
           eq(tradeGroups.status, 'closed'),
           sql`${tradeGroups.closedAt} >= now() - interval '24 hours'`,
+        ),
+      );
+
+    return decimal(row?.total ?? '0');
+  }
+
+  private async closedPnlToday(userId: string): Promise<Decimal> {
+    const [settingsRow] = await this.db
+      .select({ timezone: settingsTable.timezone })
+      .from(settingsTable)
+      .where(eq(settingsTable.userId, userId))
+      .limit(1);
+    const timezone = resolveTimezone(settingsRow?.timezone);
+    const timezoneLiteral = sql.raw(`'${timezone.replaceAll("'", "''")}'`);
+    const [row] = await this.db
+      .select({
+        total: sql<string>`coalesce(sum(${lotConsumptions.realizedPnlUsd}), 0)::text`,
+      })
+      .from(lotConsumptions)
+      .innerJoin(lots, eq(lotConsumptions.lotId, lots.id))
+      .innerJoin(tradeGroups, eq(lots.tradeGroupId, tradeGroups.id))
+      .where(
+        and(
+          eq(lots.userId, userId),
+          eq(tradeGroups.status, 'closed'),
+          sql`${tradeGroups.closedAt} >= date_trunc('day', now() at time zone ${timezoneLiteral}) at time zone ${timezoneLiteral}`,
         ),
       );
 

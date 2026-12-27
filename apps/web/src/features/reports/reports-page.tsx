@@ -203,7 +203,7 @@ export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
             <CardTitle>Итоги за период</CardTitle>
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
               <Metric
-                label="Реализованный P&L"
+                label="Реализованный PL"
                 value={formatSignedUsd(report.summary.realizedPnlUsd)}
                 tone={pnlTone(report.summary.realizedPnlUsd)}
                 surface={pnlSurface(report.summary.realizedPnlUsd)}
@@ -263,7 +263,7 @@ export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
 
           <div className="grid gap-6 xl:grid-cols-2">
             <Card>
-              <CardTitle>Реализованный P&L по месяцам</CardTitle>
+              <CardTitle>Реализованный PL по месяцам</CardTitle>
               <div className="mt-4">
                 <MonthlyPnlChart points={monthlyPoints} />
               </div>
@@ -282,7 +282,7 @@ export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
                             Месяц
                           </th>
                           <th className="border-b border-zinc-200 px-3 py-2.5 text-right font-medium">
-                            P&L
+                            PL
                           </th>
                           <th className="border-b border-zinc-200 px-3 py-2.5 text-right font-medium">
                             Сборы

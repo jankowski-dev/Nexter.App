@@ -3,7 +3,7 @@
 > Сгенерировано `pnpm docs:index` из файлов репозитория. Не редактировать вручную.
 > Курируемый путеводитель — `docs/INDEX.md`; правила — `AGENTS.md`.
 
-Всего документов: 474.
+Всего документов: 525.
 
 ## 00 — Entry & rules
 
@@ -11,7 +11,7 @@
 |---|---|---|---|
 | [`AGENTS.md`](../AGENTS.md) | Nexter — Agent Guide | — | — |
 | [`docs/DOCS_SYSTEM.md`](DOCS_SYSTEM.md) | DOCS SYSTEM — как устроена и обновляется документация Nexter | current | — |
-| [`docs/INDEX.md`](INDEX.md) | INDEX — курируемый путеводитель по документации | legacy | — |
+| [`docs/INDEX.md`](INDEX.md) | INDEX — курируемый путеводитель по документации | — | — |
 | [`docs/START_HERE.md`](START_HERE.md) | START HERE — быстрый вход в проект Nexter | — | — |
 | [`README.md`](../README.md) | Nexter | — | — |
 
@@ -104,6 +104,7 @@
 | [`docs/state/tasks/T-024-refresh-lint-baseline-pages.md`](state/tasks/T-024-refresh-lint-baseline-pages.md) | T-024 — Актуализировать оставшиеся `FILE_SIZE_BASELINE` после разбиений Phase 1/3 | — | — |
 | [`docs/state/tasks/T-025-sync-finance-e2e-spec.md`](state/tasks/T-025-sync-finance-e2e-spec.md) | T-025 — Синхронизировать `apps/e2e/tests/finance.spec.ts` с актуальным UI | — | — |
 | [`docs/state/tasks/T-026-remove-team-sync-unused-import.md`](state/tasks/T-026-remove-team-sync-unused-import.md) | T-026 — Убрать неиспользуемый импорт `unlink` в `scripts/team/sync-agents.mjs` | — | — |
+| [`docs/state/tasks/T-027-integrate-upstream-and-deploy.md`](state/tasks/T-027-integrate-upstream-and-deploy.md) | T-027 — Интегрировать `origin/main` (120 коммитов), проверить merged-состояние и задеплоить в production | — | — |
 
 ## 02 — Journal
 
@@ -276,6 +277,10 @@
 | [`docs/adr/0109-trade-drawer-compact-fields-and-amount-rounding.md`](adr/0109-trade-drawer-compact-fields-and-amount-rounding.md) | Trade drawer field layout and token-amount rounding | accepted | 2026-12-05 |
 | [`docs/adr/0110-overview-inline-token-orders.md`](adr/0110-overview-inline-token-orders.md) | Inline token expansion in Crypto Overview | accepted | 2026-12-05 |
 | [`docs/adr/0111-kyber-nomiswap-source-receiver.md`](adr/0111-kyber-nomiswap-source-receiver.md) | Exclude Nomiswap stable routes with pool source receivers | accepted | 2026-12-08 |
+| [`docs/adr/0112-kyber-build-without-provider-gas-estimation.md`](adr/0112-kyber-build-without-provider-gas-estimation.md) | ADR 0112 — Kyber route build without provider gas estimation | — | — |
+| [`docs/adr/0113-overview-visibility-and-capital-accounts.md`](adr/0113-overview-visibility-and-capital-accounts.md) | ADR 0113 — Overview position visibility and capital account selection | — | — |
+| [`docs/adr/0114-health-section.md`](adr/0114-health-section.md) | ADR 0114 — Health section data backend (Airy Signal «Здоровье») | legacy | — |
+| [`docs/adr/0115-signal-theme.md`](adr/0115-signal-theme.md) | 0115 — Signal as the primary theme (Studio kept, legacy themes removed) | — | — |
 
 ## 07 — Runbooks
 
@@ -308,6 +313,17 @@
 |---|---|---|---|
 | [`docs/archive/agent-guide-2026-11.md`](archive/agent-guide-2026-11.md) | Nexter — AI Agent Guide | archived | — |
 | [`docs/archive/AGENTS-2026-12-12-full.md`](archive/AGENTS-2026-12-12-full.md) | Nexter — Agent Guide | archived | — |
+| [`docs/archive/context-2026-12-26/architecture.md`](archive/context-2026-12-26/architecture.md) | Architecture memory | archived | — |
+| [`docs/archive/context-2026-12-26/changelog.md`](archive/context-2026-12-26/changelog.md) | Release / change log | archived | — |
+| [`docs/archive/context-2026-12-26/current-state.md`](archive/context-2026-12-26/current-state.md) | Current state | archived | — |
+| [`docs/archive/context-2026-12-26/development-log.md`](archive/context-2026-12-26/development-log.md) | Development log | archived | — |
+| [`docs/archive/context-2026-12-26/known-issues.md`](archive/context-2026-12-26/known-issues.md) | Known issues, flakes and constraints | archived | — |
+| [`docs/archive/context-2026-12-26/plans-index.md`](archive/context-2026-12-26/plans-index.md) | Plans & specs index | archived | — |
+| [`docs/archive/context-2026-12-26/project-brief.md`](archive/context-2026-12-26/project-brief.md) | Project brief | archived | — |
+| [`docs/archive/context-2026-12-26/prompt-log.md`](archive/context-2026-12-26/prompt-log.md) | Prompt log | archived | — |
+| [`docs/archive/context-2026-12-26/README.md`](archive/context-2026-12-26/README.md) | Nexter Context Pool | archived | — |
+| [`docs/archive/context-2026-12-26/runbook.md`](archive/context-2026-12-26/runbook.md) | Runbook — commands, tests, backups, deploy, rollback | archived | — |
+| [`docs/archive/context-2026-12-26/ui-kit-rules.md`](archive/context-2026-12-26/ui-kit-rules.md) | UI Kit rules (non-negotiable for design changes) | archived | — |
 | [`docs/archive/decisions.md`](archive/decisions.md) | Decision Log | archived | — |
 | [`docs/archive/legacy/adr/0001-modular-monolith.md`](archive/legacy/adr/0001-modular-monolith.md) | ADR 0001 — Modular monolith | archived | — |
 | [`docs/archive/legacy/adr/0002-stack.md`](archive/legacy/adr/0002-stack.md) | ADR 0002 — Foundation stack | archived | — |
@@ -500,6 +516,30 @@
 | [`docs/archive/superpowers/plans/2026-12-06-financial-design-experiment.md`](archive/superpowers/plans/2026-12-06-financial-design-experiment.md) | Financial Design Experiment Implementation Plan | archived | — |
 | [`docs/archive/superpowers/plans/2026-12-06-studio-design-experiment.md`](archive/superpowers/plans/2026-12-06-studio-design-experiment.md) | Studio Design Experiment Implementation Plan | archived | — |
 | [`docs/archive/superpowers/plans/2026-12-12-trading-orders-journal-tokens.md`](archive/superpowers/plans/2026-12-12-trading-orders-journal-tokens.md) | Trading Orders / Journal, Token Stats, and Overview Cards Implementation Plan | archived | — |
+| [`docs/archive/superpowers/plans/2026-12-14-trade-drawer-redesign.md`](archive/superpowers/plans/2026-12-14-trade-drawer-redesign.md) | Trade Drawer Redesign Implementation Plan | archived | — |
+| [`docs/archive/superpowers/plans/2026-12-15-auth-scene.md`](archive/superpowers/plans/2026-12-15-auth-scene.md) | Auth Scene Redesign Implementation Plan | archived | — |
+| [`docs/archive/superpowers/plans/2026-12-15-unified-trade-drawer.md`](archive/superpowers/plans/2026-12-15-unified-trade-drawer.md) | Unified Trade Drawer and Auto Dust Cleanup Implementation Plan | archived | — |
+| [`docs/archive/superpowers/plans/2026-12-17-finance-redesign.md`](archive/superpowers/plans/2026-12-17-finance-redesign.md) | Finance redesign implementation plan | archived | — |
+| [`docs/archive/superpowers/plans/2026-12-17-ui-v2-stage-1-settings-workspace.md`](archive/superpowers/plans/2026-12-17-ui-v2-stage-1-settings-workspace.md) | UI 2.0 Stage 1 — Settings + Workspace Implementation Plan | archived | — |
+| [`docs/archive/superpowers/plans/2026-12-17-ui-v2-stage-2-trading-finance.md`](archive/superpowers/plans/2026-12-17-ui-v2-stage-2-trading-finance.md) | UI 2.0 Stage 2A + 2C — Trading and Finance Implementation Plan | archived | — |
+| [`docs/archive/superpowers/plans/2026-12-17-ui-v2-stage-2b-trade-drawers.md`](archive/superpowers/plans/2026-12-17-ui-v2-stage-2b-trade-drawers.md) | UI 2.0 Stage 2B — Trade Drawers Implementation Plan | archived | — |
+| [`docs/archive/superpowers/plans/2026-12-18-ui-v2-trading-overview-command-center.md`](archive/superpowers/plans/2026-12-18-ui-v2-trading-overview-command-center.md) | UI 2.0 Trading Overview — Command Center Implementation Plan | archived | — |
+| [`docs/archive/superpowers/plans/2026-12-19-overview-feedback-and-list-perf.md`](archive/superpowers/plans/2026-12-19-overview-feedback-and-list-perf.md) | Owner feedback — Overview polish + Orders/Tokens responsiveness | archived | — |
+| [`docs/archive/superpowers/plans/2026-12-19-owner-ui-finance-batch.md`](archive/superpowers/plans/2026-12-19-owner-ui-finance-batch.md) | Owner UI + Finance Batch Implementation Plan | archived | — |
+| [`docs/archive/superpowers/plans/2026-12-19-swap-first-time-approval-fix.md`](archive/superpowers/plans/2026-12-19-swap-first-time-approval-fix.md) | First-time ERC-20 swap approval fix (ZEC → USDC) — 2026-12-19 | archived | — |
+| [`docs/archive/superpowers/plans/2026-12-19-trading-navigation-performance.md`](archive/superpowers/plans/2026-12-19-trading-navigation-performance.md) | Trading navigation performance — implementation plan | archived | — |
+| [`docs/archive/superpowers/plans/2026-12-19-trading-overview-hybrid-d.md`](archive/superpowers/plans/2026-12-19-trading-overview-hybrid-d.md) | Trading Overview hybrid D — implementation plan | archived | — |
+| [`docs/archive/superpowers/plans/2026-12-19-trading-overview-top7.md`](archive/superpowers/plans/2026-12-19-trading-overview-top7.md) | Market tiles — remove scales, top 7 tokens | archived | — |
+| [`docs/archive/superpowers/plans/2026-12-19-ui-kit-finalization-and-context-pool.md`](archive/superpowers/plans/2026-12-19-ui-kit-finalization-and-context-pool.md) | UI Kit 2.0 finalization, Trading shell and Context Pool — 2026-12-19 | archived | — |
+| [`docs/archive/superpowers/plans/2026-12-20-robot-modal-dispatcher.md`](archive/superpowers/plans/2026-12-20-robot-modal-dispatcher.md) | Robot Modals — Variant A «Диспетчерская» + Manual Card Footer | archived | — |
+| [`docs/archive/superpowers/plans/2026-12-20-sandbox-experiment-v2.md`](archive/superpowers/plans/2026-12-20-sandbox-experiment-v2.md) | Sandbox UI 2.0 — Variant B «Эксперимент» Implementation Plan | archived | — |
+| [`docs/archive/superpowers/plans/2026-12-20-sandbox-v2-journal-trades-ui.md`](archive/superpowers/plans/2026-12-20-sandbox-v2-journal-trades-ui.md) | Sandbox V2 UI polish — journal workspace, icon toolbar, trades journal (local, not deployed) | archived | — |
+| [`docs/archive/superpowers/plans/2026-12-20-sandbox-v2-report-tabs.md`](archive/superpowers/plans/2026-12-20-sandbox-v2-report-tabs.md) | Sandbox V2 report — tabs instead of breadcrumb/sidebar + equal-height cards | archived | — |
+| [`docs/archive/superpowers/plans/2026-12-25-signal-audit-remediation.md`](archive/superpowers/plans/2026-12-25-signal-audit-remediation.md) | Signal / Health audit remediation implementation plan | archived | — |
+| [`docs/archive/superpowers/plans/2026-12-25-signal-health-integration.md`](archive/superpowers/plans/2026-12-25-signal-health-integration.md) | Signal theme + Health section integration (2026-12-25) | archived | — |
+| [`docs/archive/superpowers/plans/2026-12-26-signal-mock-parity-checklist.md`](archive/superpowers/plans/2026-12-26-signal-mock-parity-checklist.md) | Signal mock → production parity checklist (2026-12-26) | archived | — |
+| [`docs/archive/superpowers/plans/2026-12-26-signal-order-ticket-and-tasks.md`](archive/superpowers/plans/2026-12-26-signal-order-ticket-and-tasks.md) | Signal P0: order ticket modal + Workspace tasks invariant (2026-12-26) | archived | — |
+| [`docs/archive/superpowers/plans/2026-12-26-signal-shell-fidelity-fix.md`](archive/superpowers/plans/2026-12-26-signal-shell-fidelity-fix.md) | Signal shell / mock fidelity fix plan (2026-12-26) | archived | — |
 | [`docs/archive/superpowers/specs/2026-11-18-ai-strategy-expansion-design.md`](archive/superpowers/specs/2026-11-18-ai-strategy-expansion-design.md) | AI Strategy Expansion Design | archived | — |
 | [`docs/archive/superpowers/specs/2026-11-19-static-limit-strategy-design.md`](archive/superpowers/specs/2026-11-19-static-limit-strategy-design.md) | Static Limit Strategy Design | archived | — |
 | [`docs/archive/superpowers/specs/2026-11-23-adaptive-regime-strategy-design.md`](archive/superpowers/specs/2026-11-23-adaptive-regime-strategy-design.md) | Adaptive regime strategy — design | archived | — |
@@ -525,6 +565,17 @@
 | [`docs/archive/superpowers/specs/2026-12-06-financial-design-experiment.md`](archive/superpowers/specs/2026-12-06-financial-design-experiment.md) | Financial Design Experiment | archived | — |
 | [`docs/archive/superpowers/specs/2026-12-06-studio-design-experiment.md`](archive/superpowers/specs/2026-12-06-studio-design-experiment.md) | Studio Design Experiment | archived | — |
 | [`docs/archive/superpowers/specs/2026-12-12-trading-orders-journal-tokens-design.md`](archive/superpowers/specs/2026-12-12-trading-orders-journal-tokens-design.md) | Trading: Orders / Journal split, token stats, and overview cards — design | archived | — |
+| [`docs/archive/superpowers/specs/2026-12-14-trade-drawer-redesign-design.md`](archive/superpowers/specs/2026-12-14-trade-drawer-redesign-design.md) | Trade drawer redesign — design | archived | — |
+| [`docs/archive/superpowers/specs/2026-12-15-auth-scene-design.md`](archive/superpowers/specs/2026-12-15-auth-scene-design.md) | Auth scene redesign — design | archived | — |
+| [`docs/archive/superpowers/specs/2026-12-15-order-modal-redesign-design.md`](archive/superpowers/specs/2026-12-15-order-modal-redesign-design.md) | Order and journal-operation modal redesign — design | archived | — |
+| [`docs/archive/superpowers/specs/2026-12-15-unified-trade-drawer-design.md`](archive/superpowers/specs/2026-12-15-unified-trade-drawer-design.md) | Unified trade drawer, automation/delayed controls and auto dust cleanup — design | archived | — |
+| [`docs/archive/superpowers/specs/2026-12-16-filter-tabs-and-closed-orders-design.md`](archive/superpowers/specs/2026-12-16-filter-tabs-and-closed-orders-design.md) | Filter tabs, closed-only Orders and sorting — design and rollout | archived | — |
+| [`docs/archive/superpowers/specs/2026-12-16-statistics-polish-and-lock-scene-design.md`](archive/superpowers/specs/2026-12-16-statistics-polish-and-lock-scene-design.md) | Statistics polish and app-lock scene — design and rollout | archived | — |
+| [`docs/archive/superpowers/specs/2026-12-16-trading-statistics-cockpit-design.md`](archive/superpowers/specs/2026-12-16-trading-statistics-cockpit-design.md) | Trading → Статистика (Cockpit) — design and rollout | archived | — |
+| [`docs/archive/superpowers/specs/2026-12-17-finance-redesign-design.md`](archive/superpowers/specs/2026-12-17-finance-redesign-design.md) | Finance redesign — design and integration | archived | — |
+| [`docs/archive/superpowers/specs/2026-12-17-ui-v2-rollout-design.md`](archive/superpowers/specs/2026-12-17-ui-v2-rollout-design.md) | UI 2.0 rollout — Stage 0 foundation and kill switch | archived | — |
+| [`docs/archive/superpowers/specs/2026-12-19-owner-ui-finance-batch-design.md`](archive/superpowers/specs/2026-12-19-owner-ui-finance-batch-design.md) | Owner UI + Finance batch — design | archived | — |
+| [`docs/archive/superpowers/specs/2026-12-25-signal-page-redesign-design.md`](archive/superpowers/specs/2026-12-25-signal-page-redesign-design.md) | Airy Signal page-level redesign (2026-12-25) | archived | — |
 | [`docs/archive/uat-mvp1.md`](archive/uat-mvp1.md) | MVP-1 UAT Checklist | archived | — |
 | [`docs/archive/ui-redesign.md`](archive/ui-redesign.md) | UI redesign — target information architecture | archived | — |
 | [`docs/archive/work/plans/2026-12-26-file-structure-rework.md`](archive/work/plans/2026-12-26-file-structure-rework.md) | План: переработка файловой структуры Nexter (без изменения поведения) | done | 2026-12-26 |

@@ -13,6 +13,8 @@ import type {
   FinanceDashboardAccounts,
   FinanceJournalResponse,
   FinanceListQuery,
+  FinanceStatisticsQuery,
+  FinanceStatisticsResponse,
   FinanceSummary,
   FinanceSummaryQuery,
   FinanceTransaction as FinanceTransactionContract,
@@ -42,10 +44,12 @@ import {
   updateCategory,
 } from './finance.categories';
 import { journal } from './finance.journal';
-import { summary } from './finance.summary';
+import { statistics, summary } from './finance.summary';
 import { createTransaction, listTransactions, updateTransaction } from './finance.transactions';
 import { createTransfer, listTransfers, updateTransfer } from './finance.transfers';
 import type { FinanceMeta } from './finance.types';
+
+export { computeTodayExpenseBase } from './finance.summary';
 
 @Injectable()
 export class FinanceService {
@@ -159,6 +163,13 @@ export class FinanceService {
     meta: FinanceMeta,
   ): Promise<FinanceTransferContract> {
     return updateTransfer(this.db, this.audit, userId, id, input, meta);
+  }
+
+  async statistics(
+    userId: string,
+    query: FinanceStatisticsQuery,
+  ): Promise<FinanceStatisticsResponse> {
+    return statistics(this.db, userId, query);
   }
 
   async summary(userId: string, query: FinanceSummaryQuery): Promise<FinanceSummary> {

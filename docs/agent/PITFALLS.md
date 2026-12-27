@@ -15,7 +15,8 @@
 ## Drizzle / БД / миграции
 
 - Nullable-колонки: `eq(table.col, maybeNull)` может давать ошибки типов — сужай явно.
-- Drizzle-схема разбита по доменам: `packages/db/src/schema/<domain>.ts` + re-export `schema/index.ts` (добавляй таблицы в доменный файл, не в `index.ts`); при добавлении таблиц/колонок не забывай про гранты роли `nexter_app` (SELECT/INSERT/UPDATE; DELETE только осознанно) и additive-миграции.
+- Drizzle-схема разбита по доменам: 16 файлов `packages/db/src/schema/<domain>.ts` (включая `health.ts`) + re-export `schema/index.ts` (68 миграций, последняя `0067_health_section`; 87 таблиц). Добавляй таблицы в доменный файл, не в `index.ts`; при добавлении таблиц/колонок не забывай про гранты роли `nexter_app` (SELECT/INSERT/UPDATE; DELETE только осознанно) и additive-миграции.
+- Health-таблицы/колонки additive (`0067`): привычки только soft-archive (`archived_at`), DELETE у `nexter_app` отозван; не дропать Health-объекты без отдельного ADR/бэкапа; дублирующие Health-индексы оставлены намеренно.
 - Миграции запускаются pre-deploy под owner-ролью (`MIGRATION_DATABASE_URL`); API работает под `nexter_app`. Не давай приложению лишних прав.
 - После изменения `packages/contracts` собери пакет (`pnpm build:packages` / `pnpm --filter @nexter/contracts build`) перед typecheck API/web, иначе типы могут не обновиться.
 - `settings` — широкая таблица с историческими/спящими колонками (`backtestDefault*`, часть `automation_*`). Не используй их без ADR; dormant-таблицы `ai_*`, `bot_backtest_runs` не трогай без отдельного решения.
@@ -31,6 +32,7 @@
 - Allowlist'ы и проверки calldata/selector/recipient/minOut — fail-closed. Не ослабляй security-гейты; любые изменения — через ADR и ревью `platform-security`.
 - Preview Kyber не полли слишком агрессивно (дебаунс 500ms, серверный кэш, интервалы из настроек).
 - `market_quotes` fallback: не затирай периоды CoinGecko null'ами на DEX-тиках.
+- Kyber build идёт с `enableGasEstimation: false` (ADR 0112): не включай обратно — первый ERC-20 sell должен возвращать `APPROVAL_REQUIRED` (точный approve), а gas/симуляцию считает API; нулевой provider `gasUsd` игнорируется в пользу quote.
 
 ## Даты, фронт, общие
 
@@ -38,6 +40,9 @@
 - Stale closures: `phase` в async execute/catch может устареть — читай состояние через refs после await.
 - Никакого `any` в API-слое веба; ответы валидируются Zod-схемами из `@nexter/contracts`. UI-копия русская, идентификаторы/комментарии английские.
 - Drawers/dialogs — общие компоненты с ref-counted scroll lock; новые UI-решения сверяй с существующими примитивами и темами.
+- **UI 2.0/темы (ADR 0115):** Signal (default) и Signal Dark всегда `data-ui="v2"`; Studio — опционально (`UI_V2_ENABLED` kill switch). Классические Light/Dark/Financial удалены; не возвращай их CSS/ветки. Дизайн — только общие примитивы `components/ui/*` и семантические `--nx-*` токены, без самодельных контролов (история — `docs/archive/context-2026-12-26/ui-kit-rules.md`).
+- **Health:** не путай `GET /health` (liveness/readiness, вне `/api/v1`; HTML → 302 `/health/nutrition`) с `/api/v1/health/*` (данные, флаг `HEALTH_ENABLED`, 404 `HEALTH_DISABLED`); `/api/v1/health/status` доступен всегда (auth) и отдаёт owner-local `today`/`timezone`. Даты после owner-local `today` нельзя помечать `done`/`skipped`; привычки не удаляются, только архив; demo-данных нет (каталог рецептов/тренировок — в коде API).
+- **Структура после merge:** token-trade-drawer.tsx и testing-page.tsx временно upstream-монолиты (3907/1114 строк); наш split отложен — перед правкой проверь фактический файл и не жди `token-trade-drawer/*`; `import-page` разбит; `lib/api/*` сохранён; `strategy-params` — в `lib/strategy-params.ts`.
 - XSS/SSRF: Markdown — безопасное подмножество без HTML; ссылки только http/https; прокси иконок — только allowlist CoinGecko; не фетчь произвольные URL.
 - Задачи: повторяющиеся серии — контент/сдвиг/удаление применяются к серии (`applyToSeries`), статус/выполнение — к конкретному вхождению. Не создавай новую задачу до выбора повторения.
 - Vault: E2E-шифрование в браузере (PBKDF2 600k → AES-256-GCM); сервер хранит только ciphertext/соль/обёрнутый ключ. Не логируй и не пытайся расшифровать на сервере.
@@ -47,8 +52,10 @@
 
 ## Тесты, git, окружение
 
-- DB-backed e2e в `apps/api/test` запускаются только при `NEXTER_TEST_DB=1` и локальном/CI Postgres; без флага пропускаются (исторически ~205 skipped). Глобальный setup защищает от запуска по «боевой» БД (host localhost + имя содержит test).
-- E2E Playwright: Chrome channel в CI; не меняй acceptance-тесты, чтобы скрыть регрессию — обновляй только при осознанном изменении продукта.
+- DB-backed e2e в `apps/api/test` запускаются только при `NEXTER_TEST_DB=1` и локальном/CI Postgres; без флага пропускаются. Глобальный setup защищает от запуска по «боевой» БД (host localhost + имя содержит test).
+- E2E Playwright: 30 спеков / 44 теста в `apps/e2e/tests`; Playwright раздаёт собранный `apps/web/dist` — пересобирай `@nexter/web` после правок web/CSS; CI использует `PLAYWRIGHT_CHANNEL=chrome`. Не меняй acceptance-тесты, чтобы скрыть регрессию — обновляй только при осознанном изменении продукта. `ui-v2-stage1.spec.ts` может флейкать в общем прогоне (запускать отдельно); полный `swap.e2e.spec.ts` имеет pre-existing ordering-падение (`links a swap to selected close groups`) — не ослаблять тесты.
 - Windows: CRLF-предупреждения Prettier допустимы; коммиты — LF.
+- После merge 2026-12-27 `pnpm lint` может показывать `max-lines` warning'и по возвращённым upstream-монолитам (`token-trade-drawer.tsx`, `testing-page.tsx`); baseline `51/11/1/42` и self-test 20 проверок не ослаблять и не поднимать молча. Полный прогон на merged-ветке — requires verification.
 - После правок запускай `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`; для документации/команды — `pnpm docs:check`, `pnpm team:check`.
 - Production-действия — только с явного одобрения владельца, с шифрованным бэкапом и зафиксированным rollback-планом. Секреты не печатать в логи/отчёты/скриншоты.
+- `docs/archive/context-2026-12-26/` — upstream-история (HISTORICAL); не цитируй её production-факты как текущие без сверки с Railway/`CURRENT.md`.

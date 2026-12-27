@@ -6,7 +6,7 @@ import { Decimal, amountString, decimal, usdString } from '../../shared/money/de
  * P&L/turnover are deliberately excluded: the portfolio cards describe active
  * deals, not the token's all-time history.
  */
-export function aggregateTokenSummaries(groups: TradeGroupSummary[]): PortfolioTokenSummary[] {
+function aggregateGroups(groups: TradeGroupSummary[]): PortfolioTokenSummary[] {
   const byAsset = new Map<
     string,
     {
@@ -95,4 +95,26 @@ export function aggregateTokenSummaries(groups: TradeGroupSummary[]): PortfolioT
       negativeOrdersCount: entry.negativeOrders,
       remainingAmount: amountString(entry.remainingAmount),
     }));
+}
+
+/** Splits open groups into active and forgotten (hidden from Overview) summaries. */
+export function splitTokenSummaries(groups: TradeGroupSummary[]): {
+  active: PortfolioTokenSummary[];
+  hidden: PortfolioTokenSummary[];
+} {
+  const activeGroups: TradeGroupSummary[] = [];
+  const hiddenGroups: TradeGroupSummary[] = [];
+  for (const group of groups) {
+    if (group.hiddenAt) hiddenGroups.push(group);
+    else activeGroups.push(group);
+  }
+  return {
+    active: aggregateGroups(activeGroups),
+    hidden: aggregateGroups(hiddenGroups),
+  };
+}
+
+/** Active-only summaries (legacy callers and tests). */
+export function aggregateTokenSummaries(groups: TradeGroupSummary[]): PortfolioTokenSummary[] {
+  return aggregateGroups(groups.filter((group) => !group.hiddenAt));
 }

@@ -37,6 +37,7 @@ export const financeAccountSchema = z.object({
   openingDate: dateOnlySchema,
   fxRate: z.string(),
   creditLimit: z.string().nullable(),
+  includeInCapital: z.boolean().default(true),
   sortOrder: z.number().int(),
   archivedAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),
@@ -138,6 +139,7 @@ export const financeAccountUpdateRequestSchema = z
     openingDate: dateOnlySchema.optional(),
     fxRate: rateSchema.optional(),
     creditLimit: moneySchema.nullable().optional(),
+    includeInCapital: z.boolean().optional(),
     sortOrder: z.number().int().min(0).max(10_000).optional(),
     archived: z.boolean().optional(),
   })
@@ -274,12 +276,63 @@ export const financeSummarySchema = z.object({
   incomeBase: z.string(),
   expenseBase: z.string(),
   netBase: z.string(),
+  todayExpenseBase: z.string(),
   assetsBase: z.string(),
   liabilitiesBase: z.string(),
   netWorthBase: z.string(),
   accounts: z.array(financeAccountBalanceSchema),
   categories: z.array(financeCategoryTotalSchema),
   months: z.array(financeMonthTotalSchema),
+});
+
+export const financeStatisticsPresetSchema = z.enum(['day', 'week', 'month', 'ytd', 'year', 'all']);
+
+export const financeStatisticsQuerySchema = z.object({
+  preset: financeStatisticsPresetSchema.default('month'),
+  anchor: dateOnlySchema.optional(),
+});
+
+export const financeStatisticsBucketKindSchema = z.enum(['day', 'month']);
+
+export const financeStatisticsTotalsSchema = z.object({
+  incomeBase: z.string(),
+  expenseBase: z.string(),
+  netBase: z.string(),
+  incomeCount: z.number().int(),
+  expenseCount: z.number().int(),
+});
+
+export const financeStatisticsBucketSchema = financeStatisticsTotalsSchema.extend({
+  key: z.string(),
+  from: dateOnlySchema,
+  to: dateOnlySchema,
+});
+
+export const financeStatisticsMetricsSchema = z.object({
+  days: z.number().int().positive(),
+  avgIncomePerDay: z.string(),
+  avgExpensePerDay: z.string(),
+  activeDays: z.number().int().nonnegative(),
+  largestExpenseBase: z.string(),
+  largestIncomeBase: z.string(),
+  categoriesCount: z.number().int().nonnegative(),
+  averageExpenseBase: z.string(),
+  creditRepaidBase: z.string(),
+});
+
+export const financeStatisticsResponseSchema = z.object({
+  preset: financeStatisticsPresetSchema,
+  bucketKind: financeStatisticsBucketKindSchema,
+  from: dateOnlySchema.nullable(),
+  to: dateOnlySchema.nullable(),
+  previousFrom: dateOnlySchema.nullable(),
+  previousTo: dateOnlySchema.nullable(),
+  totals: financeStatisticsTotalsSchema,
+  previous: financeStatisticsTotalsSchema.nullable(),
+  buckets: z.array(financeStatisticsBucketSchema),
+  expenseCategories: z.array(financeCategoryTotalSchema),
+  incomeCategories: z.array(financeCategoryTotalSchema),
+  metrics: financeStatisticsMetricsSchema,
 });
 
 export const financeAccountsResponseSchema = z.object({
@@ -350,6 +403,13 @@ export type FinanceAccountBalance = z.infer<typeof financeAccountBalanceSchema>;
 export type FinanceCategoryTotal = z.infer<typeof financeCategoryTotalSchema>;
 export type FinanceMonthTotal = z.infer<typeof financeMonthTotalSchema>;
 export type FinanceSummary = z.infer<typeof financeSummarySchema>;
+export type FinanceStatisticsPreset = z.infer<typeof financeStatisticsPresetSchema>;
+export type FinanceStatisticsQuery = z.infer<typeof financeStatisticsQuerySchema>;
+export type FinanceStatisticsBucketKind = z.infer<typeof financeStatisticsBucketKindSchema>;
+export type FinanceStatisticsTotals = z.infer<typeof financeStatisticsTotalsSchema>;
+export type FinanceStatisticsBucket = z.infer<typeof financeStatisticsBucketSchema>;
+export type FinanceStatisticsMetrics = z.infer<typeof financeStatisticsMetricsSchema>;
+export type FinanceStatisticsResponse = z.infer<typeof financeStatisticsResponseSchema>;
 export type FinanceAccountsResponse = z.infer<typeof financeAccountsResponseSchema>;
 export type FinanceCategoriesResponse = z.infer<typeof financeCategoriesResponseSchema>;
 export type FinanceTransactionsResponse = z.infer<typeof financeTransactionsResponseSchema>;

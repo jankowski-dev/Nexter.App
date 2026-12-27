@@ -2,7 +2,7 @@
 
 > Сгенерировано `pnpm docs:index`. Правила и шаблон — `docs/adr/README.md` и `agents/templates/adr.md`.
 
-Всего ADR: 110.
+Всего ADR: 114.
 
 | ADR | Название | Статус |
 |---|---|---|
@@ -116,3 +116,7 @@
 | [0109](0109-trade-drawer-compact-fields-and-amount-rounding.md) | Trade drawer field layout and token-amount rounding | accepted |
 | [0110](0110-overview-inline-token-orders.md) | Inline token expansion in Crypto Overview | accepted |
 | [0111](0111-kyber-nomiswap-source-receiver.md) | Exclude Nomiswap stable routes with pool source receivers | accepted |
+| [0112](0112-kyber-build-without-provider-gas-estimation.md) | Kyber route build without provider gas estimation | — |
+| [0113](0113-overview-visibility-and-capital-accounts.md) | Overview position visibility and capital account selection | — |
+| [0114](0114-health-section.md) | Health section data backend (Airy Signal «Здоровье») | — |
+| [0115](0115-signal-theme.md) | 0115 — Signal as the primary theme (Studio kept, legacy themes removed) | — |

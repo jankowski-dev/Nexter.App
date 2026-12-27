@@ -50,9 +50,9 @@ export function DashboardPreview() {
         <Metric label="Позиции" value={formatUsd(dashboard.data.positionsValueUsd)} />
         <Metric label="Капитал" value={formatUsd(dashboard.data.equityUsd)} />
         <Metric label="Чистые пополнения" value={formatUsd(dashboard.data.netDepositsUsd)} />
-        <Metric label="Реализованный P&L" value={formatUsd(dashboard.data.realizedPnlUsd)} />
-        <Metric label="Нереализованный P&L" value={formatUsd(dashboard.data.unrealizedPnlUsd)} />
-        <Metric label="Итого P&L" value={formatUsd(dashboard.data.totalPnlUsd)} />
+        <Metric label="Реализованный PL" value={formatUsd(dashboard.data.realizedPnlUsd)} />
+        <Metric label="Нереализованный PL" value={formatUsd(dashboard.data.unrealizedPnlUsd)} />
+        <Metric label="Итого PL" value={formatUsd(dashboard.data.totalPnlUsd)} />
         <Metric
           label="Без цен"
           value={countFormatter.format(dashboard.data.missingPrices.length)}

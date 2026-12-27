@@ -90,7 +90,7 @@ export function Select({
     return (
       <select
         className={cn(
-          'h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm text-zinc-900',
+          'ui-select-native h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm text-zinc-900',
           className,
         )}
         multiple
@@ -102,11 +102,11 @@ export function Select({
   }
 
   return (
-    <div ref={rootRef} className={cn('relative h-10 w-full', className)} style={style}>
+    <div ref={rootRef} className={cn('ui-select relative h-10 w-full', className)} style={style}>
       <div
         aria-hidden="true"
         className={cn(
-          'pointer-events-none flex h-full w-full items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-white px-3 text-sm text-zinc-900',
+          'ui-select-trigger pointer-events-none flex h-full w-full items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-white px-3 text-sm text-zinc-900',
           props.disabled && 'opacity-60',
           open && 'border-emerald-500 ring-4 ring-emerald-500/10',
         )}
@@ -118,7 +118,7 @@ export function Select({
             <span className="block truncate">{selected?.label ?? '—'}</span>
           )}
         </span>
-        <span className="shrink-0 text-xs text-zinc-500">▾</span>
+        <span className="ui-select-chevron shrink-0 text-xs text-zinc-500">▾</span>
       </div>
 
       <select
@@ -140,7 +140,7 @@ export function Select({
 
       {open ? (
         <div
-          className="absolute left-0 top-full z-30 mt-1 max-h-64 w-max min-w-full max-w-[240px] overflow-y-auto rounded-xl border border-zinc-200 bg-white p-1 shadow-xl"
+          className="ui-select-menu absolute left-0 top-full z-30 mt-1 max-h-64 w-max min-w-full max-w-[240px] overflow-y-auto rounded-xl border border-zinc-200 bg-white p-1 shadow-xl"
           role="listbox"
         >
           {options.map((option) => {
@@ -153,7 +153,7 @@ export function Select({
                 aria-selected={active}
                 disabled={option.disabled}
                 className={cn(
-                  'flex w-full items-center justify-between gap-1.5 rounded-lg px-1.5 py-1.5 text-left text-sm transition',
+                  'ui-select-option flex w-full items-center justify-between gap-1.5 rounded-lg px-1.5 py-1.5 text-left text-sm transition',
                   active
                     ? 'bg-emerald-50 font-medium text-emerald-900'
                     : 'text-zinc-800 hover:bg-zinc-50',
@@ -168,7 +168,9 @@ export function Select({
                 <span className="min-w-0 flex-1 break-words">
                   {renderOption ? renderOption(option) : option.label}
                 </span>
-                {active ? <span className="ml-2 shrink-0 text-emerald-700">✓</span> : null}
+                {active ? (
+                  <span className="ui-select-check ml-2 shrink-0 text-emerald-700">✓</span>
+                ) : null}
               </button>
             );
           })}

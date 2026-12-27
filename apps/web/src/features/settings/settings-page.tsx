@@ -34,19 +34,21 @@ function SettingsNavCard({
   const styles = settingsTones[tone];
   return (
     <Link to={to} className="block">
-      <Card className={`h-full p-4 transition-colors ${styles.card}`}>
+      <Card className={`ui2-settings-card h-full p-4 transition-colors ${styles.card}`}>
         <div className="flex items-start gap-3">
           <span
-            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${styles.icon}`}
+            className={`ui2-settings-icon inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${styles.icon}`}
           >
             <NavIcon name={icon} className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <div className="font-medium text-zinc-900">{title}</div>
-            <p className="mt-1 text-xs leading-5 text-zinc-500">{description}</p>
+            <div className="ui2-settings-title font-medium text-zinc-900">{title}</div>
+            <p className="ui2-settings-desc mt-1 text-xs leading-5 text-zinc-500">{description}</p>
           </div>
         </div>
-        <div className="mt-3 flex justify-end text-[11px] text-zinc-400">Открыть →</div>
+        <div className="ui2-settings-open mt-3 flex justify-end text-[11px] text-zinc-400">
+          Открыть →
+        </div>
       </Card>
     </Link>
   );
@@ -65,7 +67,7 @@ export function SettingsPage() {
           to="/settings/general"
           title="Общие настройки"
           description="Базовая валюта, FIFO, часовой пояс и газ."
-          icon="sliders"
+          icon="settings"
           tone="emerald"
         />
         <SettingsNavCard
@@ -78,7 +80,7 @@ export function SettingsPage() {
         <SettingsNavCard
           to="/settings/viber"
           title="ViberBot"
-          description="Сделки, P&L, остановки роботов и периодичность."
+          description="Сделки, PL, остановки роботов и периодичность."
           icon="notifications"
           tone="violet"
         />
@@ -128,7 +130,7 @@ export function SettingsPage() {
           to="/settings/strategies"
           title="Стратегии"
           description="Справочник встроенных алгоритмов: описание, гайд и риски."
-          icon="sliders"
+          icon="settings"
           tone="violet"
         />
         <SettingsNavCard
@@ -149,7 +151,7 @@ export function SettingsPage() {
           to="/settings/interface"
           title="Интерфейс и поведение"
           description="Тема, автоблокировка, сеть и интервалы обновления."
-          icon="sliders"
+          icon="settings"
           tone="sky"
         />
         <SettingsNavCard

@@ -8,8 +8,9 @@ const LINK_BSC_CONTRACT = '0xf8a0bf9cf54bb92f17374d9e9a321e6a111a51bd';
 
 async function selectGroupTab(page: Page, name: string): Promise<void> {
   await page
-    .getByRole('tablist', { name: 'Группы токенов' })
-    .getByRole('tab', { name: new RegExp(`^${name}`) })
+    .locator('.fa-pill')
+    .filter({ hasText: new RegExp(`^${name}`) })
+    .first()
     .click();
 }
 
@@ -40,7 +41,7 @@ test('adds one token to two groups from the contract search', async ({ page }) =
   const email = `playwright-token-groups-${Date.now()}@example.com`;
 
   await page.goto('/setup');
-  await page.getByLabel('Setup token').fill(setupToken);
+  await page.getByLabel('Токен настройки').fill(setupToken);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Пароль (минимум 12 символов)').fill(password);
   await page.getByLabel('Повторите пароль').fill(password);
@@ -103,9 +104,18 @@ test('adds one token to two groups from the contract search', async ({ page }) =
 
   const tokenBlock = page.getByTestId('token-block-LINK');
   await expect(tokenBlock).toBeVisible();
-  const groupTabs = page.getByRole('tablist', { name: 'Группы токенов' });
-  await expect(groupTabs.getByRole('tab', { name: /^Избранное/ })).toBeVisible();
-  await expect(groupTabs.getByRole('tab', { name: /^Роботы/ })).toBeVisible();
+  await expect(
+    page
+      .locator('.fa-pill')
+      .filter({ hasText: /^Избранное/ })
+      .first(),
+  ).toBeVisible();
+  await expect(
+    page
+      .locator('.fa-pill')
+      .filter({ hasText: /^Роботы/ })
+      .first(),
+  ).toBeVisible();
 
   await selectGroupTab(page, 'Избранное');
   await expect(tokenBlock).toBeVisible();

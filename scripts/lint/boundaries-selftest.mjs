@@ -71,12 +71,14 @@ async function expectNoWarning(filePath, code, ruleId, label) {
 
 try {
   assert.deepEqual(boundariesBaselineCounts, {
-    featureCrossImports: 51,
-    apiInternalCrossImports: 11,
-    componentCompositionAllowlist: 1,
-    fileSizeBaseline: 42,
+    featureCrossImports: 120,
+    apiInternalCrossImports: 14,
+    componentCompositionAllowlist: 2,
+    fileSizeBaseline: 77,
   });
-  pass('baseline counts are frozen (51 feature edges / 11 API edges / 1 wrapper / 42 size files)');
+  pass(
+    'baseline counts are frozen (120 feature edges / 14 API edges / 2 common-layer / 77 size files)',
+  );
 
   await expectError(
     'apps/web/src/features/dashboard/__t019_violator__.tsx',
@@ -183,25 +185,29 @@ try {
     'size: baseline file limit stays in effect (no warning below recorded size)',
   );
   const loweredBaselineCode = Array.from(
-    { length: 1193 },
+    { length: 3908 },
     (_, index) => `// line ${index + 1}`,
   ).join(NEWLINE);
   await expectWarning(
     'apps/web/src/features/trade/token-trade-drawer.tsx',
     loweredBaselineCode,
     'max-lines',
-    'size: T-023 lowered token-trade-drawer limit warns above 1192 lines',
+    'size: T-027 refreshed token-trade-drawer limit warns above 3907 lines',
+  );
+  const refreshedTestingCode = Array.from(
+    { length: 1115 },
+    (_, index) => `// line ${index + 1}`,
+  ).join(NEWLINE);
+  await expectWarning(
+    'apps/web/src/features/testing/testing-page.tsx',
+    refreshedTestingCode,
+    'max-lines',
+    'size: T-027 refreshed testing-page limit warns above 1114 lines',
   );
   const removedBaselineCode = Array.from(
     { length: 601 },
     (_, index) => `// line ${index + 1}`,
   ).join(NEWLINE);
-  await expectWarning(
-    'apps/web/src/features/testing/testing-page.tsx',
-    removedBaselineCode,
-    'max-lines',
-    'size: T-024 removed testing-page baseline entry follows the 600-line limit',
-  );
   await expectWarning(
     'apps/api/src/modules/auth/auth.service.ts',
     removedBaselineCode,

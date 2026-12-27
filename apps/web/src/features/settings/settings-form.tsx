@@ -16,7 +16,7 @@ export function SettingsPageShell({
   children: ReactNode;
 }) {
   return (
-    <div className="space-y-6">
+    <div className="sig-settings-page space-y-6">
       <PageHeader title={title} subtitle={description} />
       {children}
     </div>

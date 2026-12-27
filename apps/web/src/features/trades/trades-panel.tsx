@@ -1,12 +1,14 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
+import { ChevronRightIcon } from '@/components/ui/icons';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { LiveValue } from '@/components/ui/live-value';
 import { PriceFreshness } from '@/components/ui/price-freshness';
 import { TokenIcon } from '@/components/token-icon';
 import { fetchTradeGroups } from '@/lib/api';
+import { useSignalDesign } from '@/lib/design';
 import { toRussianError } from '@/lib/error-messages';
 import {
   formatDate,
@@ -19,7 +21,7 @@ import {
 } from '@/lib/format';
 import { Decimal } from 'decimal.js';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import type { TradeGroupSummary, TradeGroupView } from '@nexter/contracts';
 
 const viewLabels: Record<TradeGroupView, string> = {
@@ -54,18 +56,20 @@ function TradeMetric({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function TradeGroupBlock({
+function TradeGroupBlockComponent({
   group,
   logos,
   onOpen,
   showStatus = false,
   showClosedDate = false,
+  live = true,
 }: {
   group: TradeGroupSummary;
   logos: Map<string, string | null>;
   onOpen: (group: TradeGroupSummary) => void;
   showStatus?: boolean;
   showClosedDate?: boolean;
+  live?: boolean;
 }) {
   const remaining = new Decimal(group.remainingAmount);
   const initial = new Decimal(group.initialAmount);
@@ -76,13 +80,90 @@ export function TradeGroupBlock({
       : '—';
   const investedUsd = group.status === 'closed' ? group.buyUsd : group.remainingCostBasisUsd;
   const returnDisplay = group.returnPct ? formatPct(group.returnPct) : '—';
+  const pnlDisplay = formatSignedUsd(group.totalPnlUsd);
+  const signal = useSignalDesign();
+  const closed = group.status === 'closed';
+  const totalPnlNumber = Number(group.totalPnlUsd ?? 0);
+
+  if (signal) {
+    return (
+      <button
+        type="button"
+        onClick={() => onOpen(group)}
+        aria-label={`Открыть сделку ${group.asset.symbol}`}
+        className="ui2-trade-row st-order-row"
+      >
+        <span className="st-order-id">
+          <TokenIcon
+            logoUrl={group.asset.logoUrl ?? logos.get(group.asset.id) ?? null}
+            symbol={group.asset.symbol}
+            className="h-9 w-9 shrink-0 text-[10px]"
+          />
+          <span className="st-order-copy">
+            <span className="st-order-title-line">
+              <b>{group.asset.symbol}</b>
+              <span className="st-order-kind">
+                · {closed ? 'закрытая группа' : 'активный ордер'}
+              </span>
+              <Badge
+                tone={
+                  closed
+                    ? totalPnlNumber > 0
+                      ? 'success'
+                      : totalPnlNumber < 0
+                        ? 'danger'
+                        : 'neutral'
+                    : 'info'
+                }
+              >
+                {closed ? (totalPnlNumber >= 0 ? 'Прибыльная' : 'Убыточная') : 'Открыт'}
+              </Badge>
+            </span>
+            <span className="st-order-sub">
+              {group.asset.name} · открыта {formatDate(group.openedAt)}
+              {closed && group.closedAt ? ` · закрыта ${formatDate(group.closedAt)}` : ''} ·{' '}
+              {group.holdingDays} дн.
+            </span>
+            {group.stopLossPct || group.takeProfitPct ? (
+              <span className="st-order-protect">
+                SL {group.stopLossPct ? `${group.stopLossPct}%` : '—'} · TP{' '}
+                {group.takeProfitPct ? `${group.takeProfitPct}%` : '—'}
+              </span>
+            ) : null}
+          </span>
+        </span>
+
+        <span className="st-order-metric">
+          <small>Инвестировано</small>
+          <b>{formatUsd(investedUsd)}</b>
+        </span>
+        <span className="st-order-metric">
+          <small>Средний курс</small>
+          <b>{averagePrice}</b>
+        </span>
+        <span className="st-order-metric st-order-metric--extra">
+          <small>{closed ? 'Выручка' : 'Дней'}</small>
+          <b>{closed ? formatUsd(group.sellUsd) : group.holdingDays}</b>
+        </span>
+        <span className="st-order-pl">
+          <small>PL</small>
+          <b className={pnlTone(group.totalPnlUsd)}>{pnlDisplay}</b>
+          <em className={pnlTone(group.returnPct)}>{returnDisplay}</em>
+        </span>
+        <span className="st-order-action">
+          <span className="st-order-details">Детали</span>
+          <ChevronRightIcon className="h-4 w-4" />
+        </span>
+      </button>
+    );
+  }
 
   return (
     <button
       type="button"
       onClick={() => onOpen(group)}
       aria-label={`Открыть сделку ${group.asset.symbol}`}
-      className="block w-full rounded-xl border border-zinc-200 p-3.5 text-left transition-colors hover:border-emerald-300 hover:bg-emerald-50/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
+      className="ui2-trade-row block w-full rounded-xl border border-zinc-200 p-3.5 text-left transition-colors hover:border-emerald-300 hover:bg-emerald-50/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
     >
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 xl:flex-nowrap">
         <div className="flex w-full min-w-[150px] max-w-[220px] items-center gap-2.5 sm:w-[250px] sm:max-w-none sm:shrink-0">
@@ -121,9 +202,7 @@ export function TradeGroupBlock({
               group.totalPnlUsd,
             )}`}
           >
-            <LiveValue value={formatSignedUsd(group.totalPnlUsd)}>
-              {formatSignedUsd(group.totalPnlUsd)}
-            </LiveValue>
+            {live ? <LiveValue value={pnlDisplay}>{pnlDisplay}</LiveValue> : pnlDisplay}
           </div>
         </div>
 
@@ -137,7 +216,7 @@ export function TradeGroupBlock({
         <div className="min-w-[95px]">
           <div className="text-[10px] text-zinc-500">Доходность</div>
           <div className={`mt-0.5 font-mono text-sm font-semibold ${pnlTone(group.returnPct)}`}>
-            <LiveValue value={returnDisplay}>{returnDisplay}</LiveValue>
+            {live ? <LiveValue value={returnDisplay}>{returnDisplay}</LiveValue> : returnDisplay}
           </div>
         </div>
 
@@ -169,6 +248,8 @@ export function TradeGroupBlock({
     </button>
   );
 }
+
+export const TradeGroupBlock = memo(TradeGroupBlockComponent);
 
 export function TradesPanel({
   onOpenGroup,

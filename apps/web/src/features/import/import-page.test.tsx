@@ -224,11 +224,11 @@ describe('ImportSummarySections markup', () => {
     for (const label of [
       'Активная себестоимость',
       'Стоимость позиций',
-      'Нереализованный P&amp;L',
+      'Нереализованный PL',
       'Капитал',
       'Кэш',
-      'Реализованный P&amp;L',
-      'Итого P&amp;L',
+      'Реализованный PL',
+      'Итого PL',
       'Без цен',
     ]) {
       expect(html).toContain(label);

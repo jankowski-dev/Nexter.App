@@ -8,6 +8,7 @@ import {
   financeImportSchema,
   financeImportsResponseSchema,
   financeJournalResponseSchema,
+  financeStatisticsResponseSchema,
   financeSummarySchema,
   financeTransactionSchema,
   financeTransactionsResponseSchema,
@@ -30,6 +31,8 @@ import {
   type FinanceImportsResponse,
   type FinanceJournalResponse,
   type FinanceListQuery,
+  type FinanceStatisticsPreset,
+  type FinanceStatisticsResponse,
   type FinanceSummary,
   type FinanceTransaction,
   type FinanceTransactionCreateRequest,
@@ -52,6 +55,17 @@ export async function fetchFinanceSummary(
   } = {},
 ): Promise<FinanceSummary> {
   return apiFetch(`/api/v1/finance/summary${queryString(params)}`, {}, financeSummarySchema);
+}
+
+export async function fetchFinanceStatistics(params: {
+  preset: FinanceStatisticsPreset;
+  anchor?: string;
+}): Promise<FinanceStatisticsResponse> {
+  return apiFetch(
+    `/api/v1/finance/statistics${queryString(params)}`,
+    {},
+    financeStatisticsResponseSchema,
+  );
 }
 
 export async function fetchFinanceAccounts(): Promise<FinanceAccountsResponse> {

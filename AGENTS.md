@@ -1,32 +1,35 @@
 # Nexter — Agent Guide
 
-Рабочий контракт AI-агента в этом репозитории. Читай перед любой задачей.
-Правила команды — `agents/PROTOCOL.md`; актуальное состояние — `docs/state/CURRENT.md`;
-карта входа — `docs/START_HERE.md`; каталог документов — `docs/INDEX.md`.
+Рабочий контракт AI-агента в репозитории; читай перед любой задачей. Правила команды — `agents/PROTOCOL.md`;
+актуальное состояние — `docs/state/CURRENT.md`; вход — `docs/START_HERE.md`; каталог — `docs/INDEX.md`.
 
-> **«Создай новую команду» / bootstrap team / `/team-bootstrap`:** немедленно прочитай
-> `agents/BOOTSTRAP.md` и выполни его шаги. Каталог `agents/` — переносимая система правил команды
-> (роли, протокол, шаблоны, bootstrap). Адаптеры `.opencode/agents/*` и `.opencode/commands/team-*`
-> генерируются из `agents/` командой `pnpm team:sync`; не редактируй их вручную.
+> **«Создай новую команду» / bootstrap team / `/team-bootstrap`:** прочитай `agents/BOOTSTRAP.md` и выполни шаги.
+> `agents/` — канон Team OS (роли, протокол, шаблоны); `.opencode/agents/*` и `.opencode/commands/team-*`
+> генерируются `pnpm team:sync`; не редактируй вручную.
 
 ## Что это
 
 Приватное **однопользовательское** приложение личных финансов: крипто-ledger и FIFO-лоты,
-некастодиальные DEX-свопы (BSC первый, Ethereum второй; WalletConnect/Tangem), портфель/токены/ордера/журнал,
-бумажные торговые роботы, независимая бумажная Песочница (пресеты + исторические прогоны),
-личные финансы BYN с курсами НБРБ, задачи/заметки/привычки/сейф/файлы, DeepSeek-настройки и Viber-аудиозаметки.
+некастодиальные DEX-свопы (BSC первый, Ethereum второй; WalletConnect/Tangem), портфель/токены/ордера/журнал/статистика,
+бумажные торговые роботы, независимая бумажная Песочница (Sandbox V2: пресеты + исторические прогоны),
+личные финансы BYN (счета, капитал-аккаунты, статистика) с курсами НБРБ, задачи/заметки/привычки/сейф/файлы,
+уведомления/Viber-аудиозаметки, DeepSeek-настройки, Health-раздел «Здоровье» (`/health/nutrition`; флаг `HEALTH_ENABLED`, ADR 0114).
 UI на русском; первичная навигация и заголовки разделов — на английском; базовая крипто-валюта — USD.
+Темы (ADR 0115): Signal (по умолчанию), Signal Dark, Studio; классические Light/Dark/Financial удалены.
+UI 2.0: Signal всегда UI 2.0; Studio — опционально (kill switch `UI_V2_ENABLED`). Дизайн — только общие примитивы
+`apps/web/src/components/ui/*` и семантические `--nx-*` токены, без самодельных контролов
+(историческая справка — `docs/archive/context-2026-12-26/ui-kit-rules.md`).
 Стек: pnpm-монорепо, NestJS 11 + Fastify, PostgreSQL 17 + Drizzle, React 19 + Vite + TanStack, TypeScript strict.
 
-- Один deployable-сервис `@nexter/api` (Railway) + PostgreSQL; он же раздаёт SPA. Отдельного worker-процесса нет: фоновые задачи идут in-process под advisory locks.
+- Один deployable-сервис `@nexter/api` (Railway) + PostgreSQL; раздаёт SPA. Отдельного worker нет: фоновые задачи — in-process под advisory locks.
 - Удалённые модули (ADR 0090/0098): `ИИ-торговля`, бэктест ботов, live-режим Песочницы и Stage 3. Не воссоздавать; таблицы `ai_*`, `bot_backtest_runs` и спящие колонки `backtestDefault*` не трогать без ADR/бэкапа.
 
 ## Порядок чтения
 
-- `AGENTS.md` (этот файл) → `docs/START_HERE.md` → `docs/state/CURRENT.md`.
-- Далее: `docs/reference/ARCHITECTURE.md` → `docs/agent/PITFALLS.md` → `apps/api/AGENTS.md` / `apps/web/AGENTS.md`.
-- Методика ведения документации — `docs/DOCS_SYSTEM.md`; контекст/границы — `docs/agent/CONTEXT_MANIFEST.md`; нештатные ситуации — `docs/runbooks/README.md`.
-- Для работы в команде: `agents/PROTOCOL.md`, своя роль в `agents/roles/`, task-карточка в `docs/state/tasks/`.
+- `AGENTS.md` → `docs/START_HERE.md` → `docs/state/CURRENT.md` → `docs/reference/ARCHITECTURE.md` → `docs/agent/PITFALLS.md` → `apps/{api,web}/AGENTS.md`.
+- Методика — `docs/DOCS_SYSTEM.md`; контекст/границы — `docs/agent/CONTEXT_MANIFEST.md`; нештатные ситуации — `docs/runbooks/README.md`.
+- Upstream-контекст `docs/context/` перенесён в `docs/archive/context-2026-12-26/` (HISTORICAL); активная правда — `docs/state/CURRENT.md`, `docs/reference/*`, ADR.
+- Команда: `agents/PROTOCOL.md`, своя роль в `agents/roles/`, карточка в `docs/state/tasks/`.
 
 ## Непреложные правила
 
@@ -54,72 +57,63 @@ UI на русском; первичная навигация и заголов�
 ## Структура репозитория
 
 ```text
-apps/api                NestJS/Fastify API + раздача SPA; 23 модуля в src/modules
-apps/web                React 19 + TanStack Router/Query + Tailwind; features/*
-apps/e2e                Playwright acceptance tests
-packages/contracts      общие Zod-схемы и типы API/web
-packages/db             Drizzle-схема, миграции, backup/restore/provision скрипты
+apps/api                NestJS/Fastify API + раздача SPA; 24 модуля в src/modules (health + health-data)
+apps/web                React 19 + Vite + TanStack; 24 feature-каталога, темы Signal/Signal Dark/Studio
+apps/e2e                Playwright acceptance tests (30 спеков, ~44 теста)
+packages/contracts      общие Zod-схемы и типы API/web (доменные подпапки)
+packages/db             Drizzle-схема (16 доменных файлов, 87 таблиц), 68 миграций, backup/restore/provision
 packages/config         корневой env-лоадер
 packages/strategies     реестр 14 стратегий (Zod-параметры)
 packages/sandbox-core   независимый paper-движок (без импортов apps/*/AI/trading-bots)
 agents/                 Team OS: роли, протокол, bootstrap, шаблоны команд (канон)
 .opencode/              адаптеры OpenCode (генерируются из agents/)
-docs/                   START_HERE, state, journal, project, adr, runbooks, agent, archive, superpowers
+docs/                   START_HERE, state, journal, reference, runbooks, agent, adr, work, archive (история)
 ```
 
 ## Команды
 
-Используй `npx pnpm@10.20.0`, если pnpm не установлен глобально.
+Используй `npx pnpm@10.20.0`, если pnpm не установлен глобально (`PNPM="npx pnpm@10.20.0"`).
 
 ```bash
-npx pnpm@10.20.0 install
-npx pnpm@10.20.0 dev                 # build:packages + dev всех пакетов
-npx pnpm@10.20.0 build
-npx pnpm@10.20.0 typecheck
-npx pnpm@10.20.0 lint
-npx pnpm@10.20.0 test
-npx pnpm@10.20.0 format:check
-npx pnpm@10.20.0 db:generate
-npx pnpm@10.20.0 db:migrate
-npx pnpm@10.20.0 team:sync && npx pnpm@10.20.0 team:check
-npx pnpm@10.20.0 docs:index && npx pnpm@10.20.0 docs:check
+$PNPM install
+$PNPM dev                 # build:packages + dev всех пакетов
+$PNPM build
+$PNPM typecheck
+$PNPM lint
+$PNPM test
+$PNPM format:check
+$PNPM db:generate
+$PNPM db:migrate
+$PNPM team:sync && $PNPM team:check
+$PNPM docs:index && $PNPM docs:check
 ```
 
-DB-backed e2e в `apps/api/test` требуют `NEXTER_TEST_DB=1`, `DATABASE_URL`, `SETUP_TOKEN`, `AUTH_ENCRYPTION_KEY` и локальный/CI Postgres; без флага они пропускаются. После правок `packages/contracts` собирай пакет перед typecheck API/web (`pnpm build:packages`).
+DB-backed e2e в `apps/api/test` требуют `NEXTER_TEST_DB=1`, `DATABASE_URL`, `SETUP_TOKEN`, `AUTH_ENCRYPTION_KEY` и локальный/CI Postgres; без флага они пропускаются. Playwright (`apps/e2e`) требует собранный `apps/web/dist`; после правок `packages/contracts` собирай пакет перед typecheck API/web (`pnpm build:packages`).
 
 ## Конвенции
 
 - TypeScript strict; English identifiers/comments; Russian UI copy; английские primary nav/секции.
-- Zod для валидации входов/выходов; контракты — в `@nexter/contracts` (pair with `apiFetch`), без `any` в API-слое фронта.
-- Drizzle напрямую, без репозиториев сверх существующих сервисов; деньги — decimal.
-- Небольшие сфокусированные изменения; один worktree/ветка на задачу (`feat/T-###-slug`, `fix/...`, `docs/...`).
-- Drawers/dialogs — общие компоненты с ref-counted scroll lock; длинные журналы — 20 строк + `Ещё`.
-- Фоновые сервисы — `setInterval` + advisory locks; не добавляй отдельный worker без ADR.
+- Zod — входы/выходы; контракты в `@nexter/contracts` (pair with `apiFetch`), без `any` в API-слое фронта; Drizzle напрямую; деньги — decimal.
+- Малые сфокусированные изменения; один worktree/ветка на задачу (`feat/T-###-slug`, `fix/...`, `docs/...`).
+- Drawers/dialogs — общие компоненты с ref-counted scroll lock; длинные журналы — 20 строк + `Ещё`; фоновые сервисы — `setInterval` + advisory locks (отдельный worker — только по ADR).
 
 ## Работа команды и завершение задач
 
-- Роли, RACI, статусы, SLA и watchdog — `agents/PROTOCOL.md`. Доска — `docs/state/BOARD.md`, карточки — `docs/state/tasks/T-###-*.md`, отчёты — `docs/state/handoffs/`.
-- **Никакого «тихого завершения»:** работа не завершена, пока нет handoff-файла, обновлённого BOARD и структурированного сообщения Lead (`[T-###][DONE|BLOCKED|NEEDS_DECISION]`). Только Team Lead переводит задачу в `done`.
-- Параллельная работа — только после фиксации контрактов; один файл в единицу времени редактирует один агент.
+- Роли, RACI, статусы, SLA, watchdog — `agents/PROTOCOL.md`; доска — `docs/state/BOARD.md`, карточки — `docs/state/tasks/T-###-*.md`, отчёты — `docs/state/handoffs/`.
+- **Никакого «тихого завершения»:** работа не завершена без handoff-файла, обновлённого BOARD и сообщения Lead (`[T-###][DONE|BLOCKED|NEEDS_DECISION]`). Только Lead переводит задачу в `done`. Параллельная работа — после фиксации контрактов; один файл в единицу времени — один агент.
 
 ## Документация: где что писать
 
 - **Актуальное состояние** — `docs/state/CURRENT.md` (единственный срез; обновляется при релизах/значимых изменениях; без хронологии деплоев).
-- **История/evidence** — `docs/journal/YYYY-MM.md` (короткие записи по шаблону `agents/templates/journal-entry.md`).
-- **Архитектурные «почему»** — ADR в `docs/adr/` (шаблон `agents/templates/adr.md`; индекс — `docs/adr/INDEX.md`).
-- **Требования/планы** — новые активные: `docs/work/specs/` и `docs/work/plans/` (frontmatter со статусом); после завершения/отмены — в `docs/archive/work/`; старые (до 2026-12-26) — `docs/archive/superpowers/`.
-- **Эксплуатация** — `docs/runbooks/*`, `docs/reference/OPERATIONS.md`.
-- **Каталог** — `docs/INDEX.md` (курируемый); `docs/INDEX.generated.md` генерируется `pnpm docs:index`.
-- **Команда** — `agents/**` (канон); после правок ролей/команд — `pnpm team:sync`.
-- **Архив** — `docs/archive/` (вся история: `decisions.md`, `agent-guide-2026-11.md`, `reviews/`, `specs-v1/`, `superpowers/`, `work/` и др. — не актуальная правда). Ничего не удаляй безвозвратно — переноси в архив с пометкой.
-- Перед завершением задачи с изменениями документации/команды: `pnpm docs:check && pnpm team:check`.
+- **История/evidence** — `docs/journal/YYYY-MM.md` (шаблон `agents/templates/journal-entry.md`); **ADR** — `docs/adr/` (`agents/templates/adr.md`, индекс `docs/adr/INDEX.md`).
+- **Требования/планы** — активные: `docs/work/{specs,plans}/` (frontmatter со статусом) → после завершения/отмены в `docs/archive/work/`; старые и upstream-планы/спеки (2026-12-14…26) — `docs/archive/superpowers/`.
+- **Эксплуатация** — `docs/runbooks/*`, `docs/reference/OPERATIONS.md`; **каталог** — `docs/INDEX.md` (курируемый), `docs/INDEX.generated.md` (`pnpm docs:index`); **команда** — `agents/**` (+ `pnpm team:sync`).
+- **Архив** — `docs/archive/` (`decisions.md`, `agent-guide-2026-11.md`, `reviews/`, `specs-v1/`, `superpowers/`, `work/`, `context-2026-12-26/` и др. — не актуальная правда). Ничего не удаляй безвозвратно — переноси в архив с пометкой. Перед завершением docs-задачи: `pnpm docs:check && pnpm team:check`.
 
 ## Definition of Done
 
-- Acceptance criteria задачи выполнены; scope соблюдён.
-- Unit/integration/E2E тесты добавлены/обновлены и проходят.
-- `format:check`, `lint`, `typecheck`, `test`, `build` проходят (или зафиксировано, почему проверка не запускалась).
-- Миграция (если есть) проверена, есть ADR и план backup/restore/rollback.
-- Аудит мутаций написан; ошибки обработаны; UI-копия русская; секретов нет.
-- `docs/state/CURRENT.md` (если изменилось текущее состояние), запись в `docs/journal/YYYY-MM.md`, ADR/spec-статус, runbook обновлены; handoff + BOARD + отчёт Lead сформированы.
-- Для swap/vault/import/bot/sandbox — ревью `platform-security`; feature flag и rollback-план где применимо; Stage 3 остаётся удалённым (ADR 0098).
+- Acceptance criteria выполнены; scope соблюдён; тесты добавлены/обновлены и проходят.
+- `format:check`, `lint`, `typecheck`, `test`, `build` проходят (или зафиксировано, почему не запускались).
+- Миграция (если есть) проверена, есть ADR и план backup/restore/rollback; аудит мутаций написан; ошибки обработаны; UI-копия русская; секретов нет.
+- `docs/state/CURRENT.md`, запись в `docs/journal/YYYY-MM.md`, ADR/spec-статус, runbook обновлены; handoff + BOARD + отчёт Lead сформированы.
+- Для swap/vault/import/bot/sandbox — ревью `platform-security`; feature flag и rollback-план где применимо; Stage 3 удалён (ADR 0098).

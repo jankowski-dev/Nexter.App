@@ -109,6 +109,13 @@ describe('sandbox replay form', () => {
     expect(payload.strategyParams).toEqual({ fastPeriod: 8, slowPeriod: 30 });
   });
 
+  it('links the replay to its preset when the wizard was prefilled from a preset', () => {
+    const presetId = '11111111-1111-4111-8111-111111111111';
+    const linked = sandboxReplayCreatePayload(values(), { presetId });
+    expect(linked.presetId).toBe(presetId);
+    expect(sandboxReplayCreatePayload(values()).presetId).toBeUndefined();
+  });
+
   it('sends advanced settings only when they differ from the frozen defaults', () => {
     const defaults = sandboxReplayCreatePayload(values());
     expect(defaults.settings).toBeUndefined();

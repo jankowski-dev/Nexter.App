@@ -10,10 +10,8 @@ import {
   type DbExecutor,
 } from '@nexter/db';
 import { Decimal, decimal, usdString } from '../../shared/money/decimal';
+import { DUST_WRITE_OFF_MAX_RATIO, DUST_WRITE_OFF_MAX_USD, dustStatus } from './dust-policy';
 import type { TradingNotificationsService } from '../notifications/trading-notifications.service';
-
-const DUST_WRITE_OFF_MAX_USD = new Decimal('0.10');
-const DUST_WRITE_OFF_MAX_RATIO = new Decimal('0.001');
 
 export function shouldNotifyClosedGroups(replayed: boolean, groupIds: string[]): boolean {
   return !replayed && groupIds.length > 0;
@@ -174,7 +172,11 @@ export async function resolveWriteoffGroup(
   }
   if (
     !allowAboveDust &&
-    (remainingCost.gt(DUST_WRITE_OFF_MAX_USD) || remaining.div(total).gt(DUST_WRITE_OFF_MAX_RATIO))
+    !dustStatus({
+      remainingAmount: remaining,
+      totalAmount: total,
+      remainingCostUsd: remainingCost,
+    }).isDust
   ) {
     throw new BadRequestException({
       code: 'TRADE_GROUP_DUST_TOO_LARGE',

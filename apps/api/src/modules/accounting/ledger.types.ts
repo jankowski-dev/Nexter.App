@@ -1,6 +1,13 @@
 import type { Asset, TransactionSource } from '@nexter/db';
 import type { Decimal } from '../../shared/money/decimal';
 
+export interface LedgerMeta {
+  ip?: string;
+  userAgent?: string;
+  intentId?: string;
+  tradeSource?: string;
+}
+
 export interface PostingDraft {
   accountId: string;
   assetId: string;

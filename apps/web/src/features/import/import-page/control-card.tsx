@@ -63,7 +63,7 @@ export function ControlCard({ summary }: { summary: ImportSummary }) {
       usd: true,
     },
     {
-      label: 'Реализованный P&L',
+      label: 'Реализованный PL',
       baseline: summary.control.baseline.realizedPnlUsd,
       expected: summary.control.expected.realizedPnlUsd,
       delta: summary.control.deltas.realizedPnlUsd,

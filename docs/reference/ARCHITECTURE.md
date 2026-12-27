@@ -2,14 +2,16 @@
 type: reference
 status: current
 owner: analyst-architect
-lastVerified: 2026-12-26
+lastVerified: 2026-12-27
 sources:
   - docs/archive/legacy/project/architecture.md
+  - docs/archive/context-2026-12-26/architecture.md
 verifyWith:
   - apps/api/src/app.module.ts
   - apps/api/src/modules
   - apps/web/src/app/router.tsx
   - apps/web/src/lib/api
+  - apps/web/src/lib/ui-preferences.ts
   - packages/contracts/src
   - packages/db/src/schema
   - docs/state/CURRENT.md
@@ -19,8 +21,10 @@ verifyWith:
 
 # Архитектура Nexter
 
-> Справочник описывает устройство системы на 2026-12-26. Источник фактов — код и `docs/state/CURRENT.md`;
-> прежняя версия — `docs/archive/legacy/project/architecture.md`. Изменения архитектуры — через ADR.
+> Справочник описывает устройство системы на 2026-12-27 (после merge `origin/main` в `refactor/file-structure-rework`:
+> Signal/UI 2.0, Health, Sandbox V2, finance/trading redesign). Источник фактов — код и `docs/state/CURRENT.md`;
+> прежняя версия — `docs/archive/legacy/project/architecture.md`, upstream-срез 2026-12-26 —
+> `docs/archive/context-2026-12-26/architecture.md` (HISTORICAL). Изменения архитектуры — через ADR.
 
 ## 1. Контекст
 
@@ -54,47 +58,79 @@ RPC/индексер используется для балансов, квит�
 
 Модули (`apps/api/src/modules/`): `accounting`, `auth`, `swap`, `reconciliation`, `market-data`,
 `watchlist`, `pending-orders`, `trading-bots`, `sandbox`, `finance`, `tasks`, `notes`, `habits`,
-`vault`, `files`, `imports`, `notifications`, `audio-notes`, `ai`, `settings`, `system`, `audit`, `health`.
-В `src/modules/` 23 каталога; `app.module.ts` подключает 22 доменных модуля напрямую, `market-data`
+`vault`, `files`, `imports`, `notifications`, `audio-notes`, `ai`, `settings`, `system`, `audit`,
+`health` (liveness/readiness), `health-data` (раздел «Здоровье», ADR 0114).
+В `src/modules/` 24 каталога; `app.module.ts` подключает 23 доменных модуля напрямую, `market-data`
 импортируется через `WatchlistModule`.
 
 ### 2.1 Структура модулей и пакетов
 
 Крупные сервисы и фронтенд-модули разбиты на фасад/контейнер и доменные подмодули; публичные API, DI,
-маршруты, контракты и поведение сохранены (таблица ниже — фактические пути на 2026-12-26).
+маршруты, контракты и поведение сохранены (таблица ниже — фактические пути после merge 2026-12-27;
+часть web-разбиений временно отложена — см. ниже).
 
 - **API (`apps/api/src/modules/`):**
-  - `swap/`: `swap.service.ts` (фасад, 174 строки) + `swap-service/*` (17 файлов, 43–550 строк:
-    `quote`, `preview`, `validate`, `checks`, `build`, `build-failures`, `market-impact`, `ready`,
-    `order-state`, `close-groups`, `resolve`, `access`, `order-access`, `provider-guard`, `route-cache`,
-    `overview`, `shared`); `swap-tracking.service.ts` (91) + `swap-tracking/*` (5 файлов, 39–537:
-    `tracker`, `replacement`, `reorg`, `confirmations`, `shared`).
-  - `imports/`: `notion-import.service.ts` (115) + `notion-import.{parser,preview,commit,commit-ledger,rollback,control}.ts`
-    (парсер — существующий `notion-import.parser.ts`).
-  - `accounting/`: `ledger.service.ts` (268) + `ledger.{postings,fifo,trade-groups,reporting,types}.ts`.
-  - `finance/`: `finance.service.ts` (175) + `finance.{accounts,categories,transactions,transfers,journal,summary,shared,types}.ts`;
-    курсы — `finance-fx-rates.service.ts`.
-  - `trading-bots/`: `trading-bots.service.ts` (156) + `trading-bots.{bots,bots-write,positions,trades,stats,telemetry,shared}.ts`.
+  - `swap/`: `swap.service.ts` (фасад, 174 строки) + `swap-service/*` (17 файлов: `quote`, `preview`,
+    `validate`, `checks`, `build`, `build-failures`, `market-impact`, `ready`, `order-state`,
+    `close-groups`, `resolve`, `access`, `order-access`, `provider-guard`, `route-cache`, `overview`,
+    `shared`); `swap-tracking.service.ts` (91) + `swap-tracking/*` (5 файлов: `tracker`, `replacement`,
+    `reorg`, `confirmations`, `shared`).
+  - `imports/`: `notion-import.service.ts` (115) + `notion-import.{parser,preview,commit,commit-ledger,rollback,control}.ts`.
+  - `accounting/`: `ledger.service.ts` (279) + `ledger.{postings,fifo,trade-groups,reporting,types}.ts`,
+    `ledger.dust.ts`, `dust-policy.ts`; `reports.service.ts`/`statistics.service.ts` (statistics — `/reports/statistics`).
+  - `finance/`: `finance.service.ts` (186) + `finance.{accounts,categories,transactions,transfers,journal,summary,shared,types}.ts`,
+    `finance-statistics.ts`; курсы — `finance-fx-rates.service.ts`, импорт — `finance-import.service.ts`.
+  - `trading-bots/`: `trading-bots.service.ts` (144) + `trading-bots.{bots,bots-write,positions,trades,stats,telemetry,shared}.ts`.
   - `watchlist/`: `watchlist.service.ts` (130) + `watchlist.{entries,groups,discovery,chart,icon,shared}.ts`.
   - `auth/`: `auth.service.ts` (220) + `auth.{setup,login,sessions,recovery,shared}.ts`.
-- **Контракты (`packages/contracts/src/`):** 23 доменные подпапки (`accounting`, `ai`, `audio-notes`,
-  `audit`, `auth`, `files`, `finance`, `habits`, `imports`, `market`, `notes`, `notifications`,
+  - `health-data/`: контроллер `/api/v1/health/*` + `HealthEnabledGuard` (`HEALTH_ENABLED`, 404 `HEALTH_DISABLED`),
+    `health-status.controller.ts` (`/health/status`), сервисы profile/habits/measurements/nutrition/workouts/statistics
+    и `health-content.ts` (статический каталог рецептов/тренировок; без content-таблиц).
+- **Контракты (`packages/contracts/src/`):** 24 доменные подпапки (`accounting`, `ai`, `audio-notes`,
+  `audit`, `auth`, `files`, `finance`, `habits`, `health`, `imports`, `market`, `notes`, `notifications`,
   `pending-orders`, `reconciliation`, `sandbox`, `settings`, `shared`, `swap`, `system`, `tasks`,
   `trading-bots`, `vault`, `watchlist`) + `index.ts` — re-export barrel, единственная публичная точка входа.
-- **Схема БД (`packages/db/src/schema/`):** 15 доменных файлов (`auth`, `accounting`, `market`,
-  `watchlist`, `swap`, `finance`, `tasks`, `notes`, `files`, `vault`, `bots`, `sandbox`, `settings`,
-  `audit`, `notifications`) + `index.ts` (re-export, 82 таблицы); `drizzle.config.ts` смотрит на `schema/index.ts`.
+- **Схема БД (`packages/db/src/schema/`):** 16 доменных файлов (`auth`, `accounting`, `market`,
+  `watchlist`, `swap`, `finance`, `tasks`, `health`, `notes`, `files`, `vault`, `bots`, `sandbox`, `settings`,
+  `audit`, `notifications`) + `index.ts` (re-export, 87 таблиц); `drizzle.config.ts` смотрит на `schema/index.ts`;
+  миграции — `packages/db/drizzle/` (68 файлов, последняя `0067_health_section`).
 - **Web API-клиент (`apps/web/src/lib/api/`):** `core.ts` (fetch/CSRF/ошибки/Zod, 161 строка) + 18 доменных
   модулей (`accounting`, `audit`, `auth`, `bots`, `dashboard`, `files`, `finance`, `habits`, `imports`,
-  `market`, `notes`, `notifications`, `pending-orders`, `settings`, `swap`, `tasks`, `vault`, `watchlist`;
-  крупнейший — `finance.ts`, 233) + `index.ts` (публичный вход; прежние импорты `@/lib/api`) + `boundaries.test.ts` (регрессионный тест границ).
-- **Web-фичи (`apps/web/src/features/`):** 22 каталога (8 `routed` + 14 `nested-used`; целых
-  `legacy-unused`/`duplicate` нет). Крупные страницы — контейнер + подпапка: `trade/token-trade-drawer.tsx`
-  (1192) + `trade/token-trade-drawer/*` (13 модулей), `testing/testing-page.tsx` (592) +
-  `testing/testing-page/*` (6), `import/import-page.tsx` (219) + `import/import-page/*` (10); публичные
-  импорты и маршруты сохранены.
+  `market`, `notes`, `notifications`, `pending-orders`, `settings`, `swap`, `tasks`, `vault`, `watchlist`)
+  - `index.ts` (публичный вход; прежние импорты `@/lib/api`) + `boundaries.test.ts`.
+- **Web-фичи (`apps/web/src/features/`):** 24 каталога (9 routed: `auth`, `dashboard`, `finance`, `health`,
+  `import`, `settings`, `trades`, `trading`, `workspace`; 14 nested-used: `files`, `journal`, `notes`,
+  `notifications`, `operations`, `orders`, `portfolio`, `sandbox`, `statistics`, `tasks`, `testing`,
+  `trade`, `vault`, `watchlist`; `reports/reports-page.tsx` из upstream сейчас без импортов — orphan,
+  требует проверки/отдельной задачи). `health` грузится lazy.
+  - Сохранено после merge: `import/import-page.tsx` (219) + `import/import-page/*` (10), `lib/api/*`,
+    `lib/strategy-params.ts`.
+  - Временно возвращены к upstream-монолитам (наш split отложен из-за 120-коммитного дрейфа):
+    `trade/token-trade-drawer.tsx` (3907) и `testing/testing-page.tsx` (1114); `FILE_SIZE_BASELINE` для
+    них не обновлён — возможны `max-lines` warning'и до переразбиения/отдельной задачи.
 - **Удалённые артефакты:** `apps/worker/` отсутствует (фоновые задачи — in-process); `packages/ui/` удалён
-  (workspace 9 проектов; `cn()` — `apps/web/src/lib/utils.ts`).
+  (workspace 8 проектов; `cn()` — `apps/web/src/lib/utils.ts`).
+
+### 2.2 UI 2.0, темы, Health и Sandbox V2 (web)
+
+- **Темы (ADR 0115):** `ThemePreference = 'signal' | 'signal-dark' | 'studio'` (default `signal`). `Signal`
+  всегда `data-ui="v2"`; `Studio` — с опциональным UI 2.0 и серверным kill switch `UI_V2_ENABLED`.
+  Классические Light/Dark/Financial удалены; legacy-значения мигрируют в `public/theme.js` до отрисовки.
+  `/ui-config.js` и `/theme.js` — `Cache-Control: no-store`; флаги `__NEXTER_UI_V2_ENABLED__`, `__NEXTER_HEALTH_ENABLED__`.
+- **Scope (`resolveUi2Scope` в `lib/ui-preferences.ts`):** `settings-workspace` — `/settings*`, `/workspace*`,
+  `/health*`; `trading-finance` — `/trading*`, `/dashboard`, `/import`, `/finance*`; auth/lock-экраны вне scope.
+  CSS-слои: `signal.css` (токены/оболочка Signal), `signal-mock.css` (mock-слой Signal), `ui-v2.css`
+  (правила UI 2.0), `styles.css` (legacy/Studio), feature-CSS аддитивно. Общие примитивы — `components/ui/*`,
+  токены — `--nx-*`; исторические UI Kit rules — `docs/archive/context-2026-12-26/ui-kit-rules.md`.
+- **Health (ADR 0114):** маршруты `/health` → `/health/nutrition`, `/health/workouts`, `/health/habits`,
+  `/health/statistics` (lazy chunk); при `HEALTH_ENABLED=false` пункт навигации скрыт, UI — disabled-экран,
+  data-API — 404 `HEALTH_DISABLED`. `GET /health` — liveness JSON для probe / 302 → `/health/nutrition` для HTML;
+  `GET /ready` — готовность + БД.
+- **Sandbox V2:** при UI 2.0 `/trading/sandbox` рендерит `SandboxV2Page` (журнал, визард, отчёт, график действий,
+  библиотека стратегий/пресеты, токены; `sandbox-v2.css`); legacy UI (UI 2.0 off) — `SandboxPage`
+  (`Стратегии` + `Прогон`). API/схема/ledger прежние.
+- **Роботы:** `features/testing/*` — UI 2.0-страница роботов/диспетчерские drawer'ы (Variant A), `features/trade/*`
+  — trade drawer/order modal (включая Signal P0 order ticket); `trade`/`trades`/`trading` — кластер имён сохранён.
 
 ## 3. Аутентификация и сессии
 
@@ -149,7 +185,10 @@ QUOTED → BUILT → [APPROVAL_REQUIRED] → READY → AWAITING_SIGNATURE
 - `SwapAccountingRepairService` повторяет transient RPC-ошибки с backoff, обрабатывает missing cash-equivalent
   inflow; спорные случаи → `ACTION_REQUIRED` (review-панель/`POST /swap/orders/:id/resolve`).
 - Legacy-ордера (`LEGACY`) автоматически не трогаются; `SWAP_KILL_SWITCH` и per-chain флаги исполнения —
-  аварийные рычаги. Детали и процедуры — `docs/reference/SECURITY.md`, `docs/runbooks/swap*.md`, ADR 0092–0101, 0111.
+  аварийные рычаги. Детали и процедуры — `docs/reference/SECURITY.md`, `docs/runbooks/swap*.md`, ADR 0092–0101, 0111–0112.
+- Build идёт с `enableGasEstimation: false` (ADR 0112): проверки баланса/allowance, симуляция и gas-limit —
+  на стороне API; первый ERC-20 sell возвращает `APPROVAL_REQUIRED` (точный approve), затем `ready`
+  перепроверяет allowance и симулирует транзакцию. Провайдерский `gasUsd=0` игнорируется в пользу quote.
 
 ## 7. Импорт Notion
 
@@ -167,13 +206,23 @@ QUOTED → BUILT → [APPROVAL_REQUIRED] → READY → AWAITING_SIGNATURE
 - Кредит — liability: net worth = активы − долг. Погашение кредита переводом с asset-счёта на credit-счёт
   входит в cash-flow расходы, но не меняет net worth; получение кредита не доход.
 - Операции не удаляются, а отменяются (soft cancel) и исключаются из статистики.
+- `finance_accounts.include_in_capital` (default true, миграция `0066`, ADR 0113): счета с `false` не входят
+  в «Чистый капитал»/активы (`GET /finance/summary`), но участвуют в операциях/журнале/статистике.
+- `GET /finance/statistics?preset=day|week|month|ytd|year|all` — агрегаты для вкладки `Статистика`
+  (доходы/расходы/метрики по месяцам/дням).
 
 ## 9. Задачи, заметки, привычки, vault, файлы
 
 - `tasks`: повторяющиеся серии (`seriesId`, `recurrence`, `occurrenceIndex`); изменение контента/удаление
   применяется к серии, выполнение/статус — к конкретному вхождению. Вложения — до 5 × 1.5 МБ.
 - `notes`: безопасный Markdown subset (без HTML), pin, вложения, аудио-заметки, ИИ-улучшение через DeepSeek.
-- `habits`: имя + дата старта + архив; streak считается в UI/API.
+- `habits`: имя + дата старта + архив; с миграцией `0067` (ADR 0114) — `icon`, `color`, `schedule_mode`,
+  `schedule_days`, `note`; те же строки использует раздел «Здоровье» (soft-archive, без hard delete).
+- **Health (ADR 0114, модуль `health-data`):** 5 таблиц (`health_profiles`, `health_measurements`,
+  `health_habit_logs`, `health_meal_plan_entries`, `health_workout_days`); питание/тренировки генерируются
+  детерминированно на сервере из статического каталога (`health-content.ts`), без demo-сидов; `GET /api/v1/health/status`
+  (`enabled`, `version`, `today`, `timezone`) доступен и при выключенном флаге, data-роуты — под `HealthEnabledGuard`
+  (404 `HEALTH_DISABLED`). Статистика (`/health/statistics`) считается on-demand из реальных записей.
 - `vault`: E2E-шифрование в браузере (PBKDF2-SHA-256 600k → AES-256-GCM); сервер хранит salt, iterations,
   wrapped key, IV и ciphertext, расшифровать не может. Мастер-пароль не сохраняется и не восстанавливается.
 - `files`: общее хранилище Workspace в Postgres (data URL, до 10 МБ/файл), owner-scoped, `source_kind`/`source_id`.
@@ -189,7 +238,8 @@ QUOTED → BUILT → [APPROVAL_REQUIRED] → READY → AWAITING_SIGNATURE
 ## 11. Независимая песочница
 
 - `@nexter/sandbox-core` не импортирует `apps/*`, AI и trading-bots; только paper-режим.
-- Продукт: `Стратегии` (пресеты) и `Прогон` (один исторический прогон на стратегию).
+- Продукт: `Стратегии` (пресеты) и `Прогон` (один исторический прогон на стратегию); под UI 2.0 `/trading/sandbox`
+  рендерит `SandboxV2Page` (журнал, визард, отчёт, библиотека, токены), legacy UI сохраняет `SandboxPage`.
 - `SandboxReplayWorker` — worker thread под `nexter:sandbox-replay-worker`, замораживает стратегию/параметры/seed
   и gzip-снимок свечей; отчёт (PDF/JSON) и хеши воспроизводимы. `chart`/`decisions` — read-only проекции.
 - Новые токены — только из default-группы `Избранное` по chain+contract. Live-режим и Stage 3 удалены (ADR 0098).
@@ -203,7 +253,9 @@ pending-orders/protection, bot runner, capital alerts, portfolio snapshots, sand
 
 ## 13. Наблюдаемость
 
-- `/health` — liveness; `/ready` — готовность + БД; Railway healthcheck — `/ready`.
+- `GET /health` — liveness: JSON `status: ok` для probe/не-HTML клиентов; `Accept: text/html` → `302 /health/nutrition`;
+  `/ready` — готовность + БД; Railway healthcheck — `/ready`.
+- `/ui-config.js` (render флагов `UI_V2_ENABLED`, `HEALTH_ENABLED`) и `/theme.js` (pre-paint темы) — `no-store`.
 - Логи — pino JSON с redaction; Sentry — API, только безопасный контекст (traces 0.1); веб Sentry не отправляет.
 - `/settings/audit`, `/settings/data-quality`, `/settings/system-status`, `external_api_calls`, `swap_events`.
 - Метрик/трейсинга/алертов на 5xx и свежесть данных пока нет — см. `docs/state/CURRENT.md` §5.
@@ -236,3 +288,6 @@ Baseline-списки — замороженные снапшоты с обяз�
   (пустые строки и комментарии учитываются). Снимок `FILE_SIZE_BASELINE` (42 записи; T-019, обновлён
   в T-023 и T-024: после разбиений T-008/T-012…T-018 удалены 9 записей — файлы стали ≤600 строк)
   фиксирует лимиты крупных файлов: их рост даёт предупреждение, как и новый файл >600 строк.
+  После merge 2026-12-27 `token-trade-drawer.tsx` (3907 строк) и `testing-page.tsx` (1114) временно
+  возвращены к upstream-монолитам — до переразбиения/обновления baseline возможны `max-lines` warning'и;
+  `pnpm lint` на merged-ветке — requires verification.

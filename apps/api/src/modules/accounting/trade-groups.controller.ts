@@ -20,12 +20,15 @@ import type {
   TradeGroupProtectionRequest,
   TradeGroupsResponse,
   TradeGroupSellRequest,
+  TradeGroupVisibilityRequest,
+  TradeGroupVisibilityResponse,
 } from '@nexter/contracts';
 import {
   tradeGroupListQuerySchema,
   tradeGroupNotesRequestSchema,
   tradeGroupProtectionRequestSchema,
   tradeGroupSellRequestSchema,
+  tradeGroupVisibilityRequestSchema,
 } from '@nexter/contracts';
 import type { FastifyRequest } from 'fastify';
 import { ZodValidationPipe } from '../../shared/validation/zod-validation.pipe';
@@ -52,6 +55,19 @@ export class TradeGroupsController {
     @Param('id', new ParseUUIDPipe()) id: string,
   ): Promise<TradeGroupDetail> {
     return this.tradeGroups.get(auth.user.id, id);
+  }
+
+  @Patch('visibility')
+  setVisibility(
+    @CurrentAuth() auth: AuthContext,
+    @Body(new ZodValidationPipe(tradeGroupVisibilityRequestSchema))
+    body: TradeGroupVisibilityRequest,
+    @Req() request: FastifyRequest,
+  ): Promise<TradeGroupVisibilityResponse> {
+    return this.tradeGroups.setAssetVisibility(auth.user.id, body, {
+      ip: request.ip,
+      userAgent: request.headers['user-agent'],
+    });
   }
 
   @Patch(':id')

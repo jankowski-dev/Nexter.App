@@ -28,7 +28,7 @@ export function TotalsCard({ summary }: { summary: ImportSummary }) {
         hint="USDT как денежный эквивалент, $1"
       />
       <Metric
-        label="Реализованный P&L"
+        label="Реализованный PL"
         value={formatUsd(summary.totals.realizedPnlUsd)}
         hint="По закрытым ордерам Notion"
       />

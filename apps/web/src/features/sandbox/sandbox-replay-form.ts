@@ -84,7 +84,11 @@ export function sandboxReplayPreflightPayload(
 /** Create payload; an untouched settings block is omitted for the server defaults. */
 export function sandboxReplayCreatePayload(
   values: SandboxReplayFormValues,
-  options: { allowPartial?: boolean; strategyParams?: Record<string, unknown> } = {},
+  options: {
+    allowPartial?: boolean;
+    strategyParams?: Record<string, unknown>;
+    presetId?: string;
+  } = {},
 ): SandboxReplayCreateRequest {
   const base: SandboxReplayCreateRequest = {
     name: values.name.trim(),
@@ -94,6 +98,7 @@ export function sandboxReplayCreatePayload(
     strategyKey: values.strategyKey.trim(),
     strategyParams: options.strategyParams ?? {},
     allowPartial: options.allowPartial ?? false,
+    ...(options.presetId ? { presetId: options.presetId } : {}),
   };
 
   if (sandboxReplaySettingsMatchDefaults(values)) return base;

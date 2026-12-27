@@ -75,7 +75,7 @@ function positionsWord(count: number): string {
 export function manualTradeClosedCopy(input: ManualTradeClosedInput): TradeNotificationCopy {
   return {
     title: `Сделка закрыта: ${input.symbol}`,
-    body: pnlLine('P&L', input.realizedPnlUsd, input.costBasisUsd, 'ручное закрытие'),
+    body: pnlLine('PL', input.realizedPnlUsd, input.costBasisUsd, 'ручное закрытие'),
     href: `/trading/trades/${input.groupId}`,
   };
 }
@@ -83,7 +83,7 @@ export function manualTradeClosedCopy(input: ManualTradeClosedInput): TradeNotif
 export function botTradeClosedCopy(input: BotTradeClosedInput): TradeNotificationCopy {
   return {
     title: `Робот «${input.botName}» закрыл ${input.symbol}`,
-    body: pnlLine('P&L', input.realizedPnlUsd, input.costBasisUsd, 'автоматическая продажа'),
+    body: pnlLine('PL', input.realizedPnlUsd, input.costBasisUsd, 'автоматическая продажа'),
     href: '/trading/robots',
   };
 }

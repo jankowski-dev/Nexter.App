@@ -13,7 +13,7 @@ export function ValuationCard({ summary }: { summary: ImportSummary }) {
           <CardTitle>Текущая оценка по ценам Source</CardTitle>
           <CardDescription>
             Используются текущие значения `Курс [1]`. Контроль Phase 3 считал оценку на дату аудита,
-            поэтому стоимость позиций и связанный P&L не входят в допуск ±$0.01.
+            поэтому стоимость позиций и связанный PL не входят в допуск ±$0.01.
           </CardDescription>
         </div>
       </CardHeader>
@@ -21,11 +21,11 @@ export function ValuationCard({ summary }: { summary: ImportSummary }) {
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Metric label="Активная себестоимость" value={formatUsd(valuation.activeCostUsd)} />
         <Metric label="Стоимость позиций" value={formatUsd(valuation.activeValueUsd)} />
-        <Metric label="Нереализованный P&L" value={formatUsd(valuation.unrealizedPnlUsd)} />
+        <Metric label="Нереализованный PL" value={formatUsd(valuation.unrealizedPnlUsd)} />
         <Metric label="Капитал" value={formatUsd(valuation.equityUsd)} />
         <Metric label="Кэш" value={formatUsd(valuation.cashUsd)} />
-        <Metric label="Реализованный P&L" value={formatUsd(valuation.realizedPnlUsd)} />
-        <Metric label="Итого P&L" value={formatUsd(valuation.totalPnlUsd)} />
+        <Metric label="Реализованный PL" value={formatUsd(valuation.realizedPnlUsd)} />
+        <Metric label="Итого PL" value={formatUsd(valuation.totalPnlUsd)} />
         <Metric
           label="Без цен"
           value={countFormatter.format(valuation.missingPrices.length)}
@@ -36,8 +36,8 @@ export function ValuationCard({ summary }: { summary: ImportSummary }) {
       <div className="mt-4 rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-xs text-zinc-600">
         Для сравнения, snapshot Phase 3: позиции{' '}
         {formatUsd(valuation.controlSnapshot.activeValueUsd)}, капитал{' '}
-        {formatUsd(valuation.controlSnapshot.equityUsd)}, нереализованный P&L{' '}
-        {formatUsd(valuation.controlSnapshot.unrealizedPnlUsd)}, итого P&L{' '}
+        {formatUsd(valuation.controlSnapshot.equityUsd)}, нереализованный PL{' '}
+        {formatUsd(valuation.controlSnapshot.unrealizedPnlUsd)}, итого PL{' '}
         {formatUsd(valuation.controlSnapshot.totalPnlUsd)}. Разница объясняется изменением цен
         Source после аудита и четырьмя известными изменениями ордеров; транзакционные суммы и
         активная себестоимость сверены выше.

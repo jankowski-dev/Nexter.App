@@ -2,14 +2,17 @@
 type: reference
 status: current
 owner: platform-security
-lastVerified: 2026-12-26
+lastVerified: 2026-12-27
 sources:
   - docs/archive/legacy/project/operations.md
+  - docs/archive/context-2026-12-26/runbook.md
 verifyWith:
   - .env.example
   - railway.json
   - .github/workflows/ci.yml
   - packages/db/scripts
+  - apps/api/src/main.ts
+  - apps/api/src/shared/config/env.ts
 ---
 
 # Операции и эксплуатация
@@ -57,6 +60,9 @@ verifyWith:
 | `VIBER_CAPITAL_ALERTS_ENABLED`, `VIBER_CAPITAL_ALERTS_DRY_RUN`                                  | Капитал-алерты                                              |
 | `BOT_API_TOKEN`                                                                                 | Server-to-server токен для `/bot/*`                         |
 | `DEEPSEEK_BASE_URL`                                                                             | Опциональный base URL DeepSeek                              |
+| `UI_V2_ENABLED`                                                                                 | UI 2.0 для Studio (default `true`; kill switch)             |
+| `HEALTH_ENABLED`                                                                                | Раздел «Здоровье» `/api/v1/health/*` (default `false`)      |
+| `VERSION`                                                                                       | Версия в `/health` (default `0.1.0`)                        |
 | `BACKUP_ENCRYPTION_KEY`                                                                         | Только backup/restore-скрипты; не в API                     |
 
 Секреты — в Railway Variables и локальном `.env`, не в репозитории.
@@ -64,11 +70,17 @@ verifyWith:
 ## 3. Миграции
 
 - Генерация: `pnpm db:generate`; применение: `pnpm db:migrate` (локально) / `node packages/db/dist/migrate.js` (pre-deploy).
-- Миграции аддитивные; destructive — только ADR, бэкап, restore-проверка и явное одобрение владельца.
+- Merged-состояние 2026-12-27: **68 миграций** (последняя `0067_health_section`), **87 таблиц**. Аддитивные
+  `0066_owner_ui_finance` (`trade_groups.hidden_at`, `finance_accounts.include_in_capital`) и `0067_health_section`
+  (5 health-таблиц + 5 колонок `habits`) не переписывают данные и инертны для предыдущего образа; destructive-миграции —
+  только ADR, бэкап, restore-проверка и явное одобрение владельца.
 - Перед production-миграцией: encrypted backup → restore на временной БД → pre-deploy миграция →
-  `/ready`, схема, гранты `nexter_app` → запись в `docs/journal/YYYY-MM.md` и `docs/state/CURRENT.md`.
+  `/ready`, схема, гранты `nexter_app` (включая Health: `health_profiles`/`health_meal_plan_entries`/`health_workout_days`
+  без DELETE, `health_habit_logs` без UPDATE, `habits` без DELETE) → запись в `docs/journal/YYYY-MM.md` и `docs/state/CURRENT.md`.
+- Production-факты в `CURRENT.md` — последний зафиксированный деплой (2026-12-12, 66 миграций); merged-состояние
+  ожидает деплоя; upstream-архив `context-2026-12-26` упоминает прод-деплой 2026-12-26 с 68 миграциями — сверить с Railway.
 - Гранты приложению на новые таблицы/колонки добавляются явно (SELECT/INSERT/UPDATE; DELETE осознанно).
-- Rollback: предыдущий Docker-образ; аддитивные таблицы/колонки могут оставаться спящими.
+- Rollback: предыдущий Docker-образ; аддитивные таблицы/колонки могут оставаться спящими; для Health — `HEALTH_ENABLED=false`.
 
 ## 4. Бэкапы и восстановление
 
@@ -84,8 +96,9 @@ verifyWith:
 
 ## 5. Мониторинг и диагностика
 
-- `/health` (liveness), `/ready` (DB readiness).
-- Логи — pino JSON (без query и секретов); искать `status=5xx`, `auth.rate_limited`, `SWAP_*`, `IMPORT_*`.
+- `/health` (liveness; JSON для probe, `Accept: text/html` → 302 `/health/nutrition`), `/ready` (DB readiness).
+- `/ui-config.js` и `/theme.js` — `no-store`, проверять флаги `UI_V2_ENABLED`/`HEALTH_ENABLED` (pre-paint).
+- Логи — pino JSON (без query и секретов); искать `status=5xx`, `auth.rate_limited`, `SWAP_*`, `IMPORT_*`, `HEALTH_*`.
 - Sentry — 5xx/неожиданные ошибки API (секреты редактируются; веб Sentry не отправляет).
 - Внутренние экраны: `/settings/audit`, `/settings/data-quality`, `/settings/system-status`.
 - `external_api_calls` — 429/5xx KyberSwap/CoinGecko; `swap_events` — state machine свопов.
@@ -94,17 +107,19 @@ verifyWith:
 
 ## 6. Feature flags и аварийные переключатели
 
-| Переменная                                                   | Эффект                                                     |
-| ------------------------------------------------------------ | ---------------------------------------------------------- |
-| `SWAP_KILL_SWITCH=true`                                      | Немедленно остановить исполнение свопов                    |
-| `SWAP_EXECUTION_ENABLED=false`                               | Запретить BSC execution                                    |
-| `SWAP_ETHEREUM_EXECUTION_ENABLED=false`                      | Запретить Ethereum execution                               |
-| `MARKET_QUOTES_ENABLED=false`                                | Остановить refresher котировок (цены останутся последними) |
-| `RECONCILIATION_ENABLED=false`                               | Остановить индексер/сверку                                 |
-| `SWAP_RECONCILER_ENABLED=false`, `SWAP_REPAIR_ENABLED=false` | Отключить reconciler/repair                                |
-| `PORTFOLIO_SNAPSHOTS_ENABLED=false`                          | Остановить снапшоты                                        |
-| `BOT_RUNNER_ENABLED=false`                                   | Остановить тики бумажных роботов (данные сохраняются)      |
-| `SANDBOX_ENABLED=false`                                      | Скрыть/остановить песочницу                                |
+| Переменная                                                   | Эффект                                                                          |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| `SWAP_KILL_SWITCH=true`                                      | Немедленно остановить исполнение свопов                                         |
+| `SWAP_EXECUTION_ENABLED=false`                               | Запретить BSC execution                                                         |
+| `SWAP_ETHEREUM_EXECUTION_ENABLED=false`                      | Запретить Ethereum execution                                                    |
+| `MARKET_QUOTES_ENABLED=false`                                | Остановить refresher котировок (цены останутся последними)                      |
+| `RECONCILIATION_ENABLED=false`                               | Остановить индексер/сверку                                                      |
+| `SWAP_RECONCILER_ENABLED=false`, `SWAP_REPAIR_ENABLED=false` | Отключить reconciler/repair                                                     |
+| `PORTFOLIO_SNAPSHOTS_ENABLED=false`                          | Остановить снапшоты                                                             |
+| `BOT_RUNNER_ENABLED=false`                                   | Остановить тики бумажных роботов (данные сохраняются)                           |
+| `SANDBOX_ENABLED=false`                                      | Скрыть/остановить песочницу                                                     |
+| `UI_V2_ENABLED=false`                                        | Kill switch UI 2.0 для Studio (Signal всегда UI 2.0)                            |
+| `HEALTH_ENABLED=false`                                       | Скрыть «Здоровье»; data-API `/api/v1/health/*` → 404; `/health/status` доступен |
 
 ## 7. Мониторинг-чеклист и эксплуатационные ограничения
 
@@ -113,4 +128,5 @@ verifyWith:
 - Еженедельно: аудит-аномалии, свежесть котировок, доля 429, `pnpm audit --prod --audit-level=high`.
 - Ограничения: PITR/ежедневный cron — residual; in-memory edge rate limit не распределён;
   reconciliation не правит ledger автоматически; TRON/Solana manual-only; фоновые задачи живут внутри API
-  (при остановленном API тиков нет); retention есть только у `bot_*`; файлы хранятся в Postgres.
+  (при остановленном API тиков нет); retention есть только у `bot_*`; файлы хранятся в Postgres;
+  Health-таблицы (5) и колонки `habits` (5) additive; дублирующие Health-индексы оставлены до отдельной migration cleanup.

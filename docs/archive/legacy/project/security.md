@@ -42,7 +42,7 @@
 - router/executor/selectors в allowlist;
 - calldata decode: tokenIn/out, recipient, amount, minOut, fee, deadline, permit/partial fill;
 - баланс и allowance;
-- price impact ≤ `SWAP_MAX_PRICE_IMPACT_BPS`;
+- price impact ≤ `SWAP_MAX_PRICE_IMPACT_BPS` (default 300 bps, max 500; runtime setting capped by this env value);
 - gas ≤ `SWAP_MAX_GAS_USD`;
 - quote TTL/deadline;
 - step-up TOTP при сумме выше threshold;
@@ -83,6 +83,19 @@
 - Токены бота должны быть активными записями Базы токенов; котировки старше 5 минут игнорируются.
 - Runner защищён Postgres advisory lock от двойного тика; `BOT_RUNNER_ENABLED=false` — аварийный стоп.
 - Реальный live-режим требует отдельного подписанта/session key/AA и security review; правило «no private keys on server» остаётся в силе.
+
+## 6.2. Health (owner-scoped)
+
+- Профиль, замеры, питание, тренировки, привычки и статистика `Здоровье` доступны только
+  аутентифицированному владельцу; каждый запрос фильтруется по `userId`.
+- Мутации Health (`health.*`) пишут строгий audit в той же транзакции. В payload `audit_log`
+  попадают персональные метрики (вес, сон, обхваты, цели, заметки к замерам, состав приёма пищи и
+  тренировок) в полях `before`/`after`; audit доступен только владельцу, но учитывайте это при
+  экспорте/шаринге audit-log и в Sentry/логах (метрики тела в логи и ошибки не пишутся).
+- Привычки Health — те же строки таблицы `habits`, что и на Dashboard; архивирование мягкое,
+  физического удаления привычек через Health API нет.
+- `HEALTH_ENABLED=false` скрывает data-маршруты (`404 HEALTH_DISABLED`), но статус-эндпоинт
+  возвращает только `enabled`, `version`, локальную дату владельца `today` и `timezone`.
 
 ## 7. Секреты
 

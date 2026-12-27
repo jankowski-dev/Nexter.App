@@ -18,7 +18,7 @@ describe('trade notification copy', () => {
     expect(formatReturnPct('5', '0')).toBeNull();
   });
 
-  it('builds manual and bot close copy with P&L', () => {
+  it('builds manual and bot close copy with PL', () => {
     const manual = manualTradeClosedCopy({
       groupId: 'group-1',
       symbol: 'LINK',
@@ -26,7 +26,7 @@ describe('trade notification copy', () => {
       costBasisUsd: '100',
     });
     expect(manual.title).toBe('Сделка закрыта: LINK');
-    expect(manual.body).toContain('P&L: +$12.34 (+12.34%)');
+    expect(manual.body).toContain('PL: +$12.34 (+12.34%)');
     expect(manual.href).toBe('/trading/trades/group-1');
 
     const bot = botTradeClosedCopy({
@@ -37,7 +37,7 @@ describe('trade notification copy', () => {
       costBasisUsd: '100',
     });
     expect(bot.title).toBe('Робот «Momentum» закрыл LINK');
-    expect(bot.body).toContain('P&L: -$5.67 (-5.67%)');
+    expect(bot.body).toContain('PL: -$5.67 (-5.67%)');
     expect(bot.href).toBe('/trading/robots');
   });
 

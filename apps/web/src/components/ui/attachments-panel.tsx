@@ -228,7 +228,7 @@ export function AttachmentsPanel<T extends AttachmentItem>({
 
   return (
     <div
-      className={`relative overflow-hidden border border-dashed p-3 ${
+      className={`ui-attachments relative overflow-hidden border border-dashed p-3 ${
         studio ? 'rounded-2xl border-zinc-300 bg-white' : 'rounded-xl border-zinc-300 bg-zinc-50/70'
       } ${editable && !adding && items.length < maxItems ? 'cursor-pointer' : ''} ${className}`}
       onClick={() => {

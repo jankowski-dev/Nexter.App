@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   date,
   index,
   integer,
@@ -81,6 +82,14 @@ export const habits = pgTable(
     name: text('name').notNull(),
     startedOn: date('started_on').notNull(),
     archivedAt: timestamp('archived_at', { withTimezone: true }),
+    icon: text('icon').notNull().default('walk'),
+    color: text('color').notNull().default('mint'),
+    scheduleMode: text('schedule_mode').notNull().default('daily'),
+    scheduleDays: text('schedule_days')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    note: text('note'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -89,6 +98,16 @@ export const habits = pgTable(
       .on(table.userId, table.name)
       .where(sql`${table.archivedAt} is null`),
     index('habits_user_archived_idx').on(table.userId, table.archivedAt),
+    check('habits_icon_length', sql`char_length(${table.icon}) between 1 and 40`),
+    check(
+      'habits_color',
+      sql`${table.color} in ('mint', 'ice', 'lavender', 'rose', 'amber', 'cobalt')`,
+    ),
+    check('habits_schedule_mode', sql`${table.scheduleMode} in ('daily', 'weekdays')`),
+    check(
+      'habits_schedule_days',
+      sql`${table.scheduleMode} = 'daily' or (cardinality(${table.scheduleDays}) > 0 and ${table.scheduleDays} <@ ARRAY['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']::text[])`,
+    ),
   ],
 );
 

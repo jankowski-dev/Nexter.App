@@ -2,11 +2,12 @@
 type: reference
 status: current
 owner: docs-curator
-lastVerified: 2026-12-26
+lastVerified: 2026-12-27
 verifyWith:
   - apps/api/src/modules
   - apps/web/src/features
   - packages/contracts/src
+  - packages/db/src/schema
 ---
 
 # Reference — действующие справочники Nexter
@@ -14,15 +15,15 @@ verifyWith:
 Новые переработанные справочники (вместо прежнего `docs/reference/`). Каждый файл — единый источник
 по своей теме, с метаданными и ссылками на код для проверки. Прежние версии — `docs/archive/legacy/project/`.
 
-| Документ                                   | О чём                                                                            | Владелец          | Проверять по                                                      |
-| ------------------------------------------ | -------------------------------------------------------------------------------- | ----------------- | ----------------------------------------------------------------- |
-| [`ARCHITECTURE.md`](ARCHITECTURE.md)       | Топология, слои API, ledger/FIFO, свопы, котировки, боты, песочница, фон и аудит | analyst-architect | `apps/api/src`, `packages/{contracts,db,strategies,sandbox-core}` |
-| [`DATA_MODEL.md`](DATA_MODEL.md)           | Группы таблиц, связи, инварианты, спящие объекты                                 | backend-engineer  | `packages/db/src/schema/`, `drizzle/`                             |
-| [`API.md`](API.md)                         | Правила API и карта эндпоинтов по модулям                                        | backend-engineer  | контроллеры `apps/api/src/modules`, `packages/contracts`          |
-| [`SECURITY.md`](SECURITY.md)               | Модель угроз, меры, swap-гейты, vault/файлы, SSRF, ограничения                   | platform-security | `apps/api/src/shared/security`, `modules/{auth,swap,vault,files}` |
-| [`OPERATIONS.md`](OPERATIONS.md)           | Окружения, env, миграции, бэкапы, мониторинг, флаги, rollback, residual-риски    | platform-security | `.env.example`, `.github/workflows`, `packages/db/scripts`        |
-| [`TRADING_BOTS.md`](TRADING_BOTS.md)       | Бумажные роботы: стратегии, runner, paper-execution, API/UI, ограничения         | backend-engineer  | `apps/api/src/modules/trading-bots`, `packages/strategies`        |
-| [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md) | Диагностика типовых проблем (API, auth, свопы, котировки, импорт, боты, тесты)   | platform-security | логи/эндпоинты/`docs/runbooks`                                    |
+| Документ                                   | О чём                                                                                                            | Владелец          | Проверять по                                                                       |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------- |
+| [`ARCHITECTURE.md`](ARCHITECTURE.md)       | Топология, слои API (24 модуля), ledger/FIFO, свопы, котировки, боты, песочница, фон, UI 2.0/темы, Health, аудит | analyst-architect | `apps/api/src`, `apps/web/src`, `packages/{contracts,db,strategies,sandbox-core}`  |
+| [`DATA_MODEL.md`](DATA_MODEL.md)           | 16 доменных файлов схемы (87 таблиц), связи, инварианты, Health, спящие объекты                                  | backend-engineer  | `packages/db/src/schema/`, `drizzle/`                                              |
+| [`API.md`](API.md)                         | Правила API и карта эндпоинтов по модулям (включая health-data и health-флаги)                                   | backend-engineer  | контроллеры `apps/api/src/modules`, `packages/contracts`                           |
+| [`SECURITY.md`](SECURITY.md)               | Модель угроз, меры, swap-гейты, vault/файлы, Health, SSRF, ограничения                                           | platform-security | `apps/api/src/shared/security`, `modules/{auth,swap,vault,files,health-data}`      |
+| [`OPERATIONS.md`](OPERATIONS.md)           | Окружения, env, миграции (68), бэкапы, мониторинг, флаги (`HEALTH_ENABLED`/`UI_V2_ENABLED`), rollback, риски     | platform-security | `.env.example`, `.github/workflows`, `packages/db/scripts`, `apps/api/src/main.ts` |
+| [`TRADING_BOTS.md`](TRADING_BOTS.md)       | Бумажные роботы: стратегии, runner, paper-execution, API/UI, ограничения                                         | backend-engineer  | `apps/api/src/modules/trading-bots`, `packages/strategies`                         |
+| [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md) | Диагностика типовых проблем (API, auth, свопы, Health, котировки, импорт, боты, тесты)                           | platform-security | логи/эндпоинты/`docs/runbooks`                                                     |
 
 ## Как обновлять
 
@@ -34,3 +35,4 @@ verifyWith:
 
 Правила ведения документации целиком — [`../DOCS_SYSTEM.md`](../DOCS_SYSTEM.md). Процедуры — [`../runbooks/`](../runbooks/).
 Текущее состояние — [`../state/CURRENT.md`](../state/CURRENT.md). История — `docs/journal/`.
+Историческая справка (upstream 2026-12-26, не активная правда) — `docs/archive/context-2026-12-26/`.

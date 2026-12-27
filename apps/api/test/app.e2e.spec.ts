@@ -34,6 +34,28 @@ describe('App (e2e)', () => {
     });
   });
 
+  it('keeps JSON liveness for non-HTML Accept clients', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/health')
+      .set('Accept', '*/*')
+      .expect(200);
+
+    expect(response.body).toMatchObject({
+      status: 'ok',
+      version: '0.1.0',
+    });
+    expect(response.headers.location).toBeUndefined();
+  });
+
+  it('redirects browser navigation of /health to the Health section route', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/health')
+      .set('Accept', 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8')
+      .expect(302);
+
+    expect(response.headers.location).toBe('/health/nutrition');
+  });
+
   it('returns a structured 404 envelope for unknown API routes', async () => {
     const response = await request(app.getHttpServer()).get('/api/v1/unknown').expect(404);
 

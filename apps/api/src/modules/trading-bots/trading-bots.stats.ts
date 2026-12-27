@@ -1,110 +1,42 @@
-import { and, eq, gte, isNull, lt, sql } from 'drizzle-orm';
-import { botTrades, settings, tradingBots, type Database, type TradingBotRecord } from '@nexter/db';
-import type { BotAggregateStats, BotStatsPeriod, BotSummary } from '@nexter/contracts';
+import { and, eq, gte, lt, sql } from 'drizzle-orm';
+import { botTrades, settings, type Database, type TradingBotRecord } from '@nexter/db';
+import type { BotSummary } from '@nexter/contracts';
 import { strategyByKey } from '@nexter/strategies';
 import { Decimal, decimal, usdString } from '../../shared/money/decimal';
+import { resolveTimezone } from '../accounting/report-period';
 import type { MarketQuoteService } from '../market-data/market-quote.service';
 import { loadPositions } from './trading-bots.shared';
 
-export async function resolveStatsWindow(
+export async function resolveTodayWindow(
   db: Database,
   userId: string,
-  period: BotStatsPeriod,
-  resolveTimeZone: (value: string | null | undefined) => string,
 ): Promise<{ from: Date; to: Date }> {
   const [settingsRow] = await db
     .select({ timezone: settings.timezone })
     .from(settings)
     .where(eq(settings.userId, userId))
     .limit(1);
-  const timezone = resolveTimeZone(settingsRow?.timezone);
+  const timezone = resolveTimezone(settingsRow?.timezone);
   const timezoneLiteral = sql.raw(`'${timezone.replaceAll("'", "''")}'`);
-  const start =
-    period === '24h'
-      ? sql`now() - interval '24 hours'`
-      : period === 'today'
-        ? sql`date_trunc('day', now() at time zone ${timezoneLiteral}) at time zone ${timezoneLiteral}`
-        : period === '7d'
-          ? sql`(date_trunc('day', now() at time zone ${timezoneLiteral}) - interval '6 days') at time zone ${timezoneLiteral}`
-          : sql`date_trunc('month', now() at time zone ${timezoneLiteral}) at time zone ${timezoneLiteral}`;
+  const start = sql`date_trunc('day', now() at time zone ${timezoneLiteral}) at time zone ${timezoneLiteral}`;
   const boundaries = await db.execute(sql`select ${start} as from_ts, now() as to_ts`);
   const boundary = boundaries.rows[0] as
     { from_ts: Date | string; to_ts: Date | string } | undefined;
-  if (!boundary) throw new Error('Failed to resolve robot stats period');
+  if (!boundary) throw new Error('Failed to resolve robot today window');
 
   return { from: new Date(boundary.from_ts), to: new Date(boundary.to_ts) };
-}
-
-export async function aggregateStats(
-  db: Database,
-  userId: string,
-  period: BotStatsPeriod,
-  resolveTimeZone: (value: string | null | undefined) => string,
-): Promise<BotAggregateStats> {
-  const window = await resolveStatsWindow(db, userId, period, resolveTimeZone);
-  const tradeWhere = and(
-    eq(tradingBots.userId, userId),
-    isNull(tradingBots.archivedAt),
-    eq(botTrades.side, 'sell'),
-    gte(botTrades.executedAt, window.from),
-    lt(botTrades.executedAt, window.to),
-  );
-
-  const [totalsRows, budgetRows] = await Promise.all([
-    db
-      .select({
-        grossProfit: sql<string>`coalesce(sum(case when ${botTrades.realizedPnlUsd} > 0 then ${botTrades.realizedPnlUsd} else 0 end), 0)::text`,
-        grossLoss: sql<string>`coalesce(sum(case when ${botTrades.realizedPnlUsd} < 0 then -1 * ${botTrades.realizedPnlUsd} else 0 end), 0)::text`,
-        closedTrades: sql<number>`count(*)::int`,
-        activeBots: sql<number>`count(distinct ${botTrades.botId})::int`,
-      })
-      .from(botTrades)
-      .innerJoin(tradingBots, eq(botTrades.botId, tradingBots.id))
-      .where(tradeWhere),
-    db
-      .select({
-        budget: sql<string>`coalesce(sum(${tradingBots.budgetUsd}), 0)::text`,
-        botsCount: sql<number>`count(*)::int`,
-      })
-      .from(tradingBots)
-      .where(and(eq(tradingBots.userId, userId), isNull(tradingBots.archivedAt))),
-  ]);
-
-  const totals = totalsRows[0];
-  const budgetRow = budgetRows[0];
-  if (!totals || !budgetRow) throw new Error('Failed to aggregate robot stats');
-
-  const grossProfit = decimal(totals.grossProfit);
-  const grossLoss = decimal(totals.grossLoss);
-  const pl = grossProfit.minus(grossLoss);
-  const budget = decimal(budgetRow.budget);
-
-  return {
-    period,
-    from: window.from.toISOString(),
-    to: window.to.toISOString(),
-    plUsd: usdString(pl),
-    grossProfitUsd: usdString(grossProfit),
-    grossLossUsd: usdString(grossLoss),
-    profitFactor: grossLoss.gt(0) ? grossProfit.div(grossLoss).toFixed(2) : null,
-    budgetUsd: usdString(budget),
-    plPct: budget.gt(0) ? pl.div(budget).mul(100).toFixed(2) : null,
-    botsCount: Number(budgetRow.botsCount),
-    activeBotsCount: Number(totals.activeBots),
-    closedTradesCount: Number(totals.closedTrades),
-  };
 }
 
 export async function toSummary(
   db: Database,
   quotes: MarketQuoteService,
   bot: TradingBotRecord,
-  window?: { from: Date; to: Date },
+  window: { from: Date; to: Date },
 ): Promise<BotSummary> {
-  const [positions, tradeStats, periodTradeStats] = await Promise.all([
+  const [positions, tradeStats, todayTradeStats] = await Promise.all([
     loadPositions(db, quotes, bot.id),
     loadTradeStats(db, bot.id),
-    window ? loadTradeStats(db, bot.id, window) : Promise.resolve(null),
+    loadTradeStats(db, bot.id, window),
   ]);
 
   const positionsValue = positions.reduce(
@@ -170,33 +102,11 @@ export async function toSummary(
       openPositions: positions.length,
       maxDrawdownPct: decimal(bot.maxDrawdownPct).toFixed(2),
     },
-    periodStats:
-      window && periodTradeStats
-        ? {
-            from: window.from.toISOString(),
-            to: window.to.toISOString(),
-            realizedPnlUsd: usdString(periodTradeStats.realizedPnl),
-            grossProfitUsd: usdString(periodTradeStats.grossProfit),
-            grossLossUsd: usdString(periodTradeStats.grossLoss),
-            profitFactor: periodTradeStats.grossLoss.gt(0)
-              ? periodTradeStats.grossProfit.div(periodTradeStats.grossLoss).toFixed(2)
-              : null,
-            winRate:
-              periodTradeStats.wins + periodTradeStats.losses > 0
-                ? (
-                    (periodTradeStats.wins / (periodTradeStats.wins + periodTradeStats.losses)) *
-                    100
-                  ).toFixed(2)
-                : null,
-            realizedPct: decimal(bot.budgetUsd).gt(0)
-              ? periodTradeStats.realizedPnl.div(bot.budgetUsd).mul(100).toFixed(2)
-              : null,
-            closedTradesCount: periodTradeStats.tradesCount,
-            buysCount: periodTradeStats.buysCount,
-            wins: periodTradeStats.wins,
-            losses: periodTradeStats.losses,
-          }
-        : null,
+    todayStats: {
+      plUsd: usdString(todayTradeStats.realizedPnl),
+      grossProfitUsd: usdString(todayTradeStats.grossProfit),
+      grossLossUsd: usdString(todayTradeStats.grossLoss),
+    },
   };
 }
 

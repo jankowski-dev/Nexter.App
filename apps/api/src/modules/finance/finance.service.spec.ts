@@ -122,6 +122,7 @@ function account(overrides: Partial<FinanceAccount> = {}): FinanceAccount {
     openingDate: '2026-01-01',
     fxRate: '1',
     creditLimit: null,
+    includeInCapital: true,
     sortOrder: 0,
     archivedAt: null,
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
@@ -478,6 +479,7 @@ describe('FinanceService characterization', () => {
       [repayment],
       [income, expense],
       [repayment],
+      [{ timezone: null }],
       [food],
     ]);
     const query: FinanceSummaryQuery = { month: '2026-05', months: 2, all: false };

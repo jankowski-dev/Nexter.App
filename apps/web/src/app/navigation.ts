@@ -1,6 +1,8 @@
 import type { NavIconName } from '@/components/nav-icon';
+import { isHealthEnabled } from '@/features/health/health-flag';
 
-export type MainRoute = '/dashboard' | '/trading' | '/finance' | '/workspace' | '/settings';
+export type MainRoute =
+  '/dashboard' | '/trading' | '/finance' | '/workspace' | '/health' | '/settings';
 
 export interface MainNavigationItem {
   to: MainRoute;
@@ -13,5 +15,14 @@ export const mainNavigation: readonly MainNavigationItem[] = [
   { to: '/trading', label: 'Trading', icon: 'trading' },
   { to: '/finance', label: 'Finance', icon: 'wallet' },
   { to: '/workspace', label: 'Workspace', icon: 'workspace' },
+  { to: '/health', label: 'Здоровье', icon: 'heart' },
   { to: '/settings', label: 'Settings', icon: 'settings' },
 ];
+
+/** Health stays in the static map but is exposed only when the server flag is true. */
+export function visibleMainNavigation(
+  healthEnabled: boolean = isHealthEnabled(),
+): readonly MainNavigationItem[] {
+  if (healthEnabled) return mainNavigation;
+  return mainNavigation.filter((item) => item.to !== '/health');
+}

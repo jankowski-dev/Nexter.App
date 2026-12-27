@@ -9,3 +9,6 @@ data
 # Generated documentation indexes (run `pnpm docs:index`)
 docs/INDEX.generated.md
 docs/adr/INDEX.md
+
+# Local runtime production backups
+Backups

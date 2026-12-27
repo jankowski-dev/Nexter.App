@@ -12,7 +12,6 @@ import {
 } from '@nexter/db';
 import type {
   BotDetailResponse,
-  BotStatsPeriod,
   BotStrategiesResponse,
   BotStrategyTemplate,
   TradingBotsResponse,
@@ -22,7 +21,7 @@ import type { Pool } from 'pg';
 import type { AuditService } from '../../shared/audit/audit.service';
 import type { MarketQuoteService } from '../market-data/market-quote.service';
 import type { TradingNotificationsService } from '../notifications/trading-notifications.service';
-import { resolveStatsWindow, toSummary } from './trading-bots.stats';
+import { resolveTodayWindow, toSummary } from './trading-bots.stats';
 import {
   loadPositions,
   loadTokens,
@@ -46,8 +45,6 @@ export async function listBots(
   quotes: MarketQuoteService,
   userId: string,
   includeArchived = false,
-  period: BotStatsPeriod | undefined,
-  resolveTimeZone: (value: string | null | undefined) => string,
 ): Promise<TradingBotsResponse> {
   const where = includeArchived
     ? eq(tradingBots.userId, userId)
@@ -58,10 +55,8 @@ export async function listBots(
     .from(tradingBots)
     .where(where)
     .orderBy(desc(tradingBots.createdAt));
-  const window = period ? await resolveStatsWindow(db, userId, period, resolveTimeZone) : null;
-  const data = await Promise.all(
-    rows.map((row) => toSummary(db, quotes, row, window ?? undefined)),
-  );
+  const window = await resolveTodayWindow(db, userId);
+  const data = await Promise.all(rows.map((row) => toSummary(db, quotes, row, window)));
 
   return { data };
 }
@@ -73,11 +68,12 @@ export async function getBot(
   id: string,
 ): Promise<BotDetailResponse> {
   const bot = await requireBot(db, userId, id);
+  const window = await resolveTodayWindow(db, userId);
 
   const [tokens, positions, summary] = await Promise.all([
     loadTokens(db, id),
     loadPositions(db, quotes, id),
-    toSummary(db, quotes, bot),
+    toSummary(db, quotes, bot, window),
   ]);
 
   return {

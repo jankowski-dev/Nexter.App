@@ -164,7 +164,7 @@ export function PortfolioTokenRow({
   return (
     <div
       ref={rootRef}
-      className="overflow-hidden rounded-xl bg-zinc-50 transition-colors hover:bg-zinc-100"
+      className="ui2-portfolio-token overflow-hidden rounded-xl bg-zinc-50 transition-colors hover:bg-zinc-100"
     >
       <div
         role="button"
@@ -201,7 +201,7 @@ export function PortfolioTokenRow({
             className="w-[125px] shrink-0"
             title="Реализованный + нереализованный по активным ордерам"
           >
-            <div className="text-[10px] text-zinc-500">P&L</div>
+            <div className="text-[10px] text-zinc-500">PL</div>
             <div
               className={`mt-0.5 font-mono text-xl font-semibold tracking-tight ${pnlTone(
                 item.totalPnlUsd,
@@ -225,14 +225,16 @@ export function PortfolioTokenRow({
             </div>
           </div>
 
+          <div className="hidden w-[8px] shrink-0 min-[1850px]:block" aria-hidden />
+
           <div
-            className="flex w-[160px] shrink-0 items-center gap-1.5"
+            className="flex w-[240px] shrink-0 items-center gap-2"
             title={`Прибыльные: ${formatUsd(item.positiveUnrealizedUsd)} (${item.positiveOrdersCount}) · Убыточные: ${formatUsd(item.negativeUnrealizedUsd)} (${item.negativeOrdersCount})`}
           >
-            <span className="shrink-0 font-mono text-[10px] text-positive">
+            <span className="w-[58px] shrink-0 truncate text-right font-mono text-[13px] font-semibold tabular-nums text-positive">
               {formatUsdCompact(item.positiveUnrealizedUsd)}
             </span>
-            <div className="flex h-2 flex-1 overflow-hidden rounded-full bg-zinc-200">
+            <div className="flex h-2.5 w-[108px] shrink-0 overflow-hidden rounded-full bg-zinc-200">
               {split.positiveShare + split.negativeShare > 0 ? (
                 <>
                   <span
@@ -246,12 +248,12 @@ export function PortfolioTokenRow({
                 </>
               ) : null}
             </div>
-            <span className="shrink-0 font-mono text-[10px] text-negative">
+            <span className="w-[58px] shrink-0 truncate text-left font-mono text-[13px] font-semibold tabular-nums text-negative">
               {formatUsdCompact(item.negativeUnrealizedUsd)}
             </span>
           </div>
 
-          <div className="hidden w-[120px] shrink-0 min-[1850px]:block" aria-hidden />
+          <div className="hidden w-[8px] shrink-0 min-[1850px]:block" aria-hidden />
 
           <div className="ml-auto grid min-w-0 grid-cols-2 gap-x-4 gap-y-2 text-right sm:grid-cols-3 xl:grid-cols-[90px_100px_95px_95px_70px_70px] xl:justify-end min-[1850px]:ml-0">
             <Metric label="Кол-во" value={formatTokenAmountForPrice(item.remainingAmount, price)} />
@@ -276,16 +278,29 @@ export function PortfolioTokenRow({
           <div className="hidden min-w-0 flex-1 min-[1850px]:block" aria-hidden />
 
           <div className="ml-auto flex shrink-0 items-center gap-1">
-            <Button
-              variant="info"
-              className="h-8 px-2.5 text-xs"
-              onClick={(event) => {
-                event.stopPropagation();
-                onBuy(item.asset);
-              }}
-            >
-              Купить
-            </Button>
+            {selectedGroups.length > 0 ? (
+              <Button
+                variant="danger"
+                className="h-8 px-2.5 text-xs"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onSellOrders(selectedGroups);
+                }}
+              >
+                Продать · {selectedGroups.length}
+              </Button>
+            ) : (
+              <Button
+                variant="info"
+                className="h-8 px-2.5 text-xs"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onBuy(item.asset);
+                }}
+              >
+                Купить
+              </Button>
+            )}
           </div>
         </div>
       </div>
@@ -296,7 +311,7 @@ export function PortfolioTokenRow({
         }`}
       >
         <div className="overflow-hidden">
-          <div className="bg-white p-3">
+          <div className="ui2-portfolio-orders bg-white px-3 pb-3 pt-0.5">
             {detail.isPending ? <LoadingRows rows={2} /> : null}
             {detail.isError ? (
               <ErrorState
@@ -313,15 +328,6 @@ export function PortfolioTokenRow({
                   <span className="text-xs text-zinc-500">
                     {orders.length} {pluralizeRu(orders.length, 'ордер', 'ордера', 'ордеров')}
                   </span>
-                  {selectedGroups.length > 0 ? (
-                    <Button
-                      variant="info"
-                      className="h-8 px-3 text-xs"
-                      onClick={() => onSellOrders(selectedGroups)}
-                    >
-                      Продать · {selectedGroups.length}
-                    </Button>
-                  ) : null}
                 </div>
                 <div className="space-y-2">
                   {orders.map((group, index) => {
@@ -355,7 +361,7 @@ export function PortfolioTokenRow({
                             selectOrder(group.id, index, event.shiftKey);
                           }
                         }}
-                        className={`cursor-pointer select-none rounded-lg border p-2.5 text-sm transition-colors min-[1850px]:-mx-[9px] ${
+                        className={`ui2-portfolio-order cursor-pointer select-none rounded-lg border p-2.5 text-sm transition-colors min-[1850px]:-mx-[9px] ${
                           selected
                             ? 'border-sky-600 bg-sky-50/70'
                             : 'border-zinc-200 bg-white hover:border-sky-300'
@@ -400,7 +406,7 @@ export function PortfolioTokenRow({
                           </div>
 
                           <div className="w-[116px] shrink-0 text-right">
-                            <div className="text-[10px] text-zinc-500">P&L</div>
+                            <div className="text-[10px] text-zinc-500">PL</div>
                             <div
                               className={`mt-0.5 font-mono text-[13px] font-semibold ${pnlTone(
                                 group.totalPnlUsd,

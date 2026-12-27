@@ -6,8 +6,10 @@ import {
   portfolioTokenSummariesResponseSchema,
   positionsResponseSchema,
   reportsResponseSchema,
+  statisticsResponseSchema,
   tradeGroupDetailSchema,
   tradeGroupsResponseSchema,
+  tradeGroupVisibilityResponseSchema,
   transactionsPageResponseSchema,
   watchlistChartResponseSchema,
   type AccountsResponse,
@@ -18,11 +20,15 @@ import {
   type PortfolioTokenSummariesResponse,
   type PositionsResponse,
   type ReportsResponse,
+  type StatisticsPreset,
+  type StatisticsResponse,
   type TradeGroupDetail,
   type TradeGroupListQuery,
   type TradeGroupProtectionRequest,
   type TradeGroupSellRequest,
   type TradeGroupsResponse,
+  type TradeGroupVisibilityRequest,
+  type TradeGroupVisibilityResponse,
   type TransactionsListQuery,
   type TransactionsPageResponse,
   type WatchlistChartResponse,
@@ -49,6 +55,14 @@ export async function fetchReports(from?: string, to?: string): Promise<ReportsR
   return apiFetch(`/api/v1/reports${queryString({ from, to })}`, {}, reportsResponseSchema);
 }
 
+export async function fetchCryptoStatistics(preset: StatisticsPreset): Promise<StatisticsResponse> {
+  return apiFetch(
+    `/api/v1/reports/statistics${queryString({ preset })}`,
+    {},
+    statisticsResponseSchema,
+  );
+}
+
 export async function fetchTradeGroups(
   params: Partial<TradeGroupListQuery> = {},
 ): Promise<TradeGroupsResponse> {
@@ -57,6 +71,12 @@ export async function fetchTradeGroups(
 
 export async function fetchTradeGroup(id: string): Promise<TradeGroupDetail> {
   return apiFetch(`/api/v1/trade-groups/${id}`, {}, tradeGroupDetailSchema);
+}
+
+export async function updateTradeGroupVisibility(
+  body: TradeGroupVisibilityRequest,
+): Promise<TradeGroupVisibilityResponse> {
+  return apiPatch('/api/v1/trade-groups/visibility', body, tradeGroupVisibilityResponseSchema);
 }
 
 /** Close a sub-cent dust remainder with an audited zero-proceeds write-off. */

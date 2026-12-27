@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   formatPrice,
   formatRelativeTime,
+  formatSignedUsd,
   formatSignedUsdTight,
   formatTokenAmountCompact,
   formatUsdTight,
@@ -37,6 +38,17 @@ describe('tight USD formatting', () => {
   it('keeps the sign for P&L values', () => {
     expect(formatSignedUsdTight('-3.28')).toContain('-3,3');
     expect(formatSignedUsdTight('3.28')).toContain('+3,3');
+  });
+});
+
+describe('formatSignedUsd', () => {
+  it('uses the visible U+2212 minus like the Signal mock', () => {
+    const negative = formatSignedUsd('-12.50');
+    expect(negative).toContain('\u221212,50');
+    expect(negative).not.toContain('-12,50');
+    expect(formatSignedUsd('12.50')).toMatch(/^\+12,50/);
+    expect(formatSignedUsd('0')).not.toMatch(/^\+/);
+    expect(formatSignedUsd(null)).toBe('—');
   });
 });
 

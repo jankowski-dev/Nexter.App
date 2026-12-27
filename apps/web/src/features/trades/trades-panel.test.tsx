@@ -52,7 +52,7 @@ const closedGroup = {
 } as TradeGroupSummary;
 
 describe('TradeGroupBlock closed metrics', () => {
-  it('shows total invested and average buy price for a closed order', () => {
+  it('shows total invested, average price and revenue in the Signal order row', () => {
     const html = renderToStaticMarkup(
       <TradeGroupBlock
         group={closedGroup}
@@ -63,15 +63,18 @@ describe('TradeGroupBlock closed metrics', () => {
       />,
     );
 
+    expect(html).toContain('st-order-row');
     expect(html).toContain('Средний курс');
     expect(html).toContain('Инвестировано');
+    expect(html).toContain('Выручка');
     expect(html).toContain(formatUsd(closedGroup.buyUsd));
     expect(html).toContain('>10<');
-    expect(html).toContain('Открыта');
-    expect(html).toContain('Закрыта');
+    expect(html).toContain('открыта');
+    expect(html).toContain('закрыта');
     expect(html).toContain('01.11.2026');
     expect(html).toContain('01.12.2026');
-    expect(html).toContain('hover:border-emerald-300');
-    expect(html).toContain('hover:bg-emerald-50/20');
+    expect(html).toContain('aria-label="Открыть сделку BASED"');
+    expect(html).toContain('Детали');
+    expect(html).not.toContain('hover:border-emerald-300');
   });
 });

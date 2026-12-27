@@ -1,8 +1,8 @@
 import { createContext, useContext, type ReactNode } from 'react';
 
-export type DesignSkin = 'classic' | 'studio' | 'financial';
+export type DesignSkin = 'signal' | 'studio';
 
-const DesignContext = createContext<DesignSkin>('classic');
+const DesignContext = createContext<DesignSkin>('signal');
 
 export function DesignProvider({ skin, children }: { skin: DesignSkin; children: ReactNode }) {
   return <DesignContext.Provider value={skin}>{children}</DesignContext.Provider>;
@@ -12,10 +12,10 @@ export function useDesignSkin(): DesignSkin {
   return useContext(DesignContext);
 }
 
-export function useStudioDesign(): boolean {
-  return useDesignSkin() === 'studio';
+export function useSignalDesign(): boolean {
+  return useDesignSkin() === 'signal';
 }
 
-export function useFinancialDesign(): boolean {
-  return useDesignSkin() === 'financial';
+export function useStudioDesign(): boolean {
+  return useDesignSkin() === 'studio';
 }

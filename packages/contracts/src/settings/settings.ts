@@ -82,6 +82,7 @@ export const settingsSchema = settingsInputSchema.extend({
   baseCurrency: z.string(),
   displayCurrency: z.string(),
   taxMethod: z.string(),
+  uiV2Enabled: z.boolean(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -101,7 +102,7 @@ export const settingsInputDefaults = {
   chartHistoryRefreshHours: 24,
   swapDefaultSlippageBps: 50,
   swapMaxSlippageBps: 200,
-  swapMaxPriceImpactBps: 200,
+  swapMaxPriceImpactBps: 300,
   swapMaxGasUsd: '5.00',
   swapQuoteTtlSeconds: 15,
   botTickIntervalSeconds: 60,

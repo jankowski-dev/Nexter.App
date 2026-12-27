@@ -1,57 +1,89 @@
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
-import { FilterIcon, SearchIcon, SortIcon } from '@/components/ui/icons';
-import { useFinancialDesign, useStudioDesign } from '@/lib/design';
+import { SortIcon } from '@/components/ui/icons';
+import { useSignalDesign, useStudioDesign } from '@/lib/design';
+import { useUi2Scope } from '@/lib/ui-v2';
 import { cn } from '@/lib/utils';
+import type { ReactNode } from 'react';
 import { WorkspaceMenu } from './workspace-menu';
 import { WorkspaceViewToggle, type WorkspaceView } from './workspace-toolbar';
+import { SignalIcon } from './signal-icons';
 
-function workspaceGreeting(): string {
-  const hour = new Date().getHours();
-  if (hour >= 5 && hour < 12) return 'Доброе утро';
-  if (hour >= 12 && hour < 18) return 'Добрый день';
-  if (hour >= 18 && hour < 23) return 'Добрый вечер';
-  return 'Доброй ночи';
-}
-
-export function WorkspaceHeader<TFilter extends string, TSort extends string>({
+export function WorkspaceHeader<TSort extends string>({
   search,
   onSearch,
-  filters,
-  filter,
-  onFilter,
   sorts,
   sort,
   onSort,
   view,
   onView,
+  filter,
+  controls,
 }: {
   search: string;
   onSearch: (value: string) => void;
-  filters?: ReadonlyArray<{ value: TFilter; label: string }>;
-  filter?: TFilter;
-  onFilter?: (value: TFilter) => void;
   sorts?: ReadonlyArray<{ value: TSort; label: string }>;
   sort?: TSort;
   onSort?: (value: TSort) => void;
   view?: WorkspaceView;
   onView?: (value: WorkspaceView) => void;
+  filter?: ReactNode;
+  controls?: ReactNode;
 }) {
   const studio = useStudioDesign();
-  const financial = useFinancialDesign();
-
-  const searchInput = financial ? (
-    <div className="relative w-full lg:w-[440px]">
-      <SearchIcon className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#8a8a93]" />
-      <Input
-        type="search"
-        value={search}
-        onChange={(event) => onSearch(event.target.value)}
-        placeholder="Введите запрос для поиска"
-        aria-label="Поиск по рабочему пространству"
-        className="h-12 rounded-full border-transparent bg-white pl-12 pr-5 text-[15px] shadow-[0_18px_40px_-32px_rgba(47,52,64,0.35)] placeholder:text-[#a7a3b3] focus:border-[#d8d2ff] focus:ring-4 focus:ring-[#6d4aff]/10"
+  const signal = useSignalDesign();
+  const ui2 = useUi2Scope();
+  const sortMenu =
+    sorts && sort !== undefined && onSort ? (
+      <WorkspaceMenu
+        label="Сортировка"
+        icon={<SortIcon />}
+        value={sort}
+        options={sorts}
+        onChange={onSort}
+        className={signal ? 'ws-menu' : undefined}
       />
-    </div>
+    ) : null;
+
+  if (signal) {
+    return (
+      <div className="view-head ws-head">
+        <div className="ws-title-block">
+          <h1 className="display-title">Workspace</h1>
+        </div>
+        <div className="ws-head-actions">
+          {controls ?? (
+            <>
+              {filter}
+              {sortMenu}
+              {view && onView ? <WorkspaceViewToggle value={view} onChange={onView} /> : null}
+            </>
+          )}
+          <label className="ws-search">
+            <SignalIcon name="search" size={15} />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => onSearch(event.target.value)}
+              placeholder="Введите запрос для поиска"
+              aria-label="Поиск по рабочему пространству"
+              autoComplete="off"
+            />
+          </label>
+        </div>
+      </div>
+    );
+  }
+
+  const searchInput = ui2 ? (
+    <Input
+      type="search"
+      value={search}
+      onChange={(event) => onSearch(event.target.value)}
+      placeholder="Введите запрос для поиска"
+      aria-label="Поиск по рабочему пространству"
+      className="ui-workspace-search h-9 w-full sm:w-[320px] xl:w-[360px]"
+    />
   ) : (
     <Input
       type="search"
@@ -60,23 +92,24 @@ export function WorkspaceHeader<TFilter extends string, TSort extends string>({
       placeholder="Введите запрос для поиска"
       aria-label="Поиск по рабочему пространству"
       className={cn(
-        'h-10 w-full',
+        'ui-workspace-search h-10 w-full',
         studio ? 'sm:w-[320px] xl:w-[340px] 2xl:w-[420px]' : 'sm:w-[420px]',
         studio && 'rounded-full border-zinc-200/70 bg-white px-5 shadow-sm',
       )}
     />
   );
 
-  if (financial) {
+  if (ui2) {
     return (
-      <div className="financial-hero flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <p className="financial-eyebrow">Workspace</p>
-          <h1 className="financial-greeting">{workspaceGreeting()}</h1>
-          <p className="financial-subtitle">Задачи, заметки и доступы в одном месте.</p>
-        </div>
-        {searchInput}
-      </div>
+      <PageHeader
+        title="Workspace"
+        actions={
+          <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap">
+            {sortMenu}
+            {searchInput}
+          </div>
+        }
+      />
     );
   }
 
@@ -86,24 +119,7 @@ export function WorkspaceHeader<TFilter extends string, TSort extends string>({
         title="Workspace"
         actions={
           <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap">
-            {filters && filter !== undefined && onFilter ? (
-              <WorkspaceMenu
-                label="Фильтр"
-                icon={<FilterIcon />}
-                value={filter}
-                options={filters}
-                onChange={onFilter}
-              />
-            ) : null}
-            {sorts && sort !== undefined && onSort ? (
-              <WorkspaceMenu
-                label="Сортировка"
-                icon={<SortIcon />}
-                value={sort}
-                options={sorts}
-                onChange={onSort}
-              />
-            ) : null}
+            {sortMenu}
             {view && onView ? <WorkspaceViewToggle value={view} onChange={onView} /> : null}
             {searchInput}
           </div>
@@ -112,5 +128,15 @@ export function WorkspaceHeader<TFilter extends string, TSort extends string>({
     );
   }
 
-  return <PageHeader title="Workspace" actions={searchInput} />;
+  return (
+    <PageHeader
+      title="Workspace"
+      actions={
+        <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap">
+          {sortMenu}
+          {searchInput}
+        </div>
+      }
+    />
+  );
 }

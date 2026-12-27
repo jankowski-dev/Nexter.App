@@ -1,0 +1,591 @@
+/* Airy Signal order ticket modal (buy / sell). Scoped to Signal design only. */
+
+html[data-design='signal'] .signal-order-modal .m-head-avatar {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+}
+
+html[data-design='signal'] .signal-order-modal .m-head-avatar .fa-tok {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  font-size: 12px;
+}
+
+html[data-design='signal'] .signal-order-modal .m-head-net {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  box-shadow: 0 2px 6px rgba(14, 22, 38, 0.12);
+}
+
+html[data-design='signal'] .signal-order-modal .m-head-net svg {
+  width: 11px;
+  height: 11px;
+}
+
+html[data-design='signal'] .signal-order-modal .m-quote-change.pos {
+  color: var(--success);
+}
+
+html[data-design='signal'] .signal-order-modal .m-quote-change.neg {
+  color: var(--danger);
+}
+
+html[data-design='signal'] .signal-order-modal .m-amount-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+html[data-design='signal'] .signal-order-modal .m-card-balance {
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+html[data-design='signal'] .signal-order-modal .m-card-balance button {
+  margin-left: 5px;
+  color: var(--cobalt);
+  font-weight: 500;
+}
+
+html[data-design='signal'] .signal-order-modal .m-amount-card {
+  transition: border-color 0.15s ease;
+}
+
+html[data-design='signal'] .signal-order-modal .m-amount-card.is-delayed {
+  background: var(--ice) !important;
+}
+
+html[data-design='signal'] .signal-order-modal .m-amount-card.is-disabled {
+  opacity: 0.68;
+}
+
+html[data-design='signal'] .signal-order-modal .m-lot {
+  cursor: default;
+}
+
+html[data-design='signal'] .signal-order-modal .m-lot.pending {
+  opacity: 0.58;
+}
+
+html[data-design='signal'] .signal-order-modal .m-lot-index {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-design='signal'] .signal-order-modal .m-lot-index.active {
+  background: var(--cobalt);
+  color: #fff;
+}
+
+html[data-design='signal'][data-theme='dark'] .signal-order-modal .m-lot-index {
+  background: var(--surface-soft);
+  color: var(--muted);
+}
+
+html[data-design='signal'][data-theme='dark'] .signal-order-modal .m-lot-index.active {
+  background: var(--cobalt);
+  color: #fff;
+}
+
+html[data-design='signal'] .signal-order-modal .m-lot-main b {
+  overflow-wrap: anywhere;
+}
+
+html[data-design='signal'] .signal-order-modal .m-section-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+html[data-design='signal'] .signal-order-modal .m-soft-note.tight {
+  margin-top: 8px;
+}
+
+html[data-design='signal'] .signal-order-modal .m-protect-toggle-hint {
+  margin-top: 8px;
+}
+
+/* Compact receive-currency select inside the amount card (keeps existing selector behavior). */
+html[data-design='signal'] .signal-order-modal .m-amount-line .om-currency-root {
+  flex: none;
+}
+
+html[data-design='signal'] .signal-order-modal .m-amount-line .om-currency-pill {
+  height: 28px !important;
+  padding: 0 8px !important;
+  gap: 5px !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 8px !important;
+  background: var(--surface) !important;
+  color: var(--ink-2) !important;
+  font-family: var(--font-body) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+}
+
+html[data-design='signal']
+  .signal-order-modal
+  .m-amount-line
+  .om-currency-pill:hover:not(:disabled) {
+  border-color: var(--line-strong) !important;
+  box-shadow: none !important;
+}
+
+html[data-design='signal'] .signal-order-modal .m-amount-line .om-currency-pill .om-token {
+  display: none;
+}
+
+html[data-design='signal'] .signal-order-modal .m-amount-line .om-currency-chevron {
+  width: 12px;
+  height: 12px;
+  color: var(--faint);
+}
+
+html[data-design='signal'] .signal-order-modal .om-currency-menu {
+  border: 1px solid var(--line) !important;
+  border-radius: 12px !important;
+  background: var(--surface) !important;
+  box-shadow: 0 18px 40px -16px rgba(14, 22, 38, 0.3) !important;
+}
+
+html[data-design='signal'] .signal-order-modal .om-currency-option {
+  color: var(--ink-2) !important;
+  font-family: var(--font-body) !important;
+}
+
+html[data-design='signal'] .signal-order-modal .om-currency-option:hover {
+  background: var(--surface-soft) !important;
+}
+
+html[data-design='signal'] .signal-order-modal .om-currency-option.is-active {
+  background: var(--cobalt-soft) !important;
+  color: var(--cobalt) !important;
+}
+
+html[data-design='signal'] .signal-order-modal .om-currency-option-balance {
+  color: var(--ink-2);
+  font-family: var(--font-body);
+}
+
+html[data-design='signal'] .signal-order-modal .om-currency-option-balance small,
+html[data-design='signal'] .signal-order-modal .om-currency-option-name {
+  color: var(--muted);
+}
+
+/* Manual bookkeeping fields: reuse ManualOrderForm markup with mock surfaces. */
+html[data-design='signal'] .signal-order-modal .om-manual-form {
+  gap: 8px;
+}
+
+html[data-design='signal'] .signal-order-modal .om-manual-grid {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 1.2fr);
+  gap: 8px;
+}
+
+html[data-design='signal'] .signal-order-modal .om-manual-label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+html[data-design='signal'] .signal-order-modal .om-manual-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+html[data-design='signal'] .signal-order-modal .om-manual-select > div[aria-hidden='true'],
+html[data-design='signal'] .signal-order-modal .om-manual-date button,
+html[data-design='signal'] .signal-order-modal .om-manual-note {
+  height: 36px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  padding: 0 10px !important;
+  color: var(--ink) !important;
+  background: var(--field-bg) !important;
+  font-family: var(--font-body) !important;
+  font-size: 12px !important;
+  box-shadow: none !important;
+}
+
+html[data-design='signal'] .signal-order-modal .om-manual-date button {
+  width: 100%;
+  justify-content: space-between;
+}
+
+/* Footer status line (real execution/error states instead of the demo note). */
+html[data-design='signal'] .signal-order-modal .m-foot-sum {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+html[data-design='signal'] .signal-order-modal .m-foot-left {
+  max-width: none;
+  width: 100%;
+}
+
+html[data-design='signal'] .signal-order-modal .m-foot-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin-top: 2px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+html[data-design='signal'] .signal-order-modal .m-foot-status .ic {
+  margin-top: 1px;
+  flex: none;
+}
+
+html[data-design='signal'] .signal-order-modal .m-foot-status.is-error {
+  color: var(--danger);
+}
+
+html[data-design='signal'] .signal-order-modal .m-foot-status.is-warning {
+  color: var(--warning, #8a5b0f);
+}
+
+html[data-design='signal'][data-theme='dark'] .signal-order-modal .m-foot-status.is-warning {
+  color: #f2c06b;
+}
+
+html[data-design='signal'] .signal-order-modal .m-foot-status.is-success {
+  color: var(--success);
+}
+
+html[data-design='signal'] .signal-order-modal .m-foot-status.is-info .ic {
+  color: var(--cobalt);
+}
+
+html[data-design='signal'] .signal-order-modal .m-foot-status button {
+  color: var(--cobalt);
+  font-weight: 500;
+  margin-left: 4px;
+}
+
+html[data-design='signal'] .signal-order-modal .m-foot-status .m-foot-spinner {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--cobalt) 30%, transparent);
+  border-top-color: var(--cobalt);
+  flex: none;
+  margin-top: 2px;
+  animation: spin 0.7s linear infinite;
+}
+
+html[data-design='signal'] .signal-order-modal .m-totp-inline {
+  margin-bottom: 12px;
+}
+
+html[data-design='signal'] .signal-order-modal .m-kv b.pos,
+html[data-design='signal'] .signal-order-modal .m-lot-val.pos {
+  color: var(--success);
+}
+
+html[data-design='signal'] .signal-order-modal .m-kv b.neg,
+html[data-design='signal'] .signal-order-modal .m-lot-val.neg {
+  color: var(--danger);
+}
+
+html[data-design='signal'] .signal-order-modal .m-totp-inline {
+  margin: 0 0 12px;
+}
+
+html[data-design='signal'] .signal-totp-modal.modal {
+  width: 460px;
+}
+
+html[data-design='signal'] .signal-totp-modal .modal-body.plain {
+  padding: 16px 24px 22px;
+}
+
+html[data-design='signal'] .signal-totp-modal .m-totp {
+  padding-top: 0;
+}
+
+/* Dark theme surfaces for mock controls that keep light defaults in the base mock CSS. */
+html[data-design='signal'][data-theme='dark'] .signal-order-modal .switch {
+  background: var(--line-strong);
+}
+
+html[data-design='signal'][data-theme='dark'] .signal-order-modal .switch[aria-checked='true'] {
+  background: var(--cobalt);
+}
+
+html[data-design='signal'][data-theme='dark'] .signal-order-modal .m-mini-seg button.active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+html[data-design='signal'][data-theme='dark'] .signal-order-modal .m-swap-arrow {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+html[data-design='signal'][data-theme='dark'] .signal-order-modal .m-stepper {
+  border-color: var(--line-strong);
+}
+
+html[data-design='signal'][data-theme='dark'] .signal-order-modal .m-stepper button {
+  background: var(--surface);
+  color: var(--muted);
+}
+
+html[data-design='signal'][data-theme='dark'] .signal-order-modal .m-stepper button:hover {
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+
+html[data-design='signal'][data-theme='dark'] .signal-order-modal .m-pick-card.active {
+  background: var(--cobalt-soft) !important;
+  border-color: var(--cobalt) !important;
+}
+
+html[data-design='signal'][data-theme='dark'] .signal-order-modal .m-lot {
+  background: var(--surface) !important;
+  border-color: var(--line) !important;
+}
+
+html[data-design='signal'][data-theme='dark'] .signal-order-modal .m-lot.active {
+  background: var(--cobalt-soft) !important;
+  border-color: var(--cobalt) !important;
+}
+
+html[data-design='signal'][data-theme='dark'] .signal-order-modal .m-amount-card.is-delayed {
+  background: var(--ice) !important;
+}
+
+html[data-design='signal'][data-theme='dark'] .signal-order-modal .m-head-avatar .fa-tok {
+  background: color-mix(in srgb, var(--c) 24%, var(--surface));
+  color: var(--ink);
+}
+
+/* Dark theme accents for order summary notes. */
+html[data-design='signal'][data-theme='dark'] .signal-order-modal .m-soft-note.rose {
+  background: var(--rose);
+  color: var(--ink-2);
+  border-color: var(--line);
+}
+
+html[data-design='signal'][data-theme='dark'] .signal-order-modal .m-soft-note.amber {
+  background: color-mix(in srgb, #b47b1e 22%, var(--surface));
+  color: var(--ink-2);
+}
+
+html[data-design='signal'] .signal-order-modal .m-soft-note.amber {
+  background: var(--amber-bg, #fdf5e6);
+  color: var(--ink-2);
+}
+
+html[data-design='signal'] .signal-order-modal .m-soft-note.amber .ic {
+  color: #8a5b0f;
+}
+
+html[data-design='signal'][data-theme='dark'] .signal-order-modal .m-soft-note.amber .ic {
+  color: #f2c06b;
+}
+
+html[data-design='signal'] .signal-order-modal .m-error[role='alert'] {
+  margin-top: 6px;
+}
+
+html[data-design='signal'] .signal-order-modal .m-section-subtitle {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+/* ── Mobile / narrow viewports ─────────────────────────────── */
+@media (max-width: 900px) {
+  html[data-design='signal'] .overlay:has(.signal-order-modal) {
+    padding: 12px;
+  }
+
+  html[data-design='signal'] .signal-order-modal.modal {
+    width: 100%;
+    max-height: calc(100dvh - 24px);
+    border-radius: 16px;
+  }
+
+  html[data-design='signal'] .signal-order-modal .modal-head {
+    padding: 14px 16px 12px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  html[data-design='signal'] .signal-order-modal .m-head-main {
+    gap: 11px;
+    min-width: 0;
+  }
+
+  html[data-design='signal'] .signal-order-modal .modal-title {
+    font-size: 21px;
+  }
+
+  html[data-design='signal'] .signal-order-modal .modal-sub {
+    font-size: 11.5px;
+  }
+
+  html[data-design='signal'] .signal-order-modal .m-head-extra {
+    padding-top: 0;
+    margin-left: auto;
+    gap: 6px;
+  }
+
+  html[data-design='signal'] .signal-order-modal .order-mode button {
+    height: 28px;
+    padding: 0 11px;
+    font-size: 11.5px;
+  }
+
+  html[data-design='signal'] .signal-order-modal .m-body-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html[data-design='signal'] .signal-order-modal .m-form-col {
+    padding: 12px 16px 16px;
+  }
+
+  html[data-design='signal'] .signal-order-modal .ticket-summary {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding: 16px;
+  }
+
+  html[data-design='signal'] .signal-order-modal .m-tp-grid,
+  html[data-design='signal'] .signal-order-modal .m-delayed-grid {
+    gap: 8px;
+  }
+
+  html[data-design='signal'] .signal-order-modal .m-tp-card,
+  html[data-design='signal'] .signal-order-modal .m-trigger-box,
+  html[data-design='signal'] .signal-order-modal .m-delayed-qty {
+    padding: 9px 10px;
+  }
+
+  html[data-design='signal'] .signal-order-modal .m-amount-line input {
+    font-size: 27px;
+  }
+
+  html[data-design='signal'] .signal-order-modal .m-amount-label-row {
+    flex-wrap: wrap;
+    gap: 2px 8px;
+  }
+
+  html[data-design='signal'] .signal-order-modal .modal-footer {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 11px 16px;
+  }
+
+  html[data-design='signal'] .signal-order-modal .m-foot-left {
+    max-width: 100%;
+    flex: 1 1 100%;
+  }
+
+  html[data-design='signal'] .signal-order-modal .m-foot-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  html[data-design='signal'] .signal-order-modal .m-foot-total b {
+    font-size: 18px;
+  }
+
+  html[data-design='signal'] .signal-order-modal .om-manual-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html[data-design='signal'] .signal-order-modal .m-kv {
+    gap: 8px;
+  }
+
+  html[data-design='signal'] .signal-order-modal .m-kv b {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  html[data-design='signal'] .signal-order-modal .m-lot {
+    align-items: flex-start;
+  }
+
+  html[data-design='signal'] .signal-order-modal .m-lot-val {
+    white-space: normal;
+    max-width: 42%;
+  }
+}
+
+@media (max-width: 560px) {
+  html[data-design='signal'] .signal-order-modal .modal-head {
+    padding: 12px 14px 11px;
+    gap: 8px;
+  }
+
+  html[data-design='signal'] .signal-order-modal .m-head-extra {
+    order: 1;
+    width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+  }
+
+  html[data-design='signal'] .signal-order-modal .m-head-main {
+    order: 2;
+    flex: 1 1 100%;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  html[data-design='signal'] .signal-order-modal .m-head-avatar .fa-tok {
+    width: 36px;
+    height: 36px;
+    font-size: 11px;
+  }
+
+  html[data-design='signal'] .signal-order-modal .modal-title {
+    font-size: 20px;
+  }
+
+  html[data-design='signal'] .signal-order-modal .modal-sub {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 420px) {
+  html[data-design='signal'] .signal-order-modal .m-source-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html[data-design='signal'] .signal-order-modal .m-protect-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

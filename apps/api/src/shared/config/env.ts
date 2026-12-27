@@ -72,7 +72,7 @@ export const envSchema = z.object({
   SWAP_QUOTE_TTL_SECONDS: z.coerce.number().int().min(5).max(15).default(15),
   SWAP_DEFAULT_SLIPPAGE_BPS: z.coerce.number().int().min(1).max(200).default(50),
   SWAP_MAX_SLIPPAGE_BPS: z.coerce.number().int().min(1).max(200).default(200),
-  SWAP_MAX_PRICE_IMPACT_BPS: z.coerce.number().int().min(1).max(200).default(200),
+  SWAP_MAX_PRICE_IMPACT_BPS: z.coerce.number().int().min(1).max(500).default(300),
   SWAP_BUILD_DEADLINE_SECONDS: z.coerce.number().int().min(30).max(300).default(300),
   SWAP_STEP_UP_THRESHOLD_USD: z
     .string()
@@ -127,6 +127,14 @@ export const envSchema = z.object({
     .enum(['true', 'false', '1', '0'])
     .default('true')
     .transform((value) => value === 'true' || value === '1'),
+  UI_V2_ENABLED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
+  HEALTH_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
   RECONCILIATION_ENABLED: z
     .enum(['true', 'false'])
     .default('false')

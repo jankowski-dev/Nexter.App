@@ -2,11 +2,12 @@
 type: runbook
 status: current
 owner: platform-security
-lastVerified: 2026-12-26
+lastVerified: 2026-12-27
 sources:
   - docs/archive/legacy/runbooks/sandbox.md
 verifyWith:
   - apps/api/src/modules/sandbox
+  - apps/web/src/features/sandbox
   - packages/sandbox-core
   - packages/strategies
 ---
@@ -21,6 +22,9 @@ verifyWith:
 
 - `Стратегии` — CRUD/архив пресетов и promotion завершённого совпадающего прогона в создание робота.
 - `Прогон` — форма одного стратегического replay, журнал фабрики, отчёт/график/PDF/JSON, favorite/verdict/notes.
+- UI: под UI 2.0 (Signal всегда; Studio — при включённом UI 2.0) `/trading/sandbox` рендерит `SandboxV2Page`
+  (журнал, 4-шаговый визард, отчёт с вкладками, график действий/решения, библиотека стратегий/пресеты, токены);
+  legacy UI (UI 2.0 off) сохраняет `SandboxPage` (`Стратегии` + `Прогон`). API/схема/ledger прежние.
 - Маршрутов `Обзор`/`Запуски`/live-журналов/live-отчётов и старых `/sandbox/overview`/`/sandbox/runs` нет — не воссоздавать.
 - Worker: advisory lock `nexter:sandbox-replay-worker`, worker thread; сохраняет gzip-снимок свечей и замораживает
   стратегию/версию/параметры/seed; жёсткий лимит 15 минут; ошибка/таймаут → `failed` с безопасным сообщением.
@@ -56,12 +60,12 @@ verifyWith:
 
 ## Verify after deploy
 
-1. `Крипта → Песочница → Стратегии`: создать пресет → `Черновик`.
-2. `Прогон → Новый прогон`: 1–3 токена с полным покрытием 1h, период 30/90/180 дней, стратегия из пресета.
+1. `Trading → Песочница → Стратегии` (legacy `SandboxPage`) или библиотека в `SandboxV2Page` (UI 2.0): создать пресет → `Черновик`.
+2. `Прогон → Новый прогон` (или визард Sandbox V2): 1–3 токена с полным покрытием 1h, период 30/90/180 дней, стратегия из пресета.
 3. После `completed`: проверить метрики, `reportHash`, PDF/JSON, график действий, журнал решений.
 4. Сохранить favorite/verdict/notes; архив → запись остаётся читаемой.
 5. Promotion завершённого пресета → форма робота префиллится стратегией и параметрами.
-6. Убедиться, что старые live-маршруты отсутствуют.
+6. Убедиться, что старые live-маршруты отсутствуют; legacy-ветка UI 2.0 off (`Стратегии` + `Прогон`) не сломана.
 
 ## Rollback / safety
 

@@ -1,5 +1,5 @@
 import { DashboardPage } from '@/features/dashboard/dashboard-page';
-import { FinancePage } from '@/features/finance/finance-page';
+import { FinanceAccountsRoute, FinancePage } from '@/features/finance/finance-page';
 import { ImportPage } from '@/features/import/import-page';
 import { LoginPage } from '@/features/auth/login-page';
 import { RecoveryPage } from '@/features/auth/recovery-page';
@@ -31,10 +31,13 @@ import { DataQualityPage } from '@/features/settings/data-quality-page';
 import { InterfaceSettingsPage } from '@/features/settings/interface-settings-page';
 import { SecuritySettingsPage } from '@/features/settings/security-settings-page';
 import { SettingsPage } from '@/features/settings/settings-page';
+import { SettingsRouteFrame } from '@/features/settings/signal-settings-frame';
 import { SystemStatusPage } from '@/features/settings/system-status-page';
 import { Button } from '@/components/ui/button';
-import { ApiError, apiFetch } from '@/lib/api';
-import { authMeResponseSchema } from '@nexter/contracts';
+import { LoadingRows } from '@/components/ui/states';
+import { Suspense, lazy } from 'react';
+import { ApiError, fetchMe } from '@/lib/api';
+import { queryClient } from '@/lib/query-client';
 import {
   createRootRoute,
   createRoute,
@@ -46,6 +49,18 @@ import {
 } from '@tanstack/react-router';
 import { AuthLayout } from './auth-layout';
 import { RootLayout } from './root-layout';
+
+const HealthPage = lazy(() =>
+  import('@/features/health/health-page').then((module) => ({ default: module.HealthPage })),
+);
+
+function LazyHealthPage({ tab }: { tab: 'nutrition' | 'workouts' | 'habits' | 'statistics' }) {
+  return (
+    <Suspense fallback={<LoadingRows rows={8} />}>
+      <HealthPage tab={tab} />
+    </Suspense>
+  );
+}
 
 function RouteError({ error, reset }: ErrorComponentProps) {
   const message =
@@ -140,7 +155,17 @@ const appLayoutRoute = createRoute({
   id: 'app',
   beforeLoad: async () => {
     try {
-      const me = await apiFetch('/api/v1/auth/me', {}, authMeResponseSchema);
+      const cachedMe = queryClient.getQueryData<{
+        requires2fa?: boolean;
+        requires2faSetup?: boolean;
+      }>(['me']);
+      const pendingSecondFactor = Boolean(cachedMe?.requires2fa || cachedMe?.requires2faSetup);
+      const me = await queryClient.fetchQuery({
+        queryKey: ['me'],
+        queryFn: fetchMe,
+        staleTime: pendingSecondFactor ? 0 : 30_000,
+        retry: false,
+      });
 
       if (me.requires2faSetup) {
         throw redirect({ to: '/setup-2fa' });
@@ -213,6 +238,12 @@ const tradingOperationsRoute = createRoute({
   },
 });
 
+const tradingStatisticsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/trading/statistics',
+  component: () => <TradingPage tab="statistics" />,
+});
+
 const tradingRobotsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/trading/robots',
@@ -261,6 +292,38 @@ const workspaceFilesRoute = createRoute({
   component: () => <WorkspacePage tab="files" />,
 });
 
+const healthRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/health',
+  beforeLoad: () => {
+    throw redirect({ to: '/health/nutrition' });
+  },
+});
+
+const healthNutritionRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/health/nutrition',
+  component: () => <LazyHealthPage tab="nutrition" />,
+});
+
+const healthWorkoutsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/health/workouts',
+  component: () => <LazyHealthPage tab="workouts" />,
+});
+
+const healthHabitsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/health/habits',
+  component: () => <LazyHealthPage tab="habits" />,
+});
+
+const healthStatisticsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/health/statistics',
+  component: () => <LazyHealthPage tab="statistics" />,
+});
+
 const importRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/import',
@@ -279,27 +342,48 @@ const financeOverviewRoute = createRoute({
   component: () => <FinancePage tab="overview" />,
 });
 
+const financeJournalRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/finance/journal',
+  component: () => <FinancePage tab="journal" />,
+});
+
 const financeOperationsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/finance/operations',
-  component: () => <FinancePage tab="operations" />,
+  beforeLoad: () => {
+    throw redirect({ to: '/finance/journal' });
+  },
 });
 
 const financeAccountsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/finance/accounts',
-  component: () => <FinancePage tab="accounts" />,
+  validateSearch: (search: Record<string, unknown>): { section?: 'categories' } => ({
+    section: search.section === 'categories' ? 'categories' : undefined,
+  }),
+  component: FinanceAccountsRoute,
 });
 
 const financeCategoriesRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/finance/categories',
-  component: () => <FinancePage tab="categories" />,
+  beforeLoad: () => {
+    throw redirect({ to: '/finance/accounts', search: { section: 'categories' } });
+  },
 });
 
 const financeStatisticsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/finance/statistics',
+  validateSearch: (search: Record<string, unknown>): { view?: 'crypto' } => ({
+    view: search.view === 'crypto' ? 'crypto' : undefined,
+  }),
+  beforeLoad: ({ search }) => {
+    if (search.view === 'crypto') {
+      throw redirect({ to: '/trading/statistics' });
+    }
+  },
   component: () => <FinancePage tab="statistics" />,
 });
 
@@ -314,133 +398,221 @@ const swapRoute = createRoute({
 const settingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings',
-  component: SettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="hub">
+      <SettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const securitySettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/security',
-  component: SecuritySettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="security">
+      <SecuritySettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const interfaceSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/interface',
-  component: InterfaceSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="interface">
+      <InterfaceSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const aiSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/ai',
-  component: AiSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="ai">
+      <AiSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const accountsSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/accounts',
-  component: AccountsSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="accounts">
+      <AccountsSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const auditSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/audit',
-  component: AuditSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="audit">
+      <AuditSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const systemSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/system',
-  component: SystemStatusPage,
+  component: () => (
+    <SettingsRouteFrame section="system">
+      <SystemStatusPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const dataQualityRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/data-quality',
-  component: DataQualityPage,
+  component: () => (
+    <SettingsRouteFrame section="data-quality">
+      <DataQualityPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const generalSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/general',
-  component: GeneralSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="general">
+      <GeneralSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const accountingSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/accounting',
-  component: AccountingSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="accounting">
+      <AccountingSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const financeSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/finance',
-  component: FinanceSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="finance">
+      <FinanceSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const marketSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/market',
-  component: MarketSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="market">
+      <MarketSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const tradingSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/trading',
-  component: TradingSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="trading">
+      <TradingSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const botsSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/bots',
-  component: BotsSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="bots">
+      <BotsSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const tokensSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/tokens',
-  component: TokensSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="tokens">
+      <TokensSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const strategiesSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/strategies',
-  component: StrategiesSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="strategies">
+      <StrategiesSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const tasksSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/tasks',
-  component: TasksSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="tasks">
+      <TasksSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const notificationsSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/notifications',
-  component: NotificationsSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="notifications">
+      <NotificationsSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const exportSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/export',
-  component: ExportSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="export">
+      <ExportSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const viberSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/viber',
-  component: ViberSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="viber">
+      <ViberSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const dataSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/data',
-  component: DataSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="data">
+      <DataSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const diagnosticsSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/diagnostics',
-  component: DiagnosticsSettingsPage,
+  component: () => (
+    <SettingsRouteFrame section="diagnostics">
+      <DiagnosticsSettingsPage />
+    </SettingsRouteFrame>
+  ),
 });
 
 const routeTree = rootRoute.addChildren([
@@ -460,6 +632,7 @@ const routeTree = rootRoute.addChildren([
     tradingTokensRoute,
     tradingOrdersRoute,
     tradingJournalRoute,
+    tradingStatisticsRoute,
     tradingOperationsRoute,
     tradingRobotsRoute,
     tradingSandboxRoute,
@@ -469,9 +642,15 @@ const routeTree = rootRoute.addChildren([
     workspaceNotesRoute,
     workspaceSecretsRoute,
     workspaceFilesRoute,
+    healthRoute,
+    healthNutritionRoute,
+    healthWorkoutsRoute,
+    healthHabitsRoute,
+    healthStatisticsRoute,
     importRoute,
     financeRoute,
     financeOverviewRoute,
+    financeJournalRoute,
     financeOperationsRoute,
     financeAccountsRoute,
     financeCategoriesRoute,

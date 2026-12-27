@@ -113,7 +113,7 @@ export function TradeGroupDrawer({
           <div className="rounded-xl border border-zinc-200 bg-zinc-50/60 p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <div className="text-[10px] uppercase tracking-wide text-zinc-500">Текущий P&L</div>
+                <div className="text-[10px] uppercase tracking-wide text-zinc-500">Текущий PL</div>
                 <div
                   className={`mt-1 font-mono text-3xl font-semibold tracking-tight ${pnlTone(
                     group.totalPnlUsd,
@@ -146,12 +146,12 @@ export function TradeGroupDrawer({
               <Stat label="Инвестировано" value={formatUsd(group.buyUsd)} />
               <Stat label="Остаток себестоимости" value={formatUsd(group.remainingCostBasisUsd)} />
               <Stat
-                label="Реализованный P&L"
+                label="Реализованный PL"
                 value={formatUsd(group.realizedPnlUsd)}
                 tone={pnlTone(group.realizedPnlUsd)}
               />
               <Stat
-                label="Нереализованный P&L"
+                label="Нереализованный PL"
                 value={group.unrealizedPnlUsd ? formatUsd(group.unrealizedPnlUsd) : '—'}
                 tone={pnlTone(group.unrealizedPnlUsd)}
               />

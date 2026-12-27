@@ -2,8 +2,10 @@
 
 Приватное однопользовательское (single-owner) приложение личных финансов: крипто-портфель и FIFO-ledger,
 некастодиальные DEX-свопы (BSC, Ethereum) через WalletConnect/Tangem, бумажные торговые роботы,
-независимая бумажная «Песочница» (исторические прогоны стратегий), личные финансы в BYN,
-задачи/заметки/привычки/сейф/файлы, DeepSeek-настройки и Viber-аудиозаметки.
+независимая бумажная «Песочница» (Sandbox V2: исторические прогоны стратегий), личные финансы в BYN,
+задачи/заметки/привычки/сейф/файлы, уведомления/Viber-аудиозаметки, DeepSeek-настройки
+и Health-раздел «Здоровье» (`/health/nutrition`, флаг `HEALTH_ENABLED`, ADR 0114).
+Темы (ADR 0115): Signal (default), Signal Dark, Studio; UI 2.0 и общий UI Kit (`components/ui/*`, `--nx-*` токены).
 
 > **Актуальное состояние проекта и правила работы** — в [`docs/state/CURRENT.md`](docs/state/CURRENT.md)
 > и [`AGENTS.md`](AGENTS.md). Быстрый вход для агента/разработчика: [`docs/START_HERE.md`](docs/START_HERE.md).
@@ -24,12 +26,14 @@ apps/web       React SPA
 apps/e2e       Playwright acceptance tests
 packages/      contracts, db, config, strategies, sandbox-core
 agents/        Team OS: роли AI-команды, протокол, bootstrap, шаблоны (переносимо вместе с проектом)
-docs/          START_HERE, state, journal, work, project, adr, runbooks, agent, archive
+docs/          START_HERE, state, journal, work, reference, adr, runbooks, agent, archive
 .opencode/     адаптеры OpenCode (генерируются из agents/ командой pnpm team:sync)
 ```
 
 Примечание: фоновые задачи работают внутри API под advisory locks (отдельного worker-процесса нет).
-Основные продукты/модули и известные остаточные риски (бэкапы/PITR, наблюдаемость и др.) перечислены в `docs/state/CURRENT.md`.
+Merged-состояние 2026-12-27: 24 API-модуля, 24 web-фичи, 68 миграций/87 таблиц, 30 e2e-спеков/44 теста;
+основные продукты/модули и известные остаточные риски (бэкапы/PITR, наблюдаемость и др.) — в `docs/state/CURRENT.md`.
+Upstream-контекст `docs/context/` (2026-12-26) — в `docs/archive/context-2026-12-26/` (HISTORICAL).
 
 ## Быстрый старт
 
@@ -44,6 +48,7 @@ npx pnpm@10.20.0 dev
 ```
 
 Web: http://localhost:5173 · API health: http://localhost:3000/health · readiness: http://localhost:3000/ready
+(для браузерного HTML `/health` редиректит на `/health/nutrition`; флаги UI/Health — `/ui-config.js`, `no-store`).
 Swagger (`/api/docs`) доступен только при `ENABLE_DOCS=true` и `NODE_ENV=development|test`.
 
 ## Основные команды
@@ -64,9 +69,10 @@ DB-backed e2e и браузерные auth-тесты требуют отдел�
 
 - [`docs/START_HERE.md`](docs/START_HERE.md) — с чего начать за 10 минут.
 - [`docs/state/CURRENT.md`](docs/state/CURRENT.md) — что происходит в проекте сейчас (единственный актуальный срез).
+- Стек и темы (ADR 0115): Signal/Signal Dark/Studio; UI 2.0 и общий UI Kit (`apps/web/src/components/ui/*`, `--nx-*`).
 - [`docs/INDEX.md`](docs/INDEX.md) — каталог документации; [`docs/INDEX.generated.md`](docs/INDEX.generated.md) — полный автосписок.
 - [`agents/README.md`](agents/README.md) — как устроена команда агентов. Новая сессия + фраза «создай новую команду» → агент выполняет [`agents/BOOTSTRAP.md`](agents/BOOTSTRAP.md) и восстанавливает ту же команду на любой машине.
-- Архив/история: `docs/archive/` (все прежние документы), `docs/journal/` (новые записи), `docs/adr/` (реестр решений).
+- Архив/история: `docs/archive/` (все прежние документы, включая upstream Context Pool `context-2026-12-26/`), `docs/journal/` (новые записи), `docs/adr/` (реестр решений).
 
 ## Безопасность (кратко)
 

@@ -1,4 +1,3 @@
-import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Drawer } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
@@ -9,6 +8,8 @@ import { toRussianError } from '@/lib/error-messages';
 import { normalizeAmountInput } from '@/lib/expression';
 import { Decimal } from 'decimal.js';
 import { useState } from 'react';
+import { FinanceIcon, accountKindIcon } from './finance-icons';
+import { FinanceModalError, FinanceModalFooter, FinanceModalHead } from './finance-modal-kit';
 import { rateInputValue } from './finance-view-model';
 import type { FinanceAccountWithBalance, FinanceCurrency, FinanceFxRate } from '@nexter/contracts';
 
@@ -109,51 +110,78 @@ export function FinanceCreditDialog({
     }
   }
 
+  const creditBalanceTone = selectedCredit?.balance.startsWith('-')
+    ? 'fin-debt-value'
+    : 'fin-debt-value';
+  const projectedDebt =
+    mode === 'existing' && selectedCredit && positiveAmount(amount)
+      ? new Decimal(selectedCredit.balance).minus(normalizeAmountInput(amount)).toFixed(2)
+      : null;
+  const destinationOptions = destinationAccounts;
+
   return (
     <Drawer
       open
       onClose={onClose}
       title="Получить кредит"
-      description="Увеличивает долг, но не попадает в доходы и расходы. Если деньги пришли на счёт — выбери его, чтобы увеличить и баланс."
+      headerStart={
+        <FinanceModalHead
+          icon="credit"
+          tone="amber"
+          title="Получить кредит"
+          subtitle="Долг увеличивается, но это не попадает в доходы и расходы"
+        />
+      }
+      size="lg"
+      panelClassName="fin-modal fin-modal--credit"
+      headerClassName="fin-header"
+      bodyClassName="fin-body"
+      footerClassName="fin-footer"
       footer={
-        <>
-          <Button variant="ghost" onClick={onClose}>
-            Отмена
-          </Button>
-          <Button onClick={() => void save()} disabled={saving}>
-            {saving ? 'Сохраняю…' : 'Получить кредит'}
-          </Button>
-        </>
+        <FinanceModalFooter
+          onClose={onClose}
+          onSubmit={() => void save()}
+          saving={saving}
+          submitLabel="Получить кредит"
+          note="Зачисление на счёт не изменит капитал"
+        />
       }
     >
-      <div className="space-y-3">
-        <div className="flex gap-1 rounded-xl border border-zinc-200 bg-zinc-50 p-1">
+      <div className="fin-content">
+        <div className="fin-seg-cards" role="group" aria-label="Тип кредита">
           <button
             type="button"
-            onClick={() => setMode('existing')}
+            className={`fin-seg-card${mode === 'existing' ? ' is-active' : ''}`}
             disabled={creditAccounts.length === 0}
-            className={`rounded-lg px-3 py-1.5 text-sm ${
-              mode === 'existing' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500'
-            } disabled:opacity-40`}
+            onClick={() => setMode('existing')}
           >
-            Существующий кредит
+            <span className="fin-seg-icon">
+              <FinanceIcon name="credit" className="h-4 w-4" />
+            </span>
+            <span>
+              <b>Существующий кредит</b>
+              <small>Добавить к текущему долгу</small>
+            </span>
           </button>
           <button
             type="button"
+            className={`fin-seg-card${mode === 'new' ? ' is-active' : ''}`}
             onClick={() => setMode('new')}
-            className={`rounded-lg px-3 py-1.5 text-sm ${
-              mode === 'new' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500'
-            }`}
           >
-            Новый кредит
+            <span className="fin-seg-icon">
+              <FinanceIcon name="chart" className="h-4 w-4" />
+            </span>
+            <span>
+              <b>Новый кредит</b>
+              <small>Создать кредитный счёт</small>
+            </span>
           </button>
         </div>
 
         {mode === 'existing' ? (
-          <label className="block text-sm text-zinc-600">
-            Кредитный счёт
+          <label className="fin-field">
+            <span className="fin-field-label">Кредитный счёт</span>
             <Select
-              className="mt-1"
               value={creditAccountId}
               onChange={(event) => setCreditAccountId(event.target.value)}
             >
@@ -163,79 +191,118 @@ export function FinanceCreditDialog({
                 </option>
               ))}
             </Select>
+            {selectedCredit ? (
+              <div className="fin-credit-option">
+                <span className="fin-credit-option-icon">
+                  <FinanceIcon name="credit" className="h-4 w-4" />
+                </span>
+                <div className="fin-credit-option-main">
+                  <b>{selectedCredit.name}</b>
+                  <small>Кредит · {selectedCredit.currency}</small>
+                </div>
+                <div className={creditBalanceTone}>
+                  {selectedCredit.balance} {selectedCredit.currency}
+                  <small>текущий долг</small>
+                </div>
+              </div>
+            ) : null}
           </label>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block text-sm text-zinc-600">
-              Название
+          <div className="fin-grid-2">
+            <label className="fin-field">
+              <span className="fin-field-label">Название</span>
               <Input
-                className="mt-1"
+                className="fin-soft-input"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder="Кредит на автомобиль"
               />
             </label>
-            <label className="block text-sm text-zinc-600">
-              Валюта
-              <Select
-                className="mt-1"
-                value={currency}
-                onChange={(event) => {
-                  const next = event.target.value as FinanceCurrency;
-                  const nextRate = fxRates.find((rate) => rate.currency === next);
-                  setCurrency(next);
-                  setFxRate(next === 'BYN' ? '1' : rateInputValue(nextRate?.rate));
-                }}
-              >
-                <option value="BYN">BYN</option>
-                <option value="USD">USD</option>
-                <option value="EUR">EUR</option>
-                <option value="CNY">CNY</option>
-              </Select>
-            </label>
-            {currency !== 'BYN' ? (
-              <label className="block text-sm text-zinc-600">
-                Курс к BYN
-                <ExpressionInput
-                  className="mt-1"
-                  value={fxRate}
-                  onChange={setFxRate}
-                  placeholder="2.965"
-                />
-                {selectedRate ? (
-                  <span className="mt-1 block text-[11px] text-zinc-500">
-                    {selectedRate.source === 'manual'
-                      ? 'Ручной курс'
-                      : `Курс НБРБ на ${selectedRate.rateDate}`}
-                  </span>
-                ) : null}
-              </label>
-            ) : null}
+            <div className="fin-field">
+              <span className="fin-field-label">Валюта</span>
+              <div className="fin-currency-tabs" role="group" aria-label="Валюта кредита">
+                {(['BYN', 'USD', 'EUR', 'CNY'] as const).map((code) => (
+                  <button
+                    key={code}
+                    type="button"
+                    aria-pressed={currency === code}
+                    className={`fin-currency-tab${currency === code ? ' is-active' : ''}`}
+                    onClick={() => {
+                      const nextRate = fxRates.find((rate) => rate.currency === code);
+                      setCurrency(code);
+                      setFxRate(code === 'BYN' ? '1' : rateInputValue(nextRate?.rate));
+                    }}
+                  >
+                    {code}
+                  </button>
+                ))}
+              </div>
+              {currency !== 'BYN' ? (
+                <label className="fin-field fin-subfield">
+                  <span className="fin-field-label">Курс к BYN</span>
+                  <ExpressionInput
+                    className="fin-soft-input"
+                    value={fxRate}
+                    onChange={setFxRate}
+                    placeholder="2.965"
+                  />
+                  {selectedRate ? (
+                    <span className="fin-hint">
+                      {selectedRate.source === 'manual'
+                        ? 'Ручной курс'
+                        : `Курс НБРБ на ${selectedRate.rateDate}`}
+                    </span>
+                  ) : null}
+                </label>
+              ) : null}
+            </div>
           </div>
         )}
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block text-sm text-zinc-600">
-            Сумма кредита
+        <div className="fin-grid-2">
+          <label className="fin-field fin-amount-hero fin-amount-hero--soft fin-amount-hero--compact">
+            <span className="fin-amount-top">
+              <span className="fin-amount-label">Сумма кредита</span>
+              <span className="fin-currency-badge">{creditCurrency ?? 'BYN'}</span>
+            </span>
             <ExpressionInput
-              className="mt-1"
+              className="fin-amount-input"
+              aria-label="Сумма кредита"
               value={amount}
               onChange={setAmount}
-              placeholder="5000.00"
+              placeholder="0,00"
             />
-          </label>
-          <div className="block text-sm text-zinc-600">
-            Дата
-            <div className="mt-1">
-              <DatePicker label="Дата" value={occurredOn} onChange={setOccurredOn} />
+            <div className="fin-quick-chips">
+              {['1000', '5000', '10000'].map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  className="fin-chip"
+                  onClick={() => setAmount(value)}
+                >
+                  {new Intl.NumberFormat('ru-RU').format(Number(value))}
+                </button>
+              ))}
             </div>
+          </label>
+          <div className="fin-field">
+            <span className="fin-field-label">Дата</span>
+            <DatePicker label="Дата" value={occurredOn} onChange={setOccurredOn} />
+            <label className="fin-field fin-subfield">
+              <span className="fin-field-label">Описание</span>
+              <Input
+                className="fin-soft-input"
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                placeholder="Необязательно"
+              />
+            </label>
           </div>
         </div>
 
-        <label className="block text-sm text-zinc-600">
-          Куда зачислить деньги
+        <label className="fin-field">
+          <span className="fin-field-label">Куда зачислить деньги</span>
           <Select
-            className="mt-1"
             value={destinationAccountId}
             onChange={(event) => {
               setDestinationAccountId(event.target.value);
@@ -243,7 +310,7 @@ export function FinanceCreditDialog({
             }}
           >
             <option value="">Не зачислять — только увеличить долг</option>
-            {destinationAccounts.map((account) => (
+            {destinationOptions.map((account) => (
               <option key={account.id} value={account.id}>
                 {account.name} · {account.currency}
               </option>
@@ -251,11 +318,49 @@ export function FinanceCreditDialog({
           </Select>
         </label>
 
+        <div className="fin-dest-grid" aria-label="Быстрый выбор счёта зачисления">
+          <button
+            type="button"
+            className={`fin-dest-card${destinationAccountId === '' ? ' is-active' : ''}`}
+            onClick={() => {
+              setDestinationAccountId('');
+              setDestinationAmount('');
+            }}
+          >
+            <span className="fin-dest-icon">
+              <FinanceIcon name="x" className="h-4 w-4" />
+            </span>
+            <b>Не зачислять</b>
+            <small>только долг</small>
+          </button>
+          {destinationAccounts.slice(0, 2).map((account) => (
+            <button
+              key={account.id}
+              type="button"
+              className={`fin-dest-card${destinationAccountId === account.id ? ' is-active' : ''}`}
+              onClick={() => {
+                setDestinationAccountId(account.id);
+                setDestinationAmount('');
+              }}
+            >
+              <span className="fin-dest-icon">
+                <FinanceIcon name={accountKindIcon[account.kind] ?? 'wallet'} className="h-4 w-4" />
+              </span>
+              <b>{account.name}</b>
+              <small>
+                {account.balance} {account.currency}
+              </small>
+            </button>
+          ))}
+        </div>
+
         {currenciesDiffer ? (
-          <label className="block text-sm text-zinc-600">
-            Сумма зачисления в {selectedDestination?.currency}
+          <label className="fin-field">
+            <span className="fin-field-label">
+              Сумма зачисления в {selectedDestination?.currency}
+            </span>
             <ExpressionInput
-              className="mt-1"
+              className="fin-soft-input"
               value={destinationAmount}
               onChange={setDestinationAmount}
               placeholder="0.00"
@@ -263,28 +368,29 @@ export function FinanceCreditDialog({
           </label>
         ) : null}
 
-        <label className="block text-sm text-zinc-600">
-          Описание
-          <Input
-            className="mt-1"
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-            placeholder="Необязательно"
-          />
-        </label>
-
-        {mode === 'existing' && selectedCredit ? (
-          <p className="text-xs text-zinc-500">
+        {projectedDebt ? (
+          <div className="fin-summary-banner">
+            <span>Долг после операции</span>
+            <span>
+              <b>{selectedCredit?.balance.replace('-', '−')}</b>
+              <span className="fin-summary-arrow"> → </span>
+              <b className="neg">{projectedDebt.replace('-', '−')} BYN</b>
+            </span>
+          </div>
+        ) : mode === 'existing' && selectedCredit ? (
+          <p className="fin-hint">
             Текущий долг: {selectedCredit.balance.replace('-', '')} {selectedCredit.currency}. Долг
             увеличится на {amount || '0'}.
           </p>
         ) : null}
-        {error ? (
-          <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-            {error}
-          </div>
-        ) : null}
+
+        <FinanceModalError error={error} />
       </div>
     </Drawer>
   );
+}
+
+function positiveAmount(value: string): boolean {
+  const normalized = normalizeAmountInput(value);
+  return Boolean(normalized) && new Decimal(normalized).gt(0);
 }

@@ -1,13 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Database } from '@nexter/db';
 import type {
-  BotAggregateStats,
   BotCreateRequest,
   BotDetailResponse,
   BotEquityResponse,
   BotEventsResponse,
   BotSignalsResponse,
-  BotStatsPeriod,
   BotStrategiesResponse,
   BotStrategyTemplate,
   BotTradeSummariesResponse,
@@ -18,14 +16,12 @@ import type {
 import type { Pool } from 'pg';
 import { AuditService } from '../../shared/audit/audit.service';
 import { DB, DB_POOL } from '../../shared/db/db.module';
-import { resolveTimezone } from '../accounting/report-period';
 import { MarketQuoteService } from '../market-data/market-quote.service';
 import { TradingNotificationsService } from '../notifications/trading-notifications.service';
 import { TokenSettingsService } from '../settings/token-settings.service';
 import { createBot, updateBot } from './trading-bots.bots-write';
 import { closePositions } from './trading-bots.positions';
 import type { BotMeta } from './trading-bots.shared';
-import { aggregateStats } from './trading-bots.stats';
 import {
   deleteBot,
   getBot,
@@ -57,16 +53,8 @@ export class TradingBotsService {
     return { data: this.templates() };
   }
 
-  async listBots(
-    userId: string,
-    includeArchived = false,
-    period?: BotStatsPeriod,
-  ): Promise<TradingBotsResponse> {
-    return listBots(this.db, this.quotes, userId, includeArchived, period, resolveTimezone);
-  }
-
-  async aggregateStats(userId: string, period: BotStatsPeriod): Promise<BotAggregateStats> {
-    return aggregateStats(this.db, userId, period, resolveTimezone);
+  async listBots(userId: string, includeArchived = false): Promise<TradingBotsResponse> {
+    return listBots(this.db, this.quotes, userId, includeArchived);
   }
 
   async getBot(userId: string, id: string): Promise<BotDetailResponse> {

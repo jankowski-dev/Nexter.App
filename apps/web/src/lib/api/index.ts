@@ -25,6 +25,7 @@ export type {
   SwapOrderDetail,
   TradeGroupDetail,
   TradeGroupsResponse,
+  TradeGroupVisibilityResponse,
   TransactionsPageResponse,
   WatchlistEntry,
   WatchlistFromContractRequest,

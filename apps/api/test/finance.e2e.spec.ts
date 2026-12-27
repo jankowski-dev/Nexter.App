@@ -27,6 +27,15 @@ function csrfFrom(response: request.Response): string {
   return raw?.split(';')[0]?.split('=')[1] ?? '';
 }
 
+function isoInMinsk(date: Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Minsk',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
+
 describe.runIf(canRun)('Finance API', () => {
   let app: NestFastifyApplication;
   let db: Database;
@@ -222,6 +231,25 @@ describe.runIf(canRun)('Finance API', () => {
       expenseBase: '300.00',
       netBase: '996.50',
     });
+
+    const statistics = await agent
+      .get('/api/v1/finance/statistics?preset=month&anchor=2026-11-30')
+      .expect(200);
+    expect(statistics.body.totals).toMatchObject({
+      incomeBase: '1296.50',
+      expenseBase: '300.00',
+      netBase: '996.50',
+      incomeCount: 2,
+      expenseCount: 2,
+    });
+    expect(statistics.body.buckets).toHaveLength(4);
+    expect(statistics.body.expenseCategories).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'Продукты', amountBase: '200.00' }),
+        expect.objectContaining({ name: 'Погашение кредита', amountBase: '100.00' }),
+      ]),
+    );
+    expect(statistics.body.metrics.creditRepaidBase).toBe('100.00');
 
     const allTime = await agent.get('/api/v1/finance/summary?all=true&months=2').expect(200);
     expect(Number(allTime.body.incomeBase)).toBeGreaterThanOrEqual(1296.5);
@@ -912,6 +940,60 @@ describe.runIf(canRun)('Finance API', () => {
     }).expect(400);
   }, 60_000);
 
+  it('includes owner-local today expense and credit repayment in summary', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const post = (url: string, body: Record<string, unknown>) =>
+      agent.post(url).set('x-csrf-token', owner.csrf).send(body);
+
+    const today = isoInMinsk(new Date());
+    const yesterday = new Date(`${today}T00:00:00.000Z`);
+    yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+    const yesterdayIso = yesterday.toISOString().slice(0, 10);
+
+    const card = await post('/api/v1/finance/accounts', {
+      name: 'Карта',
+      kind: 'card',
+      currency: 'BYN',
+      openingBalance: '1000',
+      openingDate: '2026-01-01',
+    }).expect(201);
+    const credit = await post('/api/v1/finance/accounts', {
+      name: 'Кредит',
+      kind: 'credit',
+      currency: 'BYN',
+      openingBalance: '0',
+      openingDate: '2026-01-01',
+    }).expect(201);
+
+    await post('/api/v1/finance/transactions', {
+      kind: 'expense',
+      occurredOn: today,
+      accountId: card.body.id,
+      amount: '12.50',
+      title: 'Обед',
+    }).expect(201);
+    await post('/api/v1/finance/transactions', {
+      kind: 'expense',
+      occurredOn: yesterdayIso,
+      accountId: card.body.id,
+      amount: '50',
+      title: 'Вчера',
+    }).expect(201);
+    await post('/api/v1/finance/transfers', {
+      kind: 'credit',
+      occurredOn: today,
+      fromAccountId: card.body.id,
+      toAccountId: credit.body.id,
+      fromAmount: '25',
+      toAmount: '25',
+      description: 'Платёж по кредиту',
+    }).expect(201);
+
+    const summary = await agent.get('/api/v1/finance/summary').expect(200);
+    expect(summary.body.todayExpenseBase).toBe('37.50');
+  });
+
   it('suggests the most-used categories and falls back to active categories', async () => {
     const agent = request.agent(app.getHttpServer());
     const owner = await setupOwner(agent);
@@ -1053,5 +1135,80 @@ describe.runIf(canRun)('Finance API', () => {
       .expect(200);
     expect(audit.body.data.length).toBeGreaterThanOrEqual(2);
     expect(audit.body.data[0].after.accountIds).toEqual([cash.body.id]);
+  }, 60_000);
+
+  it('excludes accounts marked includeInCapital=false from capital totals', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const post = (url: string, body: Record<string, unknown>) =>
+      agent.post(url).set('x-csrf-token', owner.csrf).send(body);
+    const patch = (url: string, body: Record<string, unknown>) =>
+      agent.patch(url).set('x-csrf-token', owner.csrf).send(body);
+
+    const card = await post('/api/v1/finance/accounts', {
+      name: 'Capital card',
+      kind: 'card',
+      currency: 'BYN',
+      openingBalance: '100',
+      openingDate: '2026-05-27',
+      fxRate: '1',
+    }).expect(201);
+    const investment = await post('/api/v1/finance/accounts', {
+      name: 'Capital investment',
+      kind: 'investment',
+      currency: 'BYN',
+      openingBalance: '900',
+      openingDate: '2026-05-27',
+      fxRate: '1',
+    }).expect(201);
+    const credit = await post('/api/v1/finance/accounts', {
+      name: 'Capital credit',
+      kind: 'credit',
+      currency: 'BYN',
+      openingBalance: '-200',
+      openingDate: '2026-05-27',
+      fxRate: '1',
+    }).expect(201);
+    expect(card.body.includeInCapital).toBe(true);
+    expect(investment.body.includeInCapital).toBe(true);
+    expect(credit.body.includeInCapital).toBe(true);
+
+    const initial = await agent.get('/api/v1/finance/summary?month=2026-05').expect(200);
+    expect(initial.body).toMatchObject({
+      assetsBase: '1000.00',
+      liabilitiesBase: '200.00',
+      netWorthBase: '800.00',
+    });
+
+    const updated = await patch(`/api/v1/finance/accounts/${investment.body.id}`, {
+      includeInCapital: false,
+    }).expect(200);
+    expect(updated.body.includeInCapital).toBe(false);
+
+    const after = await agent.get('/api/v1/finance/summary?month=2026-05').expect(200);
+    expect(after.body).toMatchObject({
+      assetsBase: '100.00',
+      liabilitiesBase: '200.00',
+      netWorthBase: '-100.00',
+    });
+    expect(Array.isArray(after.body.accounts)).toBe(true);
+    expect(after.body.accounts).toHaveLength(3);
+
+    const listed = await agent.get('/api/v1/finance/accounts').expect(200);
+    expect(
+      listed.body.accounts.find((account: { id: string }) => account.id === investment.body.id),
+    ).toMatchObject({ includeInCapital: false });
+
+    await patch(`/api/v1/finance/accounts/${investment.body.id}`, {
+      includeInCapital: 'no',
+    }).expect(400);
+
+    const audit = await agent.get('/api/v1/audit-log?action=finance.account_updated').expect(200);
+    const entry = audit.body.data.find(
+      (item: { entityId: string; after: { includeInCapital?: boolean } }) =>
+        item.entityId === investment.body.id && item.after.includeInCapital === false,
+    );
+    expect(entry).toBeDefined();
+    expect(entry.before.includeInCapital).toBe(true);
   }, 60_000);
 });

@@ -1,0 +1,44 @@
+/* Lead-owned responsive bridge for the ported Airy Signal mock pages. */
+
+html[data-design='signal'] .fa-page,
+html[data-design='signal'] .fa-card,
+html[data-design='signal'] .fa-card-head > div {
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  html[data-design='signal'] .fa-page {
+    gap: 14px;
+  }
+
+  html[data-design='signal'] .fa-card-head {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  html[data-design='signal'] .fa-hero-compact {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  html[data-design='signal'] .fa-hero-compact > div:last-child {
+    min-width: 0 !important;
+    max-width: none !important;
+    width: 100% !important;
+    text-align: left !important;
+  }
+
+  html[data-design='signal'] .fa-dash-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html[data-design='signal'] .view-head {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  html[data-design='signal'] .head-side {
+    align-items: flex-start;
+  }
+}

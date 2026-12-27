@@ -1,5 +1,6 @@
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { toRussianError } from '@/lib/error-messages';
+import { useSignalDesign } from '@/lib/design';
 import type { Settings } from '@nexter/contracts';
 import { useState } from 'react';
 import {
@@ -10,17 +11,31 @@ import {
   TextField,
 } from './settings-form';
 import { useSettings, useUpdateSettings } from './use-settings';
+import { SetRow, SignalError, SignalLoading, SignalSaveBar } from './signal-settings-ui';
 
 export function TasksSettingsPage() {
+  const signal = useSignalDesign();
   const settings = useSettings();
 
-  if (settings.isPending) return <LoadingRows rows={4} />;
+  if (settings.isPending) {
+    return signal ? (
+      <>
+        <h2>Задачи и заметки</h2>
+        <SignalLoading label="Загружаю настройки задач…" />
+      </>
+    ) : (
+      <LoadingRows rows={4} />
+    );
+  }
   if (settings.isError) {
-    return (
-      <ErrorState
-        message={toRussianError(settings.error, 'Не удалось загрузить настройки задач')}
-        onRetry={() => void settings.refetch()}
-      />
+    const message = toRussianError(settings.error, 'Не удалось загрузить настройки задач');
+    return signal ? (
+      <>
+        <h2>Задачи и заметки</h2>
+        <SignalError message={message} onRetry={() => void settings.refetch()} />
+      </>
+    ) : (
+      <ErrorState message={message} onRetry={() => void settings.refetch()} />
     );
   }
 
@@ -28,6 +43,7 @@ export function TasksSettingsPage() {
 }
 
 function TasksForm({ settings }: { settings: Settings }) {
+  const signal = useSignalDesign();
   const update = useUpdateSettings();
   const [values, setValues] = useState({
     taskReminderLeadMinutes: String(settings.taskReminderLeadMinutes),
@@ -37,6 +53,62 @@ function TasksForm({ settings }: { settings: Settings }) {
 
   const set = (key: keyof typeof values, value: string) =>
     setValues((current) => ({ ...current, [key]: value }));
+
+  const save = () =>
+    update.mutate({
+      taskReminderLeadMinutes: Number(values.taskReminderLeadMinutes),
+      taskDefaultDueTime: values.taskDefaultDueTime,
+      autosaveIntervalSeconds: Number(values.autosaveIntervalSeconds),
+    });
+  const error = update.isError
+    ? toRussianError(update.error, 'Не удалось сохранить настройки')
+    : null;
+
+  if (signal) {
+    return (
+      <>
+        <h2>Задачи и заметки</h2>
+        <SetRow noBorder title="Напоминание заранее" desc="1–60 минут. Используется ботом Viber.">
+          <input
+            className="fa-input"
+            style={{ width: 110 }}
+            inputMode="numeric"
+            aria-label="Напоминание заранее"
+            value={values.taskReminderLeadMinutes}
+            onChange={(event) => set('taskReminderLeadMinutes', event.target.value)}
+          />
+          <span className="fa-small fa-muted">мин</span>
+        </SetRow>
+        <SetRow title="Время задачи по умолчанию" desc="Формат HH:MM. Применяется к новым задачам.">
+          <input
+            className="fa-input"
+            style={{ width: 110 }}
+            type="time"
+            aria-label="Время задачи по умолчанию"
+            value={values.taskDefaultDueTime}
+            onChange={(event) => set('taskDefaultDueTime', event.target.value)}
+          />
+        </SetRow>
+        <SetRow title="Интервал автосохранения" desc="5–60 секунд. Общий для заметок и задач.">
+          <input
+            className="fa-input"
+            style={{ width: 110 }}
+            inputMode="numeric"
+            aria-label="Интервал автосохранения"
+            value={values.autosaveIntervalSeconds}
+            onChange={(event) => set('autosaveIntervalSeconds', event.target.value)}
+          />
+          <span className="fa-small fa-muted">сек</span>
+        </SetRow>
+        <SignalSaveBar
+          pending={update.isPending}
+          saved={update.isSuccess}
+          error={error}
+          onSave={save}
+        />
+      </>
+    );
+  }
 
   return (
     <SettingsPageShell
@@ -77,16 +149,8 @@ function TasksForm({ settings }: { settings: Settings }) {
       <SettingsSaveBar
         pending={update.isPending}
         saved={update.isSuccess}
-        error={
-          update.isError ? toRussianError(update.error, 'Не удалось сохранить настройки') : null
-        }
-        onSave={() =>
-          update.mutate({
-            taskReminderLeadMinutes: Number(values.taskReminderLeadMinutes),
-            taskDefaultDueTime: values.taskDefaultDueTime,
-            autosaveIntervalSeconds: Number(values.autosaveIntervalSeconds),
-          })
-        }
+        error={error}
+        onSave={save}
       />
     </SettingsPageShell>
   );

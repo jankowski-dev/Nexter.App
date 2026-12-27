@@ -1,5 +1,5 @@
 import { formatDateTime, formatRelativeTime } from '@/lib/format';
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 
 const sourceLabels: Record<string, string> = {
   dexscreener: 'DexScreener',
@@ -7,6 +7,31 @@ const sourceLabels: Record<string, string> = {
   stablecoin: 'стейблкоин $1',
   manual: 'ручная цена',
 };
+
+let freshnessTick = 0;
+let freshnessTimer: number | null = null;
+const freshnessListeners = new Set<() => void>();
+
+function subscribeFreshness(listener: () => void): () => void {
+  freshnessListeners.add(listener);
+  if (freshnessTimer === null) {
+    freshnessTimer = window.setInterval(() => {
+      freshnessTick += 1;
+      for (const current of freshnessListeners) current();
+    }, 30_000);
+  }
+  return () => {
+    freshnessListeners.delete(listener);
+    if (freshnessListeners.size === 0 && freshnessTimer !== null) {
+      window.clearInterval(freshnessTimer);
+      freshnessTimer = null;
+    }
+  };
+}
+
+function getFreshnessSnapshot(): number {
+  return freshnessTick;
+}
 
 function ClockIcon() {
   return (
@@ -34,12 +59,8 @@ export function PriceFreshness({
   source?: string | null;
   className?: string;
 }) {
-  const [, setTick] = useState(0);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setTick((value) => value + 1), 30_000);
-    return () => window.clearInterval(timer);
-  }, []);
+  // One shared 30s clock for every row instead of one interval per card.
+  useSyncExternalStore(subscribeFreshness, getFreshnessSnapshot, getFreshnessSnapshot);
 
   const value = fetchedAt ?? updatedAt;
   const title = [

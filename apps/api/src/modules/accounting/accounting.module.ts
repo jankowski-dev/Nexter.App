@@ -22,6 +22,7 @@ import { PricesController } from './prices.controller';
 import { ReportingService } from './reporting.service';
 import { ReportsController } from './reports.controller';
 import { ReportsService } from './reports.service';
+import { StatisticsService } from './statistics.service';
 import { TradeGroupsController } from './trade-groups.controller';
 import { TradeGroupsService } from './trade-groups.service';
 import { TradeIntentService } from './trade-intent.service';
@@ -55,6 +56,7 @@ import { TransactionsController } from './transactions.controller';
     PricingService,
     ReportingService,
     ReportsService,
+    StatisticsService,
     TradeGroupsService,
     TradeIntentService,
     TradePolicyService,

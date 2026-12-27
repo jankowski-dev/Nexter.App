@@ -68,8 +68,26 @@ export const tradeGroupSummarySchema = z.object({
   notes: z.string().nullable(),
   stopLossPct: z.string().nullable(),
   takeProfitPct: z.string().nullable(),
+  hiddenAt: z.iso.datetime().nullable().optional(),
   quality: tradeGroupQualitySchema,
 });
+
+export const tradeGroupVisibilityRequestSchema = z
+  .object({
+    assetId: z.uuid(),
+    hidden: z.boolean(),
+  })
+  .strict();
+
+export type TradeGroupVisibilityRequest = z.infer<typeof tradeGroupVisibilityRequestSchema>;
+
+export const tradeGroupVisibilityResponseSchema = z.object({
+  assetId: z.uuid(),
+  hidden: z.boolean(),
+  groupIds: z.array(z.uuid()),
+});
+
+export type TradeGroupVisibilityResponse = z.infer<typeof tradeGroupVisibilityResponseSchema>;
 
 export const tradeGroupProtectionRequestSchema = z.object({
   stopLossPct: z.number().min(1).max(90).nullable(),
@@ -248,7 +266,7 @@ export const equityCurveSchema = z.object({
   points: z.array(equityCurvePointSchema),
 });
 
-export const equitySeriesRangeSchema = z.enum(['hour', 'day', 'month']);
+export const equitySeriesRangeSchema = z.enum(['hour', 'week', 'day', 'quarter', 'month']);
 
 export const equitySeriesQuerySchema = z.object({
   range: equitySeriesRangeSchema.default('day'),
@@ -256,7 +274,7 @@ export const equitySeriesQuerySchema = z.object({
 
 export const equitySeriesSchema = z.object({
   range: equitySeriesRangeSchema,
-  granularity: equitySeriesRangeSchema,
+  granularity: z.enum(['hour', 'day', 'month']),
   valuation: z.enum(['hourly-points', 'daily-snapshots']),
   note: z.string(),
   points: z.array(equityCurvePointSchema),
@@ -322,6 +340,7 @@ export const portfolioTokenSummarySchema = z.object({
 
 export const portfolioTokenSummariesResponseSchema = z.object({
   data: z.array(portfolioTokenSummarySchema),
+  hidden: z.array(portfolioTokenSummarySchema).default([]),
 });
 
 export type PortfolioTokenSummary = z.infer<typeof portfolioTokenSummarySchema>;

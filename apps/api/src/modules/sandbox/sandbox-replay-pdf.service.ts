@@ -181,7 +181,7 @@ function summaryTable(metrics: SandboxReplayReportResponse['report']['metrics'])
           metric('Сделки', `${metrics.tradeCount} · ${metrics.wins}/${metrics.losses}`, DARK),
         ],
         [
-          metric('Реализованный P&L', money(metrics.realizedPnlUsd), color(metrics.realizedPnlUsd)),
+          metric('Реализованный PL', money(metrics.realizedPnlUsd), color(metrics.realizedPnlUsd)),
           metric('Комиссии', money(metrics.feesPaidUsd), DARK),
           metric('Кэш', money(metrics.finalCashUsd), DARK),
           metric('Позиции', money(metrics.finalPositionsValueUsd), DARK),
@@ -212,7 +212,7 @@ function strategyTable(
   rows: SandboxReplayReportResponse['report']['metrics']['perStrategy'],
 ): Content {
   return dataTable(
-    ['Стратегия', 'Сделки', 'Победы', 'Поражения', 'P&L', 'Win rate'],
+    ['Стратегия', 'Сделки', 'Победы', 'Поражения', 'PL', 'Win rate'],
     rows.map((row) => [
       row.strategyKey,
       String(row.tradeCount),
@@ -226,7 +226,7 @@ function strategyTable(
 
 function tokenTable(rows: SandboxReplayReportResponse['report']['metrics']['perToken']): Content {
   return dataTable(
-    ['Токен', 'Сделки', 'Победы', 'Поражения', 'P&L', 'Win rate'],
+    ['Токен', 'Сделки', 'Победы', 'Поражения', 'PL', 'Win rate'],
     rows.map((row) => [
       row.tokenId,
       String(row.tradeCount),
@@ -240,7 +240,7 @@ function tokenTable(rows: SandboxReplayReportResponse['report']['metrics']['perT
 
 function tradesTable(rows: SandboxReplayReportResponse['report']['trades']): Content {
   return dataTable(
-    ['Токен', 'Стратегия', 'Вход', 'Цена', 'Выход', 'Цена', 'P&L', 'Причина'],
+    ['Токен', 'Стратегия', 'Вход', 'Цена', 'Выход', 'Цена', 'PL', 'Причина'],
     rows.map((row) => [
       row.tokenId,
       row.strategyKey,

@@ -2,7 +2,7 @@
 type: runbook
 status: current
 owner: platform-security
-lastVerified: 2026-12-26
+lastVerified: 2026-12-27
 sources:
   - docs/archive/legacy/runbooks/railway.md
 verifyWith:
@@ -25,10 +25,39 @@ verifyWith:
 - Variables: `NODE_ENV=production`, `DATABASE_URL` (роль `nexter_app`), `MIGRATION_DATABASE_URL` (owner/DDL),
   `APP_URL=https://<domain>`, `SETUP_TOKEN`, `AUTH_ENCRYPTION_KEY` (32 байта base64 или 64 hex),
   `ENABLE_DOCS=false`, `TRUST_PROXY` (для Railway — `1` или точный CIDR; `true` в production запрещён),
-  опционально `SENTRY_DSN`.
+  опционально `SENTRY_DSN`; feature flags по `docs/reference/OPERATIONS.md` (`HEALTH_ENABLED`, `UI_V2_ENABLED`, swap/reconciler и т.д.).
 - `WEB_DIST_PATH` уже задан в Dockerfile — не переопределять вручную.
 - Watch patterns (railway.json): `apps/api/**`, `apps/web/**`, `packages/**`, `Dockerfile`, lock/workspace-файлы,
   `railway.json`. Frontend-only изменения требуют пересборки образа API (шаблоны отслеживают `apps/web/**`).
+  Если dashboard watch paths переопределяют config-as-code, добавить те же пути в Railway → API → Settings → Source → Watch Paths.
+
+## Production deployment (code → Railway)
+
+1. Merge в `main` только после зелёного CI/QA; рабочее дерево чистое, без `design-preview/` и локальных артефактов.
+2. Сделать и проверить restore-совместимость свежего шифрованного backup (см. ниже и `docs/runbooks/restore.md`).
+3. Push в `origin/main` (`git push origin main`); Railway auto-build/deploy `@nexter/api` (Dockerfile собирает API + SPA).
+4. Мониторить деплой: `npx --yes @railway/cli@5.89.2 status` / deployment list/logs; дождаться `SUCCESS` без crash loop.
+5. Проверить production (read-only):
+   - `GET /health` → 200 `status: ok` (для браузерного HTML `Accept: text/html` — 302 на `/health/nutrition`);
+   - `GET /ready` → 200 `database: ok`;
+   - `GET /ui-config.js` и `/theme.js` → 200 `Cache-Control: no-store`, актуальные флаги UI 2.0/Health
+     (Signal всегда UI 2.0; Studio зависит от `UI_V2_ENABLED`; `HEALTH_ENABLED=false` → data-API 404 `HEALTH_DISABLED`);
+   - `/login` содержит актуальные `assets/index-*.js|css`; ассеты отдаются 200 `immutable`;
+   - deep links (`/login`, `/dashboard`, `/trading`, `/trading/tokens`, `/trading/orders`, `/trading/journal`, `/trading/statistics`, `/trading/robots`, `/trading/sandbox`, `/import`, `/finance`, `/workspace/tasks`, `/settings/interface`, `/health/nutrition`) → 200 SPA;
+   - неавторизованные `/api/v1/settings`, `/api/v1/dashboard/summary` (и др. приватные) → 401;
+   - при миграциях — подтвердить число применённых миграций/новые объекты и гранты `nexter_app`.
+6. Записать deployment id, commit, bundle/хэши, backup evidence, проверки и rollback target в `docs/journal/2026-12.md` и `docs/state/CURRENT.md`.
+
+## Encrypted pre-deploy backup (production)
+
+Требует явного одобрения владельца на production-операцию. Railway CLI авторизован в `~/.railway/config.json`; SSH-алиасы `railway-postgres`/`nexter-api` — в `~/.ssh/config`.
+
+1. Снять консистентный custom-format dump внутри Postgres-контейнера через Railway SSH (избегая медленного публичного туннеля) и сжать `xz`:
+   `pg_dump --format=custom --no-owner --no-privileges --compress=0 | xz -9` → `/tmp/nexter.dump.xz`; зафиксировать SHA-256/размер.
+2. Забрать chunks по SSH, проверить SHA-256, распаковать, проверить `pg_restore --list` (число объектов/TABLE DATA).
+3. Зашифровать дамп AES-256-GCM (`NEXTER1 | IV | tag | ciphertext`) в `C:\Users\user\nexter-backups\nexter-<UTC>.dump.enc` с `BACKUP_ENCRYPTION_KEY` из Railway variables (ключ не печатать).
+4. Проверить round-trip расшифровки/`pg_restore --list`; удалить plaintext-дамп и chunks локально/на сервере, оставить только `.enc`.
+5. Записать имя файла, размеры, dump/encrypted SHA-256 и результат проверки в журнал/CURRENT.
 
 ## Troubleshooting деплоя
 
@@ -49,6 +78,9 @@ verifyWith:
   (`--dry-run` показывает SQL с скрытым паролем). Скрипт выдаёт только DML/sequence grants и проверяет,
   что роль не superuser/createdb/createrole.
 - Перед миграцией: encrypted backup → restore-проверка → миграция → `/ready`, схема, гранты → запись в журнал/state.
+- Аддитивные миграции `0066_owner_ui_finance` (`trade_groups.hidden_at`, `finance_accounts.include_in_capital`) и
+  `0067_health_section` (5 health-таблиц + 5 колонок `habits`) не переписывают существующие данные; откат кода не требует
+  удаления новых объектов. Destructive-изменения — только с отдельным ADR, бэкапом и одобрением владельца.
 
 ## Backups
 
@@ -58,6 +90,27 @@ verifyWith:
 - `BACKUP_ENCRYPTION_KEY` хранится в Railway secrets и менеджере паролей владельца.
 - Ежеквартально — restore drill по `docs/runbooks/restore.md`; CI выполняет drill и smoke бэкапа.
 - Residual: фактическое расписание cron/PITR нужно подтверждать в Railway (см. `docs/state/CURRENT.md`).
+
+## Rollback
+
+- Аварийные рычаги: `SWAP_KILL_SWITCH=true`, `SWAP_EXECUTION_ENABLED=false`, `SWAP_ETHEREUM_EXECUTION_ENABLED=false`;
+  дождаться завершения/учёта активных ордеров.
+- UI: выключить `UI_V2_ENABLED=false` (restart/redeploy) или переключить тему/интерфейс; для Health — `HEALTH_ENABLED=false`.
+- Полный откат образа: redeploy предыдущего Railway deployment id (зафиксирован в `docs/state/CURRENT.md`/журнале).
+- БД: при аддитивной миграции — forward fix/оставить новые объекты; restore/PITR — только при destructive-инциденте
+  (`docs/runbooks/restore.md`). После отката: `/ready`, вход/2FA, ключевые страницы; сохранить логи и SHA неудачного деплоя.
+
+## Railway CLI quick reference
+
+```bash
+npx --yes @railway/cli@5.89.2 status
+npx --yes @railway/cli@5.89.2 list
+npx --yes @railway/cli@5.89.2 logs
+npx --yes @railway/cli@5.89.2 variable list --service @nexter/api --environment production --json
+ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null railway-postgres '<cmd>'
+```
+
+Не печатать `BACKUP_ENCRYPTION_KEY`, `DATABASE_URL` и другие секреты в логи/вывод/документы.
 
 ## Secret hygiene
 

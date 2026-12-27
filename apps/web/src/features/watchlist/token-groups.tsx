@@ -6,7 +6,7 @@ import { toggleGroupSelection } from './group-checklist';
 
 function groupClass(active: boolean, studio: boolean): string {
   return cn(
-    'inline-flex h-9 items-center gap-2 rounded-full border px-3 text-sm transition',
+    'ui-filter-tab inline-flex h-9 items-center gap-2 rounded-full border px-3 text-sm transition',
     active
       ? studio
         ? 'border-[#ddd3ff] bg-[#f1edff] font-medium text-[#5b21b6]'
@@ -17,7 +17,7 @@ function groupClass(active: boolean, studio: boolean): string {
 
 function countClass(active: boolean, studio: boolean): string {
   return cn(
-    'rounded-full px-1.5 text-[10px] tabular-nums',
+    'ui-filter-count rounded-full px-1.5 text-[10px] tabular-nums',
     active
       ? studio
         ? 'bg-white/80 text-[#5b21b6]'
@@ -30,25 +30,33 @@ export function TokenGroupTabs({
   groups,
   value,
   onChange,
+  onIntent,
+  showAll = true,
 }: {
   groups: WatchlistGroup[];
   value: string | null;
   onChange: (value: string | null) => void;
+  onIntent?: (value: string | null) => void;
+  showAll?: boolean;
 }) {
   const studio = useStudioDesign();
 
   return (
-    <div className="flex flex-wrap gap-2" role="tablist" aria-label="Группы токенов">
-      <button
-        type="button"
-        role="tab"
-        aria-selected={value === null}
-        onClick={() => onChange(null)}
-        className={groupClass(value === null, studio)}
-      >
-        <FolderIcon className="h-4 w-4" />
-        Все
-      </button>
+    <div className="ui-filter-tabs flex flex-wrap gap-2" role="tablist" aria-label="Группы токенов">
+      {showAll ? (
+        <button
+          type="button"
+          role="tab"
+          aria-selected={value === null}
+          onPointerEnter={() => onIntent?.(null)}
+          onFocus={() => onIntent?.(null)}
+          onClick={() => onChange(null)}
+          className={groupClass(value === null, studio)}
+        >
+          <FolderIcon className="h-4 w-4" />
+          Все
+        </button>
+      ) : null}
       {groups.map((group) => {
         const active = group.id === value;
         return (
@@ -57,6 +65,8 @@ export function TokenGroupTabs({
             type="button"
             role="tab"
             aria-selected={active}
+            onPointerEnter={() => onIntent?.(group.id)}
+            onFocus={() => onIntent?.(group.id)}
             onClick={() => onChange(group.id)}
             className={groupClass(active, studio)}
           >

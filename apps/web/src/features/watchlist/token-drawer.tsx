@@ -301,6 +301,7 @@ export function TokenDrawer({
     queryKey: ['reports', 'all-time'],
     queryFn: () => fetchReports(),
     staleTime: 60_000,
+    enabled: Boolean(entry),
   });
 
   if (!entry) return null;
@@ -366,7 +367,7 @@ export function TokenDrawer({
       }
       hideCloseButton
     >
-      <div className="space-y-5">
+      <div className="st-drawer-form st-token-drawer space-y-5">
         {error ? (
           <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
             {error}

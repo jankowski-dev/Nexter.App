@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { formatTokenAmountForPrice, roundTokenAmount } from '@/lib/token-amount';
+import {
+  formatTokenAmountForPrice,
+  formatTokenAmountForTrade,
+  roundTokenAmount,
+} from '@/lib/token-amount';
 
 describe('roundTokenAmount', () => {
   it('rounds small-priced tokens down to whole tokens', () => {
@@ -28,5 +32,19 @@ describe('formatTokenAmountForPrice', () => {
 
   it('keeps small amounts visible instead of rounding them to zero', () => {
     expect(formatTokenAmountForPrice('0.004', '2')).toBe('0,004');
+  });
+});
+
+describe('formatTokenAmountForTrade', () => {
+  const plain = (value: string) => value.replace(/\u00a0/g, ' ');
+
+  it('drops fractional noise for cheap and large amounts', () => {
+    expect(plain(formatTokenAmountForTrade('420444.905817', '0.00004236'))).toBe('420 444');
+    expect(plain(formatTokenAmountForTrade('5000.789', '2'))).toBe('5 000,7');
+    expect(plain(formatTokenAmountForTrade('12345.9', '2'))).toBe('12 345');
+  });
+
+  it('keeps two decimals for expensive tokens', () => {
+    expect(formatTokenAmountForTrade('1.239', '2')).toBe('1,23');
   });
 });

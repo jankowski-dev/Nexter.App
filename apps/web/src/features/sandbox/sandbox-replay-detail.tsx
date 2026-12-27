@@ -418,7 +418,7 @@ function ReplayMetricTable({
             <th className="py-1 pr-2">Сделки</th>
             <th className="py-1 pr-2">Победы</th>
             <th className="py-1 pr-2">Поражения</th>
-            <th className="py-1 pr-2">P&L</th>
+            <th className="py-1 pr-2">PL</th>
             <th className="py-1">Win rate</th>
           </tr>
         </thead>
@@ -467,7 +467,7 @@ function ReplayTradesTable({
                 <th className="py-1 pr-2">Цена входа</th>
                 <th className="py-1 pr-2">Выход</th>
                 <th className="py-1 pr-2">Цена выхода</th>
-                <th className="py-1 pr-2">P&L</th>
+                <th className="py-1 pr-2">PL</th>
                 <th className="py-1">Причина выхода</th>
               </tr>
             </thead>

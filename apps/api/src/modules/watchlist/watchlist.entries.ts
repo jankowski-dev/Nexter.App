@@ -20,9 +20,9 @@ import { and, desc, eq, exists, ilike, isNull, lt, or } from 'drizzle-orm';
 import type { AuditService } from '../../shared/audit/audit.service';
 import { decodeCursor, encodeCursor, isUuid, makePage } from '../../shared/pagination/cursor';
 import type { PricingService } from '../accounting/pricing.service';
-import type { MarketDataService } from '../market-data/market-data.service';
+import { marketHistoryKey, type MarketDataService } from '../market-data/market-data.service';
 import type { SwapTokenRegistryService } from '../swap/swap-token-registry.service';
-import { EMPTY_CHART_METRICS, type ChartMetrics } from './chart-metrics';
+import { EMPTY_CHART_METRICS, chartMetricsFromHistory, type ChartMetrics } from './chart-metrics';
 import { chartMetrics } from './watchlist.chart';
 import {
   ensureDefaultGroup,
@@ -119,12 +119,45 @@ export async function list(
       page.data.map((row) => row.entry.id),
     ),
   ]);
+  const historyByKey = await marketData
+    .getCachedPriceHistories(
+      page.data.map((row) => {
+        const chainAddress =
+          row.chainCode === 'bsc'
+            ? row.entry.bscContractAddress
+            : row.chainCode === 'ethereum'
+              ? row.entry.ethereumContractAddress
+              : null;
+        return {
+          chainCode: row.chainCode,
+          contractAddress: chainAddress ?? row.asset.contractAddress,
+          coingeckoId: row.asset.coingeckoId,
+        };
+      }),
+    )
+    .catch(() => new Map());
   const chartMetricsByEntry = new Map<string, ChartMetrics>();
-  await Promise.all(
-    page.data.map(async (row) => {
-      chartMetricsByEntry.set(row.entry.id, await chartMetrics(marketData, row));
-    }),
-  );
+  for (const row of page.data) {
+    const chainAddress =
+      row.chainCode === 'bsc'
+        ? row.entry.bscContractAddress
+        : row.chainCode === 'ethereum'
+          ? row.entry.ethereumContractAddress
+          : null;
+    const history = historyByKey.get(
+      marketHistoryKey(
+        row.chainCode,
+        chainAddress ?? row.asset.contractAddress,
+        row.asset.coingeckoId,
+      ),
+    );
+    chartMetricsByEntry.set(
+      row.entry.id,
+      history && history.points.length >= 2
+        ? chartMetricsFromHistory(history.points)
+        : EMPTY_CHART_METRICS,
+    );
+  }
 
   return {
     data: page.data.map((row) =>

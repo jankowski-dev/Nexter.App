@@ -119,7 +119,7 @@ export function NotificationsPanelProvider({ children }: { children: ReactNode }
       {isOpen ? (
         <div
           ref={panelRef}
-          className="fixed inset-x-2 top-16 z-50 w-auto rounded-xl border border-zinc-200 bg-white shadow-2xl md:inset-x-auto md:right-6 md:w-[380px]"
+          className="notifications-panel fixed inset-x-2 top-16 z-50 w-auto rounded-xl border border-zinc-200 bg-white shadow-2xl md:inset-x-auto md:right-6 md:w-[380px]"
         >
           <NotificationsPanelContent
             notifications={notifications.data?.data ?? []}

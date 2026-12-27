@@ -34,7 +34,7 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
   const email = `playwright-manual-${Date.now()}@example.com`;
 
   await page.goto('/setup');
-  await page.getByLabel('Setup token').fill(setupToken);
+  await page.getByLabel('Токен настройки').fill(setupToken);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Пароль (минимум 12 символов)').fill(password);
   await page.getByLabel('Повторите пароль').fill(password);
@@ -86,8 +86,8 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
     await page.goto('/trading/tokens');
     await page.getByTestId('token-block-BASED').getByRole('button', { name: 'Купить' }).click();
     const dialog = page.getByRole('dialog');
-    await expect(dialog.getByRole('heading', { name: 'Создание ордера · BASED' })).toBeVisible();
-    await dialog.getByRole('tab', { name: 'Вручную' }).click();
+    await expect(dialog.getByRole('heading', { name: 'Создание ордера' })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Ручной учёт', exact: true }).click();
     await expect.poll(() => page.evaluate('document.body.style.overflow')).toBe('hidden');
     return dialog;
   }
@@ -108,16 +108,16 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
   });
   let dialog = await openBuyDrawer();
   const manualForm = dialog.locator('#manual-order-form');
+  await expect(dialog.getByTestId('trade-source-select')).toContainText('USDT');
   await manualForm
     .locator('select')
     .nth(0)
     .selectOption(wallet?.id ?? '');
-  await manualForm
-    .locator('select')
-    .nth(1)
-    .selectOption(usdt?.id ?? '');
-  await manualForm.getByLabel('Количество BASED').fill('100');
-  await manualForm.getByLabel('Сумма оплаты').fill('100');
+  await dialog.getByRole('switch', { name: 'Включить Автоматика' }).click();
+  await dialog.getByTestId('trade-take-profit-input').fill('10');
+  await dialog.getByTestId('trade-stop-loss-input').fill('5');
+  await dialog.getByTestId('trade-usd-input').fill('200');
+  await expect(dialog.getByTestId('trade-token-input')).toHaveValue('100');
   await dialog.getByRole('button', { name: 'Сохранить покупку' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect.poll(() => page.evaluate('document.body.style.overflow')).toBe('');
@@ -128,10 +128,8 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
     .locator('select')
     .nth(0)
     .selectOption(wallet?.id ?? '');
-  await dialog
-    .locator('select')
-    .nth(1)
-    .selectOption(usdt?.id ?? '');
+  await dialog.getByRole('button', { name: 'Актив' }).click();
+  await dialog.getByRole('option', { name: /USDT/ }).click();
   await dialog.getByLabel('Количество USDT').fill('5');
   await dialog.getByLabel('USD-стоимость').fill('5');
   await dialog.getByLabel('Причина').fill('Playwright adjustment');
@@ -144,10 +142,8 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
     .locator('select')
     .nth(0)
     .selectOption(wallet?.id ?? '');
-  await dialog
-    .locator('select')
-    .nth(1)
-    .selectOption(usdt?.id ?? '');
+  await dialog.getByRole('button', { name: 'Актив' }).click();
+  await dialog.getByRole('option', { name: /USDT/ }).click();
   await dialog.getByLabel('Количество USDT').fill('50');
   await dialog.getByLabel('Сколько USD потрачено на токены').fill('50');
   await dialog.getByRole('button', { name: 'Сохранить' }).click();
@@ -158,20 +154,20 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
     .locator('select')
     .nth(0)
     .selectOption(wallet?.id ?? '');
-  await dialog
-    .locator('select')
-    .nth(1)
-    .selectOption(usdt?.id ?? '');
+  await dialog.getByRole('button', { name: 'Актив' }).click();
+  await dialog.getByRole('option', { name: /USDT/ }).click();
   await dialog.getByLabel('Количество USDT').fill('10');
   await dialog.getByLabel('Сколько USD получено').fill('10');
   await dialog.getByRole('button', { name: 'Сохранить' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await page.getByRole('button', { name: /^Фильтр:/ }).click();
-  await page.getByRole('menuitemradio', { name: 'Пополнение' }).click();
+  const journalPill = (label: string) =>
+    page.locator('.fa-pill').filter({ hasText: label }).first();
+  await journalPill('Пополнение').click();
+  await expect(journalPill('Пополнение')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('Пополнение', { exact: true }).first()).toBeVisible();
-  await page.getByRole('button', { name: /^Фильтр:/ }).click();
-  await page.getByRole('menuitemradio', { name: 'Вывод' }).click();
+  await journalPill('Вывод').click();
+  await expect(journalPill('Вывод')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('Вывод', { exact: true }).first()).toBeVisible();
 
   // The trade journal opens the sell drawer; the order detail is summary-only now.
@@ -179,76 +175,84 @@ test('manual buy, partial sell, income, adjustment, trade detail and export thro
   const basedRow = page.getByRole('button', { name: /ордера BASED/ });
   await basedRow.click();
   const basedOrder = page.getByRole('button', { name: 'Ордер BASED №1', exact: true });
-  await basedOrder.getByRole('button', { name: 'Продать' }).click();
+  // UI 2.0 order rows expose the sell action as «Закрыть» (opens the close-order drawer).
+  const sellOrderButton = basedOrder.getByRole('button', {
+    name: 'Закрыть ордер BASED №1',
+    exact: true,
+  });
+  await sellOrderButton.click();
   let sellDrawer = page.getByRole('dialog');
-  await expect(sellDrawer.getByRole('heading', { name: 'Закрытие ордера · BASED' })).toBeVisible();
-  await expect(sellDrawer.getByText('Текущая сделка')).toBeVisible();
+  await expect(sellDrawer.getByRole('heading', { name: 'Закрытие ордера' })).toBeVisible();
+  const sellPanel = sellDrawer.getByTestId('trade-data-panel');
+  await expect(sellPanel).toContainText('Сводка продажи');
+  await expect(sellPanel).toContainText('TP +10,0% / SL −5,0%');
+  await expect(sellDrawer.getByRole('switch', { name: 'Включить Автоматика' })).toHaveCount(0);
+  await expect(sellDrawer.getByTestId('trade-token-input')).toHaveValue('100');
   // Partial manual sell from the selected trade.
-  await sellDrawer.getByRole('tab', { name: 'Вручную' }).click();
+  await sellDrawer.getByRole('button', { name: 'Ручной учёт', exact: true }).click();
   const firstManualForm = sellDrawer.locator('#manual-order-form');
+  await expect(firstManualForm).toBeVisible();
+  await expect(sellDrawer.getByTestId('trade-source-select')).toContainText('USDT');
   await firstManualForm
     .locator('select')
     .nth(0)
     .selectOption(wallet?.id ?? '');
-  await firstManualForm
-    .locator('select')
-    .nth(1)
-    .selectOption(usdt?.id ?? '');
-  await firstManualForm.getByLabel('Количество BASED').fill('999');
-  await firstManualForm.getByLabel('Сумма получения').fill('2000');
+  const sellTokenInput = sellDrawer.getByTestId('trade-token-input');
+  const sellUsdInput = sellDrawer.getByTestId('trade-usd-input');
+  await sellTokenInput.fill('999');
+  await expect(sellDrawer.getByText(/Нельзя продать больше остатка/).first()).toBeVisible();
   await sellDrawer.getByRole('button', { name: 'Сохранить продажу' }).click();
-  await expect(sellDrawer.getByText(/Нельзя продать больше остатка/)).toBeVisible();
+  await expect(sellDrawer.getByText(/Нельзя продать больше остатка/).first()).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(1);
-  await firstManualForm.getByLabel('Количество BASED').fill('40');
-  await firstManualForm.getByLabel('Сумма получения').fill('100');
+  await sellTokenInput.fill('40');
+  await expect(sellUsdInput).toHaveValue('80');
   await sellDrawer.getByRole('button', { name: 'Сохранить продажу' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await basedOrder.getByRole('button', { name: 'Продать' }).click();
+  await sellOrderButton.click();
   sellDrawer = page.getByRole('dialog');
   await expect(sellDrawer.getByText('60 BASED', { exact: true }).first()).toBeVisible();
-  await sellDrawer.getByRole('tab', { name: 'Вручную' }).click();
+  await sellDrawer.getByRole('button', { name: 'Ручной учёт', exact: true }).click();
   const secondManualForm = sellDrawer.locator('#manual-order-form');
+  await expect(secondManualForm).toBeVisible();
+  await expect(sellDrawer.getByTestId('trade-source-select')).toContainText('USDT');
   await secondManualForm
     .locator('select')
     .nth(0)
     .selectOption(wallet?.id ?? '');
-  await secondManualForm
-    .locator('select')
-    .nth(1)
-    .selectOption(usdt?.id ?? '');
-  await secondManualForm.getByLabel('Количество BASED').fill('10');
-  await secondManualForm.getByLabel('Сумма получения').fill('25');
+  await sellDrawer.getByTestId('trade-token-input').fill('10');
+  await expect(sellDrawer.getByTestId('trade-usd-input')).toHaveValue('20');
   await sellDrawer.getByRole('button', { name: 'Сохранить продажу' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await basedOrder.getByRole('button', { name: 'Продать' }).click();
+  await sellOrderButton.click();
   sellDrawer = page.getByRole('dialog');
   await expect(sellDrawer.getByText('50 BASED', { exact: true }).first()).toBeVisible();
-  await sellDrawer.getByRole('button', { name: 'Закрыть' }).click();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   // Manual exchange records a swap operation and appears in the journal.
   await page.goto('/trading/operations');
   await page.getByRole('button', { name: 'Новая операция' }).click();
   const exchangeDialog = page.getByRole('dialog');
-  await exchangeDialog
-    .locator('select')
-    .nth(1)
-    .selectOption(based?.id ?? '');
-  await exchangeDialog
-    .locator('select')
-    .nth(2)
-    .selectOption(usdt?.id ?? '');
+  await exchangeDialog.getByRole('button', { name: 'Отдаю' }).click();
+  await exchangeDialog.getByRole('option', { name: /BASED/ }).click();
+  await exchangeDialog.getByRole('button', { name: 'Получаю' }).click();
+  await exchangeDialog.getByRole('option', { name: /USDT/ }).click();
   await exchangeDialog.getByLabel('Количество BASED').fill('1');
   await exchangeDialog.getByLabel('Количество USDT').fill('2');
   await exchangeDialog.getByRole('button', { name: 'Сохранить' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page.getByRole('button', { name: /^Фильтр:/ }).click();
-  await page.getByRole('menuitemradio', { name: 'Обмен' }).click();
+  await journalPill('Обмен').click();
+  await expect(journalPill('Обмен')).toHaveAttribute('aria-pressed', 'true');
   const exchangeRow = page.getByText('Обмен', { exact: true }).first();
   await expect(exchangeRow).toBeVisible();
   await expect(page.getByText(/BASED/).first()).toBeVisible();
+  await page.getByLabel('Сортировка журнала').selectOption('date_asc');
+  await expect(page.getByLabel('Сортировка журнала')).toHaveValue('date_asc');
+  await page.getByLabel('Сортировка журнала').selectOption('date_desc');
+  await journalPill('Все').click();
+  await expect(page.locator('.fa-list-row').filter({ hasText: 'Покупка' }).first()).toBeVisible();
 
   // Audit page shows the mutations created above.
   await page.goto('/settings/audit');

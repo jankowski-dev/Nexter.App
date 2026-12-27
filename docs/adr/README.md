@@ -12,7 +12,7 @@ ADR фиксируют **почему** принято архитектурно�
 
 ## Правила
 
-- Файл: `docs/adr/NNNN-kratkiy-slug.md`; следующий свободный номер — **0112**.
+- Файл: `docs/adr/NNNN-kratkiy-slug.md`; следующий свободный номер — **0116**.
 - Шаблон: [`agents/templates/adr.md`](../../agents/templates/adr.md). Frontmatter обязателен:
   `id`, `type: adr`, `number`, `slug`, `title`, `status`, `date`, `owner`, `supersedes`, `supersededBy`, `tags`, `source`.
 - Статусы: `accepted | proposed | superseded | deprecated`.

@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, eq, isNull, or } from 'drizzle-orm';
+import { and, eq, inArray, isNull, or } from 'drizzle-orm';
 import {
   assets,
   chains,
@@ -58,6 +58,14 @@ export interface PriceHistory {
 function sliceHistory(points: PriceHistoryPoint[], days: number): PriceHistoryPoint[] {
   const cutoff = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
   return points.filter((point) => point.date >= cutoff).slice(-days);
+}
+
+export function marketHistoryKey(
+  chainCode: string,
+  contractAddress: string | null,
+  coingeckoId: string | null,
+): string {
+  return `${chainCode}:${contractAddress ?? ''}:${coingeckoId ?? ''}`;
 }
 
 @Injectable()
@@ -294,12 +302,39 @@ export class MarketDataService {
     return { source: cached.source, points: cached.points };
   }
 
+  async getCachedPriceHistories(
+    entries: ReadonlyArray<{
+      chainCode: string;
+      contractAddress: string | null;
+      coingeckoId: string | null;
+    }>,
+  ): Promise<Map<string, PriceHistory>> {
+    const keys = [
+      ...new Set(
+        entries.map((entry) =>
+          marketHistoryKey(entry.chainCode, entry.contractAddress, entry.coingeckoId),
+        ),
+      ),
+    ];
+    if (keys.length === 0) return new Map();
+    const rows = await this.db
+      .select()
+      .from(marketHistory)
+      .where(inArray(marketHistory.cacheKey, keys));
+    const result = new Map<string, PriceHistory>();
+    for (const row of rows) {
+      if (row.points.length === 0) continue;
+      result.set(row.cacheKey, { source: row.source, points: row.points });
+    }
+    return result;
+  }
+
   private historyKey(
     chainCode: string,
     contractAddress: string | null,
     coingeckoId: string | null,
   ): string {
-    return `${chainCode}:${contractAddress ?? ''}:${coingeckoId ?? ''}`;
+    return marketHistoryKey(chainCode, contractAddress, coingeckoId);
   }
 
   private async fetchDailyHistory(

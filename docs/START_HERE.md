@@ -7,23 +7,26 @@
 
 **Nexter** — приватное однопользовательское (single-owner) веб-приложение для личных финансов:
 крипто-портфель и FIFO-ledger, некастодиальные DEX-свопы (BSC, Ethereum) через WalletConnect/Tangem,
-бумажные торговые роботы, независимая бумажная «Песочница» (исторические прогоны стратегий),
-личные финансы в BYN, задачи/заметки/секреты/файлы, DeepSeek-настройки и Viber-аудиозаметки.
-UI на русском, основная навигация и заголовки разделов — на английском.
+бумажные торговые роботы, независимая бумажная «Песочница» (Sandbox V2: исторические прогоны стратегий),
+личные финансы в BYN, задачи/заметки/привычки/секреты/файлы, уведомления/Viber-аудиозаметки, DeepSeek-настройки
+и Health-раздел «Здоровье» (`/health/nutrition`, флаг `HEALTH_ENABLED`, ADR 0114).
+UI на русском, основная навигация и заголовки разделов — на английском. Темы (ADR 0115): Signal (по умолчанию),
+Signal Dark, Studio; классические Light/Dark/Financial удалены. UI 2.0: Signal всегда UI 2.0, Studio — опционально;
+дизайн — только общие примитивы `components/ui/*` и `--nx-*` токены.
 **Стек:** pnpm-монорепо, NestJS 11 + Fastify, PostgreSQL 17 + Drizzle, React 19 + Vite + TanStack, TypeScript strict.
 
 ## 2. Порядок чтения (обязательный минимум)
 
-| Шаг | Документ                                    | Зачем                                                                                     |
-| --- | ------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| 1   | `AGENTS.md`                                 | Непреложные правила, команды, Definition of Done, правило вызова bootstrap команды        |
-| 2   | `docs/state/CURRENT.md`                     | Единственный актуальный срез: топология, разделы, миграции, флаги, известные проблемы     |
-| 3   | `docs/reference/ARCHITECTURE.md`            | Как устроены слои, ledger, свопы, боты, песочница, фоновые задачи                         |
-| 4   | `docs/agent/PITFALLS.md`                    | Грабли, на которые уже наступали (деньги, Drizzle, кошельки, даты, тесты)                 |
-| 5   | `apps/api/AGENTS.md` и `apps/web/AGENTS.md` | Локальная карта бэкенда/фронта: модули, фичи, тесты, границы                              |
-| 6   | `docs/INDEX.md`                             | Курируемый каталог всей документации (полный машинный список — `docs/INDEX.generated.md`) |
-| 7   | `docs/DOCS_SYSTEM.md`                       | Как ведётся, обновляется, проверяется и архивируется документация                         |
-| 8   | `docs/agent/CONTEXT_MANIFEST.md`            | Что входит в контекст, как добирать знания, границы полноты                               |
+| Шаг | Документ                                    | Зачем                                                                                                |
+| --- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| 1   | `AGENTS.md`                                 | Непреложные правила, команды, Definition of Done, правило вызова bootstrap команды                   |
+| 2   | `docs/state/CURRENT.md`                     | Единственный актуальный срез: топология, 24 модуля/фичи, 68 миграций/87 таблиц, Health, флаги, риски |
+| 3   | `docs/reference/ARCHITECTURE.md`            | Как устроены слои, ledger, свопы, боты, песочница, фоновые задачи                                    |
+| 4   | `docs/agent/PITFALLS.md`                    | Грабли, на которые уже наступали (деньги, Drizzle, кошельки, даты, тесты)                            |
+| 5   | `apps/api/AGENTS.md` и `apps/web/AGENTS.md` | Локальная карта бэкенда/фронта: модули, фичи, тесты, границы                                         |
+| 6   | `docs/INDEX.md`                             | Курируемый каталог всей документации (полный машинный список — `docs/INDEX.generated.md`)            |
+| 7   | `docs/DOCS_SYSTEM.md`                       | Как ведётся, обновляется, проверяется и архивируется документация                                    |
+| 8   | `docs/agent/CONTEXT_MANIFEST.md`            | Что входит в контекст, как добирать знания, границы полноты                                          |
 
 Дальше — по задаче: `docs/reference/README.md` (ARCHITECTURE, DATA_MODEL, API, SECURITY, OPERATIONS, TRADING_BOTS, TROUBLESHOOTING),
 `docs/runbooks/*`, ADR в `docs/adr/INDEX.md`, активные спецификации и планы в `docs/work/`.
@@ -41,24 +44,27 @@ UI на русском, основная навигация и заголовк�
 2. Для команды: задача в `docs/state/tasks/T-###-*.md` (шаблон `agents/templates/task.md`), ветка/worktree.
 3. Схема/контракты/архитектура/безопасность → сначала ADR (`agents/templates/adr.md`), затем код.
 4. Деньги — только `numeric`/decimal-строки; мутации — с аудитом; ledger append-only; UI-копия русская.
-5. Тесты: unit рядом с кодом, DB/e2e — в `apps/api/test` (нужен `NEXTER_TEST_DB=1` и локальный Postgres), Playwright — `apps/e2e`.
+5. Тесты: unit рядом с кодом, DB/e2e — в `apps/api/test` (нужен `NEXTER_TEST_DB=1` и локальный Postgres), Playwright — `apps/e2e` (30 спеков/44 теста; собирай `apps/web/dist` перед прогоном).
 6. Проверки: `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`,
    плюс `pnpm docs:check` и `pnpm team:check` при изменении документации/команды.
 7. Документы: обнови `docs/state/CURRENT.md` (если изменилось текущее состояние), запись в
    `docs/journal/YYYY-MM.md`, ADR/spec-статус; старое — в `docs/archive/`, не удаляй безвозвратно.
+8. Health-фича (`HEALTH_ENABLED`) и UI 2.0/темы — см. ADR 0114/0115; legacy Studio-ветки и security-гейты не ослаблять.
 
 ## 5. Что читать под конкретный тип задачи
 
-| Задача                      | Документы                                                                                                                        |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Backend/API/DB              | `apps/api/AGENTS.md`, `docs/reference/{ARCHITECTURE,DATA_MODEL,API}.md`, `packages/db/README.md`, `packages/contracts/README.md` |
-| Frontend/UI                 | `apps/web/AGENTS.md`, `docs/agent/PITFALLS.md`, `docs/reference/API.md`                                                          |
-| Свопы/трейдинг              | `docs/reference/ARCHITECTURE.md` §6, `docs/reference/SECURITY.md`, `docs/runbooks/swap*.md`, ADR 0092–0101, 0111                 |
-| Боты/стратегии/песочница    | `docs/reference/TRADING_BOTS.md`, `docs/runbooks/sandbox.md`, `packages/strategies/README.md`, `packages/sandbox-core/README.md` |
-| Финансы/задачи/заметки/сейф | `docs/reference/ARCHITECTURE.md` §8–10, `docs/reference/DATA_MODEL.md`                                                           |
-| Эксплуатация/деплой/бэкапы  | `docs/reference/OPERATIONS.md`, `docs/runbooks/{operations,railway,restore,security-incident}.md`                                |
-| Документация/команда        | `docs/DOCS_SYSTEM.md`, `agents/README.md`, `agents/PROTOCOL.md`, `agents/BOOTSTRAP.md`                                           |
-| Контекст и границы          | `docs/agent/CONTEXT_MANIFEST.md` — что читать обязательно, как добирать контекст, известные пробелы                              |
+| Задача                      | Документы                                                                                                                            |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Backend/API/DB              | `apps/api/AGENTS.md`, `docs/reference/{ARCHITECTURE,DATA_MODEL,API}.md`, `packages/db/README.md`, `packages/contracts/README.md`     |
+| Frontend/UI                 | `apps/web/AGENTS.md`, `docs/agent/PITFALLS.md`, `docs/reference/API.md`                                                              |
+| Свопы/трейдинг              | `docs/reference/ARCHITECTURE.md` §6, `docs/reference/SECURITY.md`, `docs/runbooks/swap*.md`, ADR 0092–0101, 0111–0112                |
+| Боты/стратегии/песочница    | `docs/reference/TRADING_BOTS.md`, `docs/runbooks/sandbox.md`, `packages/strategies/README.md`, `packages/sandbox-core/README.md`     |
+| Финансы/задачи/заметки/сейф | `docs/reference/ARCHITECTURE.md` §8–10, `docs/reference/DATA_MODEL.md`                                                               |
+| Здоровье (Health)           | ADR 0114, `docs/reference/{API,DATA_MODEL,SECURITY,OPERATIONS}.md`, `docs/runbooks/railway.md`                                       |
+| UI 2.0 / темы / дизайн      | ADR 0115, `apps/web/AGENTS.md`, `docs/state/CURRENT.md` §3; историческая справка — `docs/archive/context-2026-12-26/ui-kit-rules.md` |
+| Эксплуатация/деплой/бэкапы  | `docs/reference/OPERATIONS.md`, `docs/runbooks/{operations,railway,restore,security-incident}.md`                                    |
+| Документация/команда        | `docs/DOCS_SYSTEM.md`, `agents/README.md`, `agents/PROTOCOL.md`, `agents/BOOTSTRAP.md`                                               |
+| Контекст и границы          | `docs/agent/CONTEXT_MANIFEST.md` — что читать обязательно, как добирать контекст, известные пробелы                                  |
 
 ## 6. Нештатные ситуации — куда идти
 
@@ -80,7 +86,7 @@ UI на русском, основная навигация и заголовк�
 ## 7. Важно про исторические документы
 
 `docs/archive/` (журнал решений `decisions.md`, прежний `agent-guide-2026-11.md`, `superpowers/*`,
-`specs-v1/*`, `reviews/*`, `phase-reports/*`, `mega-prompt-v2.1.md`, `uat-mvp1.md` и др.) — **не является
+`specs-v1/*`, `reviews/*`, `phase-reports/*`, `mega-prompt-v2.1.md`, `uat-mvp1.md`, `context-2026-12-26/` и др.) — **не является
 актуальной правдой** и помечено баннерами `HISTORICAL, NOT CURRENT`. Актуальное состояние — только
 `docs/state/CURRENT.md`, действующие справочники `docs/reference/*`, `docs/runbooks/*`, `docs/adr/*` и код.
 При расхождении верь коду и `docs/state/CURRENT.md`, а расхождение исправляй (или сообщи Lead/Docs Curator).

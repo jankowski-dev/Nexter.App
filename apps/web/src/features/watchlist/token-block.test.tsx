@@ -65,10 +65,25 @@ describe('TokenBlock compact row', () => {
     expect(html).not.toContain('data-testid="token-trades-win"');
   });
 
-  it('keeps the period changes at the P&L typography', () => {
+  it('renders the token table row with period changes and market cap', () => {
     const html = render();
 
-    expect(html).toContain('text-[14px] font-semibold');
+    expect(html).toContain('ui2-token-row');
+    expect(html).not.toContain('st-token-row');
+    expect(html).not.toContain('st-token-metric');
     expect(html).toContain('+7,22%');
+    expect(html).toContain('+11,51%');
+    expect(html).toContain('+72,02%');
+    expect(html).toContain('+0,51%');
+    expect(html).not.toContain('WeeklyPriceChart');
+  });
+
+  it('renders the buy action when buying is allowed', () => {
+    const html = renderToStaticMarkup(
+      <TokenBlock entry={entry} onOpen={() => undefined} onBuy={() => undefined} />,
+    );
+
+    expect(html).not.toContain('st-token-buy');
+    expect(html).toContain('>Купить</button>');
   });
 });
