@@ -5,15 +5,15 @@
 > Статусы: `backlog → ready → in_progress → in_review → changes_requested → done`; отдельно `blocked`, `cancelled`.
 > Только Team Lead переводит задачу в `done`. Карточки — `docs/state/tasks/T-###-*.md`.
 
-Последнее обновление: 2026-12-27 (T-025/T-026 — `done`; в ветку `refactor/file-structure-rework` влит `origin/main` — 120 коммитов: Signal/UI 2.0, Health, Sandbox V2, finance/trading redesign; активна T-027: проверка merged-состояния и production deploy).
+Последнее обновление: 2026-12-27 (T-027 `done`: merge `origin/main` + рефакторинг задеплоен в production — Railway deployment `17aa729a-cf55-4ad6-ba34-063613444e40` SUCCESS, commit `8816201`; все проверки и production smoke PASS; активных задач нет).
 
 ## Активные задачи
 
-> Работа 2026-12-26/27: план `docs/archive/work/plans/2026-12-26-file-structure-rework.md` завершён (T-003…T-020 и follow-up T-021…T-024 — `done`; QA/security-ревью пройдены); T-025 (синхронизация `finance.spec.ts` с IA) и T-026 (lint) — `done`. В ветку влит `origin/main` (120 коммитов; конфликты разрешены, merged-состояние проверяется и готовится к деплою в рамках T-027).
+> Работа 2026-12-26/27: план `docs/archive/work/plans/2026-12-26-file-structure-rework.md` завершён (T-003…T-020 и follow-up T-021…T-024 — `done`; QA/security-ревью пройдены); T-025 (синхронизация `finance.spec.ts` с IA) и T-026 (lint) — `done`. T-027 (`done`): в `main` влит `origin/main` (120 коммитов) вместе с рефакторингом, проверено (Playwright 44/44, полный `pnpm test`/typecheck/lint/build/format) и задеплоено в production (`17aa729a…`, commit `8816201`) с pre-deploy backup и rollback target `05896471…` (`918e692`). Активных задач нет.
 
-| ID    | Задача                                                                                           | Owner (роль / session)                       | Статус      | Дедлайн / heartbeat   | Карточка                                                  |
-| ----- | ------------------------------------------------------------------------------------------------ | -------------------------------------------- | ----------- | --------------------- | --------------------------------------------------------- |
-| T-027 | Интегрировать `origin/main` (120 коммитов), проверить merged-состояние и задеплоить в production | team-lead (`ses_d4d4ad1b6ffdxMvvgnYgdnh2tD`) | in_progress | 2026-12-27; по этапам | `docs/state/tasks/T-027-integrate-upstream-and-deploy.md` |
+| ID  | Задача             | Owner (роль / session) | Статус | Дедлайн / heartbeat | Карточка |
+| --- | ------------------ | ---------------------- | ------ | ------------------- | -------- |
+| —   | Нет активных задач | —                      | —      | —                   | —        |
 
 ## Ожидают ревью / приёмки
 
@@ -29,34 +29,35 @@
 
 ## Недавно завершены
 
-| ID    | Задача                                                                                    | Итог | Handoff                                   | Дата       |
-| ----- | ----------------------------------------------------------------------------------------- | ---- | ----------------------------------------- | ---------- |
-| T-001 | Перестройка документации и Team OS (agents/, docs/, скрипты, CI)                          | done | `docs/state/handoffs/2026-12-26-T-001.md` | 2026-12-26 |
-| T-002 | Переработка справочников, runbook'ов и ADR; архив оригиналов; методика DOCS_SYSTEM        | done | `docs/state/handoffs/2026-12-26-T-002.md` | 2026-12-26 |
-| T-003 | Удалены мёртвые `apps/worker/` и `packages/ui/` (вариант A); build/Docker/lockfile/docs   | done | `docs/state/handoffs/2026-12-26-T-003.md` | 2026-12-26 |
-| T-004 | Инвентаризация фич фронта (22 каталога); удалены 6 orphan-файлов (−393)                   | done | `docs/state/handoffs/2026-12-26-T-004.md` | 2026-12-26 |
-| T-005 | Развязаны кросс-фичевые импорты (`testing ↔ sandbox`, `trading-page → testing`)           | done | `docs/state/handoffs/2026-12-26-T-005.md` | 2026-12-26 |
-| T-006 | Разбить `apps/web/src/lib/api.ts` на доменные модули (core + 18 доменов, 156 экспортов)   | done | `docs/state/handoffs/2026-12-26-T-006.md` | 2026-12-26 |
-| T-007 | Разбить `token-trade-drawer.tsx` (2248→1192; контейнер + 13 модулей 1:1)                  | done | `docs/state/handoffs/2026-12-26-T-007.md` | 2026-12-26 |
-| T-009 | Доменные подпапки в `packages/contracts/src` (26 модулей, barrel)                         | done | `docs/state/handoffs/2026-12-26-T-009.md` | 2026-12-26 |
-| T-010 | Drizzle-схема разбита на 15 доменных файлов (82 таблицы, re-export barrel)                | done | `docs/state/handoffs/2026-12-26-T-010.md` | 2026-12-26 |
-| T-011 | `swap.service.ts` → фасад 174 + 17 подмодулей (QA + security PASS)                        | done | `docs/state/handoffs/2026-12-26-T-011.md` | 2026-12-26 |
-| T-013 | `notion-import.service.ts` → фасад + 5 подмодулей (QA + security PASS)                    | done | `docs/state/handoffs/2026-12-26-T-013.md` | 2026-12-26 |
-| T-019 | Линтер границ + max-lines baseline (51 web / 11 API; self-test 17)                        | done | `docs/state/handoffs/2026-12-26-T-019.md` | 2026-12-26 |
-| T-021 | Починить date-sensitive тест `market-data.service.spec.ts` (только тест)                  | done | `docs/state/handoffs/2026-12-26-T-021.md` | 2026-12-26 |
-| T-022 | Убраны compatibility-шимы contracts; spec читает доменные пути (14/14)                    | done | `docs/state/handoffs/2026-12-26-T-022.md` | 2026-12-26 |
-| T-008 | Разбиты `testing-page.tsx` (592) и `import-page.tsx` (219) + 16 модулей, markup 1:1       | done | `docs/state/handoffs/2026-12-26-T-008.md` | 2026-12-26 |
-| T-023 | `FILE_SIZE_BASELINE`: token-trade-drawer 1192, swap.service убран, 51 запись, selftest 18 | done | `docs/state/handoffs/2026-12-26-T-023.md` | 2026-12-26 |
-| T-014 | `ledger.service.ts` → фасад 268 + 5 модулей + тест (QA PASS)                              | done | `docs/state/handoffs/2026-12-26-T-014.md` | 2026-12-26 |
-| T-012 | `swap-tracking.service.ts` → фасад 91 + 5 подмодулей (QA + security PASS)                 | done | `docs/state/handoffs/2026-12-26-T-012.md` | 2026-12-26 |
-| T-015 | `finance.service.ts` → фасад 175 + 8 модулей + spec (QA PASS)                             | done | `docs/state/handoffs/2026-12-26-T-015.md` | 2026-12-26 |
-| T-016 | `trading-bots.service.ts` → фасад 156 + 7 модулей (QA + security PASS)                    | done | `docs/state/handoffs/2026-12-26-T-016.md` | 2026-12-26 |
-| T-017 | `watchlist.service.ts` → фасад 130 + 6 модулей + spec (QA PASS)                           | done | `docs/state/handoffs/2026-12-26-T-017.md` | 2026-12-26 |
-| T-018 | `auth.service.ts` → фасад 220 + 5 модулей + 2 spec (QA + security PASS)                   | done | `docs/state/handoffs/2026-12-26-T-018.md` | 2026-12-26 |
-| T-024 | `FILE_SIZE_BASELINE` 51→42 (9 записей удалено), selftest 20 checks, §14 (QA PASS)         | done | `docs/state/handoffs/2026-12-26-T-024.md` | 2026-12-26 |
-| T-020 | Финал: справочники/CURRENT/гайды, метрики «до/после», план в архиве (QA PASS)             | done | `docs/state/handoffs/2026-12-26-T-020.md` | 2026-12-26 |
-| T-025 | `finance.spec.ts` синхронизирован с IA Finance; Playwright 16/16 PASS (QA PASS)           | done | `docs/state/handoffs/2026-12-27-T-025.md` | 2026-12-27 |
-| T-026 | Удалён неиспользуемый импорт `unlink`; lint 0 errors / 0 warnings (QA PASS)               | done | `docs/state/handoffs/2026-12-27-T-026.md` | 2026-12-27 |
+| ID    | Задача                                                                                                    | Итог | Handoff                                   | Дата       |
+| ----- | --------------------------------------------------------------------------------------------------------- | ---- | ----------------------------------------- | ---------- |
+| T-001 | Перестройка документации и Team OS (agents/, docs/, скрипты, CI)                                          | done | `docs/state/handoffs/2026-12-26-T-001.md` | 2026-12-26 |
+| T-002 | Переработка справочников, runbook'ов и ADR; архив оригиналов; методика DOCS_SYSTEM                        | done | `docs/state/handoffs/2026-12-26-T-002.md` | 2026-12-26 |
+| T-003 | Удалены мёртвые `apps/worker/` и `packages/ui/` (вариант A); build/Docker/lockfile/docs                   | done | `docs/state/handoffs/2026-12-26-T-003.md` | 2026-12-26 |
+| T-004 | Инвентаризация фич фронта (22 каталога); удалены 6 orphan-файлов (−393)                                   | done | `docs/state/handoffs/2026-12-26-T-004.md` | 2026-12-26 |
+| T-005 | Развязаны кросс-фичевые импорты (`testing ↔ sandbox`, `trading-page → testing`)                           | done | `docs/state/handoffs/2026-12-26-T-005.md` | 2026-12-26 |
+| T-006 | Разбить `apps/web/src/lib/api.ts` на доменные модули (core + 18 доменов, 156 экспортов)                   | done | `docs/state/handoffs/2026-12-26-T-006.md` | 2026-12-26 |
+| T-007 | Разбить `token-trade-drawer.tsx` (2248→1192; контейнер + 13 модулей 1:1)                                  | done | `docs/state/handoffs/2026-12-26-T-007.md` | 2026-12-26 |
+| T-009 | Доменные подпапки в `packages/contracts/src` (26 модулей, barrel)                                         | done | `docs/state/handoffs/2026-12-26-T-009.md` | 2026-12-26 |
+| T-010 | Drizzle-схема разбита на 15 доменных файлов (82 таблицы, re-export barrel)                                | done | `docs/state/handoffs/2026-12-26-T-010.md` | 2026-12-26 |
+| T-011 | `swap.service.ts` → фасад 174 + 17 подмодулей (QA + security PASS)                                        | done | `docs/state/handoffs/2026-12-26-T-011.md` | 2026-12-26 |
+| T-013 | `notion-import.service.ts` → фасад + 5 подмодулей (QA + security PASS)                                    | done | `docs/state/handoffs/2026-12-26-T-013.md` | 2026-12-26 |
+| T-019 | Линтер границ + max-lines baseline (51 web / 11 API; self-test 17)                                        | done | `docs/state/handoffs/2026-12-26-T-019.md` | 2026-12-26 |
+| T-021 | Починить date-sensitive тест `market-data.service.spec.ts` (только тест)                                  | done | `docs/state/handoffs/2026-12-26-T-021.md` | 2026-12-26 |
+| T-022 | Убраны compatibility-шимы contracts; spec читает доменные пути (14/14)                                    | done | `docs/state/handoffs/2026-12-26-T-022.md` | 2026-12-26 |
+| T-008 | Разбиты `testing-page.tsx` (592) и `import-page.tsx` (219) + 16 модулей, markup 1:1                       | done | `docs/state/handoffs/2026-12-26-T-008.md` | 2026-12-26 |
+| T-023 | `FILE_SIZE_BASELINE`: token-trade-drawer 1192, swap.service убран, 51 запись, selftest 18                 | done | `docs/state/handoffs/2026-12-26-T-023.md` | 2026-12-26 |
+| T-014 | `ledger.service.ts` → фасад 268 + 5 модулей + тест (QA PASS)                                              | done | `docs/state/handoffs/2026-12-26-T-014.md` | 2026-12-26 |
+| T-012 | `swap-tracking.service.ts` → фасад 91 + 5 подмодулей (QA + security PASS)                                 | done | `docs/state/handoffs/2026-12-26-T-012.md` | 2026-12-26 |
+| T-015 | `finance.service.ts` → фасад 175 + 8 модулей + spec (QA PASS)                                             | done | `docs/state/handoffs/2026-12-26-T-015.md` | 2026-12-26 |
+| T-016 | `trading-bots.service.ts` → фасад 156 + 7 модулей (QA + security PASS)                                    | done | `docs/state/handoffs/2026-12-26-T-016.md` | 2026-12-26 |
+| T-017 | `watchlist.service.ts` → фасад 130 + 6 модулей + spec (QA PASS)                                           | done | `docs/state/handoffs/2026-12-26-T-017.md` | 2026-12-26 |
+| T-018 | `auth.service.ts` → фасад 220 + 5 модулей + 2 spec (QA + security PASS)                                   | done | `docs/state/handoffs/2026-12-26-T-018.md` | 2026-12-26 |
+| T-024 | `FILE_SIZE_BASELINE` 51→42 (9 записей удалено), selftest 20 checks, §14 (QA PASS)                         | done | `docs/state/handoffs/2026-12-26-T-024.md` | 2026-12-26 |
+| T-020 | Финал: справочники/CURRENT/гайды, метрики «до/после», план в архиве (QA PASS)                             | done | `docs/state/handoffs/2026-12-26-T-020.md` | 2026-12-26 |
+| T-025 | `finance.spec.ts` синхронизирован с IA Finance; Playwright 16/16 PASS (QA PASS)                           | done | `docs/state/handoffs/2026-12-27-T-025.md` | 2026-12-27 |
+| T-026 | Удалён неиспользуемый импорт `unlink`; lint 0 errors / 0 warnings (QA PASS)                               | done | `docs/state/handoffs/2026-12-27-T-026.md` | 2026-12-27 |
+| T-027 | Merge `origin/main` (120 коммитов) + рефакторинг; Playwright 44/44; production deploy `17aa729a…` SUCCESS | done | `docs/state/handoffs/2026-12-27-T-027.md` | 2026-12-27 |
 
 ## Правила ведения борда
 

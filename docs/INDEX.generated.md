@@ -3,7 +3,7 @@
 > Сгенерировано `pnpm docs:index` из файлов репозитория. Не редактировать вручную.
 > Курируемый путеводитель — `docs/INDEX.md`; правила — `AGENTS.md`.
 
-Всего документов: 525.
+Всего документов: 526.
 
 ## 00 — Entry & rules
 
@@ -76,6 +76,7 @@
 | [`docs/state/handoffs/2026-12-27-T-025.md`](state/handoffs/2026-12-27-T-025.md) | Handoff — T-025 Синхронизировать `finance.spec.ts` с актуальным UI | — | — |
 | [`docs/state/handoffs/2026-12-27-T-026-review.md`](state/handoffs/2026-12-27-T-026-review.md) | Review — T-026 Убрать неиспользуемый импорт `unlink` в `scripts/team/sync-agents.mjs` | — | — |
 | [`docs/state/handoffs/2026-12-27-T-026.md`](state/handoffs/2026-12-27-T-026.md) | Handoff — T-026 Убрать неиспользуемый импорт `unlink` в `scripts/team/sync-agents.mjs` | — | — |
+| [`docs/state/handoffs/2026-12-27-T-027.md`](state/handoffs/2026-12-27-T-027.md) | Handoff — T-027 Интеграция `origin/main` и production deploy | — | — |
 | [`docs/state/handoffs/README.md`](state/handoffs/README.md) | Handoff-отчёты | — | — |
 | [`docs/state/tasks/README.md`](state/tasks/README.md) | Task-карточки команды | — | — |
 | [`docs/state/tasks/T-001-team-docs-bootstrap.md`](state/tasks/T-001-team-docs-bootstrap.md) | T-001 — Перестройка документации и Team OS (agents/, docs/, проверки) | — | — |
