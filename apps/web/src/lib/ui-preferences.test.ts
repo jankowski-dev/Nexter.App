@@ -306,10 +306,13 @@ describe('Signal appearance preferences', () => {
     stubStorage();
     const doc = stubDocument('light');
     store.set('nexter-signal-accent', 'amber');
-    applyDocumentAppearance({
-      theme: 'dark',
-      themeColor: '#0e1420',
-    });
+    applyDocumentAppearance(
+      {
+        theme: 'dark',
+        themeColor: '#0e1420',
+      },
+      'signal',
+    );
 
     expect(doc.documentElement.dataset).toMatchObject({
       theme: 'dark',
@@ -365,7 +368,6 @@ describe('Signal appearance preferences', () => {
     expect(readSignalPreferences()).toEqual(DEFAULT_SIGNAL_PREFERENCES);
     expect(doc.documentElement.dataset).toMatchObject({
       theme: 'light',
-      design: 'signal',
       density: 'comfortable',
       accent: 'cobalt',
       ticker: 'on',

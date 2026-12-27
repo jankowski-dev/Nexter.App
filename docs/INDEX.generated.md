@@ -3,7 +3,7 @@
 > Сгенерировано `pnpm docs:index` из файлов репозитория. Не редактировать вручную.
 > Курируемый путеводитель — `docs/INDEX.md`; правила — `AGENTS.md`.
 
-Всего документов: 542.
+Всего документов: 547.
 
 ## 00 — Entry & rules
 
@@ -84,6 +84,7 @@
 | [`docs/state/handoffs/2026-12-27-T-032.md`](state/handoffs/2026-12-27-T-032.md) | Handoff — T-032 Удаление legacy-веток и компонентов в фичах | — | — |
 | [`docs/state/handoffs/2026-12-27-T-033.md`](state/handoffs/2026-12-27-T-033.md) | Handoff — T-033 Signal-only тесты и guard | — | — |
 | [`docs/state/handoffs/2026-12-27-T-034.md`](state/handoffs/2026-12-27-T-034.md) | Handoff — T-034 Финальная проверка, документация и релиз Signal-only | — | — |
+| [`docs/state/handoffs/2026-12-27-T-035.md`](state/handoffs/2026-12-27-T-035.md) | Handoff — T-035 Фундамент платформы переключаемых дизайнов (ADR 0117) | — | — |
 | [`docs/state/handoffs/README.md`](state/handoffs/README.md) | Handoff-отчёты | — | — |
 | [`docs/state/tasks/README.md`](state/tasks/README.md) | Task-карточки команды | — | — |
 | [`docs/state/tasks/T-001-team-docs-bootstrap.md`](state/tasks/T-001-team-docs-bootstrap.md) | T-001 — Перестройка документации и Team OS (agents/, docs/, проверки) | — | — |
@@ -120,6 +121,7 @@
 | [`docs/state/tasks/T-032-signal-only-legacy-features.md`](state/tasks/T-032-signal-only-legacy-features.md) | T-032 — Удалить legacy-ветки и компоненты в фичах (Dashboard/Finance/Trading/Workspace/Sandbox/Testing и др.) | — | — |
 | [`docs/state/tasks/T-033-signal-only-tests-guard.md`](state/tasks/T-033-signal-only-tests-guard.md) | T-033 — Переписать unit/e2e тесты под Signal-only и добавить guard | — | — |
 | [`docs/state/tasks/T-034-signal-only-release.md`](state/tasks/T-034-signal-only-release.md) | T-034 — Финальная проверка, документация и релиз Signal-only | — | — |
+| [`docs/state/tasks/T-035-design-platform-foundation.md`](state/tasks/T-035-design-platform-foundation.md) | T-035 — Фундамент платформы переключаемых дизайнов (ADR 0117) | — | — |
 
 ## 02 — Journal
 
@@ -297,6 +299,7 @@
 | [`docs/adr/0114-health-section.md`](adr/0114-health-section.md) | ADR 0114 — Health section data backend (Airy Signal «Здоровье») | legacy | — |
 | [`docs/adr/0115-signal-theme.md`](adr/0115-signal-theme.md) | 0115 — Signal as the primary theme (Studio kept, legacy themes removed) | — | — |
 | [`docs/adr/0116-signal-only-themes-remove-ui2-legacy.md`](adr/0116-signal-only-themes-remove-ui2-legacy.md) | Signal and Signal Dark only; remove Studio and UI 2.0 legacy | accepted | 2026-12-27 |
+| [`docs/adr/0117-pluggable-design-packs.md`](adr/0117-pluggable-design-packs.md) | Pluggable optional design packs with Signal fallback | accepted | 2026-12-27 |
 
 ## 07 — Runbooks
 
@@ -595,4 +598,6 @@
 | [`docs/archive/uat-mvp1.md`](archive/uat-mvp1.md) | MVP-1 UAT Checklist | archived | — |
 | [`docs/archive/ui-redesign.md`](archive/ui-redesign.md) | UI redesign — target information architecture | archived | — |
 | [`docs/archive/work/plans/2026-12-26-file-structure-rework.md`](archive/work/plans/2026-12-26-file-structure-rework.md) | План: переработка файловой структуры Nexter (без изменения поведения) | done | 2026-12-26 |
+| [`docs/archive/work/plans/2026-12-27-design-platform.md`](archive/work/plans/2026-12-27-design-platform.md) | Design Platform Foundation — Implementation Plan | archived | — |
 | [`docs/archive/work/plans/2026-12-27-signal-only-cleanup.md`](archive/work/plans/2026-12-27-signal-only-cleanup.md) | План: Signal-only — полная чистка Studio, legacy-дизайнов и UI 2.0 | done | 2026-12-27 |
+| [`docs/archive/work/specs/2026-12-27-design-platform-design.md`](archive/work/specs/2026-12-27-design-platform-design.md) | Платформа переключаемых дизайнов — design | in_progress | 2026-12-27 |

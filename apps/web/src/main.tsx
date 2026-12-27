@@ -3,6 +3,8 @@ import { RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { router } from './app/router';
+import { preloadActiveDesign } from './designs/bootstrap';
+import { DesignsProvider } from './designs/provider';
 import { queryClient } from './lib/query-client';
 import {
   applyAccentColors,
@@ -18,19 +20,31 @@ import './signal-mock.css';
 import './signal-mock-overrides.css';
 import './signal-preferences.css';
 
-applyAccentColors(readAccentColors());
-applySignalPreferences(readSignalPreferences());
+async function start(): Promise<void> {
+  const initial = await preloadActiveDesign();
+  applyAccentColors(readAccentColors());
+  if (initial.id === 'signal') applySignalPreferences(readSignalPreferences());
 
-const rootElement = document.getElementById('root');
+  const rootElement = document.getElementById('root');
+  if (!rootElement) {
+    throw new Error('Root element not found');
+  }
 
-if (!rootElement) {
-  throw new Error('Root element not found');
+  createRoot(rootElement).render(
+    <StrictMode>
+      <DesignsProvider initial={initial}>
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>
+      </DesignsProvider>
+    </StrictMode>,
+  );
 }
 
-createRoot(rootElement).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
-  </StrictMode>,
-);
+void start().catch((error: unknown) => {
+  console.error('[app] Failed to bootstrap Nexter', error);
+  const rootElement = document.getElementById('root');
+  if (rootElement) {
+    rootElement.textContent = 'Не удалось загрузить приложение. Обновите страницу.';
+  }
+});

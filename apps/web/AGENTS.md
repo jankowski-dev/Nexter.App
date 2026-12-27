@@ -7,8 +7,9 @@ React 19 + Vite + TanStack Router/Query + Tailwind CSS 4 SPA. Данные — �
 ```text
 src/main.tsx               вход
 src/app/router.tsx          все маршруты TanStack Router + auth guard (appLayoutRoute -> /api/v1/auth/me); Health — lazy chunk
-src/app/root-layout.tsx     app shell: SignalShell (Signal/Signal Dark), data-page-scope по маршруту
+src/app/root-layout.tsx     app shell: рендерит Shell активного дизайна (по умолчанию SignalShell), data-page-scope по маршруту
 src/app/navigation.ts       первичная навигация: Dashboard, Trading, Finance, Workspace, Здоровье (если HEALTH_ENABLED), Settings
+src/designs/                дизайн-платформа: contract/screens/registry/preferences/provider/bootstrap, встроенный пакет signal/, ui/DesignPicker, dev-галерея
 src/features/               23 feature-каталога (9 routed + 13 nested-used; health — lazy)
 src/components/             общие компоненты, ui-примитивы (components/ui/*), charts
 src/lib/api/                API-клиент: core.ts (fetch/CSRF/ошибки/Zod, 161) + 18 доменных модулей + index.ts + boundaries.test.ts
@@ -34,6 +35,15 @@ src/styles.css / signal-shared.css / signal.css / signal-mock.css / <feature>.cs
 - Слои CSS: `styles.css` (Tailwind/шрифты/база + auth/ом-модалка/статистика), `signal-shared.css` (общие Signal-токены и примитивы), `signal.css` (тема/оболочка Signal), `signal-mock.css` (mock-слой страниц), `signal-preferences.css`, feature-CSS аддитивно (`finance.css`, `health.css`, `sandbox-v2.css`, `signal-order-modal.css` и т.д.). Не возвращай удалённые темы/UI 2.0 и не плоди per-theme CSS; guard `scripts/lint/signal-only-guard.mjs` запрещает токены Studio/UI 2.0 в активном коде.
 - **UI Kit rules (обязательно для любого дизайн-изменения):** сначала переиспользуй общие примитивы `src/components/ui/*` (`Switch`, `Button`, `Input`, `Textarea`, `Select`, `DatePicker`, `SegmentedControl`, `Tabs`, `FilterTabs`, `Badge`, `Card`, `Drawer`, `ConfirmDialog`, `StatusNotice`, `TokenIcon`, `PageHeader` и др.) и семантические токены `--nx-*` (primary/positive/danger/warning/surface/…); никаких самодельных клонов контролов, произвольных hex/rgba и произвольных размеров; не переопределяй стили точечными хаками — расширяй примитив/общее правило. Историческая справка (2026-12-19/20) — `docs/archive/context-2026-12-26/ui-kit-rules.md` (HISTORICAL, not current); active-правила — `AGENTS.md` и этот файл.
 
+## Дизайн-платформа (ADR 0117)
+
+- Дизайны — устанавливаемые пакеты `apps/web/src/designs/<slug>/`: `manifest.json` и `index.tsx` (`export const design: DesignModule` с `Shell`, `AuthLayout`, опциональными `screens` и `Settings`). Встроенный `signal` — всегда доступный default/fallback; выбор хранится в `localStorage['nexter-design']` и применяется без перезагрузки.
+- Ядро (данные, маршруты, guards, действия) общее; `DesignScreen` подменяет экран по `DesignScreenId` из `resolveDesignScreenId(pathname)`, иначе рендерит Signal-представление. Никаких `useDesign()`/`if (design === ...)` по фичам; shell получает `navigation`/`notifications`/`onLogout` из контракта.
+- Новый дизайн обязан импортировать свой `styles.css`, все селекторы которого scoped под `html[data-design='<id>']` (кроме `@keyframes`/`@font-face`/`@property`), и не импортировать `@/lib/api`/`fetch` напрямую. `pnpm design:new <slug>` создаёт заготовку, `pnpm design:check` проверяет контракт (входит в `pnpm lint`).
+- Escape hatch: `?nexter-design=<id>` валидирует установленный дизайн, сохраняет выбор, убирает параметр и применяет его; `?nexter-design=signal` всегда возвращает Signal. Неизвестный id/ошибка загрузки → автоматический fallback на Signal.
+- Dev-галерея `/_design` доступна только в dev; в production-роутере её нет. Signal-темы (`nexter-theme`: `signal|signal-dark`) и `data-theme` остаются независимыми от выбора дизайна.
+- Signal CSS пока остаётся встроенным fallback-слоем (Phase 1); новые дизайны изолированы своим scoped CSS. Вынос Signal CSS/классов в семантические хуки — Phase 2.
+
 ## Правила
 
 - UI-копия — русская; первичная навигация и заголовки разделов — английские; идентификаторы/комментарии — английские.
@@ -52,6 +62,8 @@ src/styles.css / signal-shared.css / signal.css / signal-mock.css / <feature>.cs
 npx pnpm@10.20.0 --filter @nexter/web test
 npx pnpm@10.20.0 --filter @nexter/web typecheck
 npx pnpm@10.20.0 --filter @nexter/web build
+npx pnpm@10.20.0 design:check
+npx pnpm@10.20.0 design:new <slug>
 ```
 
 - Unit/компонентные тесты — `*.test.ts(x)` рядом с кодом (Vitest); e2e-сценарии — `apps/e2e` (29 спеков/43 теста). Playwright раздаёт собранный `apps/web/dist` — пересобирай web после правок web/CSS.

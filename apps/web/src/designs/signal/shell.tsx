@@ -3,14 +3,13 @@ import { HeaderTicker } from '@/components/header-ticker';
 import { NavIcon } from '@/components/nav-icon';
 import { NexterLogo } from '@/components/nexter-logo';
 import { LockIcon, LogoutIcon, WalletIcon } from '@/components/shell-icons';
-import { NotificationBell } from '@/features/notifications/notification-bell';
 import { useAppLock } from '@/lib/app-lock';
 import { useSignalPreferences } from '@/lib/ui-preferences';
 import { useWallet } from '@/lib/wallet-context';
 import { cn } from '@/lib/utils';
 import { Link } from '@tanstack/react-router';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { visibleMainNavigation } from './navigation';
+import { useEffect, useRef, useState } from 'react';
+import type { DesignShellProps } from '../contract';
 
 function isSectionActive(pathname: string, to: string): boolean {
   return pathname === to || pathname.startsWith(`${to}/`);
@@ -92,22 +91,16 @@ function SignalWalletControl() {
 export function SignalShell({
   pathname,
   refreshing,
-  unreadCount,
   onLogout,
+  navigation,
+  notifications,
   children,
-}: {
-  pathname: string;
-  refreshing: boolean;
-  unreadCount: number;
-  onLogout: () => void | Promise<void>;
-  children: ReactNode;
-}) {
+}: DesignShellProps) {
   const wallet = useWallet();
   const appLock = useAppLock();
   const signalPreferences = useSignalPreferences();
   const reduceMotion = signalPreferences.motion === 'reduce';
   const showTicker = signalPreferences.ticker !== 'off';
-  const navigation = visibleMainNavigation();
   const mobileTrackRef = useRef<HTMLDivElement>(null);
   const mobileActiveRef = useRef<HTMLAnchorElement>(null);
 
@@ -202,7 +195,7 @@ export function SignalShell({
 
             <div className="signal-topbar-right flex shrink-0 items-center">
               <SignalWalletControl />
-              <NotificationBell unreadCount={unreadCount} />
+              {notifications}
               <ChainToggle
                 value={wallet.chain}
                 onChange={wallet.selectChain}

@@ -1,4 +1,6 @@
 import { ChainToggle } from '@/components/chain-toggle';
+import { useDesign } from '@/designs/provider';
+import { DesignSwitcher } from '@/designs/ui/design-picker';
 import {
   DEFAULT_ACCENT_COLORS,
   SIGNAL_ACCENTS,
@@ -235,6 +237,7 @@ export function SignalInterfacePreferences({
 
 export function InterfaceSettingsPage() {
   const wallet = useWallet();
+  const design = useDesign();
   const [theme, setTheme] = useState<ThemePreference>(() => readTheme());
   const [accentColors, setAccentColors] = useState(() => readAccentColors());
   const [signalPreferences, setSignalPreferences] = useState<SignalPreferences>(() =>
@@ -270,6 +273,12 @@ export function InterfaceSettingsPage() {
       <h2>Интерфейс</h2>
       <SetRow
         noBorder
+        title="Дизайн"
+        desc="Оформление оболочки, навигации и страниц. Signal всегда остаётся запасным вариантом."
+      >
+        <DesignSwitcher />
+      </SetRow>
+      <SetRow
         title="Оформление"
         desc="Тема оболочки и поверхностей. Светлая — Signal Light, тёмная — Signal Dark."
       >
@@ -343,16 +352,20 @@ export function InterfaceSettingsPage() {
         </div>
       </SetRow>
 
-      <SignalInterfacePreferences
-        theme={theme}
-        preferences={signalPreferences}
-        onDensityChange={(value) => writeSignalPreference('density', value)}
-        onAccentChange={(value) => writeSignalPreference('accent', value)}
-        onTickerChange={(value) => writeSignalPreference('ticker', value)}
-        onLiveChange={(value) => writeSignalPreference('live', value)}
-        onMotionChange={(value) => writeSignalPreference('motion', value)}
-        onReset={resetInterfaceAppearance}
-      />
+      {design.designId === 'signal' ? (
+        <SignalInterfacePreferences
+          theme={theme}
+          preferences={signalPreferences}
+          onDensityChange={(value) => writeSignalPreference('density', value)}
+          onAccentChange={(value) => writeSignalPreference('accent', value)}
+          onTickerChange={(value) => writeSignalPreference('ticker', value)}
+          onLiveChange={(value) => writeSignalPreference('live', value)}
+          onMotionChange={(value) => writeSignalPreference('motion', value)}
+          onReset={resetInterfaceAppearance}
+        />
+      ) : design.module.Settings ? (
+        <design.module.Settings />
+      ) : null}
 
       <SetRow
         title="Акцентные цвета"

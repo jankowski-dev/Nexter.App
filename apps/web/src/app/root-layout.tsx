@@ -1,10 +1,13 @@
 import { useLiveRefreshing } from '@/components/live-refresh-indicator';
 import { useRuntimeSettings } from '@/features/settings/use-settings';
+import { NotificationBell } from '@/features/notifications/notification-bell';
 import { NotificationsPanelProvider } from '@/features/notifications/notifications-panel-context';
 import { apiPost, fetchNotificationUnreadCount } from '@/lib/api';
 import { UNAUTHORIZED_EVENT } from '@/lib/auth-events';
 import { LockProvider, useAppLock } from '@/lib/app-lock';
 import { ConfirmProvider } from '@/lib/confirm';
+import { DesignScreen, useDesign } from '@/designs/provider';
+import { resolveDesignScreenId } from '@/designs/screens';
 import { isLockShortcut } from '@/lib/lock-shortcut';
 import {
   applyDocumentAppearance,
@@ -18,7 +21,7 @@ import { WalletProvider } from '@/lib/wallet-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { SignalShell } from './signal-shell';
+import { visibleMainNavigation } from './navigation';
 
 function RouteLoadingOverlay() {
   const active = useRouterState({
@@ -57,6 +60,7 @@ function RootLayoutContent() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const refreshing = useLiveRefreshing();
   const runtime = useRuntimeSettings();
+  const design = useDesign();
   const [theme, setTheme] = useState<ThemePreference>(() => readTheme());
 
   useEffect(() => subscribeUiPreference('nexter-theme', () => setTheme(readTheme())), []);
@@ -69,8 +73,8 @@ function RootLayoutContent() {
   const unreadCount = unreadNotifications.data?.count ?? 0;
 
   useEffect(() => {
-    applyDocumentAppearance(resolveAppearance(theme));
-  }, [theme]);
+    applyDocumentAppearance(resolveAppearance(theme), design.designId);
+  }, [theme, design.designId]);
 
   useEffect(() => {
     const scope = resolvePageScope(pathname);
@@ -132,23 +136,33 @@ function RootLayoutContent() {
     }
   }
 
+  const screenId = resolveDesignScreenId(pathname);
   const page = (
-    <div className="page-enter">
-      <Outlet />
-    </div>
+    <DesignScreen
+      id={screenId}
+      fallback={
+        <div className="page-enter">
+          <Outlet />
+        </div>
+      }
+    />
   );
+  const Shell = design.module.Shell;
+  const navigation = visibleMainNavigation();
 
   return (
     <NotificationsPanelProvider>
-      <SignalShell
+      <Shell
         pathname={pathname}
         refreshing={refreshing}
         unreadCount={unreadCount}
         onLogout={logout}
+        navigation={navigation}
+        notifications={<NotificationBell unreadCount={unreadCount} />}
       >
         {page}
         <RouteLoadingOverlay />
-      </SignalShell>
+      </Shell>
     </NotificationsPanelProvider>
   );
 }

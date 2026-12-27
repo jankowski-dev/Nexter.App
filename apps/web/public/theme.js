@@ -1,6 +1,7 @@
 (function () {
   var root = document.documentElement;
   var theme = 'signal';
+  var design = 'signal';
   var density = 'comfortable';
   var accent = 'cobalt';
   var ticker = 'on';
@@ -48,6 +49,10 @@
     if (negative && /^#[0-9a-f]{6}$/i.test(negative)) {
       root.style.setProperty('--negative', negative);
     }
+    var storedDesign = localStorage.getItem('nexter-design');
+    if (storedDesign && /^[a-z][a-z0-9-]{0,31}$/.test(storedDesign)) {
+      design = storedDesign;
+    }
     var storedTheme = localStorage.getItem('nexter-theme');
     theme = storedTheme === 'signal-dark' || storedTheme === 'dark' ? 'signal-dark' : 'signal';
     // Migrate removed legacy themes once.
@@ -93,18 +98,20 @@
   }
 
   var dark = theme === 'signal-dark';
-  var palette = ACCENTS[accent] || ACCENTS.cobalt;
-  root.dataset.density = density;
-  root.dataset.motion = motion;
-  root.dataset.ticker = ticker;
-  root.dataset.accent = accent;
-  root.style.setProperty('--cobalt', palette.base);
-  root.style.setProperty('--cobalt-deep', palette.deep);
-  root.style.setProperty('--cobalt-soft', dark ? palette.darkSoft : palette.soft);
-  root.style.setProperty('--ice', dark ? palette.darkIce : palette.ice);
-  root.style.setProperty('--fa-accent', palette.base);
-  root.style.setProperty('--fa-accent-deep', palette.deep);
-  root.style.setProperty('--fa-accent-soft', palette.soft);
+  if (design === 'signal') {
+    var palette = ACCENTS[accent] || ACCENTS.cobalt;
+    root.dataset.density = density;
+    root.dataset.motion = motion;
+    root.dataset.ticker = ticker;
+    root.dataset.accent = accent;
+    root.style.setProperty('--cobalt', palette.base);
+    root.style.setProperty('--cobalt-deep', palette.deep);
+    root.style.setProperty('--cobalt-soft', dark ? palette.darkSoft : palette.soft);
+    root.style.setProperty('--ice', dark ? palette.darkIce : palette.ice);
+    root.style.setProperty('--fa-accent', palette.base);
+    root.style.setProperty('--fa-accent-deep', palette.deep);
+    root.style.setProperty('--fa-accent-soft', palette.soft);
+  }
 
   try {
     var path = window.location.pathname;
@@ -142,7 +149,7 @@
   }
 
   root.dataset.theme = dark ? 'dark' : 'light';
-  root.dataset.design = 'signal';
+  root.dataset.design = design;
   var meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', dark ? '#0e1420' : '#f3f5f9');
 })();

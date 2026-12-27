@@ -408,15 +408,15 @@ export function resolvePageScope(pathname: string): PageScope {
   return null;
 }
 
-export function applyDocumentAppearance(appearance: DocumentAppearance): void {
+export function applyDocumentAppearance(appearance: DocumentAppearance, designId?: string): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   root.dataset.theme = appearance.theme;
-  root.dataset.design = 'signal';
+  if (designId !== undefined) root.dataset.design = designId;
   document
     .querySelector('meta[name="theme-color"]')
     ?.setAttribute('content', appearance.themeColor);
-  applySignalPreferences();
+  if (designId === undefined || designId === 'signal') applySignalPreferences();
 }
 
 export function readIdleLockMinutes(): number {
@@ -458,6 +458,10 @@ export function subscribeUiPreference(key: string, listener: () => void): () => 
     window.removeEventListener(PREFERENCE_EVENT, onCustom);
     window.removeEventListener('storage', onStorage);
   };
+}
+
+export function notifyUiPreference(key: string): void {
+  emitPreference(key);
 }
 
 function emitPreference(key: string): void {

@@ -325,7 +325,7 @@ const FILE_SIZE_BASELINE = [
   ['apps/web/src/features/settings/finance-settings-page.tsx', 750, 'T-027'],
   ['apps/api/src/modules/reconciliation/reconciliation.service.ts', 715, 'T-027'],
   ['apps/web/src/features/settings/ai-settings-page.tsx', 705, 'T-027'],
-  ['apps/web/src/app/router.tsx', 695, 'T-027'],
+  ['apps/web/src/app/router.tsx', 702, 'T-035'],
   ['apps/web/src/features/sandbox/sandbox-v2-journal.tsx', 685, 'T-027'],
   ['apps/api/test/token-settings.e2e.spec.ts', 682, 'T-027'],
   ['apps/api/src/modules/sandbox/sandbox-replay.service.spec.ts', 681, 'T-027'],

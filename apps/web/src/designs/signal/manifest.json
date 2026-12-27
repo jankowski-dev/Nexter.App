@@ -1,0 +1,11 @@
+{
+  "id": "signal",
+  "name": "Signal",
+  "description": "Светлый Airy Signal с тёмной темой Signal Dark.",
+  "version": "1.0.0",
+  "themes": ["light", "dark"],
+  "themePreview": {
+    "light": { "background": "#f3f5f9", "surface": "#ffffff", "accent": "#1f4fff" },
+    "dark": { "background": "#0e1420", "surface": "#151d2b", "accent": "#5b7cff" }
+  }
+}

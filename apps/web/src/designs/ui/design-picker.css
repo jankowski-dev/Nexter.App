@@ -1,0 +1,99 @@
+.nx-design-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.nx-design-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 220px;
+  max-width: 340px;
+  flex: 1 1 240px;
+  padding: 10px 12px;
+  border: 1px solid var(--nx-border, #e7ebf2);
+  border-radius: var(--nx-radius-md, 12px);
+  background: var(--nx-surface, #fff);
+  color: var(--nx-text, #0e1626);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background 0.15s ease;
+}
+
+.nx-design-tile:hover {
+  border-color: var(--nx-border-strong, #d6dce7);
+  background: var(--nx-surface-hover, #f1f4f9);
+}
+
+.nx-design-tile[aria-pressed='true'] {
+  border-color: var(--nx-primary, #1f4fff);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--nx-primary, #1f4fff) 18%, transparent);
+}
+
+.nx-design-tile:focus-visible {
+  outline: 2px solid var(--nx-primary, #1f4fff);
+  outline-offset: 2px;
+}
+
+.nx-design-tile-preview {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border-radius: 10px;
+  border: 1px solid var(--nx-border, #e7ebf2);
+}
+
+.nx-design-tile-swatches {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 20px;
+  border-radius: 5px;
+  box-shadow: 0 1px 2px rgb(14 22 38 / 12%);
+}
+
+.nx-design-tile-swatches i {
+  display: block;
+  width: 12px;
+  height: 4px;
+  border-radius: 2px;
+}
+
+.nx-design-tile-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nx-design-tile-copy b {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.nx-design-tile-copy small {
+  color: var(--nx-text-3, #5f6b7e);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.nx-design-tile-copy em {
+  color: var(--nx-text-3, #5f6b7e);
+  font-size: 11px;
+  font-style: normal;
+  margin-top: 2px;
+}
+
+.nx-design-tile[aria-pressed='true'] .nx-design-tile-copy em {
+  color: var(--nx-primary, #1f4fff);
+  font-weight: 600;
+}

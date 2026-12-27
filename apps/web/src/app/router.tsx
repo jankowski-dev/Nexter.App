@@ -46,6 +46,7 @@ import {
   redirect,
   type ErrorComponentProps,
 } from '@tanstack/react-router';
+import { DesignGalleryPage } from '@/designs/gallery';
 import { AuthLayout } from './auth-layout';
 import { RootLayout } from './root-layout';
 
@@ -184,6 +185,14 @@ const appLayoutRoute = createRoute({
   },
   component: RootLayout,
 });
+
+const designLabRoute = import.meta.env.DEV
+  ? createRoute({
+      getParentRoute: () => rootRoute,
+      path: '/_design',
+      component: DesignGalleryPage,
+    })
+  : null;
 
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -622,6 +631,7 @@ const routeTree = rootRoute.addChildren([
     resetPasswordRoute,
   ]),
   indexRoute,
+  ...(designLabRoute ? [designLabRoute] : []),
   appLayoutRoute.addChildren([
     dashboardRoute,
     tradingOverviewRoute,

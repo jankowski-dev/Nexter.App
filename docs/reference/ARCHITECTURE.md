@@ -122,6 +122,15 @@ RPC/индексер используется для балансов, квит�
   Signal-токены/примитивы), `signal.css` (тема/оболочка Signal), `signal-mock.css` (mock-слой страниц),
   `signal-preferences.css`, feature-CSS аддитивно. Общие примитивы — `components/ui/*`, токены — `--nx-*`;
   исторические UI Kit rules — `docs/archive/context-2026-12-26/ui-kit-rules.md`; guard — `scripts/lint/signal-only-guard.mjs`.
+- **Дизайн-платформа (ADR 0117, Phase 1):** `apps/web/src/designs/<slug>/` — устанавливаемый пакет
+  (`manifest.json` + `index.tsx`: `Shell`, `AuthLayout`, опциональные `screens`/`Settings`). Встроенный `signal` —
+  default и fallback; активный id хранится в `localStorage['nexter-design']`, тема light/dark — независимо в
+  `nexter-theme`. `DesignProvider` лениво загружает пакет и подменяет `Shell`/`AuthLayout`/экраны через
+  `DesignScreen` (`resolveDesignScreenId(pathname)`); при ошибке/неизвестном id — откат на Signal.
+  Escape hatch — `?nexter-design=<id>` (валидирует, сохраняет, убирает параметр). `pnpm design:new <slug>` создаёт
+  заготовку, `pnpm design:check` (в `pnpm lint`) проверяет манифесты и CSS-изоляцию новых дизайнов
+  (`html[data-design='<id>']`, без `@/lib/api`/`fetch`); dev-галерея `/_design` только в dev.
+  Signal CSS пока остаётся встроенным fallback-слоем (Phase 1), новые дизайны используют собственный scoped CSS.
 - **Health (ADR 0114):** маршруты `/health` → `/health/nutrition`, `/health/workouts`, `/health/habits`,
   `/health/statistics` (lazy chunk); при `HEALTH_ENABLED=false` пункт навигации скрыт, UI — disabled-экран,
   data-API — 404 `HEALTH_DISABLED`. `GET /health` — liveness JSON для probe / 302 → `/health/nutrition` для HTML;

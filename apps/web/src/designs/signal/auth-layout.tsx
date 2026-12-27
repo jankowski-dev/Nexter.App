@@ -1,6 +1,6 @@
 import { NexterLogo } from '@/components/nexter-logo';
 import { useSignalPreferences } from '@/lib/ui-preferences';
-import { Outlet } from '@tanstack/react-router';
+import type { DesignAuthLayoutProps } from '../contract';
 
 const AUTH_CSS = `
 html[data-design='signal'] .fa-auth {
@@ -68,7 +68,7 @@ html[data-design='signal'] .fa-auth-card .fa-code-block {
 }
 `;
 
-export function SignalAuthLayout() {
+export function SignalAuthLayout({ children }: DesignAuthLayoutProps) {
   const preferences = useSignalPreferences();
   return (
     <div className="fa-auth">
@@ -105,9 +105,7 @@ export function SignalAuthLayout() {
         </div>
       </section>
       <section className="fa-auth-panel">
-        <div className="fa-auth-card">
-          <Outlet />
-        </div>
+        <div className="fa-auth-card">{children}</div>
       </section>
     </div>
   );
