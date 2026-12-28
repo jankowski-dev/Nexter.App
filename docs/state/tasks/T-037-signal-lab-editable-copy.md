@@ -1,6 +1,6 @@
 # T-037 — Signal Lab: отдельный пакет дизайна с копией Signal
 
-- **State:** in_review
+- **State:** done
 - **Priority:** P1
 - **Type:** feature (design platform) / docs
 - **Requester:** Owner
@@ -53,7 +53,8 @@ node scripts/docs/index.mjs && node scripts/docs/check.mjs && node scripts/team/
 
 ## История статусов
 
-| Дата       | Статус      | Кто       | Комментарий / ссылка                                                                                                                 |
-| ---------- | ----------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| 2026-12-29 | in_progress | team-lead | создана: пакет-копия `signal-lab`                                                                                                    |
-| 2026-12-29 | in_review   | team-lead | пакет готов; typecheck/test(89/430)/lint/build/format/docs PASS; `docs/state/handoffs/2026-12-29-T-037.md`; ждём проверку владельцем |
+| Дата       | Статус      | Кто       | Комментарий / ссылка                                                                                                                           |
+| ---------- | ----------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-29 | in_progress | team-lead | создана: пакет-копия `signal-lab`                                                                                                              |
+| 2026-12-29 | in_review   | team-lead | пакет готов; typecheck/test(89/430)/lint/build/format/docs PASS; handoff `docs/state/handoffs/2026-12-29-T-037.md`; ждём проверку владельцем   |
+| 2026-12-29 | done        | team-lead | production deploy `5e73e79a-0fb1-44a6-a46e-5ae6701bdd75` (`1eeeb09`) SUCCESS после одобрения владельца; pre-deploy backup verified; smoke PASS |

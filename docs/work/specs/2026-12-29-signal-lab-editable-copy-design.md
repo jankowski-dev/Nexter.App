@@ -1,12 +1,12 @@
 ---
 id: signal-lab-editable-copy-2026-12-29
 type: spec
-status: in_progress
+status: deployed
 date: 2026-12-29
 owner: team-lead
 adr: [0117]
 plan: null
-deployed: null
+deployed: '2026-12-29: commit 1eeeb09, deployment 5e73e79a-0fb1-44a6-a46e-5ae6701bdd75, bundle index-4l9yvNOv.js, no migration'
 supersedes: []
 supersededBy: []
 tags: [frontend, design, design-platform, signal]

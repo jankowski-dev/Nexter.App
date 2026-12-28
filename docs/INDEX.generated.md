@@ -330,7 +330,7 @@
 | Документ | Заголовок | Статус | Дата |
 |---|---|---|---|
 | [`docs/work/plans/README.md`](work/plans/README.md) | Планы реализации в работе — `docs/work/plans/` | — | — |
-| [`docs/work/specs/2026-12-29-signal-lab-editable-copy-design.md`](work/specs/2026-12-29-signal-lab-editable-copy-design.md) | Signal Lab — редактируемая копия Signal в отдельном пакете дизайна | in_progress | 2026-12-29 |
+| [`docs/work/specs/2026-12-29-signal-lab-editable-copy-design.md`](work/specs/2026-12-29-signal-lab-editable-copy-design.md) | Signal Lab — редактируемая копия Signal в отдельном пакете дизайна | deployed | 2026-12-29 |
 | [`docs/work/specs/README.md`](work/specs/README.md) | Спецификации в работе — `docs/work/specs/` | — | — |
 
 ## 09 — Archive / historical
