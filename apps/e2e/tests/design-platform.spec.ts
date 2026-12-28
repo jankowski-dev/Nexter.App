@@ -50,9 +50,12 @@ test('design platform: settings picker, fallback and escape hatch keep Signal us
   await expect(html).toHaveAttribute('data-design', 'signal');
   const designGroup = page.getByRole('group', { name: 'Дизайн' });
   await expect(designGroup).toBeVisible();
-  await expect(designGroup.getByRole('button')).toHaveCount(1);
+  await expect(designGroup.getByRole('button')).toHaveCount(2);
   const signalDesign = designGroup.getByRole('button', { name: 'Дизайн Signal', exact: true });
   await expect(signalDesign).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    designGroup.getByRole('button', { name: 'Дизайн Signal Lab', exact: true }),
+  ).toBeVisible();
   // The 1:1 Signal theme tiles remain intact below the design selector.
   await expect(page.locator('.fa-theme-row .fa-theme-tile')).toHaveCount(2);
 

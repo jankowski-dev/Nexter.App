@@ -12,3 +12,6 @@ docs/adr/INDEX.md
 
 # Local runtime production backups
 Backups
+
+# Archived design prototype (static HTML/CSS/shots, not project code)
+docs/archive/design

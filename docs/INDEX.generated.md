@@ -3,7 +3,7 @@
 > Сгенерировано `pnpm docs:index` из файлов репозитория. Не редактировать вручную.
 > Курируемый путеводитель — `docs/INDEX.md`; правила — `AGENTS.md`.
 
-Всего документов: 553.
+Всего документов: 556.
 
 ## 00 — Entry & rules
 
@@ -86,6 +86,7 @@
 | [`docs/state/handoffs/2026-12-27-T-034.md`](state/handoffs/2026-12-27-T-034.md) | Handoff — T-034 Финальная проверка, документация и релиз Signal-only | — | — |
 | [`docs/state/handoffs/2026-12-27-T-035.md`](state/handoffs/2026-12-27-T-035.md) | Handoff — T-035 Фундамент платформы переключаемых дизайнов (ADR 0117) | — | — |
 | [`docs/state/handoffs/2026-12-28-T-036.md`](state/handoffs/2026-12-28-T-036.md) | Handoff — T-036 UI kit Cobalt и 2 варианта Trading → Overview | — | — |
+| [`docs/state/handoffs/2026-12-29-T-037.md`](state/handoffs/2026-12-29-T-037.md) | Handoff — T-037 Signal Lab: редактируемая копия Signal | — | — |
 | [`docs/state/handoffs/README.md`](state/handoffs/README.md) | Handoff-отчёты | — | — |
 | [`docs/state/tasks/README.md`](state/tasks/README.md) | Task-карточки команды | — | — |
 | [`docs/state/tasks/T-001-team-docs-bootstrap.md`](state/tasks/T-001-team-docs-bootstrap.md) | T-001 — Перестройка документации и Team OS (agents/, docs/, проверки) | — | — |
@@ -124,6 +125,7 @@
 | [`docs/state/tasks/T-034-signal-only-release.md`](state/tasks/T-034-signal-only-release.md) | T-034 — Финальная проверка, документация и релиз Signal-only | — | — |
 | [`docs/state/tasks/T-035-design-platform-foundation.md`](state/tasks/T-035-design-platform-foundation.md) | T-035 — Фундамент платформы переключаемых дизайнов (ADR 0117) | — | — |
 | [`docs/state/tasks/T-036-design-cobalt-ui-kit-trading-variants.md`](state/tasks/T-036-design-cobalt-ui-kit-trading-variants.md) | T-036 — UI kit Cobalt и 2 варианта Trading → Overview (прототипы) | — | — |
+| [`docs/state/tasks/T-037-signal-lab-editable-copy.md`](state/tasks/T-037-signal-lab-editable-copy.md) | T-037 — Signal Lab: отдельный пакет дизайна с копией Signal | — | — |
 
 ## 02 — Journal
 
@@ -328,6 +330,7 @@
 | Документ | Заголовок | Статус | Дата |
 |---|---|---|---|
 | [`docs/work/plans/README.md`](work/plans/README.md) | Планы реализации в работе — `docs/work/plans/` | — | — |
+| [`docs/work/specs/2026-12-29-signal-lab-editable-copy-design.md`](work/specs/2026-12-29-signal-lab-editable-copy-design.md) | Signal Lab — редактируемая копия Signal в отдельном пакете дизайна | in_progress | 2026-12-29 |
 | [`docs/work/specs/README.md`](work/specs/README.md) | Спецификации в работе — `docs/work/specs/` | — | — |
 
 ## 09 — Archive / historical

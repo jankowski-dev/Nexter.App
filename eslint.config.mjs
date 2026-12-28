@@ -689,6 +689,7 @@ export default tseslint.config(
       '**/drizzle/**',
       '**/*.d.ts',
       'Backups/**',
+      'docs/archive/design/**',
     ],
   },
   js.configs.recommended,

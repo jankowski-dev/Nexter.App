@@ -114,4 +114,10 @@ describe('createDesignRegistry', () => {
     expect(designRegistry.resolveId(null)).toBe('signal');
     expect(designRegistry.getManifest('signal')?.themes).toEqual(['light', 'dark']);
   });
+
+  it('discovers the editable Signal Lab copy alongside Signal', () => {
+    expect(designRegistry.resolveId('signal-lab')).toBe('signal-lab');
+    expect(designRegistry.getManifest('signal-lab')?.name).toBe('Signal Lab');
+    expect(designRegistry.getManifest('signal-lab')?.themes).toEqual(['light', 'dark']);
+  });
 });
