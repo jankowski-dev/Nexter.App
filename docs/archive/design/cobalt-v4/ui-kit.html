@@ -1,0 +1,1083 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1440" />
+    <title>Nexter · Cobalt — UI kit</title>
+    <link rel="stylesheet" href="nexter-ui.css" />
+    <style>
+      .kit-wrap {
+        width: 100%;
+        max-width: 1360px;
+        margin: 0 auto;
+        padding: 34px 28px 72px;
+      }
+      .kit-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 32px;
+        padding-bottom: 22px;
+        border-bottom: 1px solid var(--nx-line);
+      }
+      .kit-head h1 {
+        margin-top: 8px;
+        font-family: var(--nx-font-display);
+        font-size: 34px;
+        font-weight: 580;
+        letter-spacing: -0.022em;
+        line-height: 1.05;
+        color: var(--nx-ink);
+      }
+      .kit-head p {
+        max-width: 720px;
+        margin-top: 10px;
+        font-size: 13px;
+        line-height: 1.55;
+        color: var(--nx-ink-3);
+      }
+      .kit-head__meta {
+        display: flex;
+        gap: 22px;
+        flex: none;
+        padding-bottom: 3px;
+      }
+      .kit-head__meta dt {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.075em;
+        text-transform: uppercase;
+        color: var(--nx-ink-4);
+      }
+      .kit-head__meta dd {
+        margin: 3px 0 0;
+        font-size: 12px;
+        color: var(--nx-ink-2);
+        white-space: nowrap;
+      }
+      .kit-section {
+        margin-top: 34px;
+      }
+      .kit-section__head {
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+        margin-bottom: 12px;
+      }
+      .kit-index {
+        font-family: var(--nx-font-mono);
+        font-size: 10.5px;
+        color: var(--nx-accent-ink);
+      }
+      .kit-section__head p {
+        font-size: 12px;
+        color: var(--nx-ink-3);
+      }
+      .kit-board {
+        padding: 18px;
+        border: 1px solid var(--nx-line);
+        border-radius: var(--nx-r-md);
+        background: var(--nx-surface);
+      }
+      .kit-sub {
+        margin: 16px 0 9px;
+        font-size: 10.25px;
+        font-weight: 600;
+        letter-spacing: 0.075em;
+        text-transform: uppercase;
+        color: var(--nx-ink-4);
+      }
+      .kit-sub:first-child {
+        margin-top: 0;
+      }
+
+      .kit-swatches {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .kit-swatch {
+        min-width: 0;
+        overflow: hidden;
+        border: 1px solid var(--nx-line-soft);
+        border-radius: 6px;
+        background: var(--nx-surface);
+      }
+      .kit-swatch__chip {
+        height: 46px;
+        border-bottom: 1px solid var(--nx-line-soft);
+      }
+      .kit-swatch__meta {
+        padding: 7px 9px 8px;
+      }
+      .kit-swatch__name {
+        display: block;
+        overflow: hidden;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--nx-ink-2);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .kit-swatch__hex {
+        display: block;
+        margin-top: 1px;
+        font-family: var(--nx-font-mono);
+        font-size: 9.5px;
+        color: var(--nx-ink-4);
+      }
+
+      .kit-type-row {
+        display: grid;
+        grid-template-columns: 250px 1fr;
+        gap: 20px;
+        align-items: baseline;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--nx-line-soft);
+      }
+      .kit-type-row:last-child {
+        border-bottom: 0;
+      }
+      .kit-type-spec {
+        font-family: var(--nx-font-mono);
+        font-size: 10px;
+        line-height: 1.6;
+        color: var(--nx-ink-3);
+      }
+      .kit-type-spec b {
+        display: block;
+        font-family: var(--nx-font);
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--nx-ink-2);
+      }
+
+      .kit-icons {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .kit-icon {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        padding: 10px 4px 8px;
+        border: 1px solid var(--nx-line-soft);
+        border-radius: 6px;
+        color: var(--nx-ink-2);
+      }
+      .kit-icon span {
+        font-family: var(--nx-font-mono);
+        font-size: 9px;
+        color: var(--nx-ink-4);
+      }
+
+      .kit-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 12px;
+      }
+      .kit-col {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-width: 0;
+      }
+      .kit-grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+      }
+      .kit-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+      }
+      .kit-tile {
+        padding: 14px;
+        border: 1px solid var(--nx-line-soft);
+        border-radius: 6px;
+        background: var(--nx-surface);
+      }
+      .kit-tile--muted {
+        background: var(--nx-surface-2);
+      }
+      .kit-field-row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .kit-frame {
+        overflow: hidden;
+        border: 1px solid var(--nx-line);
+        border-radius: var(--nx-r-md);
+        background: var(--nx-surface);
+      }
+      .kit-accent-tile {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        width: 196px;
+        height: 96px;
+        padding: 12px 14px;
+        border-radius: 6px;
+        background: var(--nx-accent);
+        color: var(--nx-on-accent);
+      }
+      .kit-accent-tile small {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.075em;
+        text-transform: uppercase;
+        color: var(--nx-on-accent-muted);
+      }
+      .kit-accent-tile b {
+        font-family: var(--nx-font-display);
+        font-size: 24px;
+        font-weight: 560;
+        letter-spacing: -0.018em;
+      }
+      .kit-rules {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px 28px;
+        font-size: 12.5px;
+        line-height: 1.5;
+        color: var(--nx-ink-2);
+      }
+      .kit-rules li {
+        margin: 0 0 5px 16px;
+        padding-left: 2px;
+      }
+      .kit-rules li::marker {
+        color: var(--nx-accent);
+      }
+      .kit-note {
+        font-size: 11.5px;
+        color: var(--nx-ink-3);
+      }
+    </style>
+  </head>
+  <body>
+    <svg xmlns="http://www.w3.org/2000/svg" style="display: none" aria-hidden="true">
+      <symbol id="i-refresh" viewBox="0 0 24 24">
+        <path d="M20 12a8 8 0 0 1-13.66 5.66M4 12a8 8 0 0 1 13.66-5.66" />
+        <path d="M18 3.5v3.8h-3.8M6 20.5v-3.8h3.8" />
+      </symbol>
+      <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></symbol>
+      <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></symbol>
+      <symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" /></symbol>
+      <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8" /></symbol>
+      <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M7 7l10 10M17 9v8H9" /></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13" /></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="6.5" />
+        <path d="M16 16l4.5 4.5" />
+      </symbol>
+      <symbol id="i-info" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M12 11v5.5M12 7.6h.01" />
+      </symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24">
+        <path d="M12 4l9 15.5H3z" />
+        <path d="M12 9.5v4.5M12 17h.01" />
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.3 4.3L19 7.2" /></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></symbol>
+      <symbol id="i-wallet" viewBox="0 0 24 24">
+        <rect x="3.5" y="6.5" width="17" height="12" rx="2.5" />
+        <path d="M3.5 10.5h17M15.5 15h2" />
+      </symbol>
+      <symbol id="i-bot" viewBox="0 0 24 24">
+        <rect x="5" y="8" width="14" height="11" rx="2.5" />
+        <path d="M12 8V4.5M9 13h.01M15 13h.01M9.5 16h5" />
+        <circle cx="12" cy="4.2" r=".7" />
+      </symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24">
+        <path d="M4 7h8M16 7h4M4 12h3M11 12h9M4 17h10M18 17h2" />
+        <circle cx="14" cy="7" r="2" />
+        <circle cx="9" cy="12" r="2" />
+        <circle cx="16" cy="17" r="2" />
+      </symbol>
+      <symbol id="i-layers" viewBox="0 0 24 24">
+        <path d="M12 4l8 4.5-8 4.5-8-4.5z" />
+        <path d="M4 12l8 4.5 8-4.5" />
+        <path d="M4 15.5l8 4.5 8-4.5" />
+      </symbol>
+      <symbol id="i-swap" viewBox="0 0 24 24">
+        <path d="M4 8.5h14M15 5l3.5 3.5L15 12" />
+        <path d="M20 15.5H6M9 12l-3.5 3.5L9 19" />
+      </symbol>
+      <symbol id="i-download" viewBox="0 0 24 24">
+        <path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 19.5h16" />
+      </symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24">
+        <path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 19.5h16" />
+      </symbol>
+      <symbol id="i-trend" viewBox="0 0 24 24">
+        <path d="M3.5 17.5l5.5-6 3.5 3.5 7-8" />
+        <path d="M14 7h5.5v5.5" />
+      </symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M12 7.5V12l3 1.8" />
+      </symbol>
+      <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4" /></symbol>
+      <symbol id="i-inbox" viewBox="0 0 24 24">
+        <path d="M4 13.5L6.5 5h11L20 13.5V19H4z" />
+        <path d="M4 13.5h5l1.2 2h3.6l1.2-2h5" />
+      </symbol>
+      <symbol id="i-eye-off" viewBox="0 0 24 24">
+        <path
+          d="M4 4l16 16M9.8 5.7A9.8 9.8 0 0 1 12 5.5c5.9 0 9.5 6 9.5 6a16.5 16.5 0 0 1-3.1 3.8M6.4 7.7A16.6 16.6 0 0 0 2.5 11.5s3.6 6 9.5 6c1.2 0 2.3-.2 3.3-.6"
+        />
+      </symbol>
+      <symbol id="i-dots" viewBox="0 0 24 24">
+        <circle cx="5.5" cy="12" r="1.1" fill="currentColor" stroke="none" />
+        <circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none" />
+        <circle cx="18.5" cy="12" r="1.1" fill="currentColor" stroke="none" />
+      </symbol>
+    </svg>
+
+    <div class="kit-wrap">
+      <header class="kit-head">
+        <div>
+          <div class="nx-label nx-label--accent">Nexter · Design direction 01</div>
+          <h1>Cobalt — UI kit</h1>
+          <p>
+            Строгая холодная система для зрелого финансового интерфейса: светлая база, тонкие линии,
+            плотная сетка, один акцент (кобальт) и его полутона. Сплошные блоки основного цвета —
+            редкие смысловые акценты, а не декор. Каждый элемент несёт данные или действие.
+          </p>
+        </div>
+        <dl class="kit-head__meta">
+          <div>
+            <dt>Viewport</dt>
+            <dd>Desktop 1440 / 1920</dd>
+          </div>
+          <div>
+            <dt>Theme</dt>
+            <dd>Light</dd>
+          </div>
+          <div>
+            <dt>Type</dt>
+            <dd>Inter Tight / Inter</dd>
+          </div>
+        </dl>
+      </header>
+
+      <!-- 01 COLOR -->
+      <section class="kit-section">
+        <div class="kit-section__head">
+          <span class="kit-index">01</span>
+          <h2 class="nx-section-title">Цвет</h2>
+          <p>Одна шкала акцента, холодные нейтрали, сдержанная семантика.</p>
+        </div>
+        <div class="kit-board">
+          <div class="kit-sub">Поверхности и линии</div>
+          <div class="kit-swatches">
+            <div class="kit-swatch">
+              <div class="kit-swatch__chip" style="background: #eef1f6"></div>
+              <div class="kit-swatch__meta">
+                <span class="kit-swatch__name">bg / canvas</span
+                ><span class="kit-swatch__hex">#EEF1F6</span>
+              </div>
+            </div>
+            <div class="kit-swatch">
+              <div class="kit-swatch__chip" style="background: #ffffff"></div>
+              <div class="kit-swatch__meta">
+                <span class="kit-swatch__name">surface</span
+                ><span class="kit-swatch__hex">#FFFFFF</span>
+              </div>
+            </div>
+            <div class="kit-swatch">
+              <div class="kit-swatch__chip" style="background: #f8fafc"></div>
+              <div class="kit-swatch__meta">
+                <span class="kit-swatch__name">surface-2</span
+                ><span class="kit-swatch__hex">#F8FAFC</span>
+              </div>
+            </div>
+            <div class="kit-swatch">
+              <div class="kit-swatch__chip" style="background: #f0f3f8"></div>
+              <div class="kit-swatch__meta">
+                <span class="kit-swatch__name">surface-3</span
+                ><span class="kit-swatch__hex">#F0F3F8</span>
+              </div>
+            </div>
+            <div class="kit-swatch">
+              <div class="kit-swatch__chip" style="background: #e8edf3"></div>
+              <div class="kit-swatch__meta">
+                <span class="kit-swatch__name">line-soft</span
+                ><span class="kit-swatch__hex">#E8EDF3</span>
+              </div>
+            </div>
+            <div class="kit-swatch">
+              <div class="kit-swatch__chip" style="background: #d8dfe9"></div>
+              <div class="kit-swatch__meta">
+                <span class="kit-swatch__name">line</span
+                ><span class="kit-swatch__hex">#D8DFE9</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="kit-sub" style="margin-top: 18px">Текст</div>
+          <div class="kit-swatches">
+            <div class="kit-swatch">
+              <div class="kit-swatch__chip" style="background: #0b1424"></div>
+              <div class="kit-swatch__meta">
+                <span class="kit-swatch__name">ink</span
+                ><span class="kit-swatch__hex">#0B1424</span>
+              </div>
+            </div>
+            <div class="kit-swatch">
+              <div class="kit-swatch__chip" style="background: #2c394e"></div>
+              <div class="kit-swatch__meta">
+                <span class="kit-swatch__name">ink-2</span
+                ><span class="kit-swatch__hex">#2C394E</span>
+              </div>
+            </div>
+            <div class="kit-swatch">
+              <div class="kit-swatch__chip" style="background: #5d6a7f"></div>
+              <div class="kit-swatch__meta">
+                <span class="kit-swatch__name">ink-3</span
+                ><span class="kit-swatch__hex">#5D6A7F</span>
+              </div>
+            </div>
+            <div class="kit-swatch">
+              <div class="kit-swatch__chip" style="background: #8b97aa"></div>
+              <div class="kit-swatch__meta">
+                <span class="kit-swatch__name">ink-4</span
+                ><span class="kit-swatch__hex">#8B97AA</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="kit-sub" style="margin-top: 18px">Акцент · кобальт (50 → 800)</div>
+          <div class="kit-swatches">
+            <div class="kit-swatch">
+              <div class="kit-swatch__chip" style="background: #f1f5ff"></div>
+              <div class="kit-swatch__meta">
+                <span class="kit-swatch__name">accent-50</span
+                ><span class="kit-swatch__hex">#F1F5FF</span>
+              </div>
+            </div>
+            <div class="kit-swatch">
+              <div class="kit-swatch__chip" style="background: #e3eafc"></div>
+              <div class="kit-swatch__meta">
+                <span class="kit-swatch__name">accent-100</span
+                ><span class="kit-swatch__hex">#E3EAFC</span>
+              </div>
+            </div>
+            <div class="kit-swatch">
+              <div class="kit-swatch__chip" style="background: #cbd8fa"></div>
+              <div class="kit-swatch__meta">
+                <span class="kit-swatch__name">accent-200</span
+                ><span class="kit-swatch__hex">#CBD8FA</span>
+              </div>
+            </div>
+            <div class="kit-swatch">
+              <div class="kit-swatch__chip" style="background: #a9bbf2"></div>
+              <div class="kit-swatch__meta">
+                <span class="kit-swatch__name">accent-300</span
+                ><span class="kit-swatch__hex">#A9BBF2</span>
+              </div>
+            </div>
+            <div class="kit-swatch">
+              <div class="kit-swatch__chip" style="background: #7a90ea"></div>
+              <div class="kit-swatch__meta">
+                <span class="kit-swatch__name">accent-400</span
+                ><span class="kit-swatch__hex">#7A90EA</span>
+              </div>
+            </div>
+            <div class="kit-swatch">
+              <div class="kit-swatch__chip" style="background: #3d5be5"></div>
+              <div class="kit-swatch__meta">
+                <span class="kit-swatch__name">accent-500</span
+                ><span class="kit-swatch__hex">#3D5BE5</span>
+              </div>
+            </div>
+            <div class="kit-swatch">
+              <div class="kit-swatch__chip" style="background: #1b3fd8"></div>
+              <div class="kit-swatch__meta">
+                <span class="kit-swatch__name">accent-600 · primary</span
+                ><span class="kit-swatch__hex">#1B3FD8</span>
+              </div>
+            </div>
+            <div class="kit-swatch">
+              <div class="kit-swatch__chip" style="background: #1533b6"></div>
+              <div class="kit-swatch__meta">
+                <span class="kit-swatch__name">accent-700 · hover</span
+                ><span class="kit-swatch__hex">#1533B6</span>
+              </div>
+            </div>
+            <div class="kit-swatch">
+              <div class="kit-swatch__chip" style="background: #102794"></div>
+              <div class="kit-swatch__meta">
+                <span class="kit-swatch__name">accent-800 · press</span
+                ><span class="kit-swatch__hex">#102794</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="kit-sub" style="margin-top: 18px">Семантика (только для значений)</div>
+          <div class="kit-swatches">
+            <div class="kit-swatch">
+              <div class="kit-swatch__chip" style="background: #087a56"></div>
+              <div class="kit-swatch__meta">
+                <span class="kit-swatch__name">positive</span
+                ><span class="kit-swatch__hex">#087A56</span>
+              </div>
+            </div>
+            <div class="kit-swatch">
+              <div class="kit-swatch__chip" style="background: #e7f5ef"></div>
+              <div class="kit-swatch__meta">
+                <span class="kit-swatch__name">positive-bg</span
+                ><span class="kit-swatch__hex">#E7F5EF</span>
+              </div>
+            </div>
+            <div class="kit-swatch">
+              <div class="kit-swatch__chip" style="background: #bf384b"></div>
+              <div class="kit-swatch__meta">
+                <span class="kit-swatch__name">negative</span
+                ><span class="kit-swatch__hex">#BF384B</span>
+              </div>
+            </div>
+            <div class="kit-swatch">
+              <div class="kit-swatch__chip" style="background: #fcebed"></div>
+              <div class="kit-swatch__meta">
+                <span class="kit-swatch__name">negative-bg</span
+                ><span class="kit-swatch__hex">#FCEBED</span>
+              </div>
+            </div>
+            <div class="kit-swatch">
+              <div class="kit-swatch__chip" style="background: #8c5a00"></div>
+              <div class="kit-swatch__meta">
+                <span class="kit-swatch__name">warning</span
+                ><span class="kit-swatch__hex">#8C5A00</span>
+              </div>
+            </div>
+            <div class="kit-swatch">
+              <div class="kit-swatch__chip" style="background: #fff4d7"></div>
+              <div class="kit-swatch__meta">
+                <span class="kit-swatch__name">warning-bg</span
+                ><span class="kit-swatch__hex">#FFF4D7</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02 TYPOGRAPHY -->
+      <section class="kit-section">
+        <div class="kit-section__head">
+          <span class="kit-index">02</span>
+          <h2 class="nx-section-title">Типографика</h2>
+          <p>Inter Tight — заголовки и числа; Inter — текст и контролы. Максимум 38px, без декоративных гигантов.</p>
+        </div>
+        <div class="kit-board">
+          <div class="kit-type-row">
+            <div class="kit-type-spec"><b>Hero number</b>Inter Tight 560 · 38 / 1.04 · -0.024em</div>
+            <div class="nx-hero-number">18 642,80 $</div>
+          </div>
+          <div class="kit-type-row">
+            <div class="kit-type-spec"><b>Page title</b>Inter Tight 570 · 26 / 1.1 · -0.018em</div>
+            <div class="nx-page-title">Обзор</div>
+          </div>
+          <div class="kit-type-row">
+            <div class="kit-type-spec"><b>Section title</b>Inter Tight 570 · 17 / 1.2</div>
+            <div class="nx-section-title">Сводка портфеля</div>
+          </div>
+          <div class="kit-type-row">
+            <div class="kit-type-spec"><b>Panel title</b>Inter Tight 580 · 14 / 1.25</div>
+            <div class="nx-panel-title">Позиции и ордера</div>
+          </div>
+          <div class="kit-type-row">
+            <div class="kit-type-spec"><b>Metric value</b>Inter Tight 560 · 17 / 1.15</div>
+            <div class="nx-metric__value">+1 842,30 $</div>
+          </div>
+          <div class="kit-type-row">
+            <div class="kit-type-spec"><b>Body</b>Inter 400 · 13 / 1.45</div>
+            <div>Капитал портфеля растёт третий день подряд; обновление цен — 14:34.</div>
+          </div>
+          <div class="kit-type-row">
+            <div class="kit-type-spec"><b>Table cell</b>Inter 400 / 550 · 12.5</div>
+            <div class="nx-num">8 316,00 $ · 0,09 BTC · 14,72 $</div>
+          </div>
+          <div class="kit-type-row">
+            <div class="kit-type-spec"><b>Label</b>Inter 600 · 10.25 · 0.075em · uppercase</div>
+            <div class="nx-label">Капитал портфеля</div>
+          </div>
+          <div class="kit-type-row">
+            <div class="kit-type-spec"><b>Caption / sub</b>Inter 400 · 11.5</div>
+            <div class="nx-sub">Последние проводки · 5</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03 GEOMETRY -->
+      <section class="kit-section">
+        <div class="kit-section__head">
+          <span class="kit-index">03</span>
+          <h2 class="nx-section-title">Геометрия и плотность</h2>
+          <p>Радиусы только из шкалы; тени — только у всплывающих слоёв, панели плоские.</p>
+        </div>
+        <div class="kit-board kit-grid-2">
+          <div>
+            <div class="kit-sub">Радиусы</div>
+            <div class="kit-row" style="align-items: flex-end">
+              <div class="kit-col" style="align-items: center">
+                <div style="width: 76px; height: 42px; border: 1px solid var(--nx-accent-border); border-radius: 3px; background: var(--nx-accent-50)"></div>
+                <span class="kit-type-spec">xs · 3</span>
+              </div>
+              <div class="kit-col" style="align-items: center">
+                <div style="width: 76px; height: 42px; border: 1px solid var(--nx-accent-border); border-radius: 5px; background: var(--nx-accent-50)"></div>
+                <span class="kit-type-spec">sm · 5 (контролы)</span>
+              </div>
+              <div class="kit-col" style="align-items: center">
+                <div style="width: 76px; height: 42px; border: 1px solid var(--nx-accent-border); border-radius: 8px; background: var(--nx-accent-50)"></div>
+                <span class="kit-type-spec">md · 8 (панели)</span>
+              </div>
+              <div class="kit-col" style="align-items: center">
+                <div style="width: 76px; height: 42px; border: 1px solid var(--nx-accent-border); border-radius: 12px; background: var(--nx-accent-50)"></div>
+                <span class="kit-type-spec">lg · 12 (слои)</span>
+              </div>
+            </div>
+            <div class="kit-sub" style="margin-top: 18px">Шкала отступов</div>
+            <div class="kit-row" style="gap: 8px; align-items: flex-end">
+              <div style="width: 4px; height: 24px; background: var(--nx-accent)"></div>
+              <div style="width: 8px; height: 24px; background: var(--nx-accent)"></div>
+              <div style="width: 12px; height: 24px; background: var(--nx-accent)"></div>
+              <div style="width: 16px; height: 24px; background: var(--nx-accent)"></div>
+              <div style="width: 20px; height: 24px; background: var(--nx-accent)"></div>
+              <div style="width: 24px; height: 24px; background: var(--nx-accent)"></div>
+              <div style="width: 32px; height: 24px; background: var(--nx-accent)"></div>
+              <div style="width: 40px; height: 24px; background: var(--nx-accent)"></div>
+              <span class="kit-type-spec" style="margin-left: 4px">4 · 8 · 12 · 16 · 20 · 24 · 32 · 40</span>
+            </div>
+          </div>
+          <div>
+            <div class="kit-sub">Фокус и слои</div>
+            <div class="kit-row">
+              <button class="nx-btn nx-btn--primary">Купить</button>
+              <input class="nx-input" style="width: 150px; box-shadow: var(--nx-focus); border-color: var(--nx-accent)" value="Фокус поля" />
+              <div class="nx-panel" style="padding: 10px 12px; box-shadow: var(--nx-shadow-pop); font-size: 12px">Всплывающий слой</div>
+            </div>
+            <div class="kit-sub" style="margin-top: 18px">Сплошной акцентный блок</div>
+            <div class="kit-accent-tile">
+              <small>PL за сегодня</small>
+              <b>+126,40 $</b>
+            </div>
+            <p class="kit-note" style="margin-top: 8px; max-width: 360px">
+              Один акцентный блок на экран; внутри — белый текст и приглушённые подписи, без градиентов.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 04 ICONS -->
+      <section class="kit-section">
+        <div class="kit-section__head">
+          <span class="kit-index">04</span>
+          <h2 class="nx-section-title">Иконки</h2>
+          <p>Тонкая линия 1.6px, сетка 24, размеры 14 / 16 / 18 / 20. Цвет — только currentColor.</p>
+        </div>
+        <div class="kit-board">
+          <div class="kit-icons">
+            <div class="kit-icon"><svg class="nx-ic nx-ic--20"><use href="#i-refresh" /></svg><span>refresh</span></div>
+            <div class="kit-icon"><svg class="nx-ic nx-ic--20"><use href="#i-chevron-down" /></svg><span>chevron-down</span></div>
+            <div class="kit-icon"><svg class="nx-ic nx-ic--20"><use href="#i-chevron-right" /></svg><span>chevron-right</span></div>
+            <div class="kit-icon"><svg class="nx-ic nx-ic--20"><use href="#i-arrow-up" /></svg><span>arrow-up</span></div>
+            <div class="kit-icon"><svg class="nx-ic nx-ic--20"><use href="#i-arrow-down" /></svg><span>arrow-down</span></div>
+            <div class="kit-icon"><svg class="nx-ic nx-ic--20"><use href="#i-plus" /></svg><span>plus</span></div>
+            <div class="kit-icon"><svg class="nx-ic nx-ic--20"><use href="#i-search" /></svg><span>search</span></div>
+            <div class="kit-icon"><svg class="nx-ic nx-ic--20"><use href="#i-info" /></svg><span>info</span></div>
+            <div class="kit-icon"><svg class="nx-ic nx-ic--20"><use href="#i-alert" /></svg><span>alert</span></div>
+            <div class="kit-icon"><svg class="nx-ic nx-ic--20"><use href="#i-check" /></svg><span>check</span></div>
+            <div class="kit-icon"><svg class="nx-ic nx-ic--20"><use href="#i-close" /></svg><span>close</span></div>
+            <div class="kit-icon"><svg class="nx-ic nx-ic--20"><use href="#i-wallet" /></svg><span>wallet</span></div>
+            <div class="kit-icon"><svg class="nx-ic nx-ic--20"><use href="#i-bot" /></svg><span>bot</span></div>
+            <div class="kit-icon"><svg class="nx-ic nx-ic--20"><use href="#i-sliders" /></svg><span>sliders</span></div>
+            <div class="kit-icon"><svg class="nx-ic nx-ic--20"><use href="#i-layers" /></svg><span>layers</span></div>
+            <div class="kit-icon"><svg class="nx-ic nx-ic--20"><use href="#i-swap" /></svg><span>swap</span></div>
+            <div class="kit-icon"><svg class="nx-ic nx-ic--20"><use href="#i-download" /></svg><span>download</span></div>
+            <div class="kit-icon"><svg class="nx-ic nx-ic--20"><use href="#i-upload" /></svg><span>upload</span></div>
+            <div class="kit-icon"><svg class="nx-ic nx-ic--20"><use href="#i-trend" /></svg><span>trend</span></div>
+            <div class="kit-icon"><svg class="nx-ic nx-ic--20"><use href="#i-clock" /></svg><span>clock</span></div>
+            <div class="kit-icon"><svg class="nx-ic nx-ic--20"><use href="#i-filter" /></svg><span>filter</span></div>
+            <div class="kit-icon"><svg class="nx-ic nx-ic--20"><use href="#i-inbox" /></svg><span>inbox</span></div>
+            <div class="kit-icon"><svg class="nx-ic nx-ic--20"><use href="#i-eye-off" /></svg><span>eye-off</span></div>
+            <div class="kit-icon"><svg class="nx-ic nx-ic--20"><use href="#i-dots" /></svg><span>dots</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 05 CONTROLS -->
+      <section class="kit-section">
+        <div class="kit-section__head">
+          <span class="kit-index">05</span>
+          <h2 class="nx-section-title">Контролы</h2>
+          <p>Высота 32 / 26, радиус 5 / 4, без pill-форм и объёмных теней.</p>
+        </div>
+        <div class="kit-board">
+          <div class="kit-sub">Кнопки</div>
+          <div class="kit-row">
+            <button class="nx-btn nx-btn--primary">Купить</button>
+            <button class="nx-btn nx-btn--secondary">Продать</button>
+            <button class="nx-btn nx-btn--soft"><svg class="nx-ic nx-ic--14"><use href="#i-plus" /></svg>Новая операция</button>
+            <button class="nx-btn nx-btn--ghost">Отмена</button>
+            <button class="nx-btn nx-btn--danger">Закрыть позицию</button>
+            <button class="nx-btn nx-btn--primary" disabled>Недоступно</button>
+            <button class="nx-btn nx-btn--secondary nx-btn--icon" aria-label="Обновить"><svg class="nx-ic nx-ic--14"><use href="#i-refresh" /></svg></button>
+            <button class="nx-btn nx-btn--ghost nx-btn--icon" aria-label="Ещё"><svg class="nx-ic nx-ic--14"><use href="#i-dots" /></svg></button>
+            <button class="nx-btn nx-btn--link">Весь журнал →</button>
+          </div>
+          <div class="kit-row" style="margin-top: 10px">
+            <button class="nx-btn nx-btn--primary nx-btn--sm">Купить</button>
+            <button class="nx-btn nx-btn--secondary nx-btn--sm">Продать</button>
+            <button class="nx-btn nx-btn--ghost nx-btn--sm">Забыть позицию</button>
+            <button class="nx-btn nx-btn--soft nx-btn--sm"><svg class="nx-ic nx-ic--12"><use href="#i-plus" /></svg>Новая операция</button>
+            <button class="nx-btn nx-btn--primary nx-btn--sm" disabled>Disabled</button>
+          </div>
+
+          <div class="kit-sub" style="margin-top: 18px">Поля</div>
+          <div class="kit-field-row">
+            <div class="nx-field">
+              <label class="nx-label">Поиск</label>
+              <div class="nx-search">
+                <svg class="nx-ic nx-ic--14"><use href="#i-search" /></svg>
+                <input class="nx-input" placeholder="Тикер или название" />
+              </div>
+            </div>
+            <div class="nx-field">
+              <label class="nx-label">Значение</label>
+              <input class="nx-input" value="1 000,00 $" />
+            </div>
+            <div class="nx-field">
+              <label class="nx-label">Период</label>
+              <select class="nx-select">
+                <option>За всё время</option>
+                <option>За 30 дней</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="kit-sub" style="margin-top: 18px">Чекбоксы и переключатели</div>
+          <div class="kit-row">
+            <label class="nx-check">
+              <input type="checkbox" checked />
+              <span class="nx-check__box"><svg class="nx-ic nx-ic--12"><use href="#i-check" /></svg></span>
+              Выбрать ордер
+            </label>
+            <label class="nx-check">
+              <input type="checkbox" />
+              <span class="nx-check__box"><svg class="nx-ic nx-ic--12"><use href="#i-check" /></svg></span>
+              Только активные
+            </label>
+            <label class="nx-switch">
+              <input type="checkbox" checked />
+              <span class="nx-switch__track"></span>
+              Автообновление
+            </label>
+            <label class="nx-switch">
+              <input type="checkbox" />
+              <span class="nx-switch__track"></span>
+              Скрыть нулевые
+            </label>
+          </div>
+
+          <div class="kit-sub" style="margin-top: 18px">Табы</div>
+          <nav class="nx-tabs" aria-label="Подразделы">
+            <a class="nx-tab is-active" href="#">Обзор</a>
+            <a class="nx-tab" href="#">Токены <span class="nx-tab__count">7</span></a>
+            <a class="nx-tab" href="#">Ордера <span class="nx-tab__count">6</span></a>
+            <a class="nx-tab" href="#">Журнал</a>
+            <a class="nx-tab" href="#">Статистика</a>
+            <a class="nx-tab" href="#">Роботы <span class="nx-tab__count">4</span></a>
+            <a class="nx-tab" href="#">Песочница <span class="nx-tab__count">2</span></a>
+          </nav>
+
+          <div class="kit-sub" style="margin-top: 18px">Фильтры (chips)</div>
+          <div class="kit-row">
+            <div class="nx-chips" role="tablist" aria-label="Фильтр позиций">
+              <button class="nx-chip is-active" role="tab" aria-selected="true">Все</button>
+              <button class="nx-chip" role="tab" aria-selected="false">Прибыльные</button>
+              <button class="nx-chip" role="tab" aria-selected="false">Убыточные</button>
+            </div>
+            <span class="nx-chip">Все <span class="nx-chip__count">4</span></span>
+            <span class="nx-chip is-active">Прибыльные <span class="nx-chip__count">3</span></span>
+          </div>
+
+          <div class="kit-sub" style="margin-top: 18px">Бейджи и статусы</div>
+          <div class="kit-row">
+            <span class="nx-badge nx-badge--outline">Paper</span>
+            <span class="nx-badge nx-badge--neutral">Нейтральный</span>
+            <span class="nx-badge nx-badge--accent">Акцент</span>
+            <span class="nx-badge nx-badge--pos">+18,39%</span>
+            <span class="nx-badge nx-badge--neg">−12,06%</span>
+            <span class="nx-badge nx-badge--warn">Внимание</span>
+            <span class="nx-status nx-status--pos">3 работают</span>
+            <span class="nx-status nx-status--accent">Синхронизация</span>
+            <span class="nx-status">Остановлен</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 06 DATA -->
+      <section class="kit-section">
+        <div class="kit-section__head">
+          <span class="kit-index">06</span>
+          <h2 class="nx-section-title">Данные</h2>
+          <p>Плотные метрики, таблицы с tabular-nums, один акцент для доли/динамики.</p>
+        </div>
+        <div class="kit-board kit-grid-2">
+          <div>
+            <div class="kit-sub">Метрики</div>
+            <div class="kit-tile kit-tile--muted">
+              <div class="kit-grid-3" style="gap: 12px 18px">
+                <div class="nx-metric">
+                  <span class="nx-metric__label">Текущий плюс/минус</span>
+                  <span class="nx-metric__value nx-pos">+1 842,30 $</span>
+                </div>
+                <div class="nx-metric">
+                  <span class="nx-metric__label">Текущая стоимость</span>
+                  <span class="nx-metric__value">15 393,00 $</span>
+                </div>
+                <div class="nx-metric">
+                  <span class="nx-metric__label">Инвестиции</span>
+                  <span class="nx-metric__value">13 550,70 $</span>
+                </div>
+                <div class="nx-metric">
+                  <span class="nx-metric__label">Свободные стейблы</span>
+                  <span class="nx-metric__value">3 249,80 $</span>
+                </div>
+                <div class="nx-metric">
+                  <span class="nx-metric__label">Общие инвестиции</span>
+                  <span class="nx-metric__value">15 400,00 $</span>
+                </div>
+                <div class="nx-metric">
+                  <span class="nx-metric__label">Активных ордеров</span>
+                  <span class="nx-metric__value">6</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="kit-sub" style="margin-top: 18px">Активы и доли</div>
+            <div class="kit-tile">
+              <div class="kit-row" style="gap: 16px">
+                <span class="nx-asset">
+                  <span class="nx-token">BT</span>
+                  <span class="nx-asset__text">
+                    <span class="nx-asset__symbol">BTC</span>
+                    <span class="nx-asset__sub">Bitcoin · 2 ордера</span>
+                  </span>
+                </span>
+                <span class="nx-asset">
+                  <span class="nx-token">ET</span>
+                  <span class="nx-asset__text">
+                    <span class="nx-asset__symbol">ETH</span>
+                    <span class="nx-asset__sub">Ethereum · 1 ордер</span>
+                  </span>
+                </span>
+                <span class="nx-asset">
+                  <span class="nx-token nx-token--sm">LN</span>
+                  <span class="nx-asset__text">
+                    <span class="nx-asset__symbol">LINK</span>
+                    <span class="nx-asset__sub">Chainlink</span>
+                  </span>
+                </span>
+              </div>
+              <div class="kit-row" style="margin-top: 14px; gap: 14px">
+                <span class="nx-share"><span class="nx-meter"><i style="width: 78%"></i></span><span class="nx-share__value">54,0%</span></span>
+                <span class="nx-share"><span class="nx-meter"><i style="width: 42%"></i></span><span class="nx-share__value">28,8%</span></span>
+                <span class="nx-share"><span class="nx-meter"><i style="width: 20%"></i></span><span class="nx-share__value">14,3%</span></span>
+              </div>
+              <div class="kit-sub" style="margin-top: 16px">Структура капитала</div>
+              <div class="nx-alloc" aria-hidden="true">
+                <span style="width: 44.6%; background: var(--nx-accent-600)"></span>
+                <span style="width: 23.8%; background: var(--nx-accent-500)"></span>
+                <span style="width: 11.8%; background: var(--nx-accent-400)"></span>
+                <span style="width: 2.4%; background: var(--nx-accent-300)"></span>
+                <span style="width: 17.4%; background: var(--nx-accent-100)"></span>
+              </div>
+              <div class="kit-row" style="margin-top: 8px; gap: 12px">
+                <span class="nx-caption"><b class="nx-ink">BTC</b> 44,6%</span>
+                <span class="nx-caption">ETH 23,8%</span>
+                <span class="nx-caption">LINK 11,8%</span>
+                <span class="nx-caption">POP 2,4%</span>
+                <span class="nx-caption">Стейблы 17,4%</span>
+              </div>
+            </div>
+
+            <div class="kit-sub" style="margin-top: 18px">Спарклайны</div>
+            <div class="kit-row" style="gap: 22px">
+              <svg class="nx-spark nx-pos" viewBox="0 0 64 20" preserveAspectRatio="none">
+                <path d="M0 15 L6 13 L11 14 L16 10 L22 12 L27 8 L32 9 L38 6 L43 7 L48 4 L54 5 L59 3 L64 2" />
+              </svg>
+              <svg class="nx-spark nx-neg" viewBox="0 0 64 20" preserveAspectRatio="none">
+                <path d="M0 4 L6 5 L11 4 L16 7 L22 6 L27 9 L32 8 L38 11 L43 10 L48 13 L54 12 L59 15 L64 16" />
+              </svg>
+              <span class="nx-caption">рост / падение · 1.35px · 64×20</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="kit-sub">Панель + таблица</div>
+            <div class="kit-frame">
+              <div class="nx-panel__head">
+                <div class="nx-panel__head-main">
+                  <h3 class="nx-panel-title">Позиции и ордера</h3>
+                  <span class="nx-panel__meta">4 позиции · 15 393,00 $</span>
+                </div>
+                <div class="nx-chips">
+                  <span class="nx-chip is-active">Все</span>
+                  <span class="nx-chip">Прибыльные</span>
+                  <span class="nx-chip">Убыточные</span>
+                </div>
+              </div>
+              <table class="nx-table">
+                <thead>
+                  <tr>
+                    <th>Актив</th>
+                    <th class="nx-right">Количество</th>
+                    <th class="nx-right">Средняя</th>
+                    <th class="nx-right">Текущая</th>
+                    <th class="nx-right">Стоимость</th>
+                    <th class="nx-right">PL</th>
+                    <th class="nx-right">Доля</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>
+                      <span class="nx-asset">
+                        <span class="nx-token">BT</span>
+                        <span class="nx-asset__text">
+                          <span class="nx-asset__symbol">BTC</span>
+                          <span class="nx-asset__sub">Bitcoin · 2 ордера</span>
+                        </span>
+                      </span>
+                    </td>
+                    <td class="nx-right nx-num">0,09 BTC</td>
+                    <td class="nx-right nx-num">78 044,44 $</td>
+                    <td class="nx-right nx-num">92 400,00 $</td>
+                    <td class="nx-right nx-strong nx-num">8 316,00 $</td>
+                    <td class="nx-right">
+                      <span class="nx-cell-stack">
+                        <span class="nx-cell-main nx-pos">+1 292,00 $</span>
+                        <span class="nx-cell-sub nx-pos">+18,39%</span>
+                      </span>
+                    </td>
+                    <td class="nx-right">
+                      <span class="nx-share"><span class="nx-meter"><i style="width: 54%"></i></span><span class="nx-share__value">54,0%</span></span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <span class="nx-asset">
+                        <span class="nx-token">PO</span>
+                        <span class="nx-asset__text">
+                          <span class="nx-asset__symbol">POP</span>
+                          <span class="nx-asset__sub">Popcat · 1 ордер</span>
+                        </span>
+                      </span>
+                    </td>
+                    <td class="nx-right nx-num">70 000 POP</td>
+                    <td class="nx-right nx-num">0,00716 $</td>
+                    <td class="nx-right nx-num">0,0063 $</td>
+                    <td class="nx-right nx-strong nx-num">441,00 $</td>
+                    <td class="nx-right">
+                      <span class="nx-cell-stack">
+                        <span class="nx-cell-main nx-neg">−60,50 $</span>
+                        <span class="nx-cell-sub nx-neg">−12,06%</span>
+                      </span>
+                    </td>
+                    <td class="nx-right">
+                      <span class="nx-share"><span class="nx-meter"><i style="width: 2.9%"></i></span><span class="nx-share__value">2,9%</span></span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="kit-sub" style="margin-top: 18px">Слои и состояния</div>
+            <div class="kit-row">
+              <button class="nx-btn nx-btn--primary nx-btn--sm">Купить</button>
+              <button class="nx-btn nx-btn--secondary nx-btn--sm">Продать</button>
+              <span class="nx-badge nx-badge--outline">Paper</span>
+              <span class="nx-status nx-status--pos">3 работают</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 07 STATES -->
+      <section class="kit-section">
+        <div class="kit-section__head">
+          <span class="kit-index">07</span>
+          <h2 class="nx-section-title">Сообщения и состояния</h2>
+          <p>Информация — в полутонах акцента; ошибки и предупреждения — сдержанные семантические.</p>
+        </div>
+        <div class="kit-board kit-grid-2">
+          <div class="kit-col">
+            <div class="nx-notice nx-notice--info">
+              <svg class="nx-ic nx-ic--14"><use href="#i-info" /></svg>
+              <span>Цены обновлены в 14:34. Следующее обновление — автоматически.</span>
+            </div>
+            <div class="nx-notice nx-notice--warn">
+              <svg class="nx-ic nx-ic--14"><use href="#i-alert" /></svg>
+              <span>Не удалось изменить видимость позиции. Попробуйте ещё раз.</span>
+            </div>
+            <div class="nx-notice nx-notice--danger">
+              <svg class="nx-ic nx-ic--14"><use href="#i-alert" /></svg>
+              <span>Не удалось загрузить сводку. <a class="nx-link" href="#">Повторить</a></span>
+            </div>
+            <div class="nx-notice nx-notice--success">
+              <svg class="nx-ic nx-ic--14"><use href="#i-check" /></svg>
+              <span>Операция сохранена в журнале.</span>
+            </div>
+          </div>
+          <div class="kit-col">
+            <div class="kit-tile">
+              <div class="nx-empty">
+                <span class="nx-empty__icon"><svg class="nx-ic nx-ic--18"><use href="#i-inbox" /></svg></span>
+                <span class="nx-empty__title">Открытых позиций нет</span>
+                <span class="nx-empty__text">Купите токен, чтобы открыть первый ордер.</span>
+              </div>
+            </div>
+            <div class="kit-tile">
+              <div class="nx-sub" style="margin-bottom: 10px">Загрузка</div>
+              <div class="kit-col" style="gap: 8px">
+                <span class="nx-skeleton" style="width: 38%; height: 12px"></span>
+                <span class="nx-skeleton" style="width: 82%"></span>
+                <span class="nx-skeleton" style="width: 64%"></span>
+                <span class="nx-skeleton" style="width: 73%"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 08 RULES -->
+      <section class="kit-section">
+        <div class="kit-section__head">
+          <span class="kit-index">08</span>
+          <h2 class="nx-section-title">Правила направления</h2>
+        </div>
+        <div class="kit-board">
+          <ul class="kit-rules">
+            <li>Один акцент — кобальт; его полутона (50–300) для фонов, дорожек, выделений и вторичных акцентов.</li>
+            <li>Сплошные блоки основного цвета — не больше одного смыслового пятна на экран.</li>
+            <li>Только светлая тема; desktop-only, без мобильной вёрстки.</li>
+            <li>Без градиентов, декоративных теней, крупных радиусов и «воздуха ради воздуха».</li>
+            <li>Числа — tabular-nums; P&L — сдержанные зелёный/красный; всё остальное — чернила и кобальт.</li>
+            <li>Текст: Inter Tight для заголовков/чисел, Inter для интерфейса; заголовки не выше 38px.</li>
+            <li>Каждый блок состоит из данных или действия; пустое состояние — тоже осознанный элемент.</li>
+            <li>Токены активов — нейтральные монограммы; цвет не конкурирует с акцентом.</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  </body>
+</html>

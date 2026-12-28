@@ -1,0 +1,1232 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1440" />
+    <title>Cobalt · Ledger (Modern) — Trading → Обзор</title>
+    <link rel="stylesheet" href="./modern.css" />
+  </head>
+  <body>
+    <svg xmlns="http://www.w3.org/2000/svg" style="display: none" aria-hidden="true">
+      <symbol id="i-refresh" viewBox="0 0 24 24">
+        <path d="M20 12a8 8 0 0 1-13.66 5.66M4 12a8 8 0 0 1 13.66-5.66" />
+        <path d="M18 3.5v3.8h-3.8M6 20.5v-3.8h3.8" />
+      </symbol>
+      <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></symbol>
+      <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></symbol>
+      <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8" /></symbol>
+      <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M7 7l10 10M17 9v8H9" /></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13" /></symbol>
+      <symbol id="i-swap" viewBox="0 0 24 24">
+        <path d="M4 8.5h14M15 5l3.5 3.5L15 12" />
+        <path d="M20 15.5H6M9 12l-3.5 3.5L9 19" />
+      </symbol>
+      <symbol id="i-download" viewBox="0 0 24 24">
+        <path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 19.5h16" />
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.3 4.3L19 7.2" /></symbol>
+      <symbol id="i-inbox" viewBox="0 0 24 24">
+        <path d="M4 13.5L6.5 5h11L20 13.5V19H4z" />
+        <path d="M4 13.5h5l1.2 2h3.6l1.2-2h5" />
+      </symbol>
+      <symbol id="i-nav-dashboard" viewBox="0 0 24 24">
+        <rect x="3.5" y="3.5" width="7" height="7" rx="1.6" />
+        <rect x="13.5" y="3.5" width="7" height="7" rx="1.6" />
+        <rect x="3.5" y="13.5" width="7" height="7" rx="1.6" />
+        <rect x="13.5" y="13.5" width="7" height="7" rx="1.6" />
+      </symbol>
+      <symbol id="i-nav-trading" viewBox="0 0 24 24">
+        <path d="M4 19V5M4 19h16" />
+        <path d="m7 15 3.5-4 3 2.5L20 7" />
+        <path d="M16.5 7H20v3.5" />
+      </symbol>
+      <symbol id="i-nav-finance" viewBox="0 0 24 24">
+        <rect x="3" y="6" width="18" height="12" rx="2.5" />
+        <path d="M3 10h18M7 15h3" />
+      </symbol>
+      <symbol id="i-nav-workspace" viewBox="0 0 24 24">
+        <rect x="3.5" y="7.5" width="17" height="12" rx="2.5" />
+        <path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M3.5 12h17M10 12v2h4v-2" />
+      </symbol>
+      <symbol id="i-nav-health" viewBox="0 0 24 24">
+        <path d="M12 20s-7-4.2-7-9.5A4 4 0 0 1 12 8a4 4 0 0 1 7 2.5C19 15.8 12 20 12 20z" />
+        <path d="M8 12.2h2.2l1-2 1.6 4 1-2H16" />
+      </symbol>
+      <symbol id="i-nav-settings" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3" />
+        <path
+          d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"
+        />
+      </symbol>
+      <symbol id="i-bell" viewBox="0 0 24 24">
+        <path d="M18 8.5a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+        <path d="M10 21h4" />
+      </symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24">
+        <rect x="5" y="10.5" width="14" height="9.5" rx="2.2" />
+        <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14.5v2" />
+      </symbol>
+      <symbol id="i-logout" viewBox="0 0 24 24">
+        <path d="M9.5 4.5h-3a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h3" />
+        <path d="M14.5 8l4 4-4 4M18.5 12h-11" />
+      </symbol>
+      <symbol id="i-wallet" viewBox="0 0 24 24">
+        <rect x="3.5" y="6.5" width="17" height="12" rx="2.5" />
+        <path d="M3.5 10.5h17M15.5 15h2" />
+      </symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24">
+        <path d="M4 7h8M16 7h4M4 12h3M11 12h9M4 17h10M18 17h2" />
+        <circle cx="14" cy="7" r="2" />
+        <circle cx="9" cy="12" r="2" />
+        <circle cx="16" cy="17" r="2" />
+      </symbol>
+      <symbol id="i-chevrons-up-down" viewBox="0 0 24 24">
+        <path d="M8 9l4-4 4 4M8 15l4 4 4-4" />
+      </symbol>
+    </svg>
+
+    <div class="m-shell">
+      <div class="m-rail-col">
+        <aside class="m-nav-rail" aria-label="Боковое меню">
+        <a class="m-nav-logo" href="#" aria-label="Nexter — на главную">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M5 19V5l14 14V5"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </a>
+        <span class="m-nav-caption">Menu</span>
+        <nav class="m-nav-list" aria-label="Основная навигация">
+          <a class="m-nav-item" href="#" aria-label="Dashboard">
+            <svg class="m-ic"><use href="#i-nav-dashboard" /></svg>
+            <span class="m-nav-tip">Dashboard</span>
+          </a>
+          <a class="m-nav-item is-active" href="#" aria-current="page" aria-label="Trading">
+            <svg class="m-ic"><use href="#i-nav-trading" /></svg>
+            <span class="m-nav-tip">Trading</span>
+          </a>
+          <a class="m-nav-item" href="#" aria-label="Finance">
+            <svg class="m-ic"><use href="#i-nav-finance" /></svg>
+            <span class="m-nav-tip">Finance</span>
+          </a>
+          <a class="m-nav-item" href="#" aria-label="Workspace">
+            <svg class="m-ic"><use href="#i-nav-workspace" /></svg>
+            <span class="m-nav-tip">Workspace</span>
+          </a>
+          <a class="m-nav-item" href="#" aria-label="Здоровье">
+            <svg class="m-ic"><use href="#i-nav-health" /></svg>
+            <span class="m-nav-tip">Здоровье</span>
+          </a>
+          <a class="m-nav-item" href="#" aria-label="Settings">
+            <svg class="m-ic"><use href="#i-nav-settings" /></svg>
+            <span class="m-nav-tip">Settings</span>
+          </a>
+        </nav>
+        <div class="m-nav-foot">
+          <button class="m-nav-item" type="button" aria-label="Заблокировать приложение">
+            <svg class="m-ic"><use href="#i-lock" /></svg>
+            <span class="m-nav-tip">Заблокировать</span>
+          </button>
+          <button class="m-nav-item m-nav-item--logout" type="button" aria-label="Выйти">
+            <svg class="m-ic"><use href="#i-logout" /></svg>
+            <span class="m-nav-tip">Выйти</span>
+          </button>
+        </div>
+        </aside>
+      </div>
+
+      <div class="m-context-col">
+        <aside class="m-context" aria-label="Торговый контекст">
+        <div class="m-context-top">
+          <div class="m-context-brand">
+            <b>Nexter</b>
+            <span>Trading Platform</span>
+          </div>
+          <div class="m-context-tools">
+            <button class="m-context-tool" type="button" aria-label="Настройки торговли" title="Настройки">
+              <svg class="m-ic"><use href="#i-nav-settings" /></svg>
+            </button>
+            <button class="m-context-tool" type="button" aria-label="Параметры панели" title="Параметры">
+              <svg class="m-ic"><use href="#i-sliders" /></svg>
+            </button>
+            <button class="m-context-tool" type="button" aria-label="Обновить данные" title="Обновить">
+              <svg class="m-ic"><use href="#i-refresh" /></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="d-section-head d-section-head--top">
+          <span class="d-section-title">Выбранный актив</span>
+          <span class="d-status" id="d-status">в портфеле</span>
+        </div>
+
+        <section class="d-card" aria-label="Выбранный актив">
+          <div class="d-card-top">
+            <span class="d-token" id="d-token">BT</span>
+            <span class="d-asset"><b id="d-pair">BTC / USD</b><span id="d-name">Bitcoin</span></span>
+            <svg class="m-ic m-ic--14"><use href="#i-chevrons-up-down" /></svg>
+          </div>
+          <div class="d-price-row">
+            <span class="d-price" id="d-price">92 400<small>$</small></span>
+            <span class="d-chg d-chg--pos" id="d-chg">
+              <svg class="m-ic m-ic--12"><use href="#i-arrow-up" /></svg>+2,14%
+            </span>
+          </div>
+          <svg
+            class="d-chart"
+            id="d-chart"
+            viewBox="0 0 220 76"
+            preserveAspectRatio="none"
+            data-spark="90464,90832,90830,90471,91132,91672,91720,91813,91514,91837,92397,92400"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="d-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#8fb0ff" stop-opacity=".28" />
+                <stop offset="100%" stop-color="#8fb0ff" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            <line x1="0" y1="19" x2="220" y2="19" />
+            <line x1="0" y1="38" x2="220" y2="38" />
+            <line x1="0" y1="57" x2="220" y2="57" />
+          </svg>
+          <div class="d-stats d-stats--grid">
+            <div class="d-stat"><span>В портфеле</span><b id="d-value">8 316,00 $</b></div>
+            <div class="d-stat"><span>PL позиции</span><b id="d-pl" class="d-pos">+1 292,00 $</b></div>
+            <div class="d-stat d-stat--hold"><span>Количество</span><b id="d-qty">0,09 BTC</b></div>
+            <div class="d-stat d-stat--hold"><span>Средняя</span><b id="d-avg">78 044,44 $</b></div>
+          </div>
+        </section>
+
+        <section class="d-section" aria-label="Ордера выбранного актива">
+          <div class="d-section-head">
+            <span class="d-section-title">Ордера</span>
+            <span class="d-section-meta" id="d-orders-meta">2 ордера</span>
+          </div>
+          <div class="d-orders" id="d-orders"></div>
+        </section>
+
+        <div class="d-actions">
+          <button class="d-action d-action--buy" type="button" id="d-buy">Купить BTC</button>
+          <button class="d-action d-action--sell" type="button" id="d-sell">Продать BTC</button>
+        </div>
+
+        <div class="m-context-foot">Nexter · v0.1.0</div>
+        </aside>
+      </div>
+
+      <div class="m-main">
+        <header class="m-topbar">
+          <div class="m-ticker" role="group" aria-label="Курсы криптовалют">
+            <div class="m-ticker-track">
+              <div class="m-ticker-group">
+                <span class="m-ticker-item"><b>BTC</b><span class="m-ticker-price">92 400 $</span><span class="m-ticker-chg m-pos">+2,14%</span></span>
+                <span class="m-ticker-item"><b>ETH</b><span class="m-ticker-price">3 280,00 $</span><span class="m-ticker-chg m-pos">+1,42%</span></span>
+                <span class="m-ticker-item"><b>SOL</b><span class="m-ticker-price">148,20 $</span><span class="m-ticker-chg m-pos">+3,25%</span></span>
+                <span class="m-ticker-item"><b>LINK</b><span class="m-ticker-price">14,72 $</span><span class="m-ticker-chg m-pos">+1,83%</span></span>
+                <span class="m-ticker-item"><b>POP</b><span class="m-ticker-price">0,0063 $</span><span class="m-ticker-chg m-neg">−2,41%</span></span>
+                <span class="m-ticker-item"><b>DOGE</b><span class="m-ticker-price">0,31 $</span><span class="m-ticker-chg m-neg">−0,85%</span></span>
+                <span class="m-ticker-item"><b>BASED</b><span class="m-ticker-price">0,184 $</span><span class="m-ticker-chg m-pos">+0,64%</span></span>
+              </div>
+              <div class="m-ticker-group" aria-hidden="true">
+                <span class="m-ticker-item"><b>BTC</b><span class="m-ticker-price">92 400 $</span><span class="m-ticker-chg m-pos">+2,14%</span></span>
+                <span class="m-ticker-item"><b>ETH</b><span class="m-ticker-price">3 280,00 $</span><span class="m-ticker-chg m-pos">+1,42%</span></span>
+                <span class="m-ticker-item"><b>SOL</b><span class="m-ticker-price">148,20 $</span><span class="m-ticker-chg m-pos">+3,25%</span></span>
+                <span class="m-ticker-item"><b>LINK</b><span class="m-ticker-price">14,72 $</span><span class="m-ticker-chg m-pos">+1,83%</span></span>
+                <span class="m-ticker-item"><b>POP</b><span class="m-ticker-price">0,0063 $</span><span class="m-ticker-chg m-neg">−2,41%</span></span>
+                <span class="m-ticker-item"><b>DOGE</b><span class="m-ticker-price">0,31 $</span><span class="m-ticker-chg m-neg">−0,85%</span></span>
+                <span class="m-ticker-item"><b>BASED</b><span class="m-ticker-price">0,184 $</span><span class="m-ticker-chg m-pos">+0,64%</span></span>
+              </div>
+            </div>
+          </div>
+          <div class="m-top-actions">
+            <button
+              class="m-wallet-pill"
+              type="button"
+              title="Кошелёк BNB Smart Chain подключён"
+              aria-label="Кошелёк подключён: 0x7A3f…9C21"
+            >
+              <svg class="m-ic"><use href="#i-wallet" /></svg>
+              <span>0x7A3f…9C21</span>
+              <span class="m-wallet-dot" aria-hidden="true"></span>
+            </button>
+            <button class="m-top-icon" type="button" aria-label="Уведомления" title="Уведомления">
+              <svg class="m-ic m-ic--18"><use href="#i-bell" /></svg>
+              <span class="m-top-badge">3</span>
+            </button>
+            <button
+              class="m-chain"
+              type="button"
+              aria-label="Сеть кошелька: BNB Smart Chain"
+              title="BNB Smart Chain"
+            >
+              <svg class="m-bnb" viewBox="0 0 32 32" aria-hidden="true">
+                <path d="m16 4 4.4 4.4L16 12.8l-4.4-4.4Z" fill="#F3BA2F" />
+                <path d="m7.2 12.8 4.4 4.4-4.4 4.4L2.8 17.2Z" fill="#F3BA2F" />
+                <path d="m24.8 12.8 4.4 4.4-4.4 4.4-4.4-4.4Z" fill="#F3BA2F" />
+                <path d="m16 15.6 4.4 4.4-4.4 4.4-4.4-4.4Z" fill="#F3BA2F" />
+                <path d="m16 27.2 4.4-4.4L16 25l-4.4-2.2Z" fill="#F3BA2F" opacity=".65" />
+              </svg>
+              <span>BNB</span>
+              <svg class="m-ic m-ic--12"><use href="#i-chevron-down" /></svg>
+            </button>
+            <span class="m-top-clock" aria-label="Текущее время">14:34</span>
+          </div>
+        </header>
+
+        <main class="m-page">
+          <header class="m-top">
+        <div>
+          <div class="m-crumb">Trading</div>
+          <h1 class="m-title">Обзор</h1>
+        </div>
+        <div class="m-top-actions">
+          <span class="m-status">Цены обновлены в 14:34</span>
+          <span class="m-date">20 декабря 2026</span>
+          <button class="m-icon-btn" type="button" aria-label="Обновить">
+            <svg class="m-ic"><use href="#i-refresh" /></svg>
+          </button>
+        </div>
+      </header>
+
+      <nav class="m-tabs" aria-label="Подразделы Trading">
+        <a class="m-tab is-active" href="#" aria-current="page">Обзор</a>
+        <a class="m-tab" href="#">Токены <span class="m-tab__count">7</span></a>
+        <a class="m-tab" href="#">Ордера <span class="m-tab__count">6</span></a>
+        <a class="m-tab" href="#">Журнал</a>
+        <a class="m-tab" href="#">Статистика</a>
+        <a class="m-tab" href="#">Роботы <span class="m-tab__count">4</span></a>
+        <a class="m-tab" href="#">Песочница <span class="m-tab__count">2</span></a>
+      </nav>
+
+      <section class="m-summary" aria-label="Сводка портфеля">
+        <article class="m-hero">
+          <div class="m-hero-top">
+            <span class="m-hero-label">Капитал портфеля</span>
+            <span class="m-hero-ccy">USD</span>
+          </div>
+          <div class="m-hero-value">18 642,80<span>$</span></div>
+          <div class="m-hero-delta">
+            <span class="m-hero-delta-pill">
+              <svg class="m-ic m-ic--14"><use href="#i-arrow-up" /></svg>
+              +3 242,80 $
+            </span>
+            <span class="m-hero-delta-text">+21,06% к пополнению</span>
+          </div>
+          <div class="m-hero-foot">
+            <div class="m-hero-stat">
+              <span class="m-hero-stat__label">PL за сегодня</span>
+              <span class="m-hero-stat__value">+126,40 $</span>
+            </div>
+            <div class="m-hero-stat">
+              <span class="m-hero-stat__label">Пополнения</span>
+              <span class="m-hero-stat__value">15 400,00 $</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="m-card">
+          <div class="m-card-head">
+            <div class="m-card-title-wrap">
+              <h2 class="m-card-title">Ручная торговля</h2>
+            </div>
+            <span class="m-pill m-pill--neutral">4 позиции</span>
+          </div>
+          <div class="m-manual-body">
+            <div class="m-metric-grid">
+              <div class="m-metric">
+                <span class="m-metric__label">Текущий плюс/минус</span>
+                <span class="m-metric__value m-pos">+1 842,30 $</span>
+              </div>
+              <div class="m-metric">
+                <span class="m-metric__label">Текущая стоимость</span>
+                <span class="m-metric__value">15 393,00 $</span>
+              </div>
+              <div class="m-metric">
+                <span class="m-metric__label">Инвестиции</span>
+                <span class="m-metric__value">13 550,70 $</span>
+              </div>
+              <div class="m-metric">
+                <span class="m-metric__label">Свободные стейблы</span>
+                <span class="m-metric__value">3 249,80 $</span>
+              </div>
+              <div class="m-metric">
+                <span class="m-metric__label">Общие инвестиции</span>
+                <span class="m-metric__value">15 400,00 $</span>
+              </div>
+              <div class="m-metric">
+                <span class="m-metric__label">Активных ордеров</span>
+                <span class="m-metric__value">6</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="m-card">
+          <div class="m-card-head">
+            <div class="m-card-title-wrap">
+              <h2 class="m-card-title">Автоматическая торговля</h2>
+              <span class="m-pill m-pill--accent">Paper</span>
+            </div>
+          </div>
+          <div class="m-bots-body">
+            <div class="m-bots-summary">
+              <div class="m-bots-today">
+                <span class="m-bots-today__label">Сегодня</span>
+                <span class="m-bots-today__value m-pos">+16,20 $</span>
+              </div>
+              <div class="m-bots-side">
+                <span><b class="m-pos">+133,70 $</b> за всё время</span>
+                <span><span class="m-bots-live">3 работают</span> · 2 откр. позиции</span>
+              </div>
+            </div>
+            <div class="m-bot-rows">
+              <div class="m-bot-row">
+                <span class="m-bot-row__name">Импульс BTC</span>
+                <span class="m-bot-row__bar"><i style="width: 100%"></i></span>
+                <span class="m-bot-row__val m-pos">+12,40 $</span>
+              </div>
+              <div class="m-bot-row">
+                <span class="m-bot-row__name">Bollinger LINK</span>
+                <span class="m-bot-row__bar"><i style="width: 49%"></i></span>
+                <span class="m-bot-row__val m-pos">+6,10 $</span>
+              </div>
+              <div class="m-bot-row is-neg">
+                <span class="m-bot-row__name">Докупатель ETH</span>
+                <span class="m-bot-row__bar"><i style="width: 19%"></i></span>
+                <span class="m-bot-row__val m-neg">−2,30 $</span>
+              </div>
+              <div class="m-bot-row">
+                <span class="m-bot-row__name">Дончиан SOL</span>
+                <span class="m-bot-row__bar"><i style="width: 0"></i></span>
+                <span class="m-bot-row__val m-muted">0,00 $</span>
+              </div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <div class="m-grid">
+        <article class="m-card m-pos-card">
+          <div class="m-head-row">
+            <div class="m-head-main">
+              <h2 class="m-card-title">Позиции и ордера</h2>
+              <span class="m-card-meta" id="positions-meta">4 позиции · 15 393,00 $</span>
+            </div>
+            <div class="m-chips" role="tablist" aria-label="Фильтр позиций">
+              <button class="m-chip is-active" type="button" role="tab" aria-selected="true" data-filter="all">
+                <svg class="m-ic m-chip__check"><use href="#i-check" /></svg>Все
+              </button>
+              <button class="m-chip" type="button" role="tab" aria-selected="false" data-filter="profit">
+                <svg class="m-ic m-chip__check"><use href="#i-check" /></svg>Прибыльные
+              </button>
+              <button class="m-chip" type="button" role="tab" aria-selected="false" data-filter="loss">
+                <svg class="m-ic m-chip__check"><use href="#i-check" /></svg>Убыточные
+              </button>
+            </div>
+          </div>
+          <table class="m-table">
+            <thead>
+              <tr>
+                <th>Актив</th>
+                <th class="m-right">Количество</th>
+                <th class="m-right">Средняя</th>
+                <th class="m-right">Текущая</th>
+                <th class="m-right">Стоимость</th>
+                <th class="m-right">PL</th>
+                <th class="m-right">Доля</th>
+                <th class="m-right"><span class="m-sr">Действия</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="position-row" data-pl="profit" data-value="8316">
+                <td>
+                  <button class="m-asset-btn" type="button" aria-expanded="false" data-expand="BTC">
+                    <span class="m-token">BT</span>
+                    <span class="m-asset-text">
+                      <span class="m-asset-symbol">BTC</span>
+                      <span class="m-asset-sub">Bitcoin · 2 ордера</span>
+                    </span>
+                    <svg class="m-ic m-ic--12 m-chev"><use href="#i-chevron-right" /></svg>
+                  </button>
+                </td>
+                <td class="m-right m-num">0,09 BTC</td>
+                <td class="m-right m-num">78 044,44 $</td>
+                <td class="m-right m-num">92 400,00 $</td>
+                <td class="m-right m-num m-strong">8 316,00 $</td>
+                <td class="m-right">
+                  <span class="m-cell-stack">
+                    <span class="m-pl-value m-pos">+1 292,00 $</span>
+                    <span class="m-pl-sub m-pos">+18,39%</span>
+                  </span>
+                </td>
+                <td class="m-right">
+                  <span class="m-share">
+                    <span class="m-meter"><i style="width: 54%"></i></span>
+                    <span class="m-share__value">54,0%</span>
+                  </span>
+                </td>
+                <td class="m-right">
+                  <span class="m-row-actions">
+                    <button class="m-btn m-btn--sm m-btn--tonal" type="button">Купить</button>
+                    <button class="m-btn m-btn--sm m-btn--outlined" type="button">Продать</button>
+                  </span>
+                </td>
+              </tr>
+              <tr class="orders-toolbar" data-for="BTC" hidden>
+                <td colspan="8">
+                  <div class="orders-toolbar__inner">
+                    <div class="orders-toolbar__title">
+                      <span class="orders-toolbar__name">Ордера BTC</span>
+                      <span class="orders-toolbar__meta">2 активных</span>
+                    </div>
+                    <div class="orders-toolbar__actions">
+                      <button class="m-btn m-btn--sm m-btn--ghost" type="button">Забыть позицию</button>
+                      <button class="m-btn m-btn--sm m-btn--tonal" type="button" data-sell-selected disabled>
+                        Продать · 0
+                      </button>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+              <tr class="order-row" data-for="BTC" hidden>
+                <td>
+                  <label class="order-check">
+                    <input type="checkbox" data-order-check />
+                    <span class="order-check__box"><svg class="m-ic m-ic--12"><use href="#i-check" /></svg></span>
+                    <span class="order-check__text">
+                      <span class="order-check__name">12 ноя</span>
+                      <span class="order-check__sub">Ордер №1</span>
+                    </span>
+                  </label>
+                </td>
+                <td class="m-right m-num">0,055 BTC</td>
+                <td class="m-right m-num">76 800,00 $</td>
+                <td class="m-right m-num">92 400,00 $</td>
+                <td class="m-right m-num m-strong">5 082,00 $</td>
+                <td class="m-right">
+                  <span class="m-cell-stack">
+                    <span class="m-pl-value m-pos">+858,00 $</span>
+                    <span class="m-pl-sub m-pos">+20,31%</span>
+                  </span>
+                </td>
+                <td class="m-right">
+                  <span class="m-share">
+                    <span class="m-meter"><i style="width: 61%"></i></span>
+                    <span class="m-share__value">61,1%</span>
+                  </span>
+                </td>
+                <td class="m-right">
+                  <button class="m-btn m-btn--sm m-btn--ghost order-close" type="button">Закрыть</button>
+                </td>
+              </tr>
+              <tr class="order-row" data-for="BTC" hidden>
+                <td>
+                  <label class="order-check">
+                    <input type="checkbox" data-order-check />
+                    <span class="order-check__box"><svg class="m-ic m-ic--12"><use href="#i-check" /></svg></span>
+                    <span class="order-check__text">
+                      <span class="order-check__name">2 дек</span>
+                      <span class="order-check__sub">Ордер №2</span>
+                    </span>
+                  </label>
+                </td>
+                <td class="m-right m-num">0,035 BTC</td>
+                <td class="m-right m-num">80 000,00 $</td>
+                <td class="m-right m-num">92 400,00 $</td>
+                <td class="m-right m-num m-strong">3 234,00 $</td>
+                <td class="m-right">
+                  <span class="m-cell-stack">
+                    <span class="m-pl-value m-pos">+434,00 $</span>
+                    <span class="m-pl-sub m-pos">+15,50%</span>
+                  </span>
+                </td>
+                <td class="m-right">
+                  <span class="m-share">
+                    <span class="m-meter"><i style="width: 39%"></i></span>
+                    <span class="m-share__value">38,9%</span>
+                  </span>
+                </td>
+                <td class="m-right">
+                  <button class="m-btn m-btn--sm m-btn--ghost order-close" type="button">Закрыть</button>
+                </td>
+              </tr>
+              <tr class="position-row" data-pl="profit" data-value="4428">
+                <td>
+                  <span class="m-asset-btn">
+                    <span class="m-token">ET</span>
+                    <span class="m-asset-text">
+                      <span class="m-asset-symbol">ETH</span>
+                      <span class="m-asset-sub">Ethereum · 1 ордер</span>
+                    </span>
+                  </span>
+                </td>
+                <td class="m-right m-num">1,35 ETH</td>
+                <td class="m-right m-num">2 992,44 $</td>
+                <td class="m-right m-num">3 280,00 $</td>
+                <td class="m-right m-num m-strong">4 428,00 $</td>
+                <td class="m-right">
+                  <span class="m-cell-stack">
+                    <span class="m-pl-value m-pos">+388,20 $</span>
+                    <span class="m-pl-sub m-pos">+9,61%</span>
+                  </span>
+                </td>
+                <td class="m-right">
+                  <span class="m-share">
+                    <span class="m-meter"><i style="width: 29%"></i></span>
+                    <span class="m-share__value">28,8%</span>
+                  </span>
+                </td>
+                <td class="m-right">
+                  <span class="m-row-actions">
+                    <button class="m-btn m-btn--sm m-btn--tonal" type="button">Купить</button>
+                    <button class="m-btn m-btn--sm m-btn--outlined" type="button">Продать</button>
+                  </span>
+                </td>
+              </tr>
+              <tr class="position-row" data-pl="profit" data-value="2208">
+                <td>
+                  <span class="m-asset-btn">
+                    <span class="m-token">LN</span>
+                    <span class="m-asset-text">
+                      <span class="m-asset-symbol">LINK</span>
+                      <span class="m-asset-sub">Chainlink · 2 ордера</span>
+                    </span>
+                  </span>
+                </td>
+                <td class="m-right m-num">150,00 LINK</td>
+                <td class="m-right m-num">13,24 $</td>
+                <td class="m-right m-num">14,72 $</td>
+                <td class="m-right m-num m-strong">2 208,00 $</td>
+                <td class="m-right">
+                  <span class="m-cell-stack">
+                    <span class="m-pl-value m-pos">+222,60 $</span>
+                    <span class="m-pl-sub m-pos">+11,21%</span>
+                  </span>
+                </td>
+                <td class="m-right">
+                  <span class="m-share">
+                    <span class="m-meter"><i style="width: 14%"></i></span>
+                    <span class="m-share__value">14,3%</span>
+                  </span>
+                </td>
+                <td class="m-right">
+                  <span class="m-row-actions">
+                    <button class="m-btn m-btn--sm m-btn--tonal" type="button">Купить</button>
+                    <button class="m-btn m-btn--sm m-btn--outlined" type="button">Продать</button>
+                  </span>
+                </td>
+              </tr>
+              <tr class="position-row" data-pl="loss" data-value="441">
+                <td>
+                  <span class="m-asset-btn">
+                    <span class="m-token">PO</span>
+                    <span class="m-asset-text">
+                      <span class="m-asset-symbol">POP</span>
+                      <span class="m-asset-sub">Popcat · 1 ордер</span>
+                    </span>
+                  </span>
+                </td>
+                <td class="m-right m-num">70 000 POP</td>
+                <td class="m-right m-num">0,00716 $</td>
+                <td class="m-right m-num">0,0063 $</td>
+                <td class="m-right m-num m-strong">441,00 $</td>
+                <td class="m-right">
+                  <span class="m-cell-stack">
+                    <span class="m-pl-value m-neg">−60,50 $</span>
+                    <span class="m-pl-sub m-neg">−12,06%</span>
+                  </span>
+                </td>
+                <td class="m-right">
+                  <span class="m-share">
+                    <span class="m-meter"><i style="width: 3%"></i></span>
+                    <span class="m-share__value">2,9%</span>
+                  </span>
+                </td>
+                <td class="m-right">
+                  <span class="m-row-actions">
+                    <button class="m-btn m-btn--sm m-btn--tonal" type="button">Купить</button>
+                    <button class="m-btn m-btn--sm m-btn--outlined" type="button">Продать</button>
+                  </span>
+                </td>
+              </tr>
+              <tr class="positions-empty" hidden>
+                <td colspan="8">
+                  <div class="m-empty">
+                    <span class="m-empty__title">Нет позиций под этот фильтр</span>
+                    <span class="m-empty__text">Попробуйте «Все».</span>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr class="positions-total">
+                <td><span class="m-total-label"><b>Итого</b> · 4 позиции</span></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td class="m-right m-num"><span class="m-cell-main">15 393,00 $</span></td>
+                <td class="m-right">
+                  <span class="m-cell-stack">
+                    <span class="m-cell-main m-pos">+1 842,30 $</span>
+                    <span class="m-pl-sub m-pos">+13,60%</span>
+                  </span>
+                </td>
+                <td class="m-right">
+                  <span class="m-share">
+                    <span class="m-meter"><i style="width: 100%"></i></span>
+                    <span class="m-share__value">100%</span>
+                  </span>
+                </td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </article>
+
+        <article class="m-card m-market-card">
+          <div class="m-head-row">
+            <div class="m-head-main">
+              <h2 class="m-card-title">Рынок сегодня</h2>
+            </div>
+            <a class="m-action-link" href="#">Все токены <svg class="m-ic m-ic--12"><use href="#i-chevron-right" /></svg></a>
+          </div>
+          <div class="m-market-list">
+            <button class="m-market-row" type="button" aria-label="Открыть токен SOL">
+              <span class="m-token m-token--sm">SO</span>
+              <span class="m-market-row__sym">SOL</span>
+              <span class="m-market-row__price">148,20 $</span>
+              <span class="m-change m-change--pos">+3,25%</span>
+              <svg class="nx-spark m-pos" viewBox="0 0 64 24" preserveAspectRatio="none" data-spark="143.5,144.3,144.7,144.2,144.9,145.7,146.5,147.1,146.5,146.8,147.9,148.2"></svg>
+            </button>
+            <button class="m-market-row" type="button" aria-label="Открыть токен BTC">
+              <span class="m-token m-token--sm">BT</span>
+              <span class="m-market-row__sym">BTC</span>
+              <span class="m-market-row__price">92 400 $</span>
+              <span class="m-change m-change--pos">+2,14%</span>
+              <svg class="nx-spark m-pos" viewBox="0 0 64 24" preserveAspectRatio="none" data-spark="90464,90832,90830,90471,91132,91672,91720,91813,91514,91837,92397,92400"></svg>
+            </button>
+            <button class="m-market-row" type="button" aria-label="Открыть токен LINK">
+              <span class="m-token m-token--sm">LN</span>
+              <span class="m-market-row__sym">LINK</span>
+              <span class="m-market-row__price">14,72 $</span>
+              <span class="m-change m-change--pos">+1,83%</span>
+              <svg class="nx-spark m-pos" viewBox="0 0 64 24" preserveAspectRatio="none" data-spark="14.46,14.49,14.53,14.55,14.46,14.52,14.7,14.66,14.62,14.65,14.68,14.72"></svg>
+            </button>
+            <button class="m-market-row" type="button" aria-label="Открыть токен ETH">
+              <span class="m-token m-token--sm">ET</span>
+              <span class="m-market-row__sym">ETH</span>
+              <span class="m-market-row__price">3 280,00 $</span>
+              <span class="m-change m-change--pos">+1,42%</span>
+              <svg class="nx-spark m-pos" viewBox="0 0 64 24" preserveAspectRatio="none" data-spark="3234.1,3231.6,3244.6,3255.9,3256.2,3256,3240.2,3256.4,3286.4,3275.5,3271,3280"></svg>
+            </button>
+            <button class="m-market-row" type="button" aria-label="Открыть токен BASED">
+              <span class="m-token m-token--sm">BA</span>
+              <span class="m-market-row__sym">BASED</span>
+              <span class="m-market-row__price">0,184 $</span>
+              <span class="m-change m-change--pos">+0,64%</span>
+              <svg class="nx-spark m-pos" viewBox="0 0 64 24" preserveAspectRatio="none" data-spark="0.1828,0.1826,0.1829,0.1833,0.1838,0.184,0.1825,0.1827,0.1844,0.1842,0.1838,0.184"></svg>
+            </button>
+            <button class="m-market-row" type="button" aria-label="Открыть токен DOGE">
+              <span class="m-token m-token--sm">DO</span>
+              <span class="m-market-row__sym">DOGE</span>
+              <span class="m-market-row__price">0,31 $</span>
+              <span class="m-change m-change--neg">−0,85%</span>
+              <svg class="nx-spark m-neg" viewBox="0 0 64 24" preserveAspectRatio="none" data-spark="0.3127,0.312,0.3113,0.3133,0.3132,0.3101,0.3102,0.3109,0.3112,0.3114,0.3101,0.31"></svg>
+            </button>
+            <button class="m-market-row" type="button" aria-label="Открыть токен POP">
+              <span class="m-token m-token--sm">PO</span>
+              <span class="m-market-row__sym">POP</span>
+              <span class="m-market-row__price">0,0063 $</span>
+              <span class="m-change m-change--neg">−2,41%</span>
+              <svg class="nx-spark m-neg" viewBox="0 0 64 24" preserveAspectRatio="none" data-spark="0.006456,0.006433,0.006436,0.006425,0.006414,0.006374,0.006327,0.006368,0.006378,0.006324,0.006307,0.0063"></svg>
+            </button>
+          </div>
+        </article>
+
+        <article class="m-card m-ops-card">
+          <div class="m-head-row">
+            <div class="m-head-main">
+              <h2 class="m-card-title">Операции журнала</h2>
+              <span class="m-card-meta">Последние проводки · 5</span>
+            </div>
+            <div class="m-head-actions">
+              <button class="m-btn m-btn--sm m-btn--tonal" type="button">
+                <svg class="m-ic m-ic--14"><use href="#i-plus" /></svg>Новая операция
+              </button>
+              <a class="m-action-link" href="#">Весь журнал <svg class="m-ic m-ic--12"><use href="#i-chevron-right" /></svg></a>
+            </div>
+          </div>
+          <div class="m-ops-list">
+            <div class="m-op-row">
+              <span class="m-op-ic"><svg class="m-ic m-ic--18"><use href="#i-arrow-up" /></svg></span>
+              <span class="m-op-main">
+                <span class="m-op-title">Продажа LINK</span>
+                <span class="m-op-sub">20 дек · 11:18 · Основной кошелёк</span>
+              </span>
+              <span class="m-op-amount">−40 LINK</span>
+            </div>
+            <div class="m-op-row">
+              <span class="m-op-ic"><svg class="m-ic m-ic--18"><use href="#i-arrow-up" /></svg></span>
+              <span class="m-op-main">
+                <span class="m-op-title">Продажа BTC</span>
+                <span class="m-op-sub">20 дек · 10:05 · Основной кошелёк</span>
+              </span>
+              <span class="m-op-amount">−0,015 BTC</span>
+            </div>
+            <div class="m-op-row">
+              <span class="m-op-ic"><svg class="m-ic m-ic--18"><use href="#i-arrow-down" /></svg></span>
+              <span class="m-op-main">
+                <span class="m-op-title">Покупка BTC</span>
+                <span class="m-op-sub">2 дек · 09:14 · Основной кошелёк</span>
+              </span>
+              <span class="m-op-amount">+0,035 BTC</span>
+            </div>
+            <div class="m-op-row">
+              <span class="m-op-ic"><svg class="m-ic m-ic--18"><use href="#i-swap" /></svg></span>
+              <span class="m-op-main">
+                <span class="m-op-title">Обмен ETH → USDT</span>
+                <span class="m-op-sub">1 дек · 18:40 · Основной кошелёк</span>
+              </span>
+              <span class="m-op-amount">0,50 ETH → 1 640,00 USDT</span>
+            </div>
+            <div class="m-op-row">
+              <span class="m-op-ic"><svg class="m-ic m-ic--18"><use href="#i-download" /></svg></span>
+              <span class="m-op-main">
+                <span class="m-op-title">Пополнение</span>
+                <span class="m-op-sub">28 ноя · 10:05 · Основной кошелёк</span>
+              </span>
+              <span class="m-op-amount">+2 000,00 USDT</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="m-card m-structure-card">
+          <div class="m-head-row">
+            <div class="m-head-main">
+              <h2 class="m-card-title">Структура капитала</h2>
+            </div>
+            <span class="m-card-meta">18 642,80 $</span>
+          </div>
+          <div class="m-structure-body">
+            <div class="m-alloc" aria-hidden="true">
+              <span style="width: 44.61%; background: #1b3fd8"></span>
+              <span style="width: 23.75%; background: #3d5be5"></span>
+              <span style="width: 11.84%; background: #7a90ea"></span>
+              <span style="width: 2.37%; background: #a9bbf2"></span>
+              <span style="width: 17.43%; background: #dbe5ff"></span>
+            </div>
+            <div class="m-structure-legend">
+              <div class="m-structure-row">
+                <span class="m-structure-swatch" style="background: #1b3fd8"></span>
+                <span class="m-structure-name">BTC <small>Bitcoin</small></span>
+                <span class="m-structure-val">8 316,00 $</span>
+                <span class="m-structure-pct">44,6%</span>
+              </div>
+              <div class="m-structure-row">
+                <span class="m-structure-swatch" style="background: #3d5be5"></span>
+                <span class="m-structure-name">ETH <small>Ethereum</small></span>
+                <span class="m-structure-val">4 428,00 $</span>
+                <span class="m-structure-pct">23,8%</span>
+              </div>
+              <div class="m-structure-row">
+                <span class="m-structure-swatch" style="background: #7a90ea"></span>
+                <span class="m-structure-name">LINK <small>Chainlink</small></span>
+                <span class="m-structure-val">2 208,00 $</span>
+                <span class="m-structure-pct">11,8%</span>
+              </div>
+              <div class="m-structure-row">
+                <span class="m-structure-swatch" style="background: #a9bbf2"></span>
+                <span class="m-structure-name">POP <small>Popcat</small></span>
+                <span class="m-structure-val">441,00 $</span>
+                <span class="m-structure-pct">2,4%</span>
+              </div>
+              <div class="m-structure-row">
+                <span class="m-structure-swatch" style="background: #dbe5ff"></span>
+                <span class="m-structure-name">Стейблы <small>ликвидность</small></span>
+                <span class="m-structure-val">3 249,80 $</span>
+                <span class="m-structure-pct">17,4%</span>
+              </div>
+            </div>
+            <div class="m-structure-foot">
+              <span class="m-tag">Позиции <b>82,6%</b></span>
+              <span class="m-tag">Стейблы <b>17,4%</b></span>
+            </div>
+          </div>
+        </article>
+      </div>
+        </main>
+      </div>
+    </div>
+
+    <script>
+      function drawSpark(svg) {
+        const values = (svg.dataset.spark || '')
+          .split(',')
+          .map(Number)
+          .filter((n) => Number.isFinite(n));
+        if (values.length < 2) return;
+        const w = 64;
+        const h = 24;
+        const top = 3;
+        const bottom = 3;
+        const min = Math.min(...values);
+        const max = Math.max(...values);
+        const span = max - min || 1;
+        const pts = values.map((v, i) => {
+          const x = (i / (values.length - 1)) * w;
+          const y = top + (1 - (v - min) / span) * (h - top - bottom);
+          return [Number(x.toFixed(2)), Number(y.toFixed(2))];
+        });
+        const line = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0]} ${p[1]}`).join(' ');
+        const area = `${line} L${w} ${h} L0 ${h} Z`;
+        const ns = 'http://www.w3.org/2000/svg';
+        const areaPath = document.createElementNS(ns, 'path');
+        areaPath.setAttribute('d', area);
+        areaPath.setAttribute('class', 'spark-area');
+        const linePath = document.createElementNS(ns, 'path');
+        linePath.setAttribute('d', line);
+        linePath.setAttribute('class', 'spark-line');
+        svg.appendChild(areaPath);
+        svg.appendChild(linePath);
+      }
+      document.querySelectorAll('svg.nx-spark[data-spark]').forEach(drawSpark);
+
+      function drawContextChart() {
+        const svg = document.getElementById('d-chart');
+        if (!svg) return;
+        svg.querySelectorAll('.d-area, .d-line, .d-dot').forEach((node) => node.remove());
+        const values = (svg.dataset.spark || '')
+          .split(',')
+          .map(Number)
+          .filter((n) => Number.isFinite(n));
+        if (values.length < 2) return;
+        const w = 220;
+        const h = 76;
+        const top = 8;
+        const bottom = 8;
+        const min = Math.min(...values);
+        const max = Math.max(...values);
+        const span = max - min || 1;
+        const pts = values.map((v, i) => [
+          Number(((i / (values.length - 1)) * w).toFixed(2)),
+          Number((top + (1 - (v - min) / span) * (h - top - bottom)).toFixed(2)),
+        ]);
+        const line = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0]} ${p[1]}`).join(' ');
+        const area = `${line} L${w} ${h} L0 ${h} Z`;
+        const ns = 'http://www.w3.org/2000/svg';
+        const areaPath = document.createElementNS(ns, 'path');
+        areaPath.setAttribute('d', area);
+        areaPath.setAttribute('class', 'd-area');
+        svg.appendChild(areaPath);
+        const linePath = document.createElementNS(ns, 'path');
+        linePath.setAttribute('d', line);
+        linePath.setAttribute('class', 'd-line');
+        svg.appendChild(linePath);
+        const last = pts[pts.length - 1];
+        const dot = document.createElementNS(ns, 'circle');
+        dot.setAttribute('cx', String(last[0]));
+        dot.setAttribute('cy', String(last[1]));
+        dot.setAttribute('r', '3');
+        dot.setAttribute('class', 'd-dot');
+        svg.appendChild(dot);
+      }
+      const pluralOrders = (n) =>
+        n % 10 === 1 && n % 100 !== 11
+          ? 'ордер'
+          : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)
+            ? 'ордера'
+            : 'ордеров';
+
+      const ASSETS = {
+        BTC: {
+          token: 'BT',
+          name: 'Bitcoin',
+          pair: 'BTC / USD',
+          price: '92 400',
+          change: '+2,14%',
+          up: true,
+          held: true,
+          spark: '90464,90832,90830,90471,91132,91672,91720,91813,91514,91837,92397,92400',
+          value: '8 316,00 $',
+          pl: '+1 292,00 $',
+          plNeg: false,
+          qty: '0,09 BTC',
+          avg: '78 044,44 $',
+          orders: [
+            { date: '12 ноя', qty: '0,055 BTC', buy: '76 800,00 $', pl: '+858,00 $', pct: '+20,31%', neg: false },
+            { date: '2 дек', qty: '0,035 BTC', buy: '80 000,00 $', pl: '+434,00 $', pct: '+15,50%', neg: false },
+          ],
+        },
+        ETH: {
+          token: 'ET',
+          name: 'Ethereum',
+          pair: 'ETH / USD',
+          price: '3 280,00',
+          change: '+1,42%',
+          up: true,
+          held: true,
+          spark: '3234.1,3231.6,3244.6,3255.9,3256.2,3256,3240.2,3256.4,3286.4,3275.5,3271,3280',
+          value: '4 428,00 $',
+          pl: '+388,20 $',
+          plNeg: false,
+          qty: '1,35 ETH',
+          avg: '2 992,44 $',
+          orders: [
+            { date: '24 ноя', qty: '1,35 ETH', buy: '2 992,44 $', pl: '+388,20 $', pct: '+9,61%', neg: false },
+          ],
+        },
+        LINK: {
+          token: 'LN',
+          name: 'Chainlink',
+          pair: 'LINK / USD',
+          price: '14,72',
+          change: '+1,83%',
+          up: true,
+          held: true,
+          spark: '14.46,14.49,14.53,14.55,14.46,14.52,14.7,14.66,14.62,14.65,14.68,14.72',
+          value: '2 208,00 $',
+          pl: '+222,60 $',
+          plNeg: false,
+          qty: '150,00 LINK',
+          avg: '13,24 $',
+          orders: [
+            { date: '8 ноя', qty: '90 LINK', buy: '12,80 $', pl: '+172,80 $', pct: '+15,00%', neg: false },
+            { date: '5 дек', qty: '60 LINK', buy: '13,89 $', pl: '+49,80 $', pct: '+5,98%', neg: false },
+          ],
+        },
+        POP: {
+          token: 'PO',
+          name: 'Popcat',
+          pair: 'POP / USD',
+          price: '0,0063',
+          change: '−2,41%',
+          up: false,
+          held: true,
+          spark: '0.006456,0.006433,0.006436,0.006425,0.006414,0.006374,0.006327,0.006368,0.006378,0.006324,0.006307,0.0063',
+          value: '441,00 $',
+          pl: '−60,50 $',
+          plNeg: true,
+          qty: '70 000 POP',
+          avg: '0,00716 $',
+          orders: [
+            { date: '9 дек', qty: '70 000 POP', buy: '0,00716 $', pl: '−60,50 $', pct: '−12,06%', neg: true },
+          ],
+        },
+        SOL: {
+          token: 'SO',
+          name: 'Solana',
+          pair: 'SOL / USD',
+          price: '148,20',
+          change: '+3,25%',
+          up: true,
+          held: false,
+          spark: '143.5,144.3,144.7,144.2,144.9,145.7,146.5,147.1,146.5,146.8,147.9,148.2',
+        },
+        BASED: {
+          token: 'BA',
+          name: 'Based',
+          pair: 'BASED / USD',
+          price: '0,184',
+          change: '+0,64%',
+          up: true,
+          held: false,
+          spark: '0.1828,0.1826,0.1829,0.1833,0.1838,0.184,0.1825,0.1827,0.1844,0.1842,0.1838,0.184',
+        },
+        DOGE: {
+          token: 'DO',
+          name: 'Dogecoin',
+          pair: 'DOGE / USD',
+          price: '0,31',
+          change: '−0,85%',
+          up: false,
+          held: false,
+          spark: '0.3127,0.312,0.3113,0.3133,0.3132,0.3101,0.3102,0.3109,0.3112,0.3114,0.3101,0.31',
+        },
+      };
+
+      function renderContextOrders(asset) {
+        const list = document.getElementById('d-orders');
+        const meta = document.getElementById('d-orders-meta');
+        const orders = asset.held ? asset.orders || [] : [];
+        if (meta) meta.textContent = `${orders.length} ${pluralOrders(orders.length)}`;
+        if (!list) return;
+        if (orders.length === 0) {
+          list.innerHTML = '<div class="d-empty">Открытых ордеров нет</div>';
+          return;
+        }
+        list.innerHTML = orders
+          .map(
+            (order) => `
+              <div class="d-order">
+                <div class="d-order-main"><b>${order.date}</b><span>${order.qty} · ${order.buy}</span></div>
+                <div class="d-order-pl"><b class="${order.neg ? 'd-neg' : 'd-pos'}">${order.pl}</b><span class="${order.neg ? 'd-neg' : 'd-pos'}">${order.pct}</span></div>
+              </div>`,
+          )
+          .join('');
+      }
+
+      function selectAsset(symbol) {
+        const asset = ASSETS[symbol];
+        if (!asset) return;
+        document.querySelectorAll('tr.position-row').forEach((row) => {
+          const rowSymbol = row.querySelector('.m-asset-symbol')?.textContent?.trim();
+          row.classList.toggle('is-context', rowSymbol === symbol);
+        });
+        document.querySelectorAll('.m-market-row').forEach((row) => {
+          const rowSymbol = row.querySelector('.m-market-row__sym')?.textContent?.trim();
+          row.classList.toggle('is-context', rowSymbol === symbol);
+        });
+        document.getElementById('d-token').textContent = asset.token;
+        document.getElementById('d-pair').textContent = asset.pair;
+        document.getElementById('d-name').textContent = asset.name;
+        document.getElementById('d-price').innerHTML = `${asset.price}<small>$</small>`;
+        const chg = document.getElementById('d-chg');
+        chg.className = `d-chg ${asset.up ? 'd-chg--pos' : 'd-chg--neg'}`;
+        chg.innerHTML = `<svg class="m-ic m-ic--12"><use href="#${asset.up ? 'i-arrow-up' : 'i-arrow-down'}" /></svg>${asset.change}`;
+        const status = document.getElementById('d-status');
+        status.textContent = asset.held ? 'в портфеле' : 'вне портфеля';
+        status.classList.toggle('is-out', !asset.held);
+        document.getElementById('d-value').textContent = asset.held ? asset.value : '—';
+        const pl = document.getElementById('d-pl');
+        pl.textContent = asset.held ? asset.pl : '—';
+        pl.className = asset.held ? (asset.plNeg ? 'd-neg' : 'd-pos') : 'd-muted';
+        document.querySelectorAll('.d-stat--hold').forEach((element) => {
+          element.hidden = !asset.held;
+        });
+        if (asset.held) {
+          document.getElementById('d-qty').textContent = asset.qty;
+          document.getElementById('d-avg').textContent = asset.avg;
+        }
+        renderContextOrders(asset);
+        document.getElementById('d-buy').textContent = `Купить ${symbol}`;
+        const sell = document.getElementById('d-sell');
+        sell.hidden = !asset.held;
+        sell.textContent = `Продать ${symbol}`;
+        document.getElementById('d-chart').dataset.spark = asset.spark;
+        drawContextChart();
+      }
+
+      const positionsMeta = document.getElementById('positions-meta');
+      const rows = Array.from(document.querySelectorAll('tr.position-row'));
+      const empty = document.querySelector('.positions-empty');
+      const totalRow = document.querySelector('.positions-total');
+      const fmt = (n) =>
+        new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+      const plural = (n) =>
+        n % 10 === 1 && n % 100 !== 11
+          ? 'позиция'
+          : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)
+            ? 'позиции'
+            : 'позиций';
+
+      function orderParts(symbol) {
+        const toolbar = document.querySelector(`.orders-toolbar[data-for="${symbol}"]`);
+        const orderRows = Array.from(document.querySelectorAll(`.order-row[data-for="${symbol}"]`));
+        return { toolbar, orderRows };
+      }
+
+      function syncSelection(symbol) {
+        const { toolbar, orderRows } = orderParts(symbol);
+        let count = 0;
+        orderRows.forEach((row) => {
+          const checked = Boolean(row.querySelector('[data-order-check]')?.checked);
+          row.classList.toggle('is-selected', checked);
+          if (checked) count += 1;
+        });
+        const sellButton = toolbar?.querySelector('[data-sell-selected]');
+        if (sellButton) {
+          sellButton.textContent = `Продать · ${count}`;
+          sellButton.disabled = count === 0;
+        }
+      }
+
+      function setExpanded(symbol, expanded) {
+        const { toolbar, orderRows } = orderParts(symbol);
+        if (!toolbar) return;
+        toolbar.hidden = !expanded;
+        orderRows.forEach((row) => {
+          row.hidden = !expanded;
+          if (!expanded) {
+            const checkbox = row.querySelector('[data-order-check]');
+            if (checkbox) checkbox.checked = false;
+          }
+        });
+        const parentRow = rows.find(
+          (row) => row.querySelector('[data-expand]')?.dataset.expand === symbol,
+        );
+        const button = parentRow?.querySelector('[data-expand]');
+        if (button) button.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        parentRow?.classList.toggle('is-expanded', expanded);
+        syncSelection(symbol);
+      }
+
+      document.querySelectorAll('[data-filter]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          document.querySelectorAll('[data-filter]').forEach((c) => {
+            c.classList.toggle('is-active', c === chip);
+            c.setAttribute('aria-selected', c === chip ? 'true' : 'false');
+          });
+          const filter = chip.dataset.filter;
+          let count = 0;
+          let total = 0;
+          rows.forEach((row) => {
+            const show = filter === 'all' || row.dataset.pl === filter;
+            row.hidden = !show;
+            if (show) {
+              count += 1;
+              total += Number(row.dataset.value || 0);
+            }
+            if (!show) {
+              const symbol = row.querySelector('[data-expand]')?.dataset.expand;
+              if (symbol) setExpanded(symbol, false);
+            }
+          });
+          empty.hidden = count > 0;
+          if (totalRow) totalRow.hidden = filter !== 'all';
+          positionsMeta.textContent = `${count} ${plural(count)} · ${fmt(total)} $`;
+        });
+      });
+
+      document.querySelectorAll('[data-expand]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const symbol = btn.dataset.expand;
+          const { toolbar } = orderParts(symbol);
+          if (!toolbar) return;
+          setExpanded(symbol, toolbar.hidden);
+        });
+      });
+
+      document.querySelectorAll('[data-order-check]').forEach((checkbox) => {
+        checkbox.addEventListener('change', () => {
+          const symbol = checkbox.closest('.order-row')?.dataset.for;
+          if (symbol) syncSelection(symbol);
+        });
+      });
+
+      rows.forEach((row) => {
+        row.addEventListener('click', (event) => {
+          if (
+            event.target.closest('button, a, input, label') &&
+            !event.target.closest('.m-asset-btn')
+          ) {
+            return;
+          }
+          const symbol = row.querySelector('.m-asset-symbol')?.textContent?.trim();
+          if (symbol) selectAsset(symbol);
+        });
+      });
+      document.querySelectorAll('.m-market-row').forEach((row) => {
+        row.addEventListener('click', () => {
+          const symbol = row.querySelector('.m-market-row__sym')?.textContent?.trim();
+          if (symbol) selectAsset(symbol);
+        });
+      });
+      selectAsset('BTC');
+    </script>
+  </body>
+</html>

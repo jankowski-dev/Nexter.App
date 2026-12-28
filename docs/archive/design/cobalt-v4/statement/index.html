@@ -1,0 +1,1178 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1440" />
+    <title>Cobalt · Statement — Trading → Обзор</title>
+    <link rel="stylesheet" href="../nexter-ui.css" />
+    <style>
+      .page {
+        width: 100%;
+        max-width: 1680px;
+        margin: 0 auto;
+        padding: 24px 28px 40px;
+      }
+
+      /* ── Page head ─────────────────────────────────────────────── */
+      .page-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        padding-bottom: 14px;
+      }
+      .page-eyebrow {
+        margin-bottom: 6px;
+      }
+      .page-head__meta {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding-bottom: 3px;
+      }
+      .page-date {
+        font-size: 11.5px;
+        color: var(--nx-ink-3);
+        white-space: nowrap;
+      }
+      .page .nx-tabs {
+        margin-bottom: 16px;
+      }
+
+      /* ── Statement (unified summary sheet) ─────────────────────── */
+      .statement {
+        margin-bottom: 14px;
+        overflow: hidden;
+      }
+      .statement__zones {
+        display: grid;
+        grid-template-columns: 5fr 4fr 3fr;
+      }
+      .statement__zone {
+        min-width: 0;
+        padding: 15px 18px 16px;
+      }
+      .statement__zone + .statement__zone {
+        border-left: 1px solid var(--nx-line-soft);
+      }
+      .statement__zone-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        min-height: 20px;
+        margin-bottom: 12px;
+      }
+      .zone-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-family: var(--nx-font-display);
+        font-size: 14px;
+        font-weight: 580;
+        letter-spacing: -0.006em;
+        color: var(--nx-ink);
+        white-space: nowrap;
+      }
+
+      .capital-zone {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 166px;
+        gap: 16px;
+        align-items: stretch;
+      }
+      .capital-main {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .capital-main .nx-label {
+        margin-bottom: 8px;
+      }
+      .capital-value {
+        font-family: var(--nx-font-display);
+        font-size: 38px;
+        font-weight: 570;
+        line-height: 1.02;
+        letter-spacing: -0.024em;
+        color: var(--nx-ink);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .capital-value span {
+        margin-left: 3px;
+        font-size: 21px;
+        font-weight: 500;
+        color: var(--nx-ink-3);
+      }
+      .capital-delta {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 3px 7px;
+        margin-top: 7px;
+        font-size: 12px;
+        color: var(--nx-ink-3);
+      }
+      .capital-delta b {
+        font-family: var(--nx-font-display);
+        font-size: 13.5px;
+        font-weight: 580;
+        letter-spacing: -0.004em;
+        font-variant-numeric: tabular-nums;
+      }
+      .capital-foot {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: auto;
+        padding-top: 8px;
+        font-size: 11.5px;
+        color: var(--nx-ink-3);
+      }
+      .capital-foot b {
+        color: var(--nx-ink-2);
+        font-weight: 550;
+        font-variant-numeric: tabular-nums;
+      }
+      .pl-tile {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 104px;
+        padding: 11px 13px 12px;
+        border-radius: 6px;
+        background: var(--nx-accent);
+        color: var(--nx-on-accent);
+      }
+      .pl-tile__label {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        color: var(--nx-on-accent-muted);
+        white-space: nowrap;
+      }
+      .pl-tile__value {
+        font-family: var(--nx-font-display);
+        font-size: 24px;
+        font-weight: 570;
+        line-height: 1.05;
+        letter-spacing: -0.015em;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .pl-tile__sub {
+        font-size: 10.5px;
+        color: var(--nx-on-accent-soft);
+        white-space: nowrap;
+      }
+
+      .manual-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        row-gap: 13px;
+      }
+      .manual-grid .nx-metric {
+        padding-left: 12px;
+        border-left: 1px solid var(--nx-line-soft);
+      }
+      .manual-grid .nx-metric:nth-child(3n + 1) {
+        padding-left: 0;
+        border-left: 0;
+      }
+      .manual-grid .nx-metric__label {
+        font-size: 9.75px;
+        letter-spacing: 0.045em;
+      }
+      .manual-grid .nx-metric__value {
+        font-size: 15.5px;
+      }
+
+      .bots-zone .statement__zone-head {
+        margin-bottom: 8px;
+      }
+      .bots-brief {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 10px;
+        padding-bottom: 9px;
+        border-bottom: 1px solid var(--nx-line-soft);
+      }
+      .bots-brief__main {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .bots-brief__value {
+        font-family: var(--nx-font-display);
+        font-size: 21px;
+        font-weight: 570;
+        line-height: 1.05;
+        letter-spacing: -0.012em;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .bots-brief__side {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 1px;
+        font-size: 10.75px;
+        color: var(--nx-ink-3);
+        white-space: nowrap;
+      }
+      .bots-brief__side b {
+        font-family: var(--nx-font-display);
+        font-size: 12.5px;
+        font-weight: 570;
+        font-variant-numeric: tabular-nums;
+      }
+      .bot-rows {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        margin-top: 9px;
+      }
+      .bot-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 58px 48px;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+        line-height: 1.2;
+      }
+      .bot-row__name {
+        overflow: hidden;
+        color: var(--nx-ink-2);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .bot-row__bar {
+        display: block;
+        height: 4px;
+        overflow: hidden;
+        border-radius: 2px;
+        background: var(--nx-surface-3);
+      }
+      .bot-row__bar i {
+        display: block;
+        height: 100%;
+        border-radius: 2px;
+        background: var(--nx-accent-400);
+      }
+      .bot-row.is-neg .bot-row__bar i {
+        background: var(--nx-neg);
+      }
+      .bot-row__val {
+        text-align: right;
+        font-size: 11px;
+        font-weight: 550;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      /* Allocation strip inside the statement sheet */
+      .statement__strip {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        min-height: 46px;
+        padding: 9px 18px;
+        border-top: 1px solid var(--nx-line-soft);
+        background: var(--nx-surface-2);
+      }
+      .statement__strip .nx-alloc {
+        flex: 1 1 auto;
+        min-width: 120px;
+        height: 8px;
+      }
+      .alloc-legend {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex: none;
+        font-size: 11px;
+        color: var(--nx-ink-3);
+        white-space: nowrap;
+      }
+      .alloc-legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .alloc-legend i {
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        border-radius: 2px;
+      }
+      .alloc-legend b {
+        color: var(--nx-ink-2);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* ── Positions full width ──────────────────────────────────── */
+      .positions-panel {
+        margin-bottom: 14px;
+      }
+      .positions-table th {
+        padding: 8px 12px;
+        font-size: 9.75px;
+        letter-spacing: 0.055em;
+      }
+      .positions-table td {
+        padding: 10px 12px;
+        font-size: 12.5px;
+      }
+      .positions-table th:first-child,
+      .positions-table td:first-child {
+        padding-left: 16px;
+      }
+      .positions-table th:last-child,
+      .positions-table td:last-child {
+        padding-right: 16px;
+      }
+      .positions-table tbody tr.position-row:hover td {
+        background: var(--nx-surface-hover);
+      }
+      .asset-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        text-align: left;
+      }
+      .asset-btn .row-chev {
+        color: var(--nx-ink-4);
+        transition: transform 0.12s ease;
+      }
+      .asset-btn[aria-expanded='true'] .row-chev {
+        transform: rotate(90deg);
+        color: var(--nx-accent-ink);
+      }
+      .pl-value {
+        font-family: var(--nx-font-display);
+        font-size: 12.75px;
+        font-weight: 580;
+        letter-spacing: -0.002em;
+      }
+      .positions-table .nx-cell-stack {
+        gap: 0;
+      }
+      .positions-table .nx-cell-sub {
+        font-size: 10px;
+      }
+      .positions-table .nx-meter {
+        width: 58px;
+      }
+      .positions-table .nx-share {
+        gap: 8px;
+      }
+      .positions-table .nx-share__value {
+        min-width: 36px;
+        font-size: 10.5px;
+      }
+      .row-actions {
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 6px;
+      }
+      .positions-table .nx-btn--sm {
+        height: 26px;
+        padding: 0 9px;
+        font-size: 11.5px;
+      }
+
+      .orders-row td {
+        padding: 0 16px 12px !important;
+        white-space: normal;
+        background: var(--nx-surface);
+      }
+      .orders-panel {
+        margin-left: 35px;
+        padding: 10px 13px 11px;
+        border: 1px solid var(--nx-accent-200);
+        border-radius: 5px;
+        background: var(--nx-accent-50);
+      }
+      .orders-panel__head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 7px;
+      }
+      .orders-panel__head .nx-label {
+        color: var(--nx-accent-ink);
+      }
+      .order-line {
+        display: grid;
+        grid-template-columns: 16px 76px 1fr 1fr 1fr 1fr 1.1fr auto;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 0;
+        border-top: 1px solid var(--nx-accent-200);
+        font-size: 11.5px;
+        color: var(--nx-ink-2);
+      }
+      .order-line__date {
+        font-size: 10.75px;
+        color: var(--nx-ink-3);
+      }
+
+      /* ── Bottom: market + operations ───────────────────────────── */
+      .bottom-row {
+        display: grid;
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+        gap: 14px;
+        align-items: stretch;
+      }
+      .market-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        padding: 11px 14px 13px;
+      }
+      .market-card {
+        display: grid;
+        grid-template-columns: 22px minmax(0, 1fr) auto auto 46px;
+        align-items: center;
+        gap: 8px;
+        height: 49px;
+        padding: 0 10px;
+        border: 1px solid var(--nx-line-soft);
+        border-radius: 5px;
+        background: var(--nx-surface);
+        text-align: left;
+        transition:
+          border-color 0.12s ease,
+          background-color 0.12s ease;
+      }
+      .market-card:hover {
+        border-color: var(--nx-accent-200);
+        background: var(--nx-accent-50);
+      }
+      .market-card__name {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        min-width: 0;
+        line-height: 1.15;
+      }
+      .market-card__sym {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--nx-ink);
+      }
+      .market-card__full {
+        overflow: hidden;
+        font-size: 10.25px;
+        color: var(--nx-ink-3);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .market-card__price {
+        text-align: right;
+        font-size: 11.5px;
+        font-weight: 500;
+        color: var(--nx-ink-2);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .market-card__chg {
+        min-width: 45px;
+        text-align: right;
+        font-size: 11px;
+        font-weight: 550;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .market-card .nx-spark {
+        width: 46px;
+        height: 18px;
+      }
+      .market-card .nx-token {
+        width: 22px;
+        height: 22px;
+        font-size: 8px;
+        border-radius: 5px;
+      }
+      .market-more {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        height: 49px;
+        padding: 0 12px;
+        border: 1px solid var(--nx-accent-200);
+        border-radius: 5px;
+        background: var(--nx-accent-50);
+        color: var(--nx-accent-ink);
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .market-more:hover {
+        background: var(--nx-accent-100);
+      }
+      .market-more small {
+        font-size: 10.5px;
+        font-weight: 500;
+        color: var(--nx-accent-ink);
+        opacity: 0.72;
+      }
+
+      .ops-list {
+        display: flex;
+        flex-direction: column;
+      }
+      .op-row {
+        display: grid;
+        grid-template-columns: 28px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 10px;
+        min-height: 49px;
+        padding: 7px 16px;
+        border-bottom: 1px solid var(--nx-line-soft);
+        transition: background-color 0.1s ease;
+      }
+      .op-row:last-child {
+        border-bottom: 0;
+      }
+      .op-row:hover {
+        background: var(--nx-surface-hover);
+      }
+      .op-ic {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border: 1px solid var(--nx-line-soft);
+        border-radius: 6px;
+        background: var(--nx-surface-2);
+        color: var(--nx-ink-3);
+      }
+      .op-main {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        min-width: 0;
+      }
+      .op-title {
+        font-size: 12.25px;
+        font-weight: 550;
+        line-height: 1.25;
+        color: var(--nx-ink);
+      }
+      .op-sub {
+        overflow: hidden;
+        font-size: 10.75px;
+        line-height: 1.25;
+        color: var(--nx-ink-3);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .op-amount {
+        font-size: 12.25px;
+        font-weight: 550;
+        color: var(--nx-ink);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <svg xmlns="http://www.w3.org/2000/svg" style="display: none" aria-hidden="true">
+      <symbol id="i-refresh" viewBox="0 0 24 24">
+        <path d="M20 12a8 8 0 0 1-13.66 5.66M4 12a8 8 0 0 1 13.66-5.66" />
+        <path d="M18 3.5v3.8h-3.8M6 20.5v-3.8h3.8" />
+      </symbol>
+      <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></symbol>
+      <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8" /></symbol>
+      <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M7 7l10 10M17 9v8H9" /></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13" /></symbol>
+      <symbol id="i-swap" viewBox="0 0 24 24">
+        <path d="M4 8.5h14M15 5l3.5 3.5L15 12" />
+        <path d="M20 15.5H6M9 12l-3.5 3.5L9 19" />
+      </symbol>
+      <symbol id="i-download" viewBox="0 0 24 24">
+        <path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 19.5h16" />
+      </symbol>
+      <symbol id="i-inbox" viewBox="0 0 24 24">
+        <path d="M4 13.5L6.5 5h11L20 13.5V19H4z" />
+        <path d="M4 13.5h5l1.2 2h3.6l1.2-2h5" />
+      </symbol>
+    </svg>
+
+    <main class="page">
+      <header class="page-head">
+        <div>
+          <div class="nx-label page-eyebrow">Trading</div>
+          <h1 class="nx-page-title">Обзор</h1>
+        </div>
+        <div class="page-head__meta">
+          <span class="nx-status nx-status--pos">Цены обновлены в 14:34</span>
+          <span class="page-date">20 декабря 2026</span>
+          <button class="nx-btn nx-btn--secondary nx-btn--icon nx-btn--sm" type="button" aria-label="Обновить">
+            <svg class="nx-ic nx-ic--14"><use href="#i-refresh" /></svg>
+          </button>
+        </div>
+      </header>
+
+      <nav class="nx-tabs" aria-label="Подразделы Trading">
+        <a class="nx-tab is-active" href="#" aria-current="page">Обзор</a>
+        <a class="nx-tab" href="#">Токены <span class="nx-tab__count">7</span></a>
+        <a class="nx-tab" href="#">Ордера <span class="nx-tab__count">6</span></a>
+        <a class="nx-tab" href="#">Журнал</a>
+        <a class="nx-tab" href="#">Статистика</a>
+        <a class="nx-tab" href="#">Роботы <span class="nx-tab__count">4</span></a>
+        <a class="nx-tab" href="#">Песочница <span class="nx-tab__count">2</span></a>
+      </nav>
+
+      <section class="nx-panel statement" aria-label="Сводка портфеля">
+        <div class="statement__zones">
+          <div class="statement__zone capital-zone">
+            <div class="capital-main">
+              <span class="nx-label">Капитал портфеля</span>
+              <div class="capital-value">18 642,80<span>$</span></div>
+              <div class="capital-delta">
+                <svg class="nx-ic nx-ic--14 nx-pos"><use href="#i-arrow-up" /></svg>
+                <b class="nx-pos">+3 242,80 $</b>
+                <span>+21,06% к пополнению</span>
+              </div>
+              <div class="capital-foot">
+                <span>Пополнения <b>15 400,00 $</b></span>
+                <span>·</span>
+                <span>Инвестировано <b>13 550,70 $</b></span>
+              </div>
+            </div>
+            <div class="pl-tile">
+              <span class="pl-tile__label">PL за сегодня</span>
+              <span class="pl-tile__value">+126,40 $</span>
+              <span class="pl-tile__sub">закрытые сделки · 20 дек</span>
+            </div>
+          </div>
+
+          <div class="statement__zone">
+            <div class="statement__zone-head">
+              <h2 class="zone-title">Ручная торговля</h2>
+              <span class="nx-panel__meta">4 позиции</span>
+            </div>
+            <div class="manual-grid">
+              <div class="nx-metric">
+                <span class="nx-metric__label">Текущий плюс/минус</span>
+                <span class="nx-metric__value nx-pos">+1 842,30 $</span>
+              </div>
+              <div class="nx-metric">
+                <span class="nx-metric__label">Текущая стоимость</span>
+                <span class="nx-metric__value">15 393,00 $</span>
+              </div>
+              <div class="nx-metric">
+                <span class="nx-metric__label">Инвестиции</span>
+                <span class="nx-metric__value">13 550,70 $</span>
+              </div>
+              <div class="nx-metric">
+                <span class="nx-metric__label">Свободные стейблы</span>
+                <span class="nx-metric__value">3 249,80 $</span>
+              </div>
+              <div class="nx-metric">
+                <span class="nx-metric__label">Общие инвестиции</span>
+                <span class="nx-metric__value">15 400,00 $</span>
+              </div>
+              <div class="nx-metric">
+                <span class="nx-metric__label">Активных ордеров</span>
+                <span class="nx-metric__value">6</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="statement__zone bots-zone">
+            <div class="statement__zone-head">
+              <h2 class="zone-title">Автоматическая торговля <span class="nx-badge nx-badge--outline">Paper</span></h2>
+            </div>
+            <div class="bots-brief">
+              <div class="bots-brief__main">
+                <span class="nx-metric__label">Сегодня</span>
+                <span class="bots-brief__value nx-pos">+16,20 $</span>
+              </div>
+              <div class="bots-brief__side">
+                <span><b class="nx-pos">+133,70 $</b> за всё время</span>
+                <span>3 работают · 2 откр. позиции</span>
+              </div>
+            </div>
+            <div class="bot-rows">
+              <div class="bot-row">
+                <span class="bot-row__name">Импульс BTC</span>
+                <span class="bot-row__bar"><i style="width: 100%"></i></span>
+                <span class="bot-row__val nx-pos">+12,40 $</span>
+              </div>
+              <div class="bot-row">
+                <span class="bot-row__name">Bollinger LINK</span>
+                <span class="bot-row__bar"><i style="width: 49%"></i></span>
+                <span class="bot-row__val nx-pos">+6,10 $</span>
+              </div>
+              <div class="bot-row is-neg">
+                <span class="bot-row__name">Докупатель ETH</span>
+                <span class="bot-row__bar"><i style="width: 19%"></i></span>
+                <span class="bot-row__val nx-neg">−2,30 $</span>
+              </div>
+              <div class="bot-row">
+                <span class="bot-row__name">Дончиан SOL</span>
+                <span class="bot-row__bar"><i style="width: 0"></i></span>
+                <span class="bot-row__val nx-muted">0,00 $</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="statement__strip" aria-label="Структура капитала">
+          <span class="nx-label">Структура капитала</span>
+          <div class="nx-alloc" aria-hidden="true">
+            <span style="width: 44.61%; background: var(--nx-accent-600)"></span>
+            <span style="width: 23.75%; background: var(--nx-accent-500)"></span>
+            <span style="width: 11.84%; background: var(--nx-accent-400)"></span>
+            <span style="width: 2.37%; background: var(--nx-accent-300)"></span>
+            <span style="width: 17.43%; background: var(--nx-accent-100)"></span>
+          </div>
+          <div class="alloc-legend">
+            <span><i style="background: var(--nx-accent-600)"></i>BTC <b>44,6%</b></span>
+            <span><i style="background: var(--nx-accent-500)"></i>ETH <b>23,8%</b></span>
+            <span><i style="background: var(--nx-accent-400)"></i>LINK <b>11,8%</b></span>
+            <span><i style="background: var(--nx-accent-300)"></i>POP <b>2,4%</b></span>
+            <span><i style="background: var(--nx-accent-100)"></i>Стейблы <b>17,4%</b></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="nx-panel positions-panel" aria-label="Позиции и ордера">
+        <div class="nx-panel__head">
+          <div class="nx-panel__head-main">
+            <h2 class="nx-panel-title">Позиции и ордера</h2>
+            <span class="nx-panel__meta" id="positions-meta">4 позиции · 15 393,00 $</span>
+          </div>
+          <div class="nx-chips" role="tablist" aria-label="Фильтр позиций">
+            <button class="nx-chip is-active" type="button" role="tab" aria-selected="true" data-filter="all">Все</button>
+            <button class="nx-chip" type="button" role="tab" aria-selected="false" data-filter="profit">Прибыльные</button>
+            <button class="nx-chip" type="button" role="tab" aria-selected="false" data-filter="loss">Убыточные</button>
+          </div>
+        </div>
+        <table class="nx-table positions-table">
+          <thead>
+            <tr>
+              <th>Актив</th>
+              <th class="nx-right">Количество</th>
+              <th class="nx-right">Средняя</th>
+              <th class="nx-right">Текущая</th>
+              <th class="nx-right">Стоимость</th>
+              <th class="nx-right">PL</th>
+              <th class="nx-right">Доля</th>
+              <th class="nx-right"><span class="nx-sr">Действия</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="position-row" data-pl="profit" data-value="8316">
+              <td>
+                <button class="asset-btn" type="button" aria-expanded="false" data-expand="BTC">
+                  <span class="nx-token">BT</span>
+                  <span class="nx-asset__text">
+                    <span class="nx-asset__symbol">BTC</span>
+                    <span class="nx-asset__sub">Bitcoin · 2 ордера</span>
+                  </span>
+                  <svg class="nx-ic nx-ic--12 row-chev"><use href="#i-chevron-right" /></svg>
+                </button>
+              </td>
+              <td class="nx-right nx-num">0,09 BTC</td>
+              <td class="nx-right nx-num">78 044,44 $</td>
+              <td class="nx-right nx-num">92 400,00 $</td>
+              <td class="nx-right nx-strong nx-num">8 316,00 $</td>
+              <td class="nx-right">
+                <span class="nx-cell-stack">
+                  <span class="pl-value nx-pos">+1 292,00 $</span>
+                  <span class="nx-cell-sub nx-pos">+18,39%</span>
+                </span>
+              </td>
+              <td class="nx-right">
+                <span class="nx-share">
+                  <span class="nx-meter"><i style="width: 54%"></i></span>
+                  <span class="nx-share__value">54,0%</span>
+                </span>
+              </td>
+              <td class="nx-right">
+                <span class="row-actions">
+                  <button class="nx-btn nx-btn--soft nx-btn--sm" type="button">Купить</button>
+                  <button class="nx-btn nx-btn--secondary nx-btn--sm" type="button">Продать</button>
+                </span>
+              </td>
+            </tr>
+            <tr class="orders-row" data-orders="BTC" hidden>
+              <td colspan="8">
+                <div class="orders-panel">
+                  <div class="orders-panel__head">
+                    <span class="nx-label">Ордера BTC</span>
+                    <span class="nx-sub">2 активных</span>
+                    <span class="nx-spacer"></span>
+                    <button class="nx-btn nx-btn--secondary nx-btn--sm" type="button">Продать · 0</button>
+                    <button class="nx-btn nx-btn--ghost nx-btn--sm" type="button">Забыть позицию</button>
+                  </div>
+                  <div class="order-line">
+                    <input type="checkbox" aria-label="Выбрать ордер от 12 ноя" />
+                    <span class="order-line__date">12 ноя</span>
+                    <span class="nx-num">0,055 BTC</span>
+                    <span class="nx-num">76 800,00 $</span>
+                    <span class="nx-num">4 224,00 $</span>
+                    <span class="nx-num nx-pos">+858,00 $</span>
+                    <span class="nx-num nx-pos">+20,31%</span>
+                    <button class="nx-btn nx-btn--secondary nx-btn--sm" type="button">Закрыть</button>
+                  </div>
+                  <div class="order-line">
+                    <input type="checkbox" aria-label="Выбрать ордер от 2 дек" />
+                    <span class="order-line__date">2 дек</span>
+                    <span class="nx-num">0,035 BTC</span>
+                    <span class="nx-num">80 000,00 $</span>
+                    <span class="nx-num">2 800,00 $</span>
+                    <span class="nx-num nx-pos">+434,00 $</span>
+                    <span class="nx-num nx-pos">+15,50%</span>
+                    <button class="nx-btn nx-btn--secondary nx-btn--sm" type="button">Закрыть</button>
+                  </div>
+                </div>
+              </td>
+            </tr>
+            <tr class="position-row" data-pl="profit" data-value="4428">
+              <td>
+                <span class="asset-btn">
+                  <span class="nx-token">ET</span>
+                  <span class="nx-asset__text">
+                    <span class="nx-asset__symbol">ETH</span>
+                    <span class="nx-asset__sub">Ethereum · 1 ордер</span>
+                  </span>
+                </span>
+              </td>
+              <td class="nx-right nx-num">1,35 ETH</td>
+              <td class="nx-right nx-num">2 992,44 $</td>
+              <td class="nx-right nx-num">3 280,00 $</td>
+              <td class="nx-right nx-strong nx-num">4 428,00 $</td>
+              <td class="nx-right">
+                <span class="nx-cell-stack">
+                  <span class="pl-value nx-pos">+388,20 $</span>
+                  <span class="nx-cell-sub nx-pos">+9,61%</span>
+                </span>
+              </td>
+              <td class="nx-right">
+                <span class="nx-share">
+                  <span class="nx-meter"><i style="width: 29%"></i></span>
+                  <span class="nx-share__value">28,8%</span>
+                </span>
+              </td>
+              <td class="nx-right">
+                <span class="row-actions">
+                  <button class="nx-btn nx-btn--soft nx-btn--sm" type="button">Купить</button>
+                  <button class="nx-btn nx-btn--secondary nx-btn--sm" type="button">Продать</button>
+                </span>
+              </td>
+            </tr>
+            <tr class="position-row" data-pl="profit" data-value="2208">
+              <td>
+                <span class="asset-btn">
+                  <span class="nx-token">LN</span>
+                  <span class="nx-asset__text">
+                    <span class="nx-asset__symbol">LINK</span>
+                    <span class="nx-asset__sub">Chainlink · 2 ордера</span>
+                  </span>
+                </span>
+              </td>
+              <td class="nx-right nx-num">150,00 LINK</td>
+              <td class="nx-right nx-num">13,24 $</td>
+              <td class="nx-right nx-num">14,72 $</td>
+              <td class="nx-right nx-strong nx-num">2 208,00 $</td>
+              <td class="nx-right">
+                <span class="nx-cell-stack">
+                  <span class="pl-value nx-pos">+222,60 $</span>
+                  <span class="nx-cell-sub nx-pos">+11,21%</span>
+                </span>
+              </td>
+              <td class="nx-right">
+                <span class="nx-share">
+                  <span class="nx-meter"><i style="width: 14%"></i></span>
+                  <span class="nx-share__value">14,3%</span>
+                </span>
+              </td>
+              <td class="nx-right">
+                <span class="row-actions">
+                  <button class="nx-btn nx-btn--soft nx-btn--sm" type="button">Купить</button>
+                  <button class="nx-btn nx-btn--secondary nx-btn--sm" type="button">Продать</button>
+                </span>
+              </td>
+            </tr>
+            <tr class="position-row" data-pl="loss" data-value="441">
+              <td>
+                <span class="asset-btn">
+                  <span class="nx-token">PO</span>
+                  <span class="nx-asset__text">
+                    <span class="nx-asset__symbol">POP</span>
+                    <span class="nx-asset__sub">Popcat · 1 ордер</span>
+                  </span>
+                </span>
+              </td>
+              <td class="nx-right nx-num">70 000 POP</td>
+              <td class="nx-right nx-num">0,00716 $</td>
+              <td class="nx-right nx-num">0,0063 $</td>
+              <td class="nx-right nx-strong nx-num">441,00 $</td>
+              <td class="nx-right">
+                <span class="nx-cell-stack">
+                  <span class="pl-value nx-neg">−60,50 $</span>
+                  <span class="nx-cell-sub nx-neg">−12,06%</span>
+                </span>
+              </td>
+              <td class="nx-right">
+                <span class="nx-share">
+                  <span class="nx-meter"><i style="width: 3%"></i></span>
+                  <span class="nx-share__value">2,9%</span>
+                </span>
+              </td>
+              <td class="nx-right">
+                <span class="row-actions">
+                  <button class="nx-btn nx-btn--soft nx-btn--sm" type="button">Купить</button>
+                  <button class="nx-btn nx-btn--secondary nx-btn--sm" type="button">Продать</button>
+                </span>
+              </td>
+            </tr>
+            <tr class="positions-empty" hidden>
+              <td colspan="8">
+                <div class="nx-empty">
+                  <span class="nx-empty__icon"><svg class="nx-ic nx-ic--18"><use href="#i-inbox" /></svg></span>
+                  <span class="nx-empty__title">Нет позиций под этот фильтр</span>
+                  <span class="nx-empty__text">Попробуйте «Все».</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="bottom-row" aria-label="Рынок и операции">
+        <article class="nx-panel market-panel">
+          <div class="nx-panel__head">
+            <div class="nx-panel__head-main">
+              <h2 class="nx-panel-title">Рынок сегодня</h2>
+              <span class="nx-panel__meta">Избранное · 7</span>
+            </div>
+            <a class="nx-link nx-link--quiet" href="#">Все токены <svg class="nx-ic nx-ic--12"><use href="#i-chevron-right" /></svg></a>
+          </div>
+          <div class="market-grid">
+            <button class="market-card" type="button" aria-label="Открыть токен SOL">
+              <span class="nx-token">SO</span>
+              <span class="market-card__name">
+                <span class="market-card__sym">SOL</span>
+                <span class="market-card__full">Solana</span>
+              </span>
+              <span class="market-card__price">148,20 $</span>
+              <span class="market-card__chg nx-pos">+3,25%</span>
+              <svg class="nx-spark nx-pos" viewBox="0 0 64 20" preserveAspectRatio="none" data-spark="143.5,144.3,144.7,144.2,144.9,145.7,146.5,147.1,146.5,146.8,147.9,148.2"></svg>
+            </button>
+            <button class="market-card" type="button" aria-label="Открыть токен BTC">
+              <span class="nx-token">BT</span>
+              <span class="market-card__name">
+                <span class="market-card__sym">BTC</span>
+                <span class="market-card__full">Bitcoin</span>
+              </span>
+              <span class="market-card__price">92 400 $</span>
+              <span class="market-card__chg nx-pos">+2,14%</span>
+              <svg class="nx-spark nx-pos" viewBox="0 0 64 20" preserveAspectRatio="none" data-spark="90464,90832,90830,90471,91132,91672,91720,91813,91514,91837,92397,92400"></svg>
+            </button>
+            <button class="market-card" type="button" aria-label="Открыть токен LINK">
+              <span class="nx-token">LN</span>
+              <span class="market-card__name">
+                <span class="market-card__sym">LINK</span>
+                <span class="market-card__full">Chainlink</span>
+              </span>
+              <span class="market-card__price">14,72 $</span>
+              <span class="market-card__chg nx-pos">+1,83%</span>
+              <svg class="nx-spark nx-pos" viewBox="0 0 64 20" preserveAspectRatio="none" data-spark="14.46,14.49,14.53,14.55,14.46,14.52,14.7,14.66,14.62,14.65,14.68,14.72"></svg>
+            </button>
+            <button class="market-card" type="button" aria-label="Открыть токен ETH">
+              <span class="nx-token">ET</span>
+              <span class="market-card__name">
+                <span class="market-card__sym">ETH</span>
+                <span class="market-card__full">Ethereum</span>
+              </span>
+              <span class="market-card__price">3 280,00 $</span>
+              <span class="market-card__chg nx-pos">+1,42%</span>
+              <svg class="nx-spark nx-pos" viewBox="0 0 64 20" preserveAspectRatio="none" data-spark="3234.1,3231.6,3244.6,3255.9,3256.2,3256,3240.2,3256.4,3286.4,3275.5,3271,3280"></svg>
+            </button>
+            <button class="market-card" type="button" aria-label="Открыть токен BASED">
+              <span class="nx-token">BA</span>
+              <span class="market-card__name">
+                <span class="market-card__sym">BASED</span>
+                <span class="market-card__full">Based</span>
+              </span>
+              <span class="market-card__price">0,184 $</span>
+              <span class="market-card__chg nx-pos">+0,64%</span>
+              <svg class="nx-spark nx-pos" viewBox="0 0 64 20" preserveAspectRatio="none" data-spark="0.1828,0.1826,0.1829,0.1833,0.1838,0.184,0.1825,0.1827,0.1844,0.1842,0.1838,0.184"></svg>
+            </button>
+            <button class="market-card" type="button" aria-label="Открыть токен DOGE">
+              <span class="nx-token">DO</span>
+              <span class="market-card__name">
+                <span class="market-card__sym">DOGE</span>
+                <span class="market-card__full">Dogecoin</span>
+              </span>
+              <span class="market-card__price">0,31 $</span>
+              <span class="market-card__chg nx-neg">−0,85%</span>
+              <svg class="nx-spark nx-neg" viewBox="0 0 64 20" preserveAspectRatio="none" data-spark="0.3127,0.312,0.3113,0.3133,0.3132,0.3101,0.3102,0.3109,0.3112,0.3114,0.3101,0.31"></svg>
+            </button>
+            <button class="market-card" type="button" aria-label="Открыть токен POP">
+              <span class="nx-token">PO</span>
+              <span class="market-card__name">
+                <span class="market-card__sym">POP</span>
+                <span class="market-card__full">Popcat</span>
+              </span>
+              <span class="market-card__price">0,0063 $</span>
+              <span class="market-card__chg nx-neg">−2,41%</span>
+              <svg class="nx-spark nx-neg" viewBox="0 0 64 20" preserveAspectRatio="none" data-spark="0.006456,0.006433,0.006436,0.006425,0.006414,0.006374,0.006327,0.006368,0.006378,0.006324,0.006307,0.0063"></svg>
+            </button>
+            <a class="market-more" href="#">
+              <span>Все токены</span>
+              <small>7 в Избранном</small>
+              <svg class="nx-ic nx-ic--14"><use href="#i-chevron-right" /></svg>
+            </a>
+          </div>
+        </article>
+
+        <article class="nx-panel ops-panel">
+          <div class="nx-panel__head">
+            <div class="nx-panel__head-main">
+              <h2 class="nx-panel-title">Операции журнала</h2>
+              <span class="nx-panel__meta">· 5</span>
+            </div>
+            <div class="nx-panel__head-actions">
+              <button class="nx-btn nx-btn--secondary nx-btn--sm" type="button">
+                <svg class="nx-ic nx-ic--12"><use href="#i-plus" /></svg>Новая операция
+              </button>
+              <a class="nx-link nx-link--quiet" href="#">Весь журнал <svg class="nx-ic nx-ic--12"><use href="#i-chevron-right" /></svg></a>
+            </div>
+          </div>
+          <div class="ops-list">
+            <div class="op-row">
+              <span class="op-ic"><svg class="nx-ic nx-ic--14"><use href="#i-arrow-up" /></svg></span>
+              <span class="op-main">
+                <span class="op-title">Продажа LINK</span>
+                <span class="op-sub">20 дек · 11:18 · Основной кошелёк</span>
+              </span>
+              <span class="op-amount">−40 LINK</span>
+            </div>
+            <div class="op-row">
+              <span class="op-ic"><svg class="nx-ic nx-ic--14"><use href="#i-arrow-up" /></svg></span>
+              <span class="op-main">
+                <span class="op-title">Продажа BTC</span>
+                <span class="op-sub">20 дек · 10:05 · Основной кошелёк</span>
+              </span>
+              <span class="op-amount">−0,015 BTC</span>
+            </div>
+            <div class="op-row">
+              <span class="op-ic"><svg class="nx-ic nx-ic--14"><use href="#i-arrow-down" /></svg></span>
+              <span class="op-main">
+                <span class="op-title">Покупка BTC</span>
+                <span class="op-sub">2 дек · 09:14 · Основной кошелёк</span>
+              </span>
+              <span class="op-amount">+0,035 BTC</span>
+            </div>
+            <div class="op-row">
+              <span class="op-ic"><svg class="nx-ic nx-ic--14"><use href="#i-swap" /></svg></span>
+              <span class="op-main">
+                <span class="op-title">Обмен ETH → USDT</span>
+                <span class="op-sub">1 дек · 18:40 · Основной кошелёк</span>
+              </span>
+              <span class="op-amount">0,50 ETH → 1 640,00 USDT</span>
+            </div>
+            <div class="op-row">
+              <span class="op-ic"><svg class="nx-ic nx-ic--14"><use href="#i-download" /></svg></span>
+              <span class="op-main">
+                <span class="op-title">Пополнение</span>
+                <span class="op-sub">28 ноя · 10:05 · Основной кошелёк</span>
+              </span>
+              <span class="op-amount">+2 000,00 USDT</span>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <script>
+      function drawSpark(svg) {
+        const values = (svg.dataset.spark || '')
+          .split(',')
+          .map(Number)
+          .filter((n) => Number.isFinite(n));
+        if (values.length < 2) return;
+        const w = 64;
+        const h = 20;
+        const min = Math.min(...values);
+        const max = Math.max(...values);
+        const span = max - min || 1;
+        const pts = values.map((v, i) => {
+          const x = (i / (values.length - 1)) * w;
+          const y = 2 + (1 - (v - min) / span) * (h - 4);
+          return [Number(x.toFixed(2)), Number(y.toFixed(2))];
+        });
+        const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0]} ${p[1]}`).join(' ');
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', d);
+        svg.appendChild(path);
+      }
+      document.querySelectorAll('svg[data-spark]').forEach(drawSpark);
+
+      const positionsMeta = document.getElementById('positions-meta');
+      const rows = Array.from(document.querySelectorAll('tr.position-row'));
+      const empty = document.querySelector('.positions-empty');
+      const fmt = (n) => new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+      const plural = (n) => (n % 10 === 1 && n % 100 !== 11 ? 'позиция' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'позиции' : 'позиций');
+
+      document.querySelectorAll('.nx-chip[data-filter]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          document.querySelectorAll('.nx-chip[data-filter]').forEach((c) => {
+            c.classList.toggle('is-active', c === chip);
+            c.setAttribute('aria-selected', c === chip ? 'true' : 'false');
+          });
+          const filter = chip.dataset.filter;
+          let count = 0;
+          let total = 0;
+          rows.forEach((row) => {
+            const show = filter === 'all' || row.dataset.pl === filter;
+            row.hidden = !show;
+            if (show) {
+              count += 1;
+              total += Number(row.dataset.value || 0);
+            }
+            if (!show) {
+              const orders = document.querySelector(`.orders-row[data-orders="${row.querySelector('[data-expand]')?.dataset.expand || ''}"]`);
+              if (orders) orders.hidden = true;
+              const btn = row.querySelector('[data-expand]');
+              if (btn) btn.setAttribute('aria-expanded', 'false');
+            }
+          });
+          empty.hidden = count > 0;
+          positionsMeta.textContent = `${count} ${plural(count)} · ${fmt(total)} $`;
+        });
+      });
+
+      document.querySelectorAll('[data-expand]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const symbol = btn.dataset.expand;
+          const orders = document.querySelector(`.orders-row[data-orders="${symbol}"]`);
+          if (!orders) return;
+          const next = orders.hidden;
+          orders.hidden = !next;
+          btn.setAttribute('aria-expanded', next ? 'true' : 'false');
+        });
+      });
+    </script>
+  </body>
+</html>

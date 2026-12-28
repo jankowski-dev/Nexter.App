@@ -3,7 +3,7 @@
 > Сгенерировано `pnpm docs:index` из файлов репозитория. Не редактировать вручную.
 > Курируемый путеводитель — `docs/INDEX.md`; правила — `AGENTS.md`.
 
-Всего документов: 549.
+Всего документов: 553.
 
 ## 00 — Entry & rules
 
@@ -85,6 +85,7 @@
 | [`docs/state/handoffs/2026-12-27-T-033.md`](state/handoffs/2026-12-27-T-033.md) | Handoff — T-033 Signal-only тесты и guard | — | — |
 | [`docs/state/handoffs/2026-12-27-T-034.md`](state/handoffs/2026-12-27-T-034.md) | Handoff — T-034 Финальная проверка, документация и релиз Signal-only | — | — |
 | [`docs/state/handoffs/2026-12-27-T-035.md`](state/handoffs/2026-12-27-T-035.md) | Handoff — T-035 Фундамент платформы переключаемых дизайнов (ADR 0117) | — | — |
+| [`docs/state/handoffs/2026-12-28-T-036.md`](state/handoffs/2026-12-28-T-036.md) | Handoff — T-036 UI kit Cobalt и 2 варианта Trading → Overview | — | — |
 | [`docs/state/handoffs/README.md`](state/handoffs/README.md) | Handoff-отчёты | — | — |
 | [`docs/state/tasks/README.md`](state/tasks/README.md) | Task-карточки команды | — | — |
 | [`docs/state/tasks/T-001-team-docs-bootstrap.md`](state/tasks/T-001-team-docs-bootstrap.md) | T-001 — Перестройка документации и Team OS (agents/, docs/, проверки) | — | — |
@@ -122,6 +123,7 @@
 | [`docs/state/tasks/T-033-signal-only-tests-guard.md`](state/tasks/T-033-signal-only-tests-guard.md) | T-033 — Переписать unit/e2e тесты под Signal-only и добавить guard | — | — |
 | [`docs/state/tasks/T-034-signal-only-release.md`](state/tasks/T-034-signal-only-release.md) | T-034 — Финальная проверка, документация и релиз Signal-only | — | — |
 | [`docs/state/tasks/T-035-design-platform-foundation.md`](state/tasks/T-035-design-platform-foundation.md) | T-035 — Фундамент платформы переключаемых дизайнов (ADR 0117) | — | — |
+| [`docs/state/tasks/T-036-design-cobalt-ui-kit-trading-variants.md`](state/tasks/T-036-design-cobalt-ui-kit-trading-variants.md) | T-036 — UI kit Cobalt и 2 варианта Trading → Overview (прототипы) | — | — |
 
 ## 02 — Journal
 
@@ -346,6 +348,7 @@
 | [`docs/archive/context-2026-12-26/runbook.md`](archive/context-2026-12-26/runbook.md) | Runbook — commands, tests, backups, deploy, rollback | archived | — |
 | [`docs/archive/context-2026-12-26/ui-kit-rules.md`](archive/context-2026-12-26/ui-kit-rules.md) | UI Kit rules (non-negotiable for design changes) | archived | — |
 | [`docs/archive/decisions.md`](archive/decisions.md) | Decision Log | archived | — |
+| [`docs/archive/design/cobalt-v4/README.md`](archive/design/cobalt-v4/README.md) | Nexter — Cobalt design direction (UI v4 exploration) | archived | — |
 | [`docs/archive/legacy/adr/0001-modular-monolith.md`](archive/legacy/adr/0001-modular-monolith.md) | ADR 0001 — Modular monolith | archived | — |
 | [`docs/archive/legacy/adr/0002-stack.md`](archive/legacy/adr/0002-stack.md) | ADR 0002 — Foundation stack | archived | — |
 | [`docs/archive/legacy/adr/0003-non-custodial-swaps.md`](archive/legacy/adr/0003-non-custodial-swaps.md) | ADR 0003 — Non-custodial swaps | archived | — |
@@ -603,3 +606,4 @@
 | [`docs/archive/work/plans/2026-12-27-design-platform.md`](archive/work/plans/2026-12-27-design-platform.md) | Design Platform Foundation — Implementation Plan | archived | — |
 | [`docs/archive/work/plans/2026-12-27-signal-only-cleanup.md`](archive/work/plans/2026-12-27-signal-only-cleanup.md) | План: Signal-only — полная чистка Studio, legacy-дизайнов и UI 2.0 | done | 2026-12-27 |
 | [`docs/archive/work/specs/2026-12-27-design-platform-design.md`](archive/work/specs/2026-12-27-design-platform-design.md) | Платформа переключаемых дизайнов — design | in_progress | 2026-12-27 |
+| [`docs/archive/work/specs/2026-12-28-design-cobalt-ui-kit-trading-overview-design.md`](archive/work/specs/2026-12-28-design-cobalt-ui-kit-trading-overview-design.md) | Новый дизайн Cobalt: UI kit и 2 варианта Trading → Overview — design | archived | 2026-12-28 |
