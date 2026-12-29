@@ -8,9 +8,9 @@ React 19 + Vite + TanStack Router/Query + Tailwind CSS 4 SPA. Данные — �
 src/main.tsx               вход
 src/app/router.tsx          все маршруты TanStack Router + auth guard (appLayoutRoute -> /api/v1/auth/me); Health — lazy chunk
 src/app/root-layout.tsx     app shell: рендерит Shell активного дизайна (по умолчанию SignalShell), data-page-scope по маршруту
-src/app/navigation.ts       первичная навигация: Dashboard, Trading, Finance, Workspace, Здоровье (если HEALTH_ENABLED), Settings
+src/app/navigation.ts       первичная навигация: Dashboard, Trading, Finance, Tasks, Notes, Secrets, Files, Здоровье (если HEALTH_ENABLED), Settings (9/8 пунктов)
 src/designs/                дизайн-платформа: contract/screens/registry/preferences/provider/bootstrap, встроенный пакет signal/, ui/DesignPicker, dev-галерея
-src/features/               23 feature-каталога (9 routed + 13 nested-used; health — lazy)
+src/features/               23 feature-каталога (12 routed + 11 nested-used; health — lazy)
 src/components/             общие компоненты, ui-примитивы (components/ui/*), charts
 src/lib/api/                API-клиент: core.ts (fetch/CSRF/ошибки/Zod, 161) + 18 доменных модулей + index.ts + boundaries.test.ts
 src/lib/                    утилиты (форматирование, темы, ui-preferences, strategy-params, auth-events и т.п.)
@@ -26,12 +26,12 @@ src/styles.css / signal-shared.css / signal.css / signal-mock.css / <feature>.cs
 `watchlist`, `workspace`; orphan `reports/reports-page.tsx` и `components/robots-tab.tsx` удалены в чистке Signal-only
 (crypto-статистика использует `/reports` через API-клиент).
 
-Текущая IA: 6 пунктов навигации — `/dashboard`, `/trading/*` (`Обзор`, `Токены`, `Ордера`, `Журнал`, `Статистика`, `Роботы`, `Песочница`), `/finance/*` (`Обзор`, `Журнал`, `Счета` [внутри `Счета / Категории`], `Статистика`), `/workspace/*` (`Задачи`, `Заметки`, `Секреты`, `Файлы`), `/health/*` (`Питание`, `Тренировки`, `Привычки`, `Статистика`, только при `__NEXTER_HEALTH_ENABLED__ === true`), `/settings/*`. Легаси-редиректы: `/trading/operations` → `/trading/journal`, `/swap` → `/trading`, `/finance/operations` → `/finance/journal`, `/finance/categories` → `/finance/accounts?section=categories`, `/finance/statistics?view=crypto` → `/trading/statistics`. Старые `/portfolio#...`-вкладки — история.
+Текущая IA (T-039 `in_review`, НЕ задеплоено; в production T-038 `b11be3b` — прежний Workspace `/workspace/*`): **9 пунктов навигации** (8 без Health) — `/dashboard`, `/trading/*` (`Обзор`, `Токены`, `Ордера`, `Журнал`, `Статистика`, `Роботы`, `Песочница`), `/finance/*` (`Обзор`, `Журнал`, `Счета` [внутри `Счета / Категории`], `Статистика`), `/tasks` (`Задачи`), `/notes` (`Заметки`), `/secrets` (`Секреты`), `/files` (`Файлы`), `/health/*` (`Питание`, `Тренировки`, `Привычки`, `Статистика`, только при `__NEXTER_HEALTH_ENABLED__ === true`), `/settings/*`. Workspace и его панель вкладок удалены; старые `/workspace*` без маршрутов/редиректов → существующий `RouteNotFound` («Страница не найдена», 404). Иконки `NavIcon`: `dashboard`, `trading`, `wallet` (Finance), `tasks`, `notes`, `vault` (Secrets), `files` (папка), `heart` (Здоровье), `settings`; `workspace` удалена. Легаси-редиректы: `/trading/operations` → `/trading/journal`, `/swap` → `/trading`, `/finance/operations` → `/finance/journal`, `/finance/categories` → `/finance/accounts?section=categories`, `/finance/statistics?view=crypto` → `/trading/statistics`. Старые `/portfolio#...`-вкладки — история.
 
 ## Темы, Signal и UI Kit (ADR 0116)
 
 - Темы: только `Signal` (default, светлая) и `Signal Dark`. Studio, UI 2.0 и классические Light/Dark/Financial удалены; stored-значения `light/financial/studio → signal`, `dark → signal-dark` мигрируют в `public/theme.js` и `lib/ui-preferences.ts` до отрисовки; ключ `nexter-ui-version` удаляется. `/ui-config.js` и `/theme.js` — `no-store`; `/ui-config.js` отдаёт только `__NEXTER_HEALTH_ENABLED__`.
-- DOM всегда `data-design="signal"` и `data-theme="light|dark"`; `data-page-scope` выставляется по маршруту (`resolvePageScope` в `lib/ui-preferences.ts`): `settings-workspace` — `/settings*`, `/workspace*`, `/health*`; `trading-finance` — `/trading*`, `/dashboard`, `/import`, `/finance*`; auth/lock-экраны вне scope. Signal-предпочтения (плотность/акцент/тикер/live/motion/reset) применяются до отрисовки.
+- DOM всегда `data-design="signal"` и `data-theme="light|dark"`; `data-page-scope` выставляется по маршруту (`resolvePageScope` в `lib/ui-preferences.ts`): `settings-workspace` — `/settings*`, `/tasks`, `/notes`, `/secrets`, `/files`, `/health*` (T-039 `in_review`; в production T-038 — `/workspace*`); `trading-finance` — `/trading*`, `/dashboard`, `/import`, `/finance*`; auth/lock-экраны вне scope. Список путей продублирован в pre-paint `public/theme.js` — менять синхронно. Signal-предпочтения (плотность/акцент/тикер/live/motion/reset) применяются до отрисовки.
 - Слои CSS: `styles.css` (Tailwind/шрифты/база + auth/ом-модалка/статистика), `signal-shared.css` (общие Signal-токены и примитивы), `signal.css` (тема/оболочка Signal), `signal-mock.css` (mock-слой страниц), `signal-preferences.css`, feature-CSS аддитивно (`finance.css`, `health.css`, `sandbox-v2.css`, `signal-order-modal.css` и т.д.). Не возвращай удалённые темы/UI 2.0 и не плоди per-theme CSS; guard `scripts/lint/signal-only-guard.mjs` запрещает токены Studio/UI 2.0 в активном коде.
 - **UI Kit rules (обязательно для любого дизайн-изменения):** сначала переиспользуй общие примитивы `src/components/ui/*` (`Switch`, `Button`, `Input`, `Textarea`, `Select`, `DatePicker`, `SegmentedControl`, `Tabs`, `FilterTabs`, `Badge`, `Card`, `Drawer`, `ConfirmDialog`, `StatusNotice`, `TokenIcon`, `PageHeader` и др.) и семантические токены `--nx-*` (primary/positive/danger/warning/surface/…); никаких самодельных клонов контролов, произвольных hex/rgba и произвольных размеров; не переопределяй стили точечными хаками — расширяй примитив/общее правило. Историческая справка (2026-12-19/20) — `docs/archive/context-2026-12-26/ui-kit-rules.md` (HISTORICAL, not current); active-правила — `AGENTS.md` и этот файл.
 
@@ -57,6 +57,7 @@ src/styles.css / signal-shared.css / signal.css / signal-mock.css / <feature>.cs
 - Доступность: семантические элементы, подписи, фокус, клавиатурная навигация, контраст; Playwright опирается на роли/лейблы/testid — сохраняй их.
 - Sandbox V2: `/trading/sandbox` рендерит только `features/sandbox/sandbox-v2-page.tsx` (`sandbox-v2.css`); legacy `SandboxPage`/`Стратегии` + `Прогон` удалены.
 - Health: `features/health/health-page.tsx` (lazy); при выключенном флаге — disabled-экран, навигация скрыта; `today`/`timezone` брать из `GET /api/v1/health/status`, не из браузерных часов; Health-роуты в scope `settings-workspace`.
+- Tasks/Notes/Secrets/Files (T-039 `in_review`): самостоятельные страницы `/tasks` (`TasksPage`), `/notes` (`NotesPage`), `/secrets` (`VaultPage`), `/files` (`FilesPage`) — без props, каждая со своим `useState` поиска; h1 через `WorkspaceHeader title`, `WorkspaceToolbar` принимает только `action` (без `sectionTabs`); общей панели вкладок/счётчиков `ws-counts` нет. `WorkspacePage`/`workspace-tabs*` удалены; `features/workspace/*` — только общие примитивы (`WorkspaceHeader`, `WorkspaceMenu`, `WorkspaceToolbar`, signal-icons/overlays/utils).
 
 ## Тесты и проверки
 
@@ -68,7 +69,7 @@ npx pnpm@10.20.0 design:check
 npx pnpm@10.20.0 design:new <slug>
 ```
 
-- Unit/компонентные тесты — `*.test.ts(x)` рядом с кодом (Vitest); e2e-сценарии — `apps/e2e` (29 спеков/43 теста). Playwright раздаёт собранный `apps/web/dist` — пересобирай web после правок web/CSS.
+- Unit/компонентные тесты — `*.test.ts(x)` рядом с кодом (Vitest); e2e-сценарии — `apps/e2e` (30 спеков/44 теста). Playwright раздаёт собранный `apps/web/dist` — пересобирай web после правок web/CSS.
 - Для визуальных изменений проверяй ключевые состояния на десктопе и узком viewport (скриншоты — Signal Light/Signal Dark).
 - После merge 2026-12-27 полный прогон на ветке — requires verification; не ослабляй acceptance-тесты ради прохождения.
 
@@ -84,5 +85,5 @@ npx pnpm@10.20.0 design:new <slug>
 - `components/` и `lib/` не импортируют `features/*` (исключение `components/robots-tab.tsx` удалено вместе с orphan-обёрткой). Новую композицию размещай в `app/router.tsx`/`app/*` или передавай страницы через props.
 - `app/**` — корень композиции: импорт фич разрешён.
 - Импорт удалённых/запрещённых модулей/путей (`ai-trading`, `trading-bots/backtest`, `bot-backtest`, `backtest-panel`/`backtest-chart`) — ошибка lint (ADR 0090/0098).
-- Файлы >600 строк — предупреждение `max-lines`; существующие крупные файлы зафиксированы в `FILE_SIZE_BASELINE` (42 записи; не расти; при превышении — разбивать). После возврата upstream-монолитов `token-trade-drawer.tsx` (3907) и `testing-page.tsx` (1114) возможны `max-lines` warning'и; не поднимать baseline молча — переразбить/обновить отдельной задачей.
-- Проверка: `npx pnpm@10.20.0 lint` (запускает `eslint .` и self-test `scripts/lint/boundaries-selftest.mjs`, 20 проверок; baseline `51/11/1/42`). Описание — `docs/reference/ARCHITECTURE.md` §14.
+- Файлы >600 строк — предупреждение `max-lines`; существующие крупные файлы зафиксированы в `FILE_SIZE_BASELINE` (69 записей; не расти; при превышении — разбивать). После возврата upstream-монолитов `token-trade-drawer.tsx` (3907) и `testing-page.tsx` (1114) возможны `max-lines` warning'и; не поднимать baseline молча — переразбить/обновить отдельной задачей.
+- Проверка: `npx pnpm@10.20.0 lint` (запускает `eslint .` и self-test `scripts/lint/boundaries-selftest.mjs`, 20 проверок; baseline `90/14/1/69`, в T-039 `in_review` `FEATURE_CROSS_IMPORT_BASELINE` 94→90). Описание — `docs/reference/ARCHITECTURE.md` §14.

@@ -2,7 +2,7 @@
 type: runbook
 status: current
 owner: platform-security
-lastVerified: 2026-12-27
+lastVerified: 2026-12-29
 sources:
   - docs/archive/legacy/runbooks/railway.md
 verifyWith:
@@ -43,7 +43,7 @@ verifyWith:
    - `GET /ui-config.js` и `/theme.js` → 200 `Cache-Control: no-store`; `/ui-config.js` содержит только `__NEXTER_HEALTH_ENABLED__`
      (`HEALTH_ENABLED=false` → data-API 404 `HEALTH_DISABLED`), `/theme.js` — Signal/Signal Dark pre-paint;
    - `/login` содержит актуальные `assets/index-*.js|css`; ассеты отдаются 200 `immutable`;
-   - deep links (`/login`, `/dashboard`, `/trading`, `/trading/tokens`, `/trading/orders`, `/trading/journal`, `/trading/statistics`, `/trading/robots`, `/trading/sandbox`, `/import`, `/finance`, `/workspace/tasks`, `/settings/interface`, `/health/nutrition`) → 200 SPA;
+   - deep links (`/login`, `/dashboard`, `/trading`, `/trading/tokens`, `/trading/orders`, `/trading/journal`, `/trading/statistics`, `/trading/robots`, `/trading/sandbox`, `/import`, `/finance`, `/tasks`, `/settings/interface`, `/health/nutrition`) → 200 SPA;
    - неавторизованные `/api/v1/settings`, `/api/v1/dashboard/summary` (и др. приватные) → 401;
    - при миграциях — подтвердить число применённых миграций/новые объекты и гранты `nexter_app`.
 6. Записать deployment id, commit, bundle/хэши, backup evidence, проверки и rollback target в `docs/journal/2026-12.md` и `docs/state/CURRENT.md`.

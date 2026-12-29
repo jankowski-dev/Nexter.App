@@ -3,7 +3,7 @@
 > Сгенерировано `pnpm docs:index` из файлов репозитория. Не редактировать вручную.
 > Курируемый путеводитель — `docs/INDEX.md`; правила — `AGENTS.md`.
 
-Всего документов: 560.
+Всего документов: 565.
 
 ## 00 — Entry & rules
 
@@ -89,6 +89,8 @@
 | [`docs/state/handoffs/2026-12-29-T-037.md`](state/handoffs/2026-12-29-T-037.md) | Handoff — T-037 Signal Lab: редактируемая копия Signal | — | — |
 | [`docs/state/handoffs/2026-12-29-T-038-review.md`](state/handoffs/2026-12-29-T-038-review.md) | Review — T-038 Signal Lab: узкий тёмный сайдбар (icon-rail) | — | — |
 | [`docs/state/handoffs/2026-12-29-T-038.md`](state/handoffs/2026-12-29-T-038.md) | Handoff — T-038 Signal Lab: узкий тёмный сайдбар (icon-rail) | — | — |
+| [`docs/state/handoffs/2026-12-29-T-039-review.md`](state/handoffs/2026-12-29-T-039-review.md) | Review — T-039 Workspace → 4 самостоятельных раздела (Tasks, Notes, Secrets, Files) | — | — |
+| [`docs/state/handoffs/2026-12-29-T-039.md`](state/handoffs/2026-12-29-T-039.md) | Handoff — T-039 Workspace → 4 самостоятельных раздела: Tasks, Notes, Secrets, Files | — | — |
 | [`docs/state/handoffs/README.md`](state/handoffs/README.md) | Handoff-отчёты | — | — |
 | [`docs/state/tasks/README.md`](state/tasks/README.md) | Task-карточки команды | — | — |
 | [`docs/state/tasks/T-001-team-docs-bootstrap.md`](state/tasks/T-001-team-docs-bootstrap.md) | T-001 — Перестройка документации и Team OS (agents/, docs/, проверки) | — | — |
@@ -129,6 +131,7 @@
 | [`docs/state/tasks/T-036-design-cobalt-ui-kit-trading-variants.md`](state/tasks/T-036-design-cobalt-ui-kit-trading-variants.md) | T-036 — UI kit Cobalt и 2 варианта Trading → Overview (прототипы) | — | — |
 | [`docs/state/tasks/T-037-signal-lab-editable-copy.md`](state/tasks/T-037-signal-lab-editable-copy.md) | T-037 — Signal Lab: отдельный пакет дизайна с копией Signal | — | — |
 | [`docs/state/tasks/T-038-signal-lab-sidebar-rail.md`](state/tasks/T-038-signal-lab-sidebar-rail.md) | T-038 — Signal Lab: узкий тёмный сайдбар (icon-rail) | — | — |
+| [`docs/state/tasks/T-039-workspace-split-sections.md`](state/tasks/T-039-workspace-split-sections.md) | T-039 — Workspace → 4 самостоятельных раздела: Tasks, Notes, Secrets, Files | — | — |
 
 ## 02 — Journal
 
@@ -332,9 +335,11 @@
 
 | Документ | Заголовок | Статус | Дата |
 |---|---|---|---|
+| [`docs/work/plans/2026-12-29-workspace-split-sections.md`](work/plans/2026-12-29-workspace-split-sections.md) | Workspace → 4 самостоятельных раздела (Tasks, Notes, Secrets, Files) — implementation plan | in_review | 2026-12-29 |
 | [`docs/work/plans/README.md`](work/plans/README.md) | Планы реализации в работе — `docs/work/plans/` | — | — |
 | [`docs/work/specs/2026-12-29-signal-lab-editable-copy-design.md`](work/specs/2026-12-29-signal-lab-editable-copy-design.md) | Signal Lab — редактируемая копия Signal в отдельном пакете дизайна | deployed | 2026-12-29 |
 | [`docs/work/specs/2026-12-29-signal-lab-rail-sidebar.md`](work/specs/2026-12-29-signal-lab-rail-sidebar.md) | Signal Lab — сайдбар: узкий тёмный icon-rail из прототипа Cobalt Ledger | deployed | 2026-12-29 |
+| [`docs/work/specs/2026-12-29-workspace-split-sections-design.md`](work/specs/2026-12-29-workspace-split-sections-design.md) | Workspace → 4 самостоятельных раздела: Tasks, Notes, Secrets, Files | in_review | 2026-12-29 |
 | [`docs/work/specs/README.md`](work/specs/README.md) | Спецификации в работе — `docs/work/specs/` | — | — |
 
 ## 09 — Archive / historical

@@ -2,7 +2,7 @@
 type: reference
 status: current
 owner: platform-security
-lastVerified: 2026-12-27
+lastVerified: 2026-12-29
 sources:
   - docs/archive/legacy/project/security.md
   - docs/archive/context-2026-12-26/known-issues.md
@@ -69,7 +69,7 @@ ADR 0112: build Kyber идёт с `enableGasEstimation: false`; проверки
 
 - Markdown рендерится безопасно: HTML не рендерится; ссылки только http/https; `javascript:`/`data:` отклоняются.
 - Вложения проверяются по MIME/размеру (data URL), имя файла не является доверенным.
-- Файлы Workspace хранятся в Postgres data URL (10 МБ/файл) — учитывать рост БД; шифрование не применяется.
+- Файлы раздела «Файлы» (`/files`; ранее Workspace) хранятся в Postgres data URL (10 МБ/файл) — учитывать рост БД; шифрование не применяется.
 - Personal preferences (скрытие позиций Overview `trade_groups.hidden_at`, `finance_accounts.include_in_capital`) —
   presentation-only, не меняют ledger/статистику; мутации аудируются (ADR 0113).
 - Health (ADR 0114): данные owner-scoped, strict audit (`health.*`); `audit_log` хранит Health-метрики в `before`/`after`

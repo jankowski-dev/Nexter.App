@@ -2,7 +2,7 @@
 type: runbook
 status: current
 owner: platform-security
-lastVerified: 2026-12-26
+lastVerified: 2026-12-29
 sources:
   - docs/archive/legacy/runbooks/clean-cutover.md
 verifyWith:
@@ -76,7 +76,7 @@ verifyWith:
 ## 7. Verify application
 
 - `/health`, `/ready` 200 (`database: "ok"`); dashboard показывает ожидаемые cash/positions/equity и пустой месячный P&L.
-- Проверить Dashboard, Trading (Обзор/Токены/Ордера/Журнал/Роботы/Песочница), Finance, Workspace, Settings
+- Проверить Dashboard, Trading (Обзор/Токены/Ордера/Журнал/Роботы/Песочница), Finance, Tasks/Notes/Secrets/Files, Settings
   без ошибок консоли.
 - Проверить тестовый quote (без исполнения) и состояние kill switch.
 - Зафиксировать итог в `docs/journal/YYYY-MM.md` и `docs/state/CURRENT.md`.

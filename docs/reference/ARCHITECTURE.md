@@ -2,7 +2,7 @@
 type: reference
 status: current
 owner: analyst-architect
-lastVerified: 2026-12-27
+lastVerified: 2026-12-29
 sources:
   - docs/archive/legacy/project/architecture.md
   - docs/archive/context-2026-12-26/architecture.md
@@ -98,11 +98,11 @@ RPC/индексер используется для балансов, квит�
   модулей (`accounting`, `audit`, `auth`, `bots`, `dashboard`, `files`, `finance`, `habits`, `imports`,
   `market`, `notes`, `notifications`, `pending-orders`, `settings`, `swap`, `tasks`, `vault`, `watchlist`)
   - `index.ts` (публичный вход; прежние импорты `@/lib/api`) + `boundaries.test.ts`.
-- **Web-фичи (`apps/web/src/features/`):** 23 каталога (9 routed: `auth`, `dashboard`, `finance`, `health`,
-  `import`, `settings`, `trades`, `trading`, `workspace`; 13 nested-used: `files`, `journal`, `notes`,
-  `notifications`, `operations`, `orders`, `portfolio`, `sandbox`, `statistics`, `tasks`, `testing`,
-  `trade`, `vault`, `watchlist`). `reports/reports-page.tsx` и `components/robots-tab.tsx` удалены как
-  orphan в чистке Signal-only (ADR 0116). `health` грузится lazy.
+- **Web-фичи (`apps/web/src/features/`):** 23 каталога (12 routed: `auth`, `dashboard`, `files`, `finance`,
+  `health`, `import`, `notes`, `settings`, `tasks`, `trades`, `trading`, `vault`; 11 nested-used: `journal`,
+  `notifications`, `operations`, `orders`, `portfolio`, `sandbox`, `statistics`, `testing`, `trade`,
+  `watchlist`, `workspace` — общие примитивы Workspace после T-039 `in_review`). `reports/reports-page.tsx`
+  и `components/robots-tab.tsx` удалены как orphan в чистке Signal-only (ADR 0116). `health` грузится lazy.
   - Сохранено: `import/import-page.tsx` + `import/import-page/*`, `lib/api/*`, `lib/strategy-params.ts`.
   - `trade/token-trade-drawer.tsx` и `testing/testing-page.tsx` — монолиты (разбиение отложено), их
     размеры в `FILE_SIZE_BASELINE` не превышены после чистки.
@@ -116,8 +116,10 @@ RPC/индексер используется для балансов, квит�
   legacy-значения `nexter-theme` мигрируют в `public/theme.js`/`lib/ui-preferences.ts` до отрисовки, ключ
   `nexter-ui-version` удаляется. `/ui-config.js` и `/theme.js` — `Cache-Control: no-store`; `/ui-config.js`
   отдаёт только `__NEXTER_HEALTH_ENABLED__`.
-- **Scope (`resolvePageScope` в `lib/ui-preferences.ts`):** `settings-workspace` — `/settings*`, `/workspace*`,
-  `/health*`; `trading-finance` — `/trading*`, `/dashboard`, `/import`, `/finance*`; auth/lock-экраны вне scope.
+- **Scope (`resolvePageScope` в `lib/ui-preferences.ts`):** `settings-workspace` — `/settings*`, `/tasks`,
+  `/notes`, `/secrets`, `/files`, `/health*` (T-039 `in_review`; в production T-038 — `/workspace*`; список
+  продублирован в pre-paint `public/theme.js` и должен совпадать); `trading-finance` — `/trading*`, `/dashboard`,
+  `/import`, `/finance*`; auth/lock-экраны вне scope.
   CSS-слои: `styles.css` (Tailwind/шрифты/база + auth/ом-модалка/статистика), `signal-shared.css` (общие
   Signal-токены/примитивы), `signal.css` (тема/оболочка Signal), `signal-mock.css` (mock-слой страниц),
   `signal-preferences.css`, feature-CSS аддитивно. Общие примитивы — `components/ui/*`, токены — `--nx-*`;
@@ -233,7 +235,7 @@ QUOTED → BUILT → [APPROVAL_REQUIRED] → READY → AWAITING_SIGNATURE
   (404 `HEALTH_DISABLED`). Статистика (`/health/statistics`) считается on-demand из реальных записей.
 - `vault`: E2E-шифрование в браузере (PBKDF2-SHA-256 600k → AES-256-GCM); сервер хранит salt, iterations,
   wrapped key, IV и ciphertext, расшифровать не может. Мастер-пароль не сохраняется и не восстанавливается.
-- `files`: общее хранилище Workspace в Postgres (data URL, до 10 МБ/файл), owner-scoped, `source_kind`/`source_id`.
+- `files`: хранилище раздела «Файлы» (`/files`; ранее Workspace) в Postgres (data URL, до 10 МБ/файл), owner-scoped, `source_kind`/`source_id`.
 
 ## 10. Бумажные торговые роботы
 
@@ -271,13 +273,14 @@ pending-orders/protection, bot runner, capital alerts, portfolio snapshots, sand
 
 Правила заданы в `eslint.config.mjs`; `pnpm lint` запускает `eslint .` и self-test правил
 `scripts/lint/boundaries-selftest.mjs` (20 проверок). Нарушение границ — ошибка lint, превышение размера — предупреждение.
-Baseline-списки — замороженные снапшоты с обязательным тикетом в каждой записи; их размеры (94/14/1/69)
+Baseline-списки — замороженные снапшоты с обязательным тикетом в каждой записи; их размеры (90/14/1/69)
 проверяет self-test, поэтому расширение baseline — только осознанным изменением с ревью `platform-security`/Lead.
 `pnpm lint` также запускает `scripts/lint/signal-only-guard.mjs` (запрет возврата Studio/UI 2.0-токенов).
 
 - **Web-фичи (`apps/web/src/features/*`)**: фича не импортирует внутренности другой фичи (ни `@/features/...`,
-  ни относительными путями); общий код — `components/`, `lib/`, `@nexter/contracts`. Существующие 94
-  кросс-фичевых ребра — в `FEATURE_CROSS_IMPORT_BASELINE`; новые ребра запрещены. Общий слой
+  ни относительными путями); общий код — `components/`, `lib/`, `@nexter/contracts`. Существующие 90
+  кросс-фичевых рёбер — в `FEATURE_CROSS_IMPORT_BASELINE` (T-039 `in_review`: 94→90, −4 ребра удалённого
+  `workspace-page.tsx`); новые ребра запрещены. Общий слой
   `components/`/`lib/` не импортирует `features/*`; единственное исключение — `lib/app-lock.tsx` →
   `features/auth/form-helpers` (T-027). `app/**` — корень композиции, ему импорт фич разрешён.
 - **API-модули (`apps/api/src/modules/<module>/**`)**: междоменные импорты — только через публичную

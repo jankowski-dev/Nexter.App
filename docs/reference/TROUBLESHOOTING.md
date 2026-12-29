@@ -137,7 +137,7 @@ verifyWith:
   и отсутствие legacy-атрибутов.
 - Health-роуты `/health/*` грузятся lazy-chunk'ом; если UI пуст — проверить `__NEXTER_HEALTH_ENABLED__` из `/ui-config.js`.
 - DB-тесты пропускаются без `NEXTER_TEST_DB=1` + локальный/CI Postgres (имя БД содержит `test`); CI — авторитет.
-- E2E: 29 спеков / 43 Playwright-теста в `apps/e2e/tests`; Playwright раздаёт `apps/web/dist` — после правок web/CSS
+- E2E: 30 спеков / 44 Playwright-теста в `apps/e2e/tests`; Playwright раздаёт `apps/web/dist` — после правок web/CSS
   пересобери `@nexter/web`; CI использует `PLAYWRIGHT_CHANNEL=chrome`. `signal-settings-workspace.spec.ts` может флейкать в общем
   прогоне — запускать отдельно.
 - Pre-existing (upstream, проверить на merged): полный `swap.e2e.spec.ts` может падать на `links a swap to selected close groups`

@@ -2,7 +2,7 @@
 type: reference
 status: current
 owner: backend-engineer
-lastVerified: 2026-12-27
+lastVerified: 2026-12-29
 sources:
   - docs/archive/legacy/project/data-model.md
   - docs/archive/context-2026-12-26/architecture.md
@@ -134,7 +134,7 @@ source `nbrb`/`manual`), `finance_imports`/`finance_import_rows`, `finance_dashb
 - `habits` — name, startedOn, archivedAt; с `0067` (ADR 0114) — `icon` (default `walk`, CHECK 1–40),
   `color` (`mint|ice|lavender|rose|amber|cobalt`), `schedule_mode` (`daily|weekdays`), `schedule_days` (`text[]`),
   `note`; soft-archive (`archived_at`), hard delete приложению недоступен.
-- `files` — общее хранилище Workspace: data URL, до 10 МБ, source_kind/source_id, owner-scoped.
+- `files` — хранилище раздела «Файлы» (`/files`; ранее Workspace): data URL, до 10 МБ, source_kind/source_id, owner-scoped.
 - `vault_configs` / `vault_items` — параметры KDF и шифртекст; сервер не может расшифровать.
 
 ### 8.1 Health («Здоровье», ADR 0114, миграция `0067`)

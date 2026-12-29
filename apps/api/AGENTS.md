@@ -54,5 +54,5 @@ npx pnpm@10.20.0 lint
 - Импорт внутренних файлов другого модуля (`swap-allowlists`, `token-registry`, `report-period`, `*.client`, `auth.constants` и т.п.) — ошибка lint; существующие 11 рёбер — baseline `API_INTERNAL_CROSS_IMPORT_BASELINE` в `eslint.config.mjs` (новые запрещены). Общий код — `apps/api/src/shared/`; контракты — `@nexter/contracts`.
 - `packages/sandbox-core` изолирован: не импортирует `apps/*`, AI, `trading-bots` (правило lint + `sandbox-isolation.spec.ts`).
 - Импорт удалённых/запрещённых модулей (`ai-trading`, `trading-bots/backtest`, `bot-backtest`, legacy `backtest-panel`/`backtest-chart`) — ошибка lint (ADR 0090/0098).
-- Файлы >600 строк — предупреждение `max-lines`; существующие крупные файлы зафиксированы в `FILE_SIZE_BASELINE` (42 записи; не расти; при превышении — разбивать).
-- Проверка: `npx pnpm@10.20.0 lint` (запускает `eslint .` и self-test `scripts/lint/boundaries-selftest.mjs`, 20 проверок; baseline `51/11/1/42`). Описание — `docs/reference/ARCHITECTURE.md` §14.
+- Файлы >600 строк — предупреждение `max-lines`; существующие крупные файлы зафиксированы в `FILE_SIZE_BASELINE` (69 записей; не расти; при превышении — разбивать).
+- Проверка: `npx pnpm@10.20.0 lint` (запускает `eslint .` и self-test `scripts/lint/boundaries-selftest.mjs`, 20 проверок; baseline `90/14/1/69`). Описание — `docs/reference/ARCHITECTURE.md` §14.

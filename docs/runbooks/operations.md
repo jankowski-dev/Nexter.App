@@ -2,7 +2,7 @@
 type: runbook
 status: current
 owner: platform-security
-lastVerified: 2026-12-27
+lastVerified: 2026-12-29
 sources:
   - docs/archive/legacy/runbooks/operations.md
 verifyWith:
@@ -34,7 +34,7 @@ verifyWith:
 1. Merge в `main` только после зелёного CI.
 2. Railway деплоит `@nexter/api`; pre-deploy запускает `node packages/db/dist/migrate.js` под owner-ролью
    (текущее merged-состояние — 68 миграций; последняя `0067_health_section`).
-3. Проверить `/ready`, `/health`, `/ui-config.js` (флаги), ключевые страницы (`/dashboard`, `/trading`, `/finance`, `/workspace`, `/settings`,
+3. Проверить `/ready`, `/health`, `/ui-config.js` (флаги), ключевые страницы (`/dashboard`, `/trading`, `/finance`, `/tasks`, `/notes`, `/secrets`, `/files`, `/settings`,
    `/health/nutrition` при `HEALTH_ENABLED=true`) и вход с 2FA.
 4. Записать deployment id, миграцию, проверки и rollback в `docs/journal/YYYY-MM.md`; обновить `docs/state/CURRENT.md`
    (историю в `AGENTS.md` не писать).

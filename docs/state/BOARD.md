@@ -5,17 +5,19 @@
 > Статусы: `backlog → ready → in_progress → in_review → changes_requested → done`; отдельно `blocked`, `cancelled`.
 > Только Team Lead переводит задачу в `done`. Карточки — `docs/state/tasks/T-###-*.md`.
 
-Последнее обновление: 2026-12-29 (T-038 `done`: `Signal Lab` rail 64px задеплоен в production — deployment `417a2d59-c8e7-42cb-ab37-e5e7294a48a6` (`b11be3b`) SUCCESS 2026-12-29, pre-deploy backup/rollback/smoke PASS; QA PASS AC1–AC4; T-037 `done`; T-036 `blocked`).
+Последнее обновление: 2026-12-29 (T-039 `in_review` — QA PASS AC1–AC11, документация обновлена, ждёт merge/deploy Lead: Workspace → 4 самостоятельных раздела `/tasks`/`/notes`/`/secrets`/`/files`, 7 коммитов `157ed5a..ad3b796`, ветка `feat/T-039-workspace-split-sections`; T-039 НЕ задеплоена, production на T-038 `b11be3b`; T-038 `done`: `Signal Lab` rail 64px задеплоен в production — deployment `417a2d59-c8e7-42cb-ab37-e5e7294a48a6` (`b11be3b`) SUCCESS 2026-12-29, pre-deploy backup/rollback/smoke PASS; QA PASS AC1–AC4; T-037 `done`; T-036 `blocked`).
 
 ## Активные задачи
 
 > Работа 2026-12-26/27: план `docs/archive/work/plans/2026-12-26-file-structure-rework.md` завершён (T-003…T-020 и follow-up T-021…T-024 — `done`; QA/security-ревью пройдены); T-025 (синхронизация `finance.spec.ts` с IA) и T-026 (lint) — `done`. T-027 (`done`): в `main` влит `origin/main` (120 коммитов) вместе с рефакторингом, проверено и задеплоено в production (`17aa729a…`, commit `8816201`). Signal-only чистка по плану `docs/archive/work/plans/2026-12-27-signal-only-cleanup.md` (ADR 0116): T-028…T-034 — `done`; production deploy `e65ef674-18f3-4f88-9107-696e0fef80a7` (`f02273f`) SUCCESS после явного одобрения владельца, smoke PASS. T-035 (`done`): фундамент дизайн-платформы ADR 0117 влит в `main` (`1bd2960`) и задеплоен (`001626ea-0c1f-47d6-8405-fc28b8be851c`, SUCCESS, smoke PASS); ждёт референсы для первого нового дизайна.
 
-Активных задач нет.
+Нет задач в работе.
 
 ## Ожидают ревью / приёмки
 
-Нет задач, ожидающих ревью/приёмки.
+| ID    | Задача                                                                                                                                                      | Статус    | Owner / QA                                                                    | Карточка / отчёт                                                                                                                                                                                                                                                  |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T-039 | Workspace → 4 самостоятельных раздела: `/tasks`, `/notes`, `/secrets`, `/files`; nav Tasks/Notes/Secrets/Files; старые `/workspace*` удалить без редиректов | in_review | frontend-engineer (реализовано) · qa-reviewer **PASS AC1–AC11** · docs готовы | `docs/state/tasks/T-039-workspace-split-sections.md`; handoff `docs/state/handoffs/2026-12-29-T-039.md`; review `docs/state/handoffs/2026-12-29-T-039-review.md`; ждёт merge в `main` + production deploy (одобрение владельца получено) и перевода в `done` Lead |
 
 ## Заблокированы
 
