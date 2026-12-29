@@ -1,6 +1,10 @@
 import { applySignalPreferences } from '@/lib/ui-preferences';
 import type { DesignModule } from '../contract';
 import { SignalLabAuthLayout } from './auth-layout';
+import {
+  SignalLabSettingsLegacyRedirect,
+  SignalLabSettingsScreen,
+} from './settings/settings-screen';
 import { SignalLabShell } from './shell';
 import './styles.css';
 
@@ -14,4 +18,21 @@ if (typeof document !== 'undefined') {
 export const design: DesignModule = {
   Shell: SignalLabShell,
   AuthLayout: SignalLabAuthLayout,
+  screens: {
+    'settings.general': SignalLabSettingsScreen,
+    'settings.interface': SignalLabSettingsScreen,
+    'settings.tasks': SignalLabSettingsScreen,
+    'settings.notes': SignalLabSettingsScreen,
+    'settings.trading': SignalLabSettingsScreen,
+    'settings.finance': SignalLabSettingsScreen,
+    'settings.notifications': SignalLabSettingsScreen,
+    'settings.ai': SignalLabSettingsScreen,
+    'settings.data': SignalLabSettingsScreen,
+    'settings.security': SignalLabSettingsScreen,
+    'settings.market': SignalLabSettingsLegacyRedirect,
+    'settings.tokens': SignalLabSettingsLegacyRedirect,
+    'settings.bots': SignalLabSettingsLegacyRedirect,
+    'settings.viber': SignalLabSettingsLegacyRedirect,
+    'settings.export': SignalLabSettingsLegacyRedirect,
+  },
 };
