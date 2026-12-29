@@ -92,16 +92,9 @@ function fileToUpload(file: File): Promise<FileItem> {
   });
 }
 
-export function FilesPage({
-  search,
-  onSearch,
-  sectionTabs,
-}: {
-  search: string;
-  onSearch: (value: string) => void;
-  sectionTabs: ReactNode;
-}) {
+export function FilesPage() {
   const queryClient = useQueryClient();
+  const [search, setSearch] = useState('');
   const [dragActive, setDragActive] = useState(false);
   const [sort, setSort] = useState<FileSort>('updated');
   const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
@@ -136,7 +129,6 @@ export function FilesPage({
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['files'] });
-    void queryClient.invalidateQueries({ queryKey: ['ws-counts'] });
   };
 
   const signalUploadMutation = useMutation({
@@ -265,7 +257,7 @@ export function FilesPage({
     setUploadError(null);
     setPageError(null);
     setGroup('all');
-    onSearch('');
+    setSearch('');
     signalUploadMutation.mutate(list);
   }
 
@@ -339,9 +331,13 @@ export function FilesPage({
 
   return (
     <div className="fa-page ws-page ws-page-files">
-      <WorkspaceHeader search={search} onSearch={onSearch} controls={controls} />
+      <WorkspaceHeader
+        title="Файлы"
+        search={search}
+        onSearch={setSearch}
+        controls={controls}
+      />
       <WorkspaceToolbar
-        sectionTabs={sectionTabs}
         action={
           <button
             type="button"

@@ -23,7 +23,7 @@ import {
   type VaultItemData,
 } from '@/lib/vault-crypto';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { VaultItem } from '@nexter/contracts';
 import { SignalIcon } from '../workspace/signal-icons';
@@ -54,17 +54,10 @@ function strengthOf(password: string): { score: number; label: string } {
   };
 }
 
-export function VaultPage({
-  search,
-  onSearch,
-  sectionTabs,
-}: {
-  search: string;
-  onSearch: (value: string) => void;
-  sectionTabs: ReactNode;
-}) {
+export function VaultPage() {
   const queryClient = useQueryClient();
   const runtime = useRuntimeSettings();
+  const [search, setSearch] = useState('');
   const [sort, setSort] = useState<'updated' | 'created'>('updated');
   const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
   const [view, setView] = useState<WorkspaceView>('list');
@@ -446,9 +439,13 @@ export function VaultPage({
 
   return (
     <div className={`fa-page ws-page ws-page-vault ws-vault-mode-${mode}`}>
-      <WorkspaceHeader search={search} onSearch={onSearch} controls={<></>} />
+      <WorkspaceHeader
+        title="Секреты"
+        search={search}
+        onSearch={setSearch}
+        controls={<></>}
+      />
       <WorkspaceToolbar
-        sectionTabs={sectionTabs}
         action={
           unlocked ? (
             <button

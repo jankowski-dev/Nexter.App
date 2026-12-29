@@ -37,16 +37,9 @@ export function WorkspaceViewToggle({
   );
 }
 
-export function WorkspaceToolbar({
-  sectionTabs,
-  action,
-}: {
-  sectionTabs: ReactNode;
-  action?: ReactNode;
-}) {
+export function WorkspaceToolbar({ action }: { action?: ReactNode }) {
   return (
     <div className="ws-tabs-row">
-      {sectionTabs}
       <div className="ws-tabs-actions">{action}</div>
     </div>
   );

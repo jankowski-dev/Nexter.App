@@ -1100,7 +1100,7 @@ export function SignalDashboard(props: SignalDashboardProps) {
                 {doneToday} из {tasks.length} выполнено
               </small>
             </div>
-            <Link className="fa-btn sm" to="/workspace/tasks">
+            <Link className="fa-btn sm" to="/tasks">
               Все <FaIcon name="chevron" size={12} />
             </Link>
           </div>
@@ -1250,7 +1250,7 @@ export function SignalDashboard(props: SignalDashboardProps) {
               <h3>Заметки</h3>
               <small>{notesSubtitle}</small>
             </div>
-            <Link className="fa-btn sm" to="/workspace/notes">
+            <Link className="fa-btn sm" to="/notes">
               Все <FaIcon name="chevron" size={12} />
             </Link>
           </div>

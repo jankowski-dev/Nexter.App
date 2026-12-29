@@ -1,7 +1,7 @@
 import { fetchNotes, updateNote } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import type { Note } from '@nexter/contracts';
 import { NoteDrawer } from './note-drawer';
 import { sortNotes } from './notes-sort';
@@ -43,16 +43,9 @@ function excerptOf(note: Note): string {
   return plain.length > 150 ? `${plain.slice(0, 148).trimEnd()}…` : plain;
 }
 
-export function NotesPage({
-  search,
-  onSearch,
-  sectionTabs,
-}: {
-  search: string;
-  onSearch: (value: string) => void;
-  sectionTabs: ReactNode;
-}) {
+export function NotesPage() {
   const queryClient = useQueryClient();
+  const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<NoteFilter>('all');
   const [sort, setSort] = useState<NoteSort>('updated');
   const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
@@ -71,7 +64,6 @@ export function NotesPage({
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['notes'] });
-    void queryClient.invalidateQueries({ queryKey: ['ws-counts'] });
   };
 
   const pinMutation = useMutation({
@@ -153,9 +145,13 @@ export function NotesPage({
 
   return (
     <div className="fa-page ws-page ws-page-notes">
-      <WorkspaceHeader search={search} onSearch={onSearch} controls={controls} />
+      <WorkspaceHeader
+        title="Заметки"
+        search={search}
+        onSearch={setSearch}
+        controls={controls}
+      />
       <WorkspaceToolbar
-        sectionTabs={sectionTabs}
         action={
           <button
             type="button"

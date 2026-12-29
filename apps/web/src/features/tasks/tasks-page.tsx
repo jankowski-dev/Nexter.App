@@ -2,7 +2,7 @@ import { createTask, fetchTasks, updateTask } from '@/lib/api';
 import { toRussianError } from '@/lib/error-messages';
 import { isTaskOverdue, localDateKey } from '@/lib/tasks';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import type { Task, TaskStatus } from '@nexter/contracts';
 import { TaskCalendar } from './task-calendar';
 import { TaskDialog } from './task-dialog';
@@ -51,16 +51,9 @@ function compareTasks(sort: TaskSort, direction: 'asc' | 'desc') {
   };
 }
 
-export function TasksPage({
-  search,
-  onSearch,
-  sectionTabs,
-}: {
-  search: string;
-  onSearch: (value: string) => void;
-  sectionTabs: ReactNode;
-}) {
+export function TasksPage() {
   const queryClient = useQueryClient();
+  const [search, setSearch] = useState('');
   const [view, setView] = useState<TaskView>('calendar');
   const [month, setMonth] = useState(
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
@@ -80,7 +73,6 @@ export function TasksPage({
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['tasks'] });
     void queryClient.invalidateQueries({ queryKey: ['dashboard-tasks'] });
-    void queryClient.invalidateQueries({ queryKey: ['ws-counts'] });
   };
 
   const statusMutation = useMutation({
@@ -342,9 +334,13 @@ export function TasksPage({
         view === 'calendar' ? 'ws-view-calendar' : 'ws-view-list'
       }`}
     >
-      <WorkspaceHeader search={search} onSearch={onSearch} controls={controls} />
+      <WorkspaceHeader
+        title="Задачи"
+        search={search}
+        onSearch={setSearch}
+        controls={controls}
+      />
       <WorkspaceToolbar
-        sectionTabs={sectionTabs}
         action={
           <button
             type="button"

@@ -5,6 +5,7 @@ import { WorkspaceViewToggle, type WorkspaceView } from './workspace-toolbar';
 import { SignalIcon } from './signal-icons';
 
 export function WorkspaceHeader<TSort extends string>({
+  title,
   search,
   onSearch,
   sorts,
@@ -15,6 +16,7 @@ export function WorkspaceHeader<TSort extends string>({
   filter,
   controls,
 }: {
+  title: string;
   search: string;
   onSearch: (value: string) => void;
   sorts?: ReadonlyArray<{ value: TSort; label: string }>;
@@ -39,7 +41,7 @@ export function WorkspaceHeader<TSort extends string>({
   return (
     <div className="view-head ws-head">
       <div className="ws-title-block">
-        <h1 className="display-title">Workspace</h1>
+        <h1 className="display-title">{title}</h1>
       </div>
       <div className="ws-head-actions">
         {controls ?? (
@@ -56,7 +58,7 @@ export function WorkspaceHeader<TSort extends string>({
             value={search}
             onChange={(event) => onSearch(event.target.value)}
             placeholder="Введите запрос для поиска"
-            aria-label="Поиск по рабочему пространству"
+            aria-label={`Поиск в разделе «${title}»`}
             autoComplete="off"
           />
         </label>

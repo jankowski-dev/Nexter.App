@@ -9,7 +9,10 @@ import { SetupPage } from '@/features/auth/setup-page';
 import { TwoFactorPage } from '@/features/auth/two-factor-page';
 import { TradeDetailPage } from '@/features/trades/trade-detail-page';
 import { TradingPage } from '@/features/trading/trading-page';
-import { WorkspacePage } from '@/features/workspace/workspace-page';
+import { TasksPage } from '@/features/tasks/tasks-page';
+import { NotesPage } from '@/features/notes/notes-page';
+import { VaultPage } from '@/features/vault/vault-page';
+import { FilesPage } from '@/features/files/files-page';
 import { AccountingSettingsPage } from '@/features/settings/accounting-settings-page';
 import { AccountsSettingsPage } from '@/features/settings/accounts-settings-page';
 import { BotsSettingsPage } from '@/features/settings/bots-settings-page';
@@ -270,34 +273,28 @@ const tradingTradeDetailRoute = createRoute({
   component: TradeDetailPage,
 });
 
-const workspaceRoute = createRoute({
+const tasksRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
-  path: '/workspace',
-  component: () => <WorkspacePage tab="tasks" />,
+  path: '/tasks',
+  component: TasksPage,
 });
 
-const workspaceTasksRoute = createRoute({
+const notesRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
-  path: '/workspace/tasks',
-  component: () => <WorkspacePage tab="tasks" />,
+  path: '/notes',
+  component: NotesPage,
 });
 
-const workspaceNotesRoute = createRoute({
+const secretsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
-  path: '/workspace/notes',
-  component: () => <WorkspacePage tab="notes" />,
+  path: '/secrets',
+  component: VaultPage,
 });
 
-const workspaceSecretsRoute = createRoute({
+const filesRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
-  path: '/workspace/secrets',
-  component: () => <WorkspacePage tab="secrets" />,
-});
-
-const workspaceFilesRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: '/workspace/files',
-  component: () => <WorkspacePage tab="files" />,
+  path: '/files',
+  component: FilesPage,
 });
 
 const healthRoute = createRoute({
@@ -644,11 +641,10 @@ const routeTree = rootRoute.addChildren([
     tradingRobotsRoute,
     tradingSandboxRoute,
     tradingTradeDetailRoute,
-    workspaceRoute,
-    workspaceTasksRoute,
-    workspaceNotesRoute,
-    workspaceSecretsRoute,
-    workspaceFilesRoute,
+    tasksRoute,
+    notesRoute,
+    secretsRoute,
+    filesRoute,
     healthRoute,
     healthNutritionRoute,
     healthWorkoutsRoute,
