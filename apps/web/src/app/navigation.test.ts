@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { mainNavigation, visibleMainNavigation } from './navigation';
 
 describe('mainNavigation', () => {
-  it('exposes the six domain sections in order', () => {
+  it('exposes the nine sections in order', () => {
     expect(mainNavigation.map((item) => item.to)).toEqual([
       '/dashboard',
       '/trading',
       '/finance',
-      '/workspace',
+      '/tasks',
+      '/notes',
+      '/secrets',
+      '/files',
       '/health',
       '/settings',
     ]);
@@ -15,9 +18,23 @@ describe('mainNavigation', () => {
       'Dashboard',
       'Trading',
       'Finance',
-      'Workspace',
+      'Tasks',
+      'Notes',
+      'Secrets',
+      'Files',
       'Здоровье',
       'Settings',
+    ]);
+    expect(mainNavigation.map((item) => item.icon)).toEqual([
+      'dashboard',
+      'trading',
+      'wallet',
+      'tasks',
+      'notes',
+      'vault',
+      'files',
+      'heart',
+      'settings',
     ]);
   });
 
@@ -26,14 +43,20 @@ describe('mainNavigation', () => {
       '/dashboard',
       '/trading',
       '/finance',
-      '/workspace',
+      '/tasks',
+      '/notes',
+      '/secrets',
+      '/files',
       '/settings',
     ]);
     expect(visibleMainNavigation(true).map((item) => item.to)).toEqual([
       '/dashboard',
       '/trading',
       '/finance',
-      '/workspace',
+      '/tasks',
+      '/notes',
+      '/secrets',
+      '/files',
       '/health',
       '/settings',
     ]);

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 export type NavIconName =
   | 'dashboard'
   | 'trading'
-  | 'workspace'
+  | 'files'
   | 'heart'
   | 'tasks'
   | 'testing'
@@ -44,10 +44,9 @@ const icons: Record<NavIconName, ReactNode> = {
       <path d="M16.5 7H20v3.5" />
     </>
   ),
-  workspace: (
+  files: (
     <>
-      <rect x="3.5" y="7.5" width="17" height="12" rx="2.5" />
-      <path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M3.5 12h17M10 12v2h4v-2" />
+      <path d="M3.5 8a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V8Z" />
     </>
   ),
   heart: (
