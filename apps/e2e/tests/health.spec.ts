@@ -1556,17 +1556,7 @@ test.describe('Health section', () => {
 
     const mobileNav = page.getByRole('navigation', { name: 'Мобильная навигация' });
     await expect(mobileNav).toBeVisible();
-    const labels = [
-      'Dashboard',
-      'Trading',
-      'Finance',
-      'Tasks',
-      'Notes',
-      'Secrets',
-      'Files',
-      'Здоровье',
-      'Settings',
-    ];
+    const labels = ['Dashboard', 'Trading', 'Finance', 'Tasks', 'Notes', 'Secrets', 'Files', 'Здоровье', 'Settings']; // prettier-ignore
     for (const label of labels) {
       await expect(mobileNav.getByRole('link', { name: label })).toHaveCount(1);
     }
