@@ -334,7 +334,7 @@
 |---|---|---|---|
 | [`docs/work/plans/README.md`](work/plans/README.md) | Планы реализации в работе — `docs/work/plans/` | — | — |
 | [`docs/work/specs/2026-12-29-signal-lab-editable-copy-design.md`](work/specs/2026-12-29-signal-lab-editable-copy-design.md) | Signal Lab — редактируемая копия Signal в отдельном пакете дизайна | deployed | 2026-12-29 |
-| [`docs/work/specs/2026-12-29-signal-lab-rail-sidebar.md`](work/specs/2026-12-29-signal-lab-rail-sidebar.md) | Signal Lab — сайдбар: узкий тёмный icon-rail из прототипа Cobalt Ledger | in_review | 2026-12-29 |
+| [`docs/work/specs/2026-12-29-signal-lab-rail-sidebar.md`](work/specs/2026-12-29-signal-lab-rail-sidebar.md) | Signal Lab — сайдбар: узкий тёмный icon-rail из прототипа Cobalt Ledger | deployed | 2026-12-29 |
 | [`docs/work/specs/README.md`](work/specs/README.md) | Спецификации в работе — `docs/work/specs/` | — | — |
 
 ## 09 — Archive / historical

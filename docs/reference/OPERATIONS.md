@@ -76,8 +76,7 @@ verifyWith:
 - Перед production-миграцией: encrypted backup → restore на временной БД → pre-deploy миграция →
   `/ready`, схема, гранты `nexter_app` (включая Health: `health_profiles`/`health_meal_plan_entries`/`health_workout_days`
   без DELETE, `health_habit_logs` без UPDATE, `habits` без DELETE) → запись в `docs/journal/YYYY-MM.md` и `docs/state/CURRENT.md`.
-- Production-факты в `CURRENT.md` — последний зафиксированный деплой (2026-12-12, 66 миграций); merged-состояние
-  ожидает деплоя; upstream-архив `context-2026-12-26` упоминает прод-деплой 2026-12-26 с 68 миграциями — сверить с Railway.
+- Production-факты в `CURRENT.md` — последний зафиксированный деплой (2026-12-29, commit `b11be3b`, 68 миграций, 87 таблиц).
 - Гранты приложению на новые таблицы/колонки добавляются явно (SELECT/INSERT/UPDATE; DELETE осознанно).
 - Rollback: предыдущий Docker-образ; аддитивные таблицы/колонки могут оставаться спящими; для Health — `HEALTH_ENABLED=false`.
 
