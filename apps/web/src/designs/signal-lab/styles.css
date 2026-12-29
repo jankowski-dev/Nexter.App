@@ -21166,6 +21166,18 @@ html[data-design='signal-lab'] .sl-v3-empty {
   line-height: 1.4;
 }
 
+html[data-design='signal-lab'] .sl-v3-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* V3 overrides for the shared UI kit controls (geometry 36/r8/13/600) */
 html[data-design='signal-lab'] #main .sl-v3-page.sl-v3-page .ui-input {
   box-sizing: border-box;
