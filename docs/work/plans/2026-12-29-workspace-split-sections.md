@@ -8,7 +8,7 @@ date: 2026-12-29
 owner: analyst-architect
 spec: docs/work/specs/2026-12-29-workspace-split-sections-design.md
 adr: null
-deployed: '2026-12-29: commit 06503ef, deployment f3b811d2-1c51-4c38-8306-90a9a8fa74c1, no migration'
+deployed: '2026-12-29: commit 06503ef, final deployment 663b7f2f-4e14-478a-bce5-4f88289b4b3d @ b164ed2 (same image as f3b811d2-1c51-4c38-8306-90a9a8fa74c1), no migration'
 tags: [frontend, navigation, ia, workspace]
 ---
 
@@ -59,12 +59,15 @@ tags: [frontend, navigation, ia, workspace]
 - QA-ревью: **PASS AC1–AC11** — `docs/state/handoffs/2026-12-29-T-039-review.md`.
   Handoff: `docs/state/handoffs/2026-12-29-T-039.md`. Документация обновлена (Task 6 Step 3–4).
 - **Production deploy выполнен 2026-12-29:** fast-forward `main` `812238b → 06503ef` (code `157ed5a..ad3b796` + docs
-  `06503ef`), push `812238b..06503ef main -> main`; deployment `f3b811d2-1c51-4c38-8306-90a9a8fa74c1` (`SUCCESS`, created
-  `2026-12-29T10:21:37.936Z`, imageDigest `sha256:3fd90892591a1c10c9a4bcbd28f05faa4f9c3cada8ceb7016d4a017e2b579434`),
-  pre-deploy migrate без новых миграций (68 миграций / 87 таблиц), app started `10:23:24Z`, `/ready` 200; pre-deploy backup
-  `nexter-2026-12-29T10-17-18-022Z.dump.enc` verified; rollback target `a42ff1cf…` (`812238b`, образ `sha256:30edc1ed…`;
-  `417a2d59` уже `REMOVED`); smoke PASS (ассеты/хеши, `/theme.js`, deep links, 401; детали — spec «Релиз» и handoff).
-  QA PASS AC1–AC11; T-039 `done`.
+  `06503ef`), push `812238b..06503ef main -> main`; релизный deployment `f3b811d2-1c51-4c38-8306-90a9a8fa74c1` (`SUCCESS`, created
+  `2026-12-29T10:21:37.936Z`, imageDigest `sha256:3fd90892591a1c10c9a4bcbd28f05faa4f9c3cada8ceb7016d4a017e2b579434`)
+  заменён автоматическим redeploy того же образа `663b7f2f-4e14-478a-bce5-4f88289b4b3d` (`SUCCESS`, created
+  `2026-12-29T10:48:30.496Z`, commit `b164ed2` — docs `docs: record T-039 production release`; `apps/web/AGENTS.md` →
+  watchPattern `apps/web/**`), `f3b811d2` → `REMOVED`, app started `10:49:52Z`; pre-deploy migrate без новых миграций
+  (68 миграций / 87 таблиц), `/health`/`/ready` 200; pre-deploy backup `nexter-2026-12-29T10-17-18-022Z.dump.enc` verified;
+  цель отката `a42ff1cf…` (`812238b`, образ `sha256:30edc1ed…`; `417a2d59` уже `REMOVED`) теперь тоже `REMOVED` — откат
+  через Railway rollback/redeploy образа или `git revert`; smoke PASS (ассеты/хеши, `/theme.js`, deep links, 401; детали —
+  spec «Релиз» и handoff). QA PASS AC1–AC11; T-039 `done`.
 
 ---
 

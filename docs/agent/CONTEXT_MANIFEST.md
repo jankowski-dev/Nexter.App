@@ -62,9 +62,10 @@ lastVerified: 2026-12-29
   (0112 swap build без provider gas-estimation, 0113 видимость/капитал-аккаунты, 0114 Health, 0115 Signal-темы, 0116 удаление Studio/UI 2.0).
 - Upstream-контекст `docs/context/` (2026-12-26) и новые upstream-планы/спеки 2026-12-14…26 — в `docs/archive/` (HISTORICAL, not current):
   полезны для расследования истории, но не являются активной правдой.
-- Product-deploy факты — в `CURRENT.md`: production на T-039 (`06503ef`, Railway `f3b811d2-1c51-4c38-8306-90a9a8fa74c1`, 2026-12-29);
-  QA PASS AC1–AC11, deploy SUCCESS, T-039 `done`; rollback target — `a42ff1cf-b7e5-4c17-848b-8b80701b9e78` (`812238b`, тот же образ
-  T-038 `sha256:30edc1ed…`; deployment `417a2d59…` уже `REMOVED`).
+- Product-deploy факты — в `CURRENT.md`: production на T-039 (код/образ `06503ef`, Railway `663b7f2f-4e14-478a-bce5-4f88289b4b3d`
+  @ `b164ed2` — тот же образ, что `f3b811d2-1c51-4c38-8306-90a9a8fa74c1`, 2026-12-29); QA PASS AC1–AC11, deploy SUCCESS, T-039 `done`;
+  цель отката `a42ff1cf-b7e5-4c17-848b-8b80701b9e78` (`812238b`, образ T-038 `sha256:30edc1ed…`) тоже `REMOVED` — откат через
+  Railway rollback/redeploy образа или `git revert`.
 - Секреты и production-доступ агентам не передаются; production-действия — только с явного одобрения владельца.
 - Известные residual-риски (бэкапы/PITR, наблюдаемость, retention, single-process, Health-дублирующие индексы, `max-lines` warning'и
   после возврата монолитов, pre-existing swap e2e) перечислены в `CURRENT.md` §5.

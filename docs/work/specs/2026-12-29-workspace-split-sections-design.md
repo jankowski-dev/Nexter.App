@@ -7,7 +7,7 @@ date: 2026-12-29
 owner: analyst-architect
 adr: []
 plan: docs/work/plans/2026-12-29-workspace-split-sections.md
-deployed: '2026-12-29: commit 06503ef, deployment f3b811d2-1c51-4c38-8306-90a9a8fa74c1, bundle index-CkXOel2G.js + index-CRUF1Z6Y.css + signal-lab index-CWwQive8.css, no migration'
+deployed: '2026-12-29: commit 06503ef, final deployment 663b7f2f-4e14-478a-bce5-4f88289b4b3d @ b164ed2 (same image as f3b811d2-1c51-4c38-8306-90a9a8fa74c1), bundle index-CkXOel2G.js + index-CRUF1Z6Y.css + signal-lab index-CWwQive8.css, no migration'
 supersedes: []
 supersededBy: []
 tags: [frontend, navigation, ia, workspace]
@@ -18,7 +18,8 @@ tags: [frontend, navigation, ia, workspace]
 > Spec задачи T-039. Владелец подтвердил **вариант A**; редиректы со старых адресов `/workspace*` **не нужны** — маршруты просто удаляются (решение владельца 2026-12-29).
 > План: `docs/work/plans/2026-12-29-workspace-split-sections.md`; карточка: `docs/state/tasks/T-039-workspace-split-sections.md`.
 > **Статус: `deployed`** — реализовано и проверено (QA PASS AC1–AC11); production deploy выполнен 2026-12-29:
-> deployment `f3b811d2-1c51-4c38-8306-90a9a8fa74c1` (`SUCCESS`), commit `06503ef`; T-039 `done` (см. «Релиз»).
+> финальный deployment `663b7f2f-4e14-478a-bce5-4f88289b4b3d` (`SUCCESS`, commit `b164ed2`, тот же образ, что у
+> релизного `f3b811d2-1c51-4c38-8306-90a9a8fa74c1`/`06503ef`; `f3b811d2` заменён автоматическим redeploy); T-039 `done` (см. «Релиз»).
 
 ## Intent
 
@@ -241,8 +242,9 @@ tags: [frontend, navigation, ia, workspace]
 - **Исправлено по ревью (Low, docs):** опечатка 8/7 пунктов → 9/8 в AC11/Риске 3 и плане (Task 6 Step 2).
   Info-наблюдения (`prettier-ignore` в `health.spec.ts` ради `FILE_SIZE_BASELINE`, заголовок теста
   `signal-p0-order-tasks` со словом «workspace») зафиксированы в handoff; код-дефектов нет.
-- **Production deploy выполнен 2026-12-29:** deployment `f3b811d2-1c51-4c38-8306-90a9a8fa74c1` (`SUCCESS`),
-  commit `06503ef`; T-039 `done`; backup/rollback/smoke — см. «Релиз (production deploy, 2026-12-29)».
+- **Production deploy выполнен 2026-12-29:** финальный deployment `663b7f2f-4e14-478a-bce5-4f88289b4b3d` (`SUCCESS`,
+  commit `b164ed2`, тот же образ T-039 `06503ef`; релизный `f3b811d2-1c51-4c38-8306-90a9a8fa74c1` заменён автоматическим
+  redeploy); T-039 `done`; backup/rollback/smoke — см. «Релиз (production deploy, 2026-12-29)».
 
 ## Релиз (production deploy, 2026-12-29)
 
@@ -257,11 +259,22 @@ tags: [frontend, navigation, ia, workspace]
 - **Rollback target:** deployment `a42ff1cf-b7e5-4c17-848b-8b80701b9e78` (`SUCCESS`, created
   `2026-12-29T00:40:03.843Z`, commit `812238b` docs T-038, imageDigest
   `sha256:30edc1ed942891873e16cd7ed71e47b562aee40c7cc114eae89df31548327d8a` — тот же образ T-038, что и
-  `417a2d59…`; `417a2d59` уже `REMOVED`); схема/миграции не менялись — 68 миграций / 87 таблиц (read-only SQL подтверждён).
-- **Deployment:** `f3b811d2-1c51-4c38-8306-90a9a8fa74c1` — `SUCCESS` (created `2026-12-29T10:21:37.936Z`,
+  `417a2d59…`; `417a2d59` уже `REMOVED`, а после redeploy `663b7f2f…` и сам `a42ff1cf…` стал `REMOVED` — откат через
+  Railway rollback/redeploy образа `sha256:30edc1ed…` или `git revert`); схема/миграции не менялись — 68 миграций / 87 таблиц (read-only SQL подтверждён).
+- **Deployment (релизный):** `f3b811d2-1c51-4c38-8306-90a9a8fa74c1` — `SUCCESS` (created `2026-12-29T10:21:37.936Z`,
   commit `06503ef80d3828ff44c94354c9df2193c96e482e`, builder `DOCKERFILE`, imageDigest
   `sha256:3fd90892591a1c10c9a4bcbd28f05faa4f9c3cada8ceb7016d4a017e2b579434`); pre-deploy migrate
-  `Migrations applied` без новых миграций; app started `10:23:24Z`; `/ready` 200.
+  `Migrations applied` без новых миграций; app started `10:23:24Z`; `/ready` 200; заменён автоматическим redeploy
+  `663b7f2f…` (`f3b811d2` → `REMOVED`).
+- **Финальный deployment (post-release ops-check, read-only):** `663b7f2f-4e14-478a-bce5-4f88289b4b3d` — `SUCCESS`
+  (created `2026-12-29T10:48:30.496Z`, commit `b164ed208771114e0b9f490d9699350d2886bff1` — docs `b164ed2`
+  `docs: record T-039 production release`, imageDigest `sha256:3fd90892591a1c10c9a4bcbd28f05faa4f9c3cada8ceb7016d4a017e2b579434`
+  — тот же образ, что у `f3b811d2…`); app started `10:49:52Z`; `/health` 200, `/ready` 200 (`database: ok`),
+  `/health` `Accept: text/html` → `302 /health/nutrition`. Пересборку того же образа триггернуло изменение
+  `apps/web/AGENTS.md` в docs-коммите `b164ed2` (watchPattern `apps/web/**`; чистые docs-коммиты вне watched-путей
+  Railway пропускает). Rollback-доступность: `a42ff1cf…` (T-038, `812238b`, образ `sha256:30edc1ed…`) теперь тоже
+  `REMOVED` — откат через Railway rollback/redeploy образа или `git revert`. Pre-existing шум: внешние RPC BSC/Ethereum,
+  GeckoTerminal rate limit, deprecated `railway.json`.
 - **Production smoke (read-only):** `/health` 200, `/ready` 200 (`database: ok`), `/health` с `Accept: text/html` →
   `302 /health/nutrition`; `/login` 200 → main JS `assets/index-CkXOel2G.js` (2 036 509 Б, SHA-256
   `653a2add52922b08f1ddbe97732e20da091e4a771832015142e3505255e3956f`), main CSS `assets/index-CRUF1Z6Y.css`

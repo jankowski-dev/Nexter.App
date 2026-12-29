@@ -76,7 +76,7 @@ verifyWith:
 - Перед production-миграцией: encrypted backup → restore на временной БД → pre-deploy миграция →
   `/ready`, схема, гранты `nexter_app` (включая Health: `health_profiles`/`health_meal_plan_entries`/`health_workout_days`
   без DELETE, `health_habit_logs` без UPDATE, `habits` без DELETE) → запись в `docs/journal/YYYY-MM.md` и `docs/state/CURRENT.md`.
-- Production-факты в `CURRENT.md` — последний зафиксированный деплой (2026-12-29, commit `06503ef`, deployment `f3b811d2-1c51-4c38-8306-90a9a8fa74c1`, 68 миграций, 87 таблиц).
+- Production-факты в `CURRENT.md` — последний зафиксированный деплой (2026-12-29, commit `b164ed2` — тот же образ T-039 `06503ef`, deployment `663b7f2f-4e14-478a-bce5-4f88289b4b3d`, 68 миграций, 87 таблиц).
 - Гранты приложению на новые таблицы/колонки добавляются явно (SELECT/INSERT/UPDATE; DELETE осознанно).
 - Rollback: предыдущий Docker-образ; аддитивные таблицы/колонки могут оставаться спящими; для Health — `HEALTH_ENABLED=false`.
 
