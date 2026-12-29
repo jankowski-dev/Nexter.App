@@ -166,7 +166,7 @@ export function SettingsV3Band({
 }
 
 export function settingsV3RowClass(index: number, total: number, extra?: string): string {
-  const classes = ['sl-v3-field'];
+  const classes: string[] = [];
   if (index < 2) classes.push('sl-v3-field--first');
   const lastRow = total % 2 === 1 ? index === total - 1 : index >= total - 2;
   if (lastRow) classes.push('sl-v3-field--last');
@@ -313,6 +313,7 @@ export function SettingsV3StandardFields({
   values,
   onChange,
   extras,
+  fieldDisabled,
   disabled = false,
   single = false,
   className,
@@ -321,6 +322,7 @@ export function SettingsV3StandardFields({
   values: SettingsV3StandardValues;
   onChange: (field: SettingsV3Field, value: string | boolean) => void;
   extras?: Partial<Record<string, ReactNode>>;
+  fieldDisabled?: Partial<Record<string, boolean>>;
   disabled?: boolean;
   single?: boolean;
   className?: string;
@@ -347,7 +349,7 @@ export function SettingsV3StandardFields({
               field={field}
               value={value}
               onChange={onChange}
-              disabled={disabled}
+              disabled={disabled || Boolean(fieldDisabled?.[field.id])}
             />
             {extra ? <span className="sl-v3-inline-actions">{extra}</span> : null}
           </SettingsV3Field>
