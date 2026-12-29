@@ -38,7 +38,7 @@ test('copy task', async ({ page }) => {
   await page.getByRole('button', { name: 'Включить 2FA' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/workspace/tasks');
+  await page.goto('/tasks');
 
   const today = new Date();
   const todayKey = key(today);

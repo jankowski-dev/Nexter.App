@@ -49,7 +49,9 @@ async function styleOf(locator: Locator, keys: string[]): Promise<Record<string,
   }, keys);
 }
 
-test('Signal styles Settings and Workspace in Signal and Signal Dark', async ({ page }) => {
+test('Signal styles Settings and Tasks/Notes/Files sections in Signal and Signal Dark', async ({
+  page,
+}) => {
   await setupOwner(page);
   await page.setViewportSize({ width: 1440, height: 900 });
 
@@ -165,16 +167,13 @@ test('Signal styles Settings and Workspace in Signal and Signal Dark', async ({ 
     'border-radius': '12px',
   });
 
-  // Workspace: mock tabs, calendar, controls and drawers.
-  await page.goto('/workspace/tasks');
+  // Tasks: calendar, controls and drawers without Workspace tabs.
+  await page.goto('/tasks');
   await expect(html).toHaveAttribute('data-page-scope', 'settings-workspace');
   await expect(page.getByRole('status', { name: 'Загрузка страницы' })).toHaveCount(0);
   await expect(page.locator('#main .fa-page.ws-page.ws-page-tasks')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Workspace', exact: true })).toBeVisible();
-  await expect(page.locator('#main .fa-tabs.ws-tabs')).toBeVisible();
-  const activeTasksTab = page.locator('#main .fa-tabs.ws-tabs [role="tab"][aria-selected="true"]');
-  await expect(activeTasksTab).toContainText('Задачи');
-  await expect(activeTasksTab).toHaveCSS('border-bottom-color', 'rgb(31, 79, 255)');
+  await expect(page.getByRole('heading', { name: 'Задачи', exact: true })).toBeVisible();
+  await expect(page.locator('#main .fa-tabs.ws-tabs')).toHaveCount(0);
   await expect(page.locator('#main .ws-cal-card')).toBeVisible();
   await shot('workspace-tasks-light.png');
   const tasksPage = await page.evaluate(() => {
@@ -191,10 +190,6 @@ test('Signal styles Settings and Workspace in Signal and Signal Dark', async ({ 
         'border-color',
         'box-shadow',
       ]),
-      activeTab: read(
-        document.querySelector('#main .fa-tabs.ws-tabs [role="tab"][aria-selected="true"]'),
-        ['border-bottom-width', 'border-bottom-color', 'color'],
-      ),
       search: read(document.querySelector('#main .ws-search'), [
         'height',
         'border-radius',
@@ -214,8 +209,6 @@ test('Signal styles Settings and Workspace in Signal and Signal Dark', async ({ 
     'border-color': 'rgb(231, 235, 242)',
   });
   expect(tasksPage.calendar?.['box-shadow']).not.toBe('none');
-  expect(tasksPage.activeTab?.['border-bottom-width']).toBe('2px');
-  expect(tasksPage.activeTab?.['border-bottom-color']).toBe('rgb(31, 79, 255)');
   expect(tasksPage.search?.['height']).toBe('34px');
   expect(tasksPage.viewActive?.['background-color']).toBe('rgb(255, 255, 255)');
 
@@ -239,7 +232,7 @@ test('Signal styles Settings and Workspace in Signal and Signal Dark', async ({ 
   await page.getByRole('button', { name: 'Список' }).click();
   await expect(page.locator('#main .fa-page')).toContainText('Signal task');
 
-  await page.goto('/workspace/notes');
+  await page.goto('/notes');
   await expect(page.locator('#main .fa-page.ws-page-notes')).toBeVisible();
   await page.getByRole('button', { name: 'Новая заметка' }).first().click();
   const noteDrawer = page.locator('.ws-note-canvas');
@@ -260,7 +253,7 @@ test('Signal styles Settings and Workspace in Signal and Signal Dark', async ({ 
     'background-color': 'rgb(255, 255, 255)',
   });
 
-  await page.goto('/workspace/files');
+  await page.goto('/files');
   await expect(page.locator('#main .ws-file-groups')).toBeVisible();
   const activeGroup = page.locator('#main .ws-file-groups .ws-group-pill.active').first();
   await expect(activeGroup).toHaveAttribute('aria-pressed', 'true');
@@ -280,7 +273,7 @@ test('Signal styles Settings and Workspace in Signal and Signal Dark', async ({ 
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     ),
   ).toBeLessThanOrEqual(0);
-  await page.goto('/workspace/tasks');
+  await page.goto('/tasks');
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -347,7 +340,7 @@ test('Signal styles Settings and Workspace in Signal and Signal Dark', async ({ 
   await expect(html).toHaveAttribute('data-theme', 'light');
   await expect(html).toHaveAttribute('data-page-scope', 'settings-workspace');
 
-  await page.goto('/workspace/notes');
+  await page.goto('/notes');
   await expect(page.locator('aside.signal-rail')).toBeVisible();
   await expect(page.locator('#main .fa-page.ws-page-notes')).toBeVisible();
   const signalNoteCard = await styleOf(page.locator('#main .ws-note-card').first(), [

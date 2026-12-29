@@ -40,8 +40,8 @@ test('uploads, searches, downloads and deletes a file through the Files UI', asy
   await page.getByRole('button', { name: 'Включить 2FA' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
-  await page.goto('/workspace/files');
-  await expect(page.getByRole('tab', { name: 'Файлы' })).toHaveAttribute('aria-selected', 'true');
+  await page.goto('/files');
+  await expect(page.getByRole('heading', { name: 'Файлы', exact: true })).toBeVisible();
   const fileChooserPromise = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Новый файл' }).first().click();
   const fileChooser = await fileChooserPromise;
@@ -61,11 +61,11 @@ test('uploads, searches, downloads and deletes a file through the Files UI', asy
   await expect(page.getByText('quarterly-report.txt')).toHaveCount(0);
   await page.getByRole('button', { name: /Все/ }).click();
 
-  await page.getByLabel('Поиск по рабочему пространству').fill('quarterly');
+  await page.getByLabel('Поиск в разделе «Файлы»').fill('quarterly');
   await expect(page.getByText('quarterly-report.txt')).toBeVisible();
-  await page.getByLabel('Поиск по рабочему пространству').fill('missing');
+  await page.getByLabel('Поиск в разделе «Файлы»').fill('missing');
   await expect(page.getByText('quarterly-report.txt')).toHaveCount(0);
-  await page.getByLabel('Поиск по рабочему пространству').fill('');
+  await page.getByLabel('Поиск в разделе «Файлы»').fill('');
 
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Скачать quarterly-report.txt' }).click();

@@ -148,7 +148,7 @@ test('Signal Light and Signal Dark are the only themes and preferences persist',
   expect(darkVisuals.titleColor).toBe('rgb(236, 242, 255)');
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/workspace/notes');
+  await page.goto('/notes');
   await expect(page.getByRole('navigation', { name: 'Мобильная навигация' })).toBeVisible();
   expect(
     await page.evaluate(

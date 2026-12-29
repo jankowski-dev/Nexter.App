@@ -1547,7 +1547,7 @@ test.describe('Health section', () => {
     expect(requests).toContain('PATCH /api/v1/health/profile');
   });
 
-  test('Signal mobile navigation exposes all six sections and Health fits 390px', async ({
+  test('Signal mobile navigation exposes all main sections and Health fits 390px', async ({
     page,
   }) => {
     await installHealthMocks(page, true);
@@ -1556,7 +1556,17 @@ test.describe('Health section', () => {
 
     const mobileNav = page.getByRole('navigation', { name: 'Мобильная навигация' });
     await expect(mobileNav).toBeVisible();
-    const labels = ['Dashboard', 'Trading', 'Finance', 'Workspace', 'Здоровье', 'Settings'];
+    const labels = [
+      'Dashboard',
+      'Trading',
+      'Finance',
+      'Tasks',
+      'Notes',
+      'Secrets',
+      'Files',
+      'Здоровье',
+      'Settings',
+    ];
     for (const label of labels) {
       await expect(mobileNav.getByRole('link', { name: label })).toHaveCount(1);
     }

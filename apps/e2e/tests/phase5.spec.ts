@@ -249,12 +249,20 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(page.getByRole('heading', { name: 'Капитал', exact: true })).toBeVisible();
 
   const nav = page.getByRole('navigation', { name: 'Основная навигация' });
-  for (const label of ['Dashboard', 'Trading', 'Finance', 'Workspace', 'Settings']) {
+  for (const label of [
+    'Dashboard',
+    'Trading',
+    'Finance',
+    'Tasks',
+    'Notes',
+    'Secrets',
+    'Files',
+    'Settings',
+  ]) {
     await expect(nav.getByRole('link', { name: label })).toBeVisible();
   }
   await expect(nav.getByRole('link', { name: 'Notifications' })).toHaveCount(0);
-  await expect(nav.getByRole('link', { name: 'Tasks' })).toHaveCount(0);
-  await expect(nav.getByRole('link', { name: 'Notes' })).toHaveCount(0);
+  await expect(nav.getByRole('link', { name: 'Workspace' })).toHaveCount(0);
 
   await page.locator('[data-notification-bell]').click();
   await expect(page.getByRole('button', { name: 'Прочитать все' }).last()).toBeVisible();
@@ -520,13 +528,11 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(page.getByTestId('token-block-BASED')).toHaveCount(0);
   await expect(page.getByRole('switch', { name: 'Показать архивные токены' })).toHaveCount(0);
 
-  // Workspace: mock tabs, filters, view toggles and states.
-  await page.goto('/workspace/tasks');
-  await expect(page.getByRole('tab', { name: 'Задачи', exact: true })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
-  await expect(page.getByLabel('Поиск по рабочему пространству')).toBeVisible();
+  // Tasks / Notes / Secrets / Files: standalone sections, no Workspace tabs.
+  await page.goto('/tasks');
+  await expect(page.getByRole('heading', { name: 'Задачи', exact: true })).toBeVisible();
+  await expect(page.locator('#main .fa-tabs.ws-tabs')).toHaveCount(0);
+  await expect(page.getByLabel('Поиск в разделе «Задачи»')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Плитка' })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -548,11 +554,8 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
     'aria-pressed',
     'true',
   );
-  await page.getByRole('tab', { name: 'Заметки', exact: true }).click();
-  await expect(page.getByRole('tab', { name: 'Заметки', exact: true })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+  await page.goto('/notes');
+  await expect(page.getByRole('heading', { name: 'Заметки', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Фильтр: Все/ })).toBeVisible();
   await page.getByRole('button', { name: /^Фильтр:/ }).click();
   await expect(page.getByRole('menuitemradio', { name: /^С аудио/ })).toBeVisible();
@@ -560,18 +563,12 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'Новая заметка' }).first()).toBeVisible();
 
-  await page.goto('/workspace/secrets');
-  await expect(page.getByRole('tab', { name: 'Секреты', exact: true })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+  await page.goto('/secrets');
+  await expect(page.getByRole('heading', { name: 'Секреты', exact: true })).toBeVisible();
   await expect(page.getByPlaceholder('Мастер-пароль')).toBeVisible();
 
-  await page.goto('/workspace/files');
-  await expect(page.getByRole('tab', { name: 'Файлы', exact: true })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+  await page.goto('/files');
+  await expect(page.getByRole('heading', { name: 'Файлы', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Новый файл' }).first()).toBeVisible();
 
   await page.goto('/trading/tokens');
@@ -580,7 +577,15 @@ test('MVP-1 UI: dashboard, portfolio, trades, watchlist, settings and manual ent
   await expect(page).toHaveURL(/\/trading\/statistics$/);
   await expect(page.getByTestId('crypto-statistics')).toBeVisible({ timeout: 15_000 });
 
-  for (const removed of ['/portfolio', '/statistics', '/tasks']) {
+  for (const removed of [
+    '/portfolio',
+    '/statistics',
+    '/workspace',
+    '/workspace/tasks',
+    '/workspace/notes',
+    '/workspace/secrets',
+    '/workspace/files',
+  ]) {
     await page.goto(removed);
     await expect(page.getByText('Страница не найдена')).toBeVisible();
   }

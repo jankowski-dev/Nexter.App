@@ -1420,13 +1420,13 @@ test.describe('Signal P0 — order ticket and all tasks', () => {
   }) => {
     const { tasks } = await installMocks(page);
     await page.setViewportSize({ width: 1920, height: 1080 });
-    await page.goto('/workspace/tasks');
+    await page.goto('/tasks');
     await expect(page.locator('.ws-page-tasks')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Все задачи по срокам' })).toBeVisible();
 
-    // Filter defaults to all tasks; the tab counter equals the available tasks.
+    // Filter defaults to all tasks.
     await expect(page.getByRole('button', { name: /^Фильтр: Все задачи/ })).toBeVisible();
-    await expect(page.locator('[data-ws-count="tasks"]')).toHaveText(String(tasks.length));
+    await expect(page.getByRole('heading', { name: 'Задачи', exact: true })).toBeVisible();
     await expect(page.locator('.ws-task-row')).toHaveCount(tasks.length);
     await expect(page.locator('.ws-all-tasks-head .ws-group-count')).toHaveText(
       String(tasks.length),

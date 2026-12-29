@@ -52,12 +52,9 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await expect(page).toHaveURL(/\/dashboard$/);
 
   const nav = page.getByRole('navigation', { name: 'Основная навигация' });
-  await nav.getByRole('link', { name: 'Workspace' }).click();
-  await page.getByRole('tab', { name: 'Секреты', exact: true }).click();
-  await expect(page.getByRole('tab', { name: 'Секреты', exact: true })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+  await nav.getByRole('link', { name: 'Secrets' }).click();
+  await expect(page).toHaveURL(/\/secrets$/);
+  await expect(page.getByRole('heading', { name: 'Секреты', exact: true })).toBeVisible();
 
   // ── Encrypted vault: setup → create → persist encrypted → unlock → delete ──
   await page.getByLabel('Мастер-пароль').fill(masterPassword);
@@ -112,11 +109,9 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await expect(page.getByRole('switch', { name: 'Показать архивные записи' })).toHaveCount(0);
 
   // ── Tasks: calendar creation, attachment, completion, list drag/delete ──
-  await page.getByRole('tab', { name: 'Задачи', exact: true }).click();
-  await expect(page.getByRole('tab', { name: 'Задачи', exact: true })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+  await nav.getByRole('link', { name: 'Tasks' }).click();
+  await expect(page).toHaveURL(/\/tasks$/);
+  await expect(page.getByRole('heading', { name: 'Задачи', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Плитка' })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -253,11 +248,9 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   // ── Notes: gallery/list, editor, attachments, filters, delete ──
-  await page.getByRole('tab', { name: 'Заметки', exact: true }).click();
-  await expect(page.getByRole('tab', { name: 'Заметки', exact: true })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+  await nav.getByRole('link', { name: 'Notes' }).click();
+  await expect(page).toHaveURL(/\/notes$/);
+  await expect(page.getByRole('heading', { name: 'Заметки', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Новая заметка' }).first().click();
   const noteDrawer = page.getByRole('dialog');
   await noteDrawer.getByLabel('Заголовок заметки').click();
@@ -307,7 +300,7 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await chooseWorkspaceFilter(page, 'С аудио');
   await expect(page.getByText('Идея по портфелю')).toHaveCount(0);
   await chooseWorkspaceFilter(page, 'Все');
-  await page.getByLabel('Поиск по рабочему пространству').fill('корреляцию');
+  await page.getByLabel('Поиск в разделе «Заметки»').fill('корреляцию');
   await expect(page.getByText('Идея по портфелю').first()).toBeVisible();
   await chooseWorkspaceSort(page, 'По созданию');
   await expect(page.getByText('Идея по портфелю').first()).toBeVisible();
@@ -324,7 +317,7 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText('Идея по портфелю')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Архивные' })).toHaveCount(0);
-  await page.getByLabel('Поиск по рабочему пространству').fill('');
+  await page.getByLabel('Поиск в разделе «Заметки»').fill('');
 
   await page.getByRole('button', { name: 'Новая заметка' }).first().click();
   const longNote = page.getByRole('dialog');
@@ -345,7 +338,8 @@ test('encrypted vault, tasks and notes through the UI', async ({ page }) => {
   await page.getByRole('button', { name: 'Подтвердить удаление' }).click();
   await expect(page.getByText('Длинная заметка')).toHaveCount(0);
 
-  await page.getByRole('tab', { name: 'Файлы', exact: true }).click();
+  await nav.getByRole('link', { name: 'Files' }).click();
+  await expect(page).toHaveURL(/\/files$/);
   await expect(page.getByText('note.pdf').first()).toBeVisible();
   await expect(page.getByText('dot.jpg').first()).toBeVisible();
   await expect(page.getByText('Из заметки').first()).toBeVisible();

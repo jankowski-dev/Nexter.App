@@ -184,7 +184,7 @@ test('Signal covers Dashboard, Robots, Sandbox, Import, trade detail, borderless
   await expect(noteDrawer).toHaveCount(0);
 
   // Tasks drawer: borderless title and description.
-  await page.goto('/workspace/tasks');
+  await page.goto('/tasks');
   await waitLoaded(page);
   await page.getByRole('button', { name: 'Новая задача' }).first().click();
   const taskDrawer = page.locator('.ws-task-drawer');
