@@ -1,0 +1,225 @@
+/* Reusable custom TimePicker (T-040): 36px trigger + portal listbox with 30-minute slots.
+   Only `.nx-time-picker*` classes; token fallbacks keep Signal/other designs intact. */
+
+.nx-time-picker {
+  position: relative;
+  display: inline-flex;
+  width: 112px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.nx-time-picker-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  width: 100%;
+  height: 36px;
+  padding: 0 8px 0 10px;
+  border: 1px solid var(--sl-v3-line, var(--line, var(--nx-border, #dbe4ef)));
+  border-radius: var(--sl-v3-btn-r, 8px);
+  background: var(--sl-v3-field, var(--field, var(--nx-surface-2, #f6f8fc)));
+  color: var(--sl-v3-ink, var(--ink, var(--nx-text, #0e1626)));
+  font-family: var(--font-body, var(--nx-font-sans, sans-serif));
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease,
+    color 0.15s ease;
+}
+
+.nx-time-picker-trigger:hover:not(:disabled) {
+  border-color: var(--sl-v3-line-strong, var(--line-strong, var(--nx-border-strong, #c5d2e2)));
+  background: var(--sl-v3-surface, var(--surface, var(--nx-surface, #ffffff)));
+}
+
+.nx-time-picker-trigger:focus-visible,
+.nx-time-picker[data-open='true'] .nx-time-picker-trigger {
+  outline: none;
+  border-color: var(--sl-v3-a, var(--fa-accent, var(--nx-primary, #1f4fff)));
+  background: var(--sl-v3-surface, var(--surface, var(--nx-surface, #ffffff)));
+  box-shadow: 0 0 0 3px
+    color-mix(
+      in srgb,
+      var(--sl-v3-a, var(--fa-accent, var(--nx-primary, #1f4fff))) 16%,
+      transparent
+    );
+}
+
+.nx-time-picker-trigger:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  background: var(--sl-v3-surface-2, var(--surface-2, var(--nx-surface-2, #f4f7fb)));
+}
+
+.nx-time-picker-ico {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  color: var(--sl-v3-muted, var(--muted, var(--nx-text-3, #5b687c)));
+}
+
+.nx-time-picker-ico svg {
+  width: 15px;
+  height: 15px;
+}
+
+.nx-time-picker-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.nx-time-picker-chev {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: var(--sl-v3-muted, var(--muted, var(--nx-text-3, #5b687c)));
+  transition:
+    transform 0.16s ease,
+    color 0.15s ease;
+}
+
+.nx-time-picker-chev svg {
+  width: 14px;
+  height: 14px;
+}
+
+.nx-time-picker[data-open='true'] .nx-time-picker-chev {
+  color: var(--sl-v3-a-text, var(--fa-accent, var(--nx-primary, #1f4fff)));
+  transform: rotate(180deg);
+}
+
+.nx-time-picker-popover {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  box-sizing: border-box;
+  min-width: 128px;
+  max-height: 292px;
+  overflow-y: auto;
+  padding: 5px;
+  border: 1px solid var(--sl-v3-line-strong, var(--line-strong, var(--nx-border-strong, #c5d2e2)));
+  border-radius: 10px;
+  background: var(--sl-v3-surface, var(--surface, var(--nx-surface, #ffffff)));
+  color: var(--sl-v3-ink, var(--ink, var(--nx-text, #0e1626)));
+  box-shadow:
+    0 20px 44px -20px rgba(10, 18, 34, 0.42),
+    0 4px 12px -6px rgba(10, 18, 34, 0.16);
+  transform-origin: top left;
+  animation: nx-time-picker-in 0.14s ease;
+  scrollbar-width: thin;
+}
+
+html[data-theme='dark'] .nx-time-picker-popover {
+  box-shadow:
+    0 24px 54px -18px rgba(0, 0, 0, 0.82),
+    0 4px 14px -6px rgba(0, 0, 0, 0.5);
+}
+
+.nx-time-picker-popover.is-above {
+  transform-origin: bottom left;
+}
+
+@keyframes nx-time-picker-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.nx-time-picker-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 32px;
+  padding: 5px 8px 5px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sl-v3-ink-2, var(--ink-2, var(--nx-text-2, #344054)));
+  font-family: var(--font-body, var(--nx-font-sans, sans-serif));
+  font-size: 12.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease;
+}
+
+.nx-time-picker-option:hover,
+.nx-time-picker-option.is-active {
+  background: var(--sl-v3-surface-3, var(--surface-3, var(--nx-surface-3, #eaf0f7)));
+  color: var(--sl-v3-ink, var(--ink, var(--nx-text, #0e1626)));
+}
+
+.nx-time-picker-option.is-selected {
+  color: var(--sl-v3-a-text, var(--fa-accent, var(--nx-primary, #1f4fff)));
+  font-weight: 600;
+}
+
+.nx-time-picker-option.is-selected:hover,
+.nx-time-picker-option.is-selected.is-active {
+  background: var(--sl-v3-a-ice, var(--ice, var(--nx-primary-soft, #f1f6ff)));
+  color: var(--sl-v3-a-text, var(--fa-accent, var(--nx-primary, #1f4fff)));
+}
+
+.nx-time-picker-option-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nx-time-picker-check {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: var(--sl-v3-a-text, var(--fa-accent, var(--nx-primary, #1f4fff)));
+}
+
+.nx-time-picker-check svg {
+  width: 14px;
+  height: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-time-picker-popover {
+    animation: none;
+  }
+
+  .nx-time-picker-trigger,
+  .nx-time-picker-chev,
+  .nx-time-picker-option {
+    transition: none;
+  }
+}

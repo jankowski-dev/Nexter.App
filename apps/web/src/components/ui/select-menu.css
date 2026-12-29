@@ -1,0 +1,218 @@
+/* Reusable custom Select (T-040): combobox trigger + portal listbox.
+   Only `.nx-select-menu*` classes; token fallbacks keep Signal/other designs intact. */
+
+.nx-select-menu {
+  position: relative;
+  display: inline-flex;
+  width: 220px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.nx-select-menu-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 36px;
+  padding: 0 8px 0 11px;
+  border: 1px solid var(--sl-v3-line, var(--line, var(--nx-border, #dbe4ef)));
+  border-radius: var(--sl-v3-btn-r, 8px);
+  background: var(--sl-v3-field, var(--field, var(--nx-surface-2, #f6f8fc)));
+  color: var(--sl-v3-ink, var(--ink, var(--nx-text, #0e1626)));
+  font-family: var(--font-body, var(--nx-font-sans, sans-serif));
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease,
+    color 0.15s ease;
+}
+
+.nx-select-menu-trigger:hover:not(:disabled) {
+  border-color: var(--sl-v3-line-strong, var(--line-strong, var(--nx-border-strong, #c5d2e2)));
+  background: var(--sl-v3-surface, var(--surface, var(--nx-surface, #ffffff)));
+}
+
+.nx-select-menu-trigger:focus-visible,
+.nx-select-menu[data-open='true'] .nx-select-menu-trigger {
+  outline: none;
+  border-color: var(--sl-v3-a, var(--fa-accent, var(--nx-primary, #1f4fff)));
+  background: var(--sl-v3-surface, var(--surface, var(--nx-surface, #ffffff)));
+  box-shadow: 0 0 0 3px
+    color-mix(
+      in srgb,
+      var(--sl-v3-a, var(--fa-accent, var(--nx-primary, #1f4fff))) 16%,
+      transparent
+    );
+}
+
+.nx-select-menu-trigger:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  background: var(--sl-v3-surface-2, var(--surface-2, var(--nx-surface-2, #f4f7fb)));
+}
+
+.nx-select-menu-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nx-select-menu-value.is-placeholder {
+  color: var(--sl-v3-muted, var(--muted, var(--nx-text-3, #5b687c)));
+}
+
+.nx-select-menu-chev {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: var(--sl-v3-muted, var(--muted, var(--nx-text-3, #5b687c)));
+  transition:
+    transform 0.16s ease,
+    color 0.15s ease;
+}
+
+.nx-select-menu-chev svg {
+  width: 15px;
+  height: 15px;
+}
+
+.nx-select-menu[data-open='true'] .nx-select-menu-chev {
+  color: var(--sl-v3-a-text, var(--fa-accent, var(--nx-primary, #1f4fff)));
+  transform: rotate(180deg);
+}
+
+.nx-select-menu-popover {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+  min-width: 180px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 5px;
+  border: 1px solid var(--sl-v3-line-strong, var(--line-strong, var(--nx-border-strong, #c5d2e2)));
+  border-radius: 10px;
+  background: var(--sl-v3-surface, var(--surface, var(--nx-surface, #ffffff)));
+  color: var(--sl-v3-ink, var(--ink, var(--nx-text, #0e1626)));
+  box-shadow:
+    0 20px 44px -20px rgba(10, 18, 34, 0.42),
+    0 4px 12px -6px rgba(10, 18, 34, 0.16);
+  transform-origin: top left;
+  animation: nx-select-menu-in 0.14s ease;
+  scrollbar-width: thin;
+}
+
+html[data-theme='dark'] .nx-select-menu-popover {
+  box-shadow:
+    0 24px 54px -18px rgba(0, 0, 0, 0.82),
+    0 4px 14px -6px rgba(0, 0, 0, 0.5);
+}
+
+.nx-select-menu-popover.is-above {
+  transform-origin: bottom left;
+}
+
+@keyframes nx-select-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.nx-select-menu-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 32px;
+  padding: 6px 8px 6px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sl-v3-ink-2, var(--ink-2, var(--nx-text-2, #344054)));
+  font-family: var(--font-body, var(--nx-font-sans, sans-serif));
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease;
+}
+
+.nx-select-menu-option:hover,
+.nx-select-menu-option.is-active {
+  background: var(--sl-v3-surface-3, var(--surface-3, var(--nx-surface-3, #eaf0f7)));
+  color: var(--sl-v3-ink, var(--ink, var(--nx-text, #0e1626)));
+}
+
+.nx-select-menu-option.is-selected {
+  color: var(--sl-v3-a-text, var(--fa-accent, var(--nx-primary, #1f4fff)));
+  font-weight: 600;
+}
+
+.nx-select-menu-option.is-selected:hover,
+.nx-select-menu-option.is-selected.is-active {
+  background: var(--sl-v3-a-ice, var(--ice, var(--nx-primary-soft, #f1f6ff)));
+  color: var(--sl-v3-a-text, var(--fa-accent, var(--nx-primary, #1f4fff)));
+}
+
+.nx-select-menu-option.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.nx-select-menu-option-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nx-select-menu-check {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: var(--sl-v3-a-text, var(--fa-accent, var(--nx-primary, #1f4fff)));
+}
+
+.nx-select-menu-check svg {
+  width: 14px;
+  height: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-select-menu-popover {
+    animation: none;
+  }
+
+  .nx-select-menu-trigger,
+  .nx-select-menu-chev,
+  .nx-select-menu-option {
+    transition: none;
+  }
+}
