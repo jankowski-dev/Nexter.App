@@ -331,12 +331,7 @@ export function FilesPage() {
 
   return (
     <div className="fa-page ws-page ws-page-files">
-      <WorkspaceHeader
-        title="Файлы"
-        search={search}
-        onSearch={setSearch}
-        controls={controls}
-      />
+      <WorkspaceHeader title="Файлы" search={search} onSearch={setSearch} controls={controls} />
       <WorkspaceToolbar
         action={
           <button

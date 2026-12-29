@@ -145,12 +145,7 @@ export function NotesPage() {
 
   return (
     <div className="fa-page ws-page ws-page-notes">
-      <WorkspaceHeader
-        title="Заметки"
-        search={search}
-        onSearch={setSearch}
-        controls={controls}
-      />
+      <WorkspaceHeader title="Заметки" search={search} onSearch={setSearch} controls={controls} />
       <WorkspaceToolbar
         action={
           <button

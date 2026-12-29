@@ -439,12 +439,7 @@ export function VaultPage() {
 
   return (
     <div className={`fa-page ws-page ws-page-vault ws-vault-mode-${mode}`}>
-      <WorkspaceHeader
-        title="Секреты"
-        search={search}
-        onSearch={setSearch}
-        controls={<></>}
-      />
+      <WorkspaceHeader title="Секреты" search={search} onSearch={setSearch} controls={<></>} />
       <WorkspaceToolbar
         action={
           unlocked ? (

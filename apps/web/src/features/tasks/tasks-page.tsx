@@ -334,12 +334,7 @@ export function TasksPage() {
         view === 'calendar' ? 'ws-view-calendar' : 'ws-view-list'
       }`}
     >
-      <WorkspaceHeader
-        title="Задачи"
-        search={search}
-        onSearch={setSearch}
-        controls={controls}
-      />
+      <WorkspaceHeader title="Задачи" search={search} onSearch={setSearch} controls={controls} />
       <WorkspaceToolbar
         action={
           <button
