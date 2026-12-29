@@ -119,8 +119,10 @@
     if (
       path === '/settings' ||
       path.indexOf('/settings/') === 0 ||
-      path === '/workspace' ||
-      path.indexOf('/workspace/') === 0 ||
+      path === '/tasks' ||
+      path === '/notes' ||
+      path === '/secrets' ||
+      path === '/files' ||
       path === '/health' ||
       path.indexOf('/health/') === 0
     ) {

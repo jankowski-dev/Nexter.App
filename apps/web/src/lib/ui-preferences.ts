@@ -369,13 +369,16 @@ export function resolveAppearance(theme: ThemePreference): DocumentAppearance {
 }
 
 export function isSettingsWorkspacePath(pathname: string): boolean {
+  const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
   return (
-    pathname === '/settings' ||
-    pathname.startsWith('/settings/') ||
-    pathname === '/workspace' ||
-    pathname.startsWith('/workspace/') ||
-    pathname === '/health' ||
-    pathname.startsWith('/health/')
+    normalized === '/settings' ||
+    normalized.startsWith('/settings/') ||
+    normalized === '/tasks' ||
+    normalized === '/notes' ||
+    normalized === '/secrets' ||
+    normalized === '/files' ||
+    normalized === '/health' ||
+    normalized.startsWith('/health/')
   );
 }
 

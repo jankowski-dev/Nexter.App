@@ -122,17 +122,22 @@ describe('resolveAppearance', () => {
 });
 
 describe('page scope', () => {
-  it('matches Settings, Workspace and Health routes', () => {
+  it('matches Settings, Tasks/Notes/Secrets/Files and Health routes', () => {
     expect(isSettingsWorkspacePath('/settings')).toBe(true);
     expect(isSettingsWorkspacePath('/settings/interface')).toBe(true);
-    expect(isSettingsWorkspacePath('/workspace')).toBe(true);
-    expect(isSettingsWorkspacePath('/workspace/tasks')).toBe(true);
+    expect(isSettingsWorkspacePath('/workspace')).toBe(false);
+    expect(isSettingsWorkspacePath('/workspace/tasks')).toBe(false);
+    expect(isSettingsWorkspacePath('/tasks')).toBe(true);
+    expect(isSettingsWorkspacePath('/tasks/')).toBe(true);
+    expect(isSettingsWorkspacePath('/notes')).toBe(true);
+    expect(isSettingsWorkspacePath('/secrets')).toBe(true);
+    expect(isSettingsWorkspacePath('/files')).toBe(true);
     expect(isSettingsWorkspacePath('/health')).toBe(true);
     expect(isSettingsWorkspacePath('/health/nutrition')).toBe(true);
     expect(isSettingsWorkspacePath('/health/statistics')).toBe(true);
     expect(isSettingsWorkspacePath('/trading')).toBe(false);
     expect(isSettingsWorkspacePath('/settingsx')).toBe(false);
-    expect(isSettingsWorkspacePath('/workspacefoo')).toBe(false);
+    expect(isSettingsWorkspacePath('/tasksfoo')).toBe(false);
     expect(isSettingsWorkspacePath('/healthx')).toBe(false);
   });
 
@@ -164,7 +169,11 @@ describe('page scope', () => {
 
   it('resolves only the two page scopes and leaves other routes unscoped', () => {
     expect(resolvePageScope('/settings/interface')).toBe('settings-workspace');
-    expect(resolvePageScope('/workspace/tasks')).toBe('settings-workspace');
+    expect(resolvePageScope('/tasks')).toBe('settings-workspace');
+    expect(resolvePageScope('/notes')).toBe('settings-workspace');
+    expect(resolvePageScope('/secrets')).toBe('settings-workspace');
+    expect(resolvePageScope('/files')).toBe('settings-workspace');
+    expect(resolvePageScope('/workspace/tasks')).toBeNull();
     expect(resolvePageScope('/health/nutrition')).toBe('settings-workspace');
     expect(resolvePageScope('/health/habits')).toBe('settings-workspace');
     expect(resolvePageScope('/dashboard')).toBe('trading-finance');
