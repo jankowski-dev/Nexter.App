@@ -21093,6 +21093,15 @@ html[data-design='signal-lab'] .sl-v3-recovery-caption {
   line-height: 1.4;
 }
 
+html[data-design='signal-lab'] .sl-v3-sec-block > .sl-v3-status {
+  margin-top: 8px;
+  padding: 8px 0 0;
+  border: 0;
+  border-top: 1px solid var(--sl-v3-line);
+  border-radius: 0;
+  background: transparent;
+}
+
 /* AI inline controls */
 html[data-design='signal-lab'] .sl-v3-audio-wrap {
   position: relative;
