@@ -405,7 +405,7 @@ export function AiSettingsPage() {
 
       <div style={{ marginTop: 12 }}>
         <SignalNote>
-          DeepSeek используется в Workspace → Заметки для улучшения текста и в аудио-заметках для
+          DeepSeek используется в разделе «Заметки» для улучшения текста и в аудио-заметках для
           расшифровки. Ключ хранится зашифрованным на сервере.
         </SignalNote>
       </div>

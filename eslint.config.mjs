@@ -82,10 +82,6 @@ const FEATURE_CROSS_IMPORT_BASELINE = [
   ['apps/web/src/features/watchlist/watchlist-page.tsx', '../workspace/workspace-toolbar', 'T-005'],
   ['apps/web/src/features/watchlist/watchlist-page.tsx', '../trade/token-trade-drawer', 'T-005'],
   ['apps/web/src/features/watchlist/watchlist-page.tsx', '../settings/use-settings', 'T-005'],
-  ['apps/web/src/features/workspace/workspace-page.tsx', '../files/files-page', 'T-005'],
-  ['apps/web/src/features/workspace/workspace-page.tsx', '../notes/notes-page', 'T-005'],
-  ['apps/web/src/features/workspace/workspace-page.tsx', '../tasks/tasks-page', 'T-005'],
-  ['apps/web/src/features/workspace/workspace-page.tsx', '../vault/vault-page', 'T-005'],
   [
     'apps/web/src/features/dashboard/dashboard-page.tsx',
     '../operations/manual-operation-dialog',

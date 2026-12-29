@@ -695,38 +695,6 @@ html[data-design='signal'] .icon-btn:hover {
   color: var(--ink);
 }
 /* ── Workspace ─────────────────────────────── */
-html[data-design='signal'] .ws-tabs {
-  display: flex;
-  gap: 22px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 22px;
-}
-html[data-design='signal'] .ws-tab {
-  padding: 6px 0 10px;
-  font-size: 12.5px;
-  color: var(--muted);
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-html[data-design='signal'] .ws-tab:hover {
-  color: var(--ink);
-}
-html[data-design='signal'] .ws-tab.active {
-  color: var(--ink);
-  font-weight: 500;
-  border-bottom-color: var(--cobalt);
-}
-html[data-design='signal'] .ws-tab .cnt {
-  font-size: 11.5px;
-  color: var(--muted);
-  background: var(--surface-soft);
-  border-radius: 10px;
-  padding: 1px 6px;
-  font-weight: 400;
-}
 html[data-design='signal'] .tag {
   display: inline-block;
   font-size: 11.5px;
@@ -5519,9 +5487,6 @@ html[data-design='signal'] .fa-seg a.active {
   font-weight: 500;
   box-shadow: 0 1px 2px rgba(14, 22, 38, 0.08);
 }
-html[data-design='signal'] .fa-tabs .fa-tab[data-ws-tab] {
-  text-decoration: none;
-}
 html[data-design='signal'] .fa-tab {
   background: transparent;
   border-left: 0;
@@ -5657,41 +5622,6 @@ html[data-design='signal'] .ws-tabs-row {
   gap: 12px;
   flex-wrap: wrap;
   border-bottom: 0;
-}
-html[data-design='signal'] .ws-tabs-row .fa-tabs {
-  border-bottom: 1px solid var(--line);
-  flex: 1 1 auto;
-  min-width: 0;
-}
-html[data-design='signal'] .ws-tab {
-  margin-bottom: -1px;
-  gap: 6px;
-  border-bottom: 2px solid transparent;
-}
-html[data-design='signal'] .ws-tab.active {
-  border-bottom-color: var(--cobalt);
-}
-html[data-design='signal'] .ws-tab-ic {
-  opacity: 0.62;
-}
-html[data-design='signal'] .ws-tab.active .ws-tab-ic {
-  opacity: 1;
-}
-html[data-design='signal'] .ws-tab .cnt {
-  font-size: 10.5px;
-  color: var(--muted);
-  background: var(--surface-soft);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 0 5px;
-  min-width: 20px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-html[data-design='signal'] .ws-tab.active .cnt {
-  background: var(--cobalt-soft);
-  border-color: transparent;
-  color: var(--cobalt);
 }
 html[data-design='signal'] .ws-tabs-actions {
   margin-left: auto;
@@ -9628,7 +9558,4 @@ html[data-design='signal'] .fa-field input[type='date'],
 html[data-design='signal'] .fa-field input[type='time'] {
   padding: 0 10px;
 }
-/* Workspace tab row: one hairline only — reset the margin that added a 22px gap under the tabs */
-html[data-design='signal'] .ws-tabs-row .ws-tabs {
-  margin-bottom: 0;
-}
+

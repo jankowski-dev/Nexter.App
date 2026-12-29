@@ -71,13 +71,13 @@ async function expectNoWarning(filePath, code, ruleId, label) {
 
 try {
   assert.deepEqual(boundariesBaselineCounts, {
-    featureCrossImports: 94,
+    featureCrossImports: 90,
     apiInternalCrossImports: 14,
     componentCompositionAllowlist: 1,
     fileSizeBaseline: 69,
   });
   pass(
-    'baseline counts are frozen (94 feature edges / 14 API edges / 1 common-layer / 69 size files)',
+    'baseline counts are frozen (90 feature edges / 14 API edges / 1 common-layer / 69 size files)',
   );
 
   await expectError(
