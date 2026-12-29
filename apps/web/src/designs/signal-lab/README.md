@@ -8,7 +8,9 @@
 - `index.tsx` — `Shell` и `AuthLayout` — копии Signal-оболочки; применяет Signal-предпочтения
   (accent/density/ticker/motion), т.к. ядро делает это только для `signal`.
 - `shell.tsx`, `auth-layout.tsx` — копии `designs/signal/*`; здесь и в `styles.css` вносим правки
-  нового дизайна. Экраны без override рендерятся Signal-страницами как fallback.
+  нового дизайна. В Signal Lab сайдбар — узкий тёмный icon-rail из прототипа Cobalt Ledger
+  (логотип Nexter, иконки разделов и выход); панель выбранного актива не переносилась.
+  Экраны без override рендерятся Signal-страницами как fallback.
 - `styles.css` — сгенерированная 2026-12-29 копия активных Signal CSS-слоёв, пере-скоупленная под
   `html[data-design='signal-lab']` (старт 1:1 с Signal). Все новые стили — в секции
   `signal-lab local overrides / experiments` внизу файла или в других файлах пакета; селекторы

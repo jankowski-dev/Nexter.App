@@ -17,7 +17,7 @@ function isSectionActive(pathname: string, to: string): boolean {
 
 function SignalRailTooltip({ text }: { text: string }) {
   return (
-    <span role="tooltip" className="signal-rail-tooltip">
+    <span role="tooltip" className="sl-rail-tip">
       {text}
     </span>
   );
@@ -137,11 +137,11 @@ export function SignalLabShell({
       </a>
 
       <div className="signal-frame flex min-h-dvh w-full">
-        <aside className="signal-rail hidden md:flex">
+        <aside className="sl-rail" aria-label="Боковая панель">
           <Link
             to="/dashboard"
             aria-label="Nexter System"
-            className="signal-rail-logo group relative flex items-center justify-center"
+            className="sl-rail-logo group relative flex items-center justify-center"
           >
             <NexterLogo
               refreshing={refreshing && !reduceMotion}
@@ -151,9 +151,13 @@ export function SignalLabShell({
             <SignalRailTooltip text="Nexter System" />
           </Link>
 
+          <span className="sl-rail-caption" aria-hidden="true">
+            Menu
+          </span>
+
           <nav
             aria-label="Основная навигация"
-            className="signal-rail-nav flex min-h-0 flex-col items-center"
+            className="sl-rail-nav flex min-h-0 flex-col items-center"
           >
             {navigation.map((item) => {
               const active = isSectionActive(pathname, item.to);
@@ -164,26 +168,25 @@ export function SignalLabShell({
                   aria-label={item.label}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'signal-rail-item group relative flex items-center justify-center',
+                    'sl-rail-item group relative flex items-center justify-center',
                     active && 'is-active',
                   )}
                 >
-                  <NavIcon name={item.icon} className="signal-rail-icon" />
-                  <span className="sr-only">{item.label}</span>
+                  <NavIcon name={item.icon} className="sl-rail-icon" />
                   <SignalRailTooltip text={item.label} />
                 </Link>
               );
             })}
           </nav>
 
-          <div className="signal-rail-foot flex shrink-0 flex-col items-center">
+          <div className="sl-rail-foot flex shrink-0 flex-col items-center">
             <button
               type="button"
               onClick={() => void onLogout()}
               aria-label="Выйти"
-              className="signal-rail-item group relative flex items-center justify-center"
+              className="sl-rail-item group relative flex items-center justify-center"
             >
-              <LogoutIcon className="signal-rail-logout-icon" />
+              <LogoutIcon className="sl-rail-icon" />
               <SignalRailTooltip text="Выйти" />
             </button>
           </div>

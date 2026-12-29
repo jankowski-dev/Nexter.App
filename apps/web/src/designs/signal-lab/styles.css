@@ -19624,3 +19624,184 @@ html[data-design='signal-lab'] .fa-page input[type='color'].fa-swatch::-webkit-c
    Put new design changes below. Keep selectors scoped under
    html[data-design='signal-lab']. Signal stays 1:1.
    ========================================================================== */
+
+/* ==========================================================================
+   Signal Lab — slim dark icon rail (ported from Cobalt Ledger prototype)
+   Logo + section icons + logout only. Uses the current animated Nexter logo.
+   ========================================================================== */
+
+html[data-design='signal-lab'] .sl-rail {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  html[data-design='signal-lab'] .sl-rail {
+    position: relative;
+    z-index: 46;
+    display: flex;
+    flex: 0 0 64px;
+    flex-direction: column;
+    align-items: center;
+    width: 64px;
+    height: 100dvh;
+    min-height: 0;
+    padding: 12px 0;
+    overflow: visible;
+    border-right: 1px solid rgb(255 255 255 / 7%);
+    background: #18181b;
+    color: #a1a1aa;
+    box-shadow: 8px 0 24px -20px rgb(9 12 20 / 55%);
+  }
+}
+
+html[data-design='signal-lab'] .sl-rail-logo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  transition: background-color 0.15s ease;
+}
+
+html[data-design='signal-lab'] .sl-rail-logo:hover {
+  background: rgb(255 255 255 / 6%);
+}
+
+html[data-design='signal-lab'] .sl-rail-logo:focus-visible,
+html[data-design='signal-lab'] .sl-rail-item:focus-visible {
+  outline: 2px solid #93a8ff;
+  outline-offset: 2px;
+}
+
+html[data-design='signal-lab'] .sl-rail-logo .signal-rail-morph {
+  width: 42px;
+  height: 42px;
+}
+
+html[data-design='signal-lab'] .sl-rail-caption {
+  margin-top: 4px;
+  color: rgb(255 255 255 / 50%);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+html[data-design='signal-lab'] .sl-rail-nav {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 0;
+  margin-top: 22px;
+}
+
+html[data-design='signal-lab'] .sl-rail-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #8b96a8;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+html[data-design='signal-lab'] .sl-rail-item:hover {
+  background: rgb(255 255 255 / 7%);
+  color: #ffffff;
+}
+
+html[data-design='signal-lab'] .sl-rail-foot .sl-rail-item:hover {
+  background: rgb(248 113 113 / 14%);
+  color: #fca5a5;
+}
+
+html[data-design='signal-lab'] .sl-rail-item.is-active {
+  color: #ffffff;
+}
+
+html[data-design='signal-lab'] .sl-rail-item.is-active::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -11px;
+  width: 3px;
+  height: 20px;
+  border-radius: 0 3px 3px 0;
+  background: #5b7cff;
+  transform: translateY(-50%);
+}
+
+html[data-design='signal-lab'] .sl-rail-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+html[data-design='signal-lab'] .sl-rail-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 44px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgb(255 255 255 / 8%);
+}
+
+html[data-design='signal-lab'] .sl-rail-tip {
+  pointer-events: none;
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 12px);
+  z-index: 80;
+  padding: 6px 9px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 8px;
+  background: #09090b;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-50%) translateX(-3px);
+  box-shadow: 0 10px 24px -12px rgb(0 0 0 / 70%);
+  transition:
+    opacity 0.14s ease,
+    transform 0.14s ease,
+    visibility 0.14s ease;
+}
+
+html[data-design='signal-lab'] .sl-rail-item:hover .sl-rail-tip,
+html[data-design='signal-lab'] .sl-rail-item:focus-visible .sl-rail-tip,
+html[data-design='signal-lab'] .sl-rail-logo:hover .sl-rail-tip,
+html[data-design='signal-lab'] .sl-rail-logo:focus-visible .sl-rail-tip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(-50%) translateX(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-design='signal-lab'] .sl-rail-logo,
+  html[data-design='signal-lab'] .sl-rail-item,
+  html[data-design='signal-lab'] .sl-rail-tip {
+    transition: none;
+  }
+}
