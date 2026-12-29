@@ -45,6 +45,7 @@ import {
   createRoute,
   createRouter,
   Link,
+  Navigate,
   Outlet,
   redirect,
   type ErrorComponentProps,
@@ -105,6 +106,16 @@ function RouteNotFound() {
 
 function RootOutlet() {
   return <Outlet />;
+}
+
+function SettingsNotesFallback() {
+  return <Navigate to="/settings/tasks" replace />;
+}
+
+function parseSettingsGroupSearch(search: Record<string, unknown>): { group?: string } {
+  return {
+    group: typeof search.group === 'string' && search.group.length > 0 ? search.group : undefined,
+  };
 }
 
 const rootRoute = createRootRoute({
@@ -521,6 +532,7 @@ const marketSettingsRoute = createRoute({
 const tradingSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/trading',
+  validateSearch: parseSettingsGroupSearch,
   component: () => (
     <SettingsRouteFrame section="trading">
       <TradingSettingsPage />
@@ -568,9 +580,16 @@ const tasksSettingsRoute = createRoute({
   ),
 });
 
+const settingsNotesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/settings/notes',
+  component: SettingsNotesFallback,
+});
+
 const notificationsSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/notifications',
+  validateSearch: parseSettingsGroupSearch,
   component: () => (
     <SettingsRouteFrame section="notifications">
       <NotificationsSettingsPage />
@@ -601,6 +620,7 @@ const viberSettingsRoute = createRoute({
 const dataSettingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/settings/data',
+  validateSearch: parseSettingsGroupSearch,
   component: () => (
     <SettingsRouteFrame section="data">
       <DataSettingsPage />
@@ -678,6 +698,7 @@ const routeTree = rootRoute.addChildren([
     tokensSettingsRoute,
     strategiesSettingsRoute,
     tasksSettingsRoute,
+    settingsNotesRoute,
     notificationsSettingsRoute,
     dataSettingsRoute,
     diagnosticsSettingsRoute,
