@@ -39,10 +39,10 @@
 
 ## Активная работа (`docs/work/`)
 
-- [`docs/work/specs/`](work/specs/README.md) — спецификации незавершённых задач (frontmatter со статусом).
-- [`docs/work/plans/`](work/plans/README.md) — планы незавершённых задач (активных планов нет; завершённые планы перенесены в `docs/archive/work/plans/` — `2026-12-26-file-structure-rework.md`, `2026-12-27-signal-only-cleanup.md`, `2026-12-27-design-platform.md`; upstream-планы/спеки 2026-12-14…26 — в `docs/archive/superpowers/`).
+- [`docs/work/specs/`](work/specs/README.md) — спецификации задач (frontmatter со статусом; T-037/T-038/T-039 — `deployed`).
+- [`docs/work/plans/`](work/plans/README.md) — планы задач (в работе нет; `2026-12-29-workspace-split-sections.md` — `done`/`deployed`, ожидает переноса в архив; в архиве — `2026-12-26-file-structure-rework.md`, `2026-12-27-signal-only-cleanup.md`, `2026-12-27-design-platform.md`; upstream-планы/спеки 2026-12-14…26 — в `docs/archive/superpowers/`).
 - После завершения/отмены — переносятся в `docs/archive/work/`.
-- Срез — `docs/state/CURRENT.md`; production deployment `001626ea-0c1f-47d6-8405-fc28b8be851c` (`1bd2960`, Signal-only + фундамент дизайн-платформы ADR 0117) SUCCESS.
+- Срез — `docs/state/CURRENT.md`; production deployment `f3b811d2-1c51-4c38-8306-90a9a8fa74c1` (`06503ef`, T-039 Workspace → 4 раздела: `/tasks`, `/notes`, `/secrets`, `/files`) SUCCESS.
 
 ## Действующие справочники (`docs/reference/`, переработаны 2026-12-26)
 
@@ -82,13 +82,13 @@
 
 ## ADR (переработанный реестр, `docs/adr/`)
 
-| Документ                              | Назначение                                                                         |
-| ------------------------------------- | ---------------------------------------------------------------------------------- |
-| [`docs/adr/README.md`](adr/README.md) | Правила, формат, шаблон; следующий свободный номер — 0116 (README ждёт обновления) |
-| [`docs/adr/INDEX.md`](adr/INDEX.md)   | Автогенерируемый индекс ADR 0001–0115 (114 ADR; номер 0091 отсутствует)            |
+| Документ                              | Назначение                                                              |
+| ------------------------------------- | ----------------------------------------------------------------------- |
+| [`docs/adr/README.md`](adr/README.md) | Правила, формат, шаблон; следующий свободный номер — 0118               |
+| [`docs/adr/INDEX.md`](adr/INDEX.md)   | Автогенерируемый индекс ADR 0001–0117 (116 ADR; номер 0091 отсутствует) |
 
 ADR 0001–0111 нормализованы 2026-12-26 (frontmatter/status/дата/связи/source; оригиналы — `docs/archive/legacy/adr/`);
-ADR 0112–0115 добавлены после merge `origin/main` (2026-12-27) в upstream-формате (без нормализованного frontmatter).
+ADR 0112–0115 добавлены после merge `origin/main` (2026-12-27) в upstream-формате (без нормализованного frontmatter); 0116 — Signal-only чистка, 0117 — дизайн-платформа (2026-12-27).
 
 ## Архив (`docs/archive/`, только HISTORICAL, NOT CURRENT)
 

@@ -101,7 +101,7 @@ RPC/индексер используется для балансов, квит�
 - **Web-фичи (`apps/web/src/features/`):** 23 каталога (12 routed: `auth`, `dashboard`, `files`, `finance`,
   `health`, `import`, `notes`, `settings`, `tasks`, `trades`, `trading`, `vault`; 11 nested-used: `journal`,
   `notifications`, `operations`, `orders`, `portfolio`, `sandbox`, `statistics`, `testing`, `trade`,
-  `watchlist`, `workspace` — общие примитивы Workspace после T-039 `in_review`). `reports/reports-page.tsx`
+  `watchlist`, `workspace` — общие примитивы Workspace; `WorkspacePage`/`workspace-tabs*` удалены в T-039). `reports/reports-page.tsx`
   и `components/robots-tab.tsx` удалены как orphan в чистке Signal-only (ADR 0116). `health` грузится lazy.
   - Сохранено: `import/import-page.tsx` + `import/import-page/*`, `lib/api/*`, `lib/strategy-params.ts`.
   - `trade/token-trade-drawer.tsx` и `testing/testing-page.tsx` — монолиты (разбиение отложено), их
@@ -117,7 +117,7 @@ RPC/индексер используется для балансов, квит�
   `nexter-ui-version` удаляется. `/ui-config.js` и `/theme.js` — `Cache-Control: no-store`; `/ui-config.js`
   отдаёт только `__NEXTER_HEALTH_ENABLED__`.
 - **Scope (`resolvePageScope` в `lib/ui-preferences.ts`):** `settings-workspace` — `/settings*`, `/tasks`,
-  `/notes`, `/secrets`, `/files`, `/health*` (T-039 `in_review`; в production T-038 — `/workspace*`; список
+  `/notes`, `/secrets`, `/files`, `/health*` (T-039, production `06503ef`; список
   продублирован в pre-paint `public/theme.js` и должен совпадать); `trading-finance` — `/trading*`, `/dashboard`,
   `/import`, `/finance*`; auth/lock-экраны вне scope.
   CSS-слои: `styles.css` (Tailwind/шрифты/база + auth/ом-модалка/статистика), `signal-shared.css` (общие
@@ -279,8 +279,8 @@ Baseline-списки — замороженные снапшоты с обяз�
 
 - **Web-фичи (`apps/web/src/features/*`)**: фича не импортирует внутренности другой фичи (ни `@/features/...`,
   ни относительными путями); общий код — `components/`, `lib/`, `@nexter/contracts`. Существующие 90
-  кросс-фичевых рёбер — в `FEATURE_CROSS_IMPORT_BASELINE` (T-039 `in_review`: 94→90, −4 ребра удалённого
-  `workspace-page.tsx`); новые ребра запрещены. Общий слой
+  кросс-фичевых рёбер — в `FEATURE_CROSS_IMPORT_BASELINE` (T-039: 94→90, −4 ребра удалённого
+  `workspace-page.tsx`; production `06503ef`); новые ребра запрещены. Общий слой
   `components/`/`lib/` не импортирует `features/*`; единственное исключение — `lib/app-lock.tsx` →
   `features/auth/form-helpers` (T-027). `app/**` — корень композиции, ему импорт фич разрешён.
 - **API-модули (`apps/api/src/modules/<module>/**`)**: междоменные импорты — только через публичную

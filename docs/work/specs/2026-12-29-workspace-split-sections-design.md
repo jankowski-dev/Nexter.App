@@ -2,12 +2,12 @@
 id: workspace-split-sections-2026-12-29
 type: spec
 title: 'Workspace → 4 самостоятельных раздела: Tasks, Notes, Secrets, Files'
-status: in_review
+status: deployed
 date: 2026-12-29
 owner: analyst-architect
 adr: []
 plan: docs/work/plans/2026-12-29-workspace-split-sections.md
-deployed: null
+deployed: '2026-12-29: commit 06503ef, deployment f3b811d2-1c51-4c38-8306-90a9a8fa74c1, bundle index-CkXOel2G.js + index-CRUF1Z6Y.css + signal-lab index-CWwQive8.css, no migration'
 supersedes: []
 supersededBy: []
 tags: [frontend, navigation, ia, workspace]
@@ -15,10 +15,10 @@ tags: [frontend, navigation, ia, workspace]
 
 # Workspace → 4 самостоятельных раздела — design
 
-> Активный spec задачи T-039. Владелец подтвердил **вариант A**; редиректы со старых адресов `/workspace*` **не нужны** — маршруты просто удаляются (решение владельца 2026-12-29).
+> Spec задачи T-039. Владелец подтвердил **вариант A**; редиректы со старых адресов `/workspace*` **не нужны** — маршруты просто удаляются (решение владельца 2026-12-29).
 > План: `docs/work/plans/2026-12-29-workspace-split-sections.md`; карточка: `docs/state/tasks/T-039-workspace-split-sections.md`.
-> **Статус: `in_review`** — реализовано и проверено (QA PASS AC1–AC11, см. «QA / проверки»); production deploy — отдельный
-> этап после завершения (предварительное одобрение владельца получено). Production пока на T-038 (`b11be3b`), T-039 не задеплоен.
+> **Статус: `deployed`** — реализовано и проверено (QA PASS AC1–AC11); production deploy выполнен 2026-12-29:
+> deployment `f3b811d2-1c51-4c38-8306-90a9a8fa74c1` (`SUCCESS`), commit `06503ef`; T-039 `done` (см. «Релиз»).
 
 ## Intent
 
@@ -220,7 +220,7 @@ tags: [frontend, navigation, ia, workspace]
 6. **Ссылки `Link to` типизированы роутером**: после удаления `/workspace*` любой забытый `to="/workspace..."`
    даст ошибку `typecheck` — использовать как страховку.
 
-## QA / проверки (in_review, 2026-12-29)
+## QA / проверки (2026-12-29)
 
 - **Вердикт QA:** **PASS** по AC1–AC11 (независимое ревью `qa-reviewer`):
   `docs/state/handoffs/2026-12-29-T-039-review.md`; handoff:
@@ -241,10 +241,47 @@ tags: [frontend, navigation, ia, workspace]
 - **Исправлено по ревью (Low, docs):** опечатка 8/7 пунктов → 9/8 в AC11/Риске 3 и плане (Task 6 Step 2).
   Info-наблюдения (`prettier-ignore` в `health.spec.ts` ради `FILE_SIZE_BASELINE`, заголовок теста
   `signal-p0-order-tasks` со словом «workspace») зафиксированы в handoff; код-дефектов нет.
-- **Deploy — отдельный этап (не выполнен):** production сейчас на T-038 (deployment
-  `417a2d59-c8e7-42cb-ab37-e5e7294a48a6`, commit `b11be3b`); T-039 **не задеплоен**. Предварительное
-  одобрение владельца на деплой после завершения получено; merge в `main`, production deploy
-  (с pre-deploy backup/rollback/smoke) и перевод задачи в `done` — после проверки Lead.
+- **Production deploy выполнен 2026-12-29:** deployment `f3b811d2-1c51-4c38-8306-90a9a8fa74c1` (`SUCCESS`),
+  commit `06503ef`; T-039 `done`; backup/rollback/smoke — см. «Релиз (production deploy, 2026-12-29)».
+
+## Релиз (production deploy, 2026-12-29)
+
+- **Commit / push:** code-коммиты T-039 `157ed5a`, `998c913`, `afb67fd`, `8ddeb7d`, `63b3f09`, `51a077c`, `ad3b796`
+  - docs `06503ef` (`docs: prepare T-039 Workspace split release`); fast-forward `main` `812238b → 06503ef`,
+    push `812238b..06503ef main -> main`; `HEAD`/`origin/main` = `06503ef80d3828ff44c94354c9df2193c96e482e`.
+- **Pre-deploy backup:** `Backups/prod/dumps/nexter-2026-12-29T10-17-18-022Z.dump.enc` (gitignored; encrypted
+  39 167 252 Б SHA-256 `adc7a7bad27a5a55067439fe09e799d8ebbb8a438607159b79c6adca5e20425b`; plaintext 39 167 217 Б
+  SHA-256 `e85fd4d3af98e70294d4c6b0b9573ac2e840a3f06ad588c5e32c8f3e5acebbbd`; decrypt round-trip OK;
+  `pg_restore --list` 675 строк / TOC 659 / TABLE DATA 99 / schema 104; plaintext удалён; orphan SSH-туннель
+  завершён, порт 55439 свободен).
+- **Rollback target:** deployment `a42ff1cf-b7e5-4c17-848b-8b80701b9e78` (`SUCCESS`, created
+  `2026-12-29T00:40:03.843Z`, commit `812238b` docs T-038, imageDigest
+  `sha256:30edc1ed942891873e16cd7ed71e47b562aee40c7cc114eae89df31548327d8a` — тот же образ T-038, что и
+  `417a2d59…`; `417a2d59` уже `REMOVED`); схема/миграции не менялись — 68 миграций / 87 таблиц (read-only SQL подтверждён).
+- **Deployment:** `f3b811d2-1c51-4c38-8306-90a9a8fa74c1` — `SUCCESS` (created `2026-12-29T10:21:37.936Z`,
+  commit `06503ef80d3828ff44c94354c9df2193c96e482e`, builder `DOCKERFILE`, imageDigest
+  `sha256:3fd90892591a1c10c9a4bcbd28f05faa4f9c3cada8ceb7016d4a017e2b579434`); pre-deploy migrate
+  `Migrations applied` без новых миграций; app started `10:23:24Z`; `/ready` 200.
+- **Production smoke (read-only):** `/health` 200, `/ready` 200 (`database: ok`), `/health` с `Accept: text/html` →
+  `302 /health/nutrition`; `/login` 200 → main JS `assets/index-CkXOel2G.js` (2 036 509 Б, SHA-256
+  `653a2add52922b08f1ddbe97732e20da091e4a771832015142e3505255e3956f`), main CSS `assets/index-CRUF1Z6Y.css`
+  (529 254 Б, SHA-256 `aed44ab4f595ac839ff54e9076c4c84e66f9f898d491973252fd0c82fcd895a9`), lazy CSS `signal-lab`
+  `assets/index-CWwQive8.css` (403 553 Б, SHA-256 `f537c409e04878555e2d49fe03390611a4c4521c71e94200b01ab6a56cc2309b`;
+  200 `immutable`, `sl-rail` 29, `sl-context` 0), `/theme.js` 200 `no-store` (4 889 Б, SHA-256
+  `d96bf5d7e5bcdf99169ca3ef859d1703b530ffb015c17e7450ac5ed364e3b2fc`); все ассеты байт-в-байт с локальной сборкой.
+  Main JS: `Tasks`=3, `Notes`=3, `Secrets`=1, `Files`=5; пути `/tasks`=5, `/notes`=5, `/secrets`=4, `/files`=4;
+  вхождений `/workspace` и `/workspace/{tasks,notes,secrets,files}` = 0, остаётся только scope id `settings-workspace`;
+  `theme.js` без `/workspace`, содержит `/tasks`, `/notes`, `/secrets`, `/files`, `/settings`, `/health`.
+  Playwright production (msedge, read-only): `/login?nexter-design=signal-lab` → 200 `data-design=signal-lab`, форма входа,
+  localStorage `signal-lab`, 0 pageErrors, failed requests 0 (кроме pre-existing favicon 404); `/login?nexter-design=signal` →
+  200 `data-design=signal`, 0 pageErrors; invalid design → Signal fallback; deep links 14 базовых + `/notes`, `/secrets`,
+  `/files`, `/workspace*` → SPA HTML 200 (авторизованный клиентский 404 для `/workspace*` проверен QA локально);
+  неавторизованные `/api/v1/settings`, `/api/v1/dashboard/summary`, `/api/v1/health/status` → 401 `AUTH_REQUIRED`;
+  `/ui-config.js`/`/theme.js` 200 `no-store` без утечек.
+- **Не проверялось на production:** авторизованный вход 2FA и клиентский UI новых разделов под логином (QA проверял e2e
+  локально); полный `pg_restore` во временную БД (только round-trip + `--list`); полный Playwright 30 спеков
+  (QA — 10 затронутых 22/22). Pre-existing production-шум: внешние RPC-ошибки BSC/Ethereum и deprecated `railway.json`
+  warning — вне T-039.
 
 ## Открытые вопросы
 

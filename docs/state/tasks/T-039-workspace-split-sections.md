@@ -1,6 +1,6 @@
 # T-039 — Workspace → 4 самостоятельных раздела: Tasks, Notes, Secrets, Files
 
-- **State:** in_review
+- **State:** done
 - **Priority:** P1
 - **Type:** feature (frontend IA)
 - **Requester:** Owner
@@ -8,9 +8,9 @@
 - **Session ID:** —
 - **Depends on:** —
 - **SLA / deadline:** 2026-12-30 (heartbeat каждые 10–15 мин)
-- **Branch / worktree:** `feat/T-039-workspace-split-sections` @ `ad3b796` (7 коммитов `157ed5a..ad3b796`, база `main` `b11be3b`; не смержено/не задеплоено)
+- **Branch / worktree:** `main` @ `06503ef80d3828ff44c94354c9df2193c96e482e` (code `157ed5a..ad3b796` + docs `06503ef`; fast-forward `812238b → 06503ef`, push `812238b..06503ef main -> main`; production deploy 2026-12-29)
 - **Created / Updated:** 2026-12-29
-- **Review / Handoff:** `docs/state/handoffs/2026-12-29-T-039-review.md` (QA PASS); `docs/state/handoffs/2026-12-29-T-039.md`
+- **Review / Handoff:** `docs/state/handoffs/2026-12-29-T-039-review.md` (QA PASS AC1–AC11); `docs/state/handoffs/2026-12-29-T-039.md` (DONE; production deploy `f3b811d2-1c51-4c38-8306-90a9a8fa74c1` SUCCESS)
 
 ## Цель
 
@@ -121,8 +121,13 @@ npx pnpm@10.20.0 --filter @nexter/e2e exec playwright test \
   помещаются в rail, активные индикаторы/h1/404/pre-paint scope корректны, 0 ошибок.
 - **Исправлено по ревью (Low, docs):** опечатка 8/7 → 9/8 пунктов в spec/плане/карточке.
 - **Handoff:** `docs/state/handoffs/2026-12-29-T-039.md`.
-- **Production:** T-039 НЕ задеплоен; production на T-038 (`b11be3b`, deployment `417a2d59…`). Предварительное
-  одобрение владельца на деплой после завершения получено; deploy — отдельный этап после merge в `main`.
+- **Production (2026-12-29):** deploy `f3b811d2-1c51-4c38-8306-90a9a8fa74c1` — `SUCCESS` (created
+  `2026-12-29T10:21:37.936Z`, commit `06503ef80d3828ff44c94354c9df2193c96e482e`, imageDigest
+  `sha256:3fd90892591a1c10c9a4bcbd28f05faa4f9c3cada8ceb7016d4a017e2b579434`); pre-deploy migrate `Migrations applied`
+  без новых миграций (68 миграций / 87 таблиц); `/health` 200, `/ready` 200 (`database: ok`); smoke PASS (ассеты/хеши,
+  `/theme.js`, deep links, 401 — детали в handoff/spec). Pre-deploy backup `nexter-2026-12-29T10-17-18-022Z.dump.enc`
+  verified; rollback target `a42ff1cf-b7e5-4c17-848b-8b80701b9e78` (`812238b`, образ `sha256:30edc1ed…`; `417a2d59` уже
+  `REMOVED`).
 
 ## Риски / заметки
 
@@ -131,14 +136,16 @@ npx pnpm@10.20.0 --filter @nexter/e2e exec playwright test \
 - Rail с 9 пунктами при `healthEnabled=true` (8 без Health) близок к порогу по высоте на 768px — проверено
   визуально/QA-спеком: помещается, переполнения нет.
 - `theme.js` и `ui-preferences.ts` должны совпадать по списку путей scope.
-- Деплой в production — только после QA PASS и отдельного одобрения владельца (вне scope исполнителя).
+- Production deploy выполнен 2026-12-29 после QA PASS и одобрения владельца (`f3b811d2…`, `06503ef`).
 
 ## История статусов
 
-| Дата       | Статус      | Кто               | Комментарий / ссылка                                                                                                                                                                  |
-| ---------- | ----------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-29 | ready       | analyst-architect | Создана вместе со spec + планом; вариант A владельца, старые `/workspace*` удаляются без редиректов                                                                                   |
-| 2026-12-29 | in_progress | frontend-engineer | Реализовано 7 коммитами (`157ed5a..ad3b796`) в `feat/T-039-workspace-split-sections`, 36 файлов (+247/−486); проверки/визуальная проверка PASS                                        |
-| 2026-12-29 | in_review   | frontend-engineer | Handoff подготовлен; передано на независимое QA-ревью                                                                                                                                 |
-| 2026-12-29 | in_review   | qa-reviewer       | **QA PASS AC1–AC11** (`docs/state/handoffs/2026-12-29-T-039-review.md`); Low-замечание по 8/7 пунктам — исправлено в доках; ждёт обновления документации, merge и deploy (Lead)       |
-| 2026-12-29 | in_review   | docs-curator      | Документация актуализирована (CURRENT, AGENTS, ARCHITECTURE, runbooks, журнал, spec/plan, handoff `docs/state/handoffs/2026-12-29-T-039.md`); T-039 не задеплоен, production на T-038 |
+| Дата       | Статус      | Кто               | Комментарий / ссылка                                                                                                                                                                     |
+| ---------- | ----------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-29 | ready       | analyst-architect | Создана вместе со spec + планом; вариант A владельца, старые `/workspace*` удаляются без редиректов                                                                                      |
+| 2026-12-29 | in_progress | frontend-engineer | Реализовано 7 коммитами (`157ed5a..ad3b796`) в `feat/T-039-workspace-split-sections`, 36 файлов (+247/−486); проверки/визуальная проверка PASS                                           |
+| 2026-12-29 | in_review   | frontend-engineer | Handoff подготовлен; передано на независимое QA-ревью                                                                                                                                    |
+| 2026-12-29 | in_review   | qa-reviewer       | **QA PASS AC1–AC11** (`docs/state/handoffs/2026-12-29-T-039-review.md`); Low-замечание по 8/7 пунктам — исправлено в доках; передано на merge/deploy (Lead)                              |
+| 2026-12-29 | in_review   | docs-curator      | Документация актуализирована (CURRENT, AGENTS, ARCHITECTURE, runbooks, журнал, spec/plan, handoff `docs/state/handoffs/2026-12-29-T-039.md`) под `in_review`; далее merge/deploy         |
+| 2026-12-29 | in_review   | team-lead         | Merge/ff `main` `812238b → 06503ef` (code `157ed5a..ad3b796` + docs `06503ef`), push `812238b..06503ef main -> main`; pre-deploy backup verified; deploy `f3b811d2…` SUCCESS; smoke PASS |
+| 2026-12-29 | done        | team-lead         | Production deploy `f3b811d2-1c51-4c38-8306-90a9a8fa74c1` (`06503ef`) SUCCESS; QA PASS AC1–AC11; backup/rollback/smoke PASS; T-039 закрыта                                                |

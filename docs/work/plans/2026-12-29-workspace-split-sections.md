@@ -2,12 +2,13 @@
 id: workspace-split-sections-plan-2026-12-29
 type: plan
 title: 'Workspace → 4 самостоятельных раздела (Tasks, Notes, Secrets, Files) — implementation plan'
-status: in_review
+status: done
+completed: 2026-12-29
 date: 2026-12-29
 owner: analyst-architect
 spec: docs/work/specs/2026-12-29-workspace-split-sections-design.md
 adr: null
-deployed: null
+deployed: '2026-12-29: commit 06503ef, deployment f3b811d2-1c51-4c38-8306-90a9a8fa74c1, no migration'
 tags: [frontend, navigation, ia, workspace]
 ---
 
@@ -44,7 +45,7 @@ tags: [frontend, navigation, ia, workspace]
 - Поиск: `aria-label` = `Поиск в разделе «Задачи»`/`«Заметки»`/`«Секреты»`/`«Файлы»`; поиск одной страницы не влияет на другую (переход через nav сбрасывает строку поиска).
 - Старые ожидания «в nav нет Tasks/Notes» / «`/tasks` = 404» (`phase5`, `mobile`) заменены осознанно, а не удалены ради зелёного прогона.
 
-## Факт выполнения (2026-12-29, in_review)
+## Факт выполнения (2026-12-29, done / deployed)
 
 - Задачи 1–5 реализованы `frontend-engineer` в ветке `feat/T-039-workspace-split-sections` — 7 коммитов
   (`157ed5a`, `998c913`, `afb67fd`, `8ddeb7d`, `63b3f09`, `51a077c`, `ad3b796`), 36 файлов (+247/−486);
@@ -57,8 +58,13 @@ tags: [frontend, navigation, ia, workspace]
   с Health помещаются, активные индикаторы/h1/404/pre-paint scope корректны, 0 ошибок.
 - QA-ревью: **PASS AC1–AC11** — `docs/state/handoffs/2026-12-29-T-039-review.md`.
   Handoff: `docs/state/handoffs/2026-12-29-T-039.md`. Документация обновлена (Task 6 Step 3–4).
-- Production deploy НЕ выполнялся — отдельный этап (production на T-038, `b11be3b`/`417a2d59…`);
-  после merge в `main` и получения/подтверждения одобрения владельца.
+- **Production deploy выполнен 2026-12-29:** fast-forward `main` `812238b → 06503ef` (code `157ed5a..ad3b796` + docs
+  `06503ef`), push `812238b..06503ef main -> main`; deployment `f3b811d2-1c51-4c38-8306-90a9a8fa74c1` (`SUCCESS`, created
+  `2026-12-29T10:21:37.936Z`, imageDigest `sha256:3fd90892591a1c10c9a4bcbd28f05faa4f9c3cada8ceb7016d4a017e2b579434`),
+  pre-deploy migrate без новых миграций (68 миграций / 87 таблиц), app started `10:23:24Z`, `/ready` 200; pre-deploy backup
+  `nexter-2026-12-29T10-17-18-022Z.dump.enc` verified; rollback target `a42ff1cf…` (`812238b`, образ `sha256:30edc1ed…`;
+  `417a2d59` уже `REMOVED`); smoke PASS (ассеты/хеши, `/theme.js`, deep links, 401; детали — spec «Релиз» и handoff).
+  QA PASS AC1–AC11; T-039 `done`.
 
 ---
 

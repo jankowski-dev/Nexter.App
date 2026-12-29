@@ -56,15 +56,15 @@ lastVerified: 2026-12-29
 - Структура: 24 API-модуля (включая `health`/`health-data`), 23 web-фичи (orphan `reports` удалён), 68 миграций/87 таблиц,
   16 доменных файлов схемы, 24 доменные подпапки контрактов; сохранены API-фасады ledger/finance/swap/trading-bots/watchlist/auth/imports,
   `lib/api/*`, разбиение `import-page`; `token-trade-drawer`/`testing-page` временно монолиты (split отложен).
-  Отсутствуют `apps/worker/` и `packages/ui/`; правила границ `90/14/1/69` (T-039 `in_review`; в production T-038 — 94) — в `docs/reference/ARCHITECTURE.md` §2.1/§14 и `CURRENT.md` §5.
+  Отсутствуют `apps/worker/` и `packages/ui/`; правила границ `90/14/1/69` (T-039, production `06503ef`) — в `docs/reference/ARCHITECTURE.md` §2.1/§14 и `CURRENT.md` §5.
 - ADR 0001–0116 (номер 0091 отсутствует): 0001–0111 нормализованы автоматически (`status/date/links` выведены из текста,
   возможны неточности/пустые даты — сверяйся с `docs/archive/legacy/adr/` или кодом); 0112–0115 добавлены из upstream, 0116 — Signal-only
   (0112 swap build без provider gas-estimation, 0113 видимость/капитал-аккаунты, 0114 Health, 0115 Signal-темы, 0116 удаление Studio/UI 2.0).
 - Upstream-контекст `docs/context/` (2026-12-26) и новые upstream-планы/спеки 2026-12-14…26 — в `docs/archive/` (HISTORICAL, not current):
   полезны для расследования истории, но не являются активной правдой.
-- Product-deploy факты — в `CURRENT.md`: production на T-038 (`b11be3b`, Railway `417a2d59-c8e7-42cb-ab37-e5e7294a48a6`, 2026-12-29);
-  ветка `feat/T-039-workspace-split-sections` (`in_review`, QA PASS AC1–AC11, docs обновлены) ещё не задеплоена; релиз — только
-  после QA и явного одобрения владельца (предварительное одобрение владельца на deploy T-039 после завершения получено).
+- Product-deploy факты — в `CURRENT.md`: production на T-039 (`06503ef`, Railway `f3b811d2-1c51-4c38-8306-90a9a8fa74c1`, 2026-12-29);
+  QA PASS AC1–AC11, deploy SUCCESS, T-039 `done`; rollback target — `a42ff1cf-b7e5-4c17-848b-8b80701b9e78` (`812238b`, тот же образ
+  T-038 `sha256:30edc1ed…`; deployment `417a2d59…` уже `REMOVED`).
 - Секреты и production-доступ агентам не передаются; production-действия — только с явного одобрения владельца.
 - Известные residual-риски (бэкапы/PITR, наблюдаемость, retention, single-process, Health-дублирующие индексы, `max-lines` warning'и
   после возврата монолитов, pre-existing swap e2e) перечислены в `CURRENT.md` §5.
