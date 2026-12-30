@@ -1,12 +1,15 @@
 import { Test } from '@nestjs/testing';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import cookie from '@fastify/cookie';
+import helmet from '@fastify/helmet';
 import { sql } from 'drizzle-orm';
 import { generateSync } from 'otplib';
 import request from 'supertest';
 import { createDb, type Database } from '@nexter/db';
 import { AppModule } from '../../src/app.module';
 import { AllExceptionsFilter } from '../../src/shared/errors/all-exceptions.filter';
+import { registerApiResponseHooks } from '../../src/shared/http/api-response-hooks';
+import { HELMET_CSP_DIRECTIVES } from '../../src/shared/security/csp';
 
 export const canRun = Boolean(
   process.env.NEXTER_TEST_DB === '1' &&
@@ -24,14 +27,14 @@ export type Agent = ReturnType<typeof request.agent>;
 
 const password = 'correct horse battery staple';
 
-function csrfFrom(response: request.Response): string {
+export function csrfFrom(response: request.Response): string {
   const setCookie = response.headers['set-cookie'];
   const cookies = Array.isArray(setCookie) ? setCookie : setCookie ? [setCookie] : [];
   const raw = cookies.find((value) => value.startsWith('nexter_csrf='));
   return raw?.split(';')[0]?.split('=')[1] ?? '';
 }
 
-export async function setupFilesV2App(): Promise<{
+export async function setupFilesV2App(options: { productionHooks?: boolean } = {}): Promise<{
   app: NestFastifyApplication;
   db: Database;
   pool: ReturnType<typeof createDb>['pool'];
@@ -40,6 +43,14 @@ export async function setupFilesV2App(): Promise<{
   const app = moduleRef.createNestApplication<NestFastifyApplication>(
     new FastifyAdapter({ bodyLimit: 16 * 1024 * 1024 }),
   );
+  if (options.productionHooks) {
+    registerApiResponseHooks(app.getHttpAdapter().getInstance());
+    await app.register(helmet as any, {
+      contentSecurityPolicy: { directives: HELMET_CSP_DIRECTIVES },
+      xFrameOptions: { action: 'deny' },
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+    });
+  }
   await app.register(cookie as any);
   app.setGlobalPrefix('api/v1', { exclude: ['health', 'ready'] });
   app.useGlobalFilters(new AllExceptionsFilter());

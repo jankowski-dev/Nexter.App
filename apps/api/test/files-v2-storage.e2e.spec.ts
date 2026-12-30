@@ -179,7 +179,6 @@ describe.runIf(canRun)('Files V2 storage, inline and audit e2e', () => {
     expect(legacy.headers['content-disposition']).toMatch(/^attachment; filename="/);
     expect(legacy.headers['x-content-type-options']).toBe('nosniff');
     expect(legacy.headers['cache-control']).toBe('private, no-store');
-    expect(legacy.headers['content-security-policy']).toBeUndefined();
     expect(bodyOf(legacy).toString('utf8')).toBe(pdf);
     const attachment = await binaryGet(
       agent,

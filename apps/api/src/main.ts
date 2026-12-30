@@ -21,7 +21,7 @@ import { registerFilesBodyLimit } from './modules/files/files-body-limit';
 import { registerImportAuthHook } from './modules/imports/import-auth.hook';
 import { registerNotionImportBodyParser } from './modules/imports/import-body-parser';
 import { SettingsService } from './modules/settings/settings.service';
-import { apiCacheControl } from './shared/http/cache-control';
+import { registerApiResponseHooks } from './shared/http/api-response-hooks';
 import { env } from './shared/config/env';
 import { parseTrustProxy } from './shared/config/trust-proxy';
 import { renderUiConfigScript } from './shared/config/ui-config';
@@ -58,16 +58,7 @@ async function bootstrap(): Promise<void> {
   registerAudioBodyLimit(fastify, () => app.get(SettingsService).getOwnerAudioMaxMb());
   registerFilesBodyLimit(fastify);
 
-  fastify.addHook('onSend', (request, reply, payload, done) => {
-    void reply.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-
-    const cacheControl = apiCacheControl(request.url);
-    if (cacheControl) {
-      void reply.header('Cache-Control', cacheControl);
-    }
-
-    done(null, payload);
-  });
+  registerApiResponseHooks(fastify);
 
   interface RateBucket {
     count: number;

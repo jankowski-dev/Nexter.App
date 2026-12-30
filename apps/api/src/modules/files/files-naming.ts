@@ -56,9 +56,19 @@ export function normalizeFolderName(
   return normalize(raw, 'folder', maxLength);
 }
 
+function fitName(stem: string, extension: string, suffix: string, maxLength: number): string {
+  const maxExtensionLength = Math.max(0, maxLength - suffix.length - 1);
+  const fittedExtension =
+    extension.length > maxExtensionLength ? extension.slice(0, maxExtensionLength) : extension;
+  const maxStemLength = Math.max(1, maxLength - suffix.length - fittedExtension.length);
+  return `${stem.slice(0, maxStemLength)}${suffix}${fittedExtension}`;
+}
+
 /**
  * Returns a unique name within a folder, appending " (2)", " (3)", ... before
- * the extension when the candidate collides case-insensitively.
+ * the extension when the candidate collides case-insensitively. The result
+ * never exceeds `maxLength` characters: the stem (and an overlong extension)
+ * is truncated while keeping the suffix and extension tail.
  */
 export function uniqueFileName(
   name: string,
@@ -66,16 +76,16 @@ export function uniqueFileName(
   maxLength = 255,
 ): string {
   const taken = new Set(Array.from(takenNames, (value) => value.toLowerCase()));
-  if (!taken.has(name.toLowerCase())) return name;
-
   const dot = name.lastIndexOf('.');
   const stem = dot > 0 ? name.slice(0, dot) : name;
   const extension = dot > 0 ? name.slice(dot) : '';
 
+  if (!taken.has(name.toLowerCase())) {
+    return name.length <= maxLength ? name : fitName(stem, extension, '', maxLength);
+  }
+
   for (let index = 2; ; index += 1) {
-    const suffix = ` (${index})`;
-    const maxStem = Math.max(1, maxLength - suffix.length - extension.length);
-    const candidate = `${stem.slice(0, maxStem)}${suffix}${extension}`;
+    const candidate = fitName(stem, extension, ` (${index})`, maxLength);
     if (!taken.has(candidate.toLowerCase())) return candidate;
   }
 }

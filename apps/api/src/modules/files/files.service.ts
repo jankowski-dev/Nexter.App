@@ -369,9 +369,12 @@ export class FilesService {
       }
       if (row.deletedAt === null) return row;
 
+      const takenNames = await this.activeFileNames(tx, userId, row.folderId);
+      const restoredName = uniqueFileName(row.name, takenNames, 255);
+
       const [next] = await tx
         .update(files)
-        .set({ deletedAt: null, updatedAt: new Date() })
+        .set({ deletedAt: null, name: restoredName, updatedAt: new Date() })
         .where(and(eq(files.id, id), eq(files.userId, userId)))
         .returning();
       if (!next) {

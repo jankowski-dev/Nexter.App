@@ -51,4 +51,26 @@ describe('file naming helpers', () => {
     expect(uniqueFileName('notes', ['notes'])).toBe('notes (2)');
     expect(uniqueFileName('archive.tar.gz', ['archive.tar.gz'])).toBe('archive.tar (2).gz');
   });
+
+  it('keeps long duplicate names within 255 characters while preserving suffix and extension', () => {
+    const longStem = 'a'.repeat(255);
+    const stemResult = uniqueFileName(longStem, [longStem]);
+    expect(stemResult).toHaveLength(255);
+    expect(stemResult.endsWith(' (2)')).toBe(true);
+    expect(uniqueFileName(longStem, [])).toBe(longStem);
+
+    const withExtension = `${'a'.repeat(250)}.txt`;
+    const extensionResult = uniqueFileName(withExtension, [withExtension]);
+    expect(extensionResult).toHaveLength(255);
+    expect(extensionResult.endsWith(' (2).txt')).toBe(true);
+
+    const hugeExtension = `a.${'b'.repeat(253)}`;
+    const hugeResult = uniqueFileName(hugeExtension, [hugeExtension]);
+    expect(hugeResult).toHaveLength(255);
+    expect(hugeResult.startsWith('a (2).')).toBe(true);
+    expect(hugeResult).toContain(' (2).');
+
+    const overlong = 'a'.repeat(300);
+    expect(uniqueFileName(overlong, []).length).toBeLessThanOrEqual(255);
+  });
 });

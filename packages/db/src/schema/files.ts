@@ -30,6 +30,9 @@ export const fileFolders = pgTable(
   },
   (table) => [
     index('file_folders_user_parent_idx').on(table.userId, table.parentId),
+    // drizzle-orm 0.45.4 has no nullsNotDistinct() builder for expression indexes.
+    // Migration 0068 adds `NULLS NOT DISTINCT` to this unique index manually; do not
+    // regenerate/recreate it without preserving that clause (covered by DB tests).
     uniqueIndex('file_folders_unique_name').on(
       table.userId,
       table.parentId,

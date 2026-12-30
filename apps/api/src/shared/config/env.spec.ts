@@ -114,6 +114,34 @@ describe('HEALTH_ENABLED parsing', () => {
   });
 });
 
+describe('FILES_QUOTA_BYTES parsing', () => {
+  const DEFAULT_QUOTA = 512 * 1024 * 1024;
+
+  it('defaults to 512 MiB when unset or empty', () => {
+    expect(parseEnv({ NODE_ENV: 'test' }).FILES_QUOTA_BYTES).toBe(DEFAULT_QUOTA);
+    expect(parseEnv({ NODE_ENV: 'test', FILES_QUOTA_BYTES: '' }).FILES_QUOTA_BYTES).toBe(
+      DEFAULT_QUOTA,
+    );
+  });
+
+  it('accepts the inclusive 1 MiB..10 GiB range', () => {
+    expect(
+      parseEnv({ NODE_ENV: 'test', FILES_QUOTA_BYTES: String(1024 * 1024) }).FILES_QUOTA_BYTES,
+    ).toBe(1024 * 1024);
+    expect(
+      parseEnv({ NODE_ENV: 'test', FILES_QUOTA_BYTES: String(10 * 1024 ** 3) }).FILES_QUOTA_BYTES,
+    ).toBe(10 * 1024 ** 3);
+  });
+
+  it('rejects out-of-range, fractional and non-numeric values', () => {
+    expect(() => parseEnv({ NODE_ENV: 'test', FILES_QUOTA_BYTES: '1048575' })).toThrow();
+    expect(() => parseEnv({ NODE_ENV: 'test', FILES_QUOTA_BYTES: '10737418241' })).toThrow();
+    expect(() => parseEnv({ NODE_ENV: 'test', FILES_QUOTA_BYTES: '1048576.5' })).toThrow();
+    expect(() => parseEnv({ NODE_ENV: 'test', FILES_QUOTA_BYTES: 'abc' })).toThrow();
+    expect(() => parseEnv({ NODE_ENV: 'test', FILES_QUOTA_BYTES: '-1' })).toThrow();
+  });
+});
+
 describe('SANDBOX_ENABLED parsing', () => {
   it.each([
     ['true', true],

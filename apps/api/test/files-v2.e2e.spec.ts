@@ -1,6 +1,7 @@
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { sql } from 'drizzle-orm';
 import request from 'supertest';
-import type { Database } from '@nexter/db';
+import { users, type Database } from '@nexter/db';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   bodyOf,
@@ -104,6 +105,31 @@ describe.runIf(canRun)('Files V2 API e2e', () => {
       .set('x-csrf-token', owner.csrf)
       .expect(404);
     await agent.get('/api/v1/files/00000000-0000-4000-8000-000000000000/content').expect(404);
+  });
+
+  it('retains NULLS NOT DISTINCT on the folder unique index in the database', async () => {
+    const agent = request.agent(app.getHttpServer());
+    await setupOwner(agent);
+
+    const result = await db.execute(
+      sql`select pg_get_indexdef('file_folders_unique_name'::regclass) as def,
+                 indnullsnotdistinct
+            from pg_index
+           where indexrelid = 'file_folders_unique_name'::regclass`,
+    );
+    const index = result.rows[0] as { def: string; indnullsnotdistinct: boolean };
+    expect(index.def).toContain('NULLS NOT DISTINCT');
+    expect(index.def).toContain('lower(name)');
+    expect(index.indnullsnotdistinct).toBe(true);
+
+    const [owner] = await db.select({ id: users.id }).from(users).limit(1);
+    if (!owner) throw new Error('owner not found');
+    await db.execute(sql`insert into file_folders (user_id, name) values (${owner.id}, 'DbRoot')`);
+    await expect(
+      db.execute(sql`insert into file_folders (user_id, name) values (${owner.id}, 'dbroot')`),
+    ).rejects.toThrow();
+    const rows = await db.execute(sql`select count(*)::int as count from file_folders`);
+    expect((rows.rows[0] as { count: number }).count).toBe(1);
   });
 
   it('rejects folder cycles and depth 11, and deletes folders moving direct children to root', async () => {
@@ -459,5 +485,45 @@ describe.runIf(canRun)('Files V2 API e2e', () => {
     expect(finalStats.body).toMatchObject({ filesCount: 5, trashCount: 0, totalBytes: 40 });
     const finalTrash = await agent.get('/api/v1/files').query({ trashed: 'true' }).expect(200);
     expect(finalTrash.body.data).toHaveLength(0);
+  });
+
+  it('auto-suffixes restored files when an active file with the same name exists', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const owner = await setupOwner(agent);
+    const folder = (await createFolder(agent, owner, 'F').expect(201)).body;
+
+    const original = (
+      await upload(agent, owner, 'Отчёт.txt', 'old', { folderId: folder.id }).expect(201)
+    ).body;
+    await agent.delete(`/api/v1/files/${original.id}`).set('x-csrf-token', owner.csrf).expect(200);
+    const replacement = (
+      await upload(agent, owner, 'Отчёт.txt', 'new', { folderId: folder.id }).expect(201)
+    ).body;
+    expect(replacement.name).toBe('Отчёт.txt');
+
+    const restored = await agent
+      .post(`/api/v1/files/${original.id}/restore`)
+      .set('x-csrf-token', owner.csrf)
+      .expect(200);
+    expect(restored.body).toMatchObject({
+      id: original.id,
+      name: 'Отчёт (2).txt',
+      folderId: folder.id,
+      deletedAt: null,
+    });
+
+    const listed = await agent.get('/api/v1/files').query({ folderId: folder.id }).expect(200);
+    expect(listed.body.data.map((item: { name: string }) => item.name).sort()).toEqual([
+      'Отчёт (2).txt',
+      'Отчёт.txt',
+    ]);
+    const content = await agent.get(`/api/v1/files/${original.id}/content`).expect(200);
+    expect(bodyOf(content).toString()).toBe('old');
+
+    const again = await agent
+      .post(`/api/v1/files/${original.id}/restore`)
+      .set('x-csrf-token', owner.csrf)
+      .expect(200);
+    expect(again.body.name).toBe('Отчёт (2).txt');
   });
 });
