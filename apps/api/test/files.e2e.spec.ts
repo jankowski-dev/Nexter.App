@@ -68,7 +68,7 @@ describe.runIf(canRun)('Files e2e', () => {
 
   beforeEach(async () => {
     await db.execute(
-      sql`truncate table files, prices, market_quotes, audit_log, sessions, settings, rate_limits, users restart identity cascade`,
+      sql`truncate table file_folders, files, prices, market_quotes, audit_log, sessions, settings, rate_limits, users restart identity cascade`,
     );
   });
 
