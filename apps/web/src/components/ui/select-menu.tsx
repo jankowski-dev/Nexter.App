@@ -247,7 +247,11 @@ export function SelectMenu({
 
     function onScroll(event: Event): void {
       const target = event.target as Node | null;
-      if (target && menuRef.current && (target === menuRef.current || menuRef.current.contains(target))) {
+      if (
+        target &&
+        menuRef.current &&
+        (target === menuRef.current || menuRef.current.contains(target))
+      ) {
         return;
       }
       closeMenu(false);

@@ -19821,17 +19821,17 @@ html[data-design='signal-lab'] .sl-v3-command-top {
   margin-bottom: 14px;
 }
 
-html[data-design='signal-lab'] .sl-v3-title {
+html[data-design='signal-lab'] #main .sl-v3-page.sl-v3-page .sl-v3-command .sl-v3-title {
   flex: 0 1 auto;
   min-width: 0;
-  margin: 0;
+  margin: 0 !important;
   overflow: hidden;
-  color: #ffffff;
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1;
+  color: #ffffff !important;
+  font-family: var(--font-display) !important;
+  font-size: 22px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1 !important;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -20389,6 +20389,7 @@ html[data-design='signal-lab'] .sl-v3-field-help {
   color: var(--sl-v3-muted);
   font-size: 11px;
   line-height: 1.45;
+  text-wrap: pretty;
 }
 
 html[data-design='signal-lab'] .sl-v3-field-ctl {
@@ -21482,8 +21483,8 @@ html[data-design='signal-lab'] .sl-v3-inline-form .ui-input {
     margin-bottom: 11px;
   }
 
-  html[data-design='signal-lab'] .sl-v3-title {
-    font-size: 21px;
+  html[data-design='signal-lab'] #main .sl-v3-page.sl-v3-page .sl-v3-command .sl-v3-title {
+    font-size: 21px !important;
   }
 }
 
@@ -21502,8 +21503,8 @@ html[data-design='signal-lab'] .sl-v3-inline-form .ui-input {
     margin-bottom: 10px;
   }
 
-  html[data-design='signal-lab'] .sl-v3-title {
-    font-size: 20px;
+  html[data-design='signal-lab'] #main .sl-v3-page.sl-v3-page .sl-v3-command .sl-v3-title {
+    font-size: 20px !important;
   }
 
   html[data-design='signal-lab'] .sl-v3-command-slot {
@@ -21562,9 +21563,9 @@ html[data-design='signal-lab'] .sl-v3-inline-form .ui-input {
     gap: 8px;
   }
 
-  html[data-design='signal-lab'] .sl-v3-title {
+  html[data-design='signal-lab'] #main .sl-v3-page.sl-v3-page .sl-v3-command .sl-v3-title {
     width: 100%;
-    font-size: 20px;
+    font-size: 20px !important;
   }
 
   html[data-design='signal-lab'] .sl-v3-command-slot {

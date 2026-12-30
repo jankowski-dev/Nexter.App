@@ -124,10 +124,7 @@ export function TimePicker({
     const menu = menuRef.current;
     if (!trigger || !menu) return;
     const rect = trigger.getBoundingClientRect();
-    const width = Math.min(
-      Math.max(rect.width, MIN_WIDTH),
-      Math.max(0, window.innerWidth - 16),
-    );
+    const width = Math.min(Math.max(rect.width, MIN_WIDTH), Math.max(0, window.innerWidth - 16));
     menu.style.width = `${width}px`;
     const menuRect = menu.getBoundingClientRect();
     const next = resolveFloatingPosition({

@@ -40,6 +40,17 @@ const RATE_ROWS: ReadonlyArray<{ currency: FinanceDraftCurrency; code: 'USD' | '
   { currency: 'cny', code: 'CNY' },
 ];
 
+/** Trim noisy DB scale (e.g. 2.92100000 -> 2.9210) without losing significant precision. */
+function formatServerRate(rate: string): string {
+  if (!/^\d+\.\d+$/.test(rate)) return rate;
+  const dot = rate.indexOf('.');
+  const fraction = rate.slice(dot + 1);
+  let trimmed = fraction.replace(/0+$/, '');
+  const minDigits = fraction.length >= 4 ? 4 : 2;
+  if (trimmed.length < minDigits) trimmed = trimmed.padEnd(minDigits, '0');
+  return `${rate.slice(0, dot)}.${trimmed}`;
+}
+
 function accountIcon(kind: FinanceAccountKind, currency: string): SettingsV3IconName {
   if (kind === 'credit') return 'accounts';
   if (kind === 'cash') return 'banknote';
@@ -265,7 +276,8 @@ export function FinanceSection() {
     currency,
     code,
     value:
-      draft.rates?.[currency] ?? serverRates.find((rate) => rate.currency === code)?.rate ?? '',
+      draft.rates?.[currency] ??
+      formatServerRate(serverRates.find((rate) => rate.currency === code)?.rate ?? ''),
   }));
 
   const editAccount = (id: string, field: 'includeInCapital' | 'dashboard', value: boolean) => {

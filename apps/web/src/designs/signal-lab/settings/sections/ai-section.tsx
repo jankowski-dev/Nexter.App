@@ -338,7 +338,7 @@ export function AiSection() {
     enabled: draft.enabled ?? aiData.enabled,
     model: draft.model ?? aiData.model,
     reasoning: draft.reasoning ?? aiData.reasoning,
-    temperature: draft.temperature ?? String(aiData.temperature),
+    temperature: draft.temperature ?? aiData.temperature.toFixed(2),
     maxTokens: draft.maxTokens ?? String(aiData.maxTokens),
     fallbackToRaw: draft.fallbackToRaw ?? aiData.fallbackToRaw,
     apiKey: draft.apiKey ?? '',
