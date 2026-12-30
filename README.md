@@ -32,7 +32,7 @@ docs/          START_HERE, state, journal, work, reference, adr, runbooks, agent
 ```
 
 Примечание: фоновые задачи работают внутри API под advisory locks (отдельного worker-процесса нет).
-Merged-состояние 2026-12-27: 24 API-модуля, 24 web-фичи, 68 миграций/87 таблиц, 30 e2e-спеков/44 теста;
+Актуальное состояние (2026-12-30; production T-039, T-040 Settings V3 — in_review в ветке): 24 API-модуля, 23 web-фичи, 68 миграций/87 таблиц, 32 e2e-спека/54 теста;
 основные продукты/модули и известные остаточные риски (бэкапы/PITR, наблюдаемость и др.) — в `docs/state/CURRENT.md`.
 Upstream-контекст `docs/context/` (2026-12-26) — в `docs/archive/context-2026-12-26/` (HISTORICAL).
 

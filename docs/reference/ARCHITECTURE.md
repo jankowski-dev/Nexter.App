@@ -2,7 +2,7 @@
 type: reference
 status: current
 owner: analyst-architect
-lastVerified: 2026-12-29
+lastVerified: 2026-12-30
 sources:
   - docs/archive/legacy/project/architecture.md
   - docs/archive/context-2026-12-26/architecture.md
@@ -21,7 +21,8 @@ verifyWith:
 
 # Архитектура Nexter
 
-> Справочник описывает устройство системы на 2026-12-27 (Signal-only, ADR 0116: Health, Sandbox V2, finance/trading redesign).
+> Справочник описывает устройство системы на 2026-12-30 (Signal-only, ADR 0116: Health, Sandbox V2, finance/trading redesign;
+> T-040 Settings V3 в Signal Lab — `in_review` в ветке `feat/T-040-settings-v3`, production пока T-039).
 > Источник фактов — код и `docs/state/CURRENT.md`;
 > прежняя версия — `docs/archive/legacy/project/architecture.md`, upstream-срез 2026-12-26 —
 > `docs/archive/context-2026-12-26/architecture.md` (HISTORICAL). Изменения архитектуры — через ADR.
@@ -133,6 +134,23 @@ RPC/индексер используется для балансов, квит�
   заготовку, `pnpm design:check` (в `pnpm lint`) проверяет манифесты и CSS-изоляцию новых дизайнов
   (`html[data-design='<id>']`, без `@/lib/api`/`fetch`); dev-галерея `/_design` только в dev.
   Signal CSS пока остаётся встроенным fallback-слоем (Phase 1), новые дизайны используют собственный scoped CSS.
+  `screens.ts` — 50 screen id (T-039 `tasks|notes|secrets|files`; T-040 `+settings.notes` в `in_review`).
+- **Signal Lab Settings V3 (T-040, `in_review` в ветке `feat/T-040-settings-v3`; НЕ production):**
+  `designs/signal-lab/index.tsx` экспортирует `screens`: 10 канонических `settings.*` → одна функция `SignalLabSettingsScreen`
+  (черновики переживают смену раздела), 5 legacy-редактируемых id (`market/tokens/bots/viber/export`) →
+  `SignalLabSettingsLegacyRedirect` (канонический путь + `?group=`). UI V3 — `designs/signal-lab/settings/*`
+  (10 разделов/25 групп, модель/поля, payloads, нормализация drafts, context, ui, icons, screen, sections),
+  scoped CSS — секция `T-040 Settings V3` в конце `designs/signal-lab/styles.css`. Общие UI-kit примитивы —
+  `components/ui/select-menu.tsx` (`SelectMenu`) и `components/ui/time-picker.tsx` (`TimePicker`, 48 слотов 00:00–23:30,
+  порталы/ARIA/клавиатура/viewport flip); core-адаптер данных — `features/settings/settings-v3-data.ts` (пакет не импортирует
+  `@/lib/api`/`fetch`). Маршруты: `/settings` → `/settings/interface`; `/settings/{general,interface,tasks,notes,trading,finance,notifications,ai,data,security}`;
+  в Signal Lab legacy `market/tokens/bots/viber/export` → канон + `?group=`; read-only
+  `accounts/accounting/strategies/audit/system/data-quality/diagnostics` — Signal-fallback по старым URL, не в V3-навигации;
+  `/system`-хаба нет. Signal (`designs/signal/**`, `signal*.css`, `public/theme.js`, старые `features/settings/*-page.tsx`/
+  `signal-settings-frame.tsx`, маршруты/фрейм) не изменён; `/settings/notes` для Signal редиректит на `/settings/tasks`.
+  Сохранение: primary Save в шапке активной секции (на «Данных»/«Доступе» скрыт), черновики в контексте с нормализованным
+  diff, `beforeunload`/confirm при выходе за пределы 10 канонических V3-путей; канон полей `notificationsPollSeconds`,
+  `robotGroupId`, `autosaveIntervalSeconds`. API/БД/контракты не менялись.
 - **Health (ADR 0114):** маршруты `/health` → `/health/nutrition`, `/health/workouts`, `/health/habits`,
   `/health/statistics` (lazy chunk); при `HEALTH_ENABLED=false` пункт навигации скрыт, UI — disabled-экран,
   data-API — 404 `HEALTH_DISABLED`. `GET /health` — liveness JSON для probe / 302 → `/health/nutrition` для HTML;
@@ -298,4 +316,5 @@ Baseline-списки — замороженные снапшоты с обяз�
   (пустые строки и комментарии учитываются). Снимок `FILE_SIZE_BASELINE` (69 записей) фиксирует лимиты
   крупных файлов: их рост даёт предупреждение, как и новый файл >600 строк; записи удалённых файлов
   вычищены в чистке Signal-only. `token-trade-drawer.tsx` и `testing-page.tsx` — монолиты (разбиение
-  отложено), их baseline-лимиты сохранены.
+  отложено), их baseline-лимиты сохранены. В ветке T-040 (`in_review`) обновлена только max-lines запись
+  `apps/web/src/app/router.tsx` (702→719, ticket T-040), count 69 не менялся.

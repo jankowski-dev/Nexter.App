@@ -5,7 +5,7 @@
 > Статусы: `backlog → ready → in_progress → in_review → changes_requested → done`; отдельно `blocked`, `cancelled`.
 > Только Team Lead переводит задачу в `done`. Карточки — `docs/state/tasks/T-###-*.md`.
 
-Последнее обновление: 2026-12-29 (T-039 `done`: Workspace → 4 самостоятельных раздела `/tasks`/`/notes`/`/secrets`/`/files` задеплоен в production — финальный deployment `663b7f2f-4e14-478a-bce5-4f88289b4b3d` (`b164ed2`, тот же образ T-039 `06503ef`; релизный `f3b811d2…` заменён автоматическим redeploy) SUCCESS 2026-12-29; QA PASS AC1–AC11; backup/rollback/smoke PASS; T-038 `done`, T-037 `done`, T-036 `blocked`).
+Последнее обновление: 2026-12-30 (T-040 Settings V3 «Слои» + Concept B header в Signal Lab — `in_review`: QA PASS AC1–AC10, 3 Low fixed `7cc3a10`, docs обновлены, ждёт production deploy; production пока на T-039; T-039 `done` 2026-12-29: Workspace → 4 самостоятельных раздела `/tasks`/`/notes`/`/secrets`/`/files` задеплоен в production — финальный deployment `663b7f2f-4e14-478a-bce5-4f88289b4b3d` (`b164ed2`, тот же образ T-039 `06503ef`; релизный `f3b811d2…` заменён автоматическим redeploy) SUCCESS; QA PASS AC1–AC11; backup/rollback/smoke PASS; T-038 `done`, T-037 `done`, T-036 `blocked`).
 
 ## Активные задачи
 
@@ -15,7 +15,9 @@
 
 ## Ожидают ревью / приёмки
 
-Нет задач.
+| ID    | Задача                                                                                                                                                                                         | Статус    | Owner / итог                                                                                                                                   | Depends on | Карточка / review / handoff                                                                                                                                                                                                                                                   |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T-040 | Settings V3 «Слои» + Concept B header в Signal Lab (10 разделов, только редактируемое, SelectMenu/TimePicker; Signal не меняется; production deploy с backup/rollback/smoke — после одобрения) | in_review | frontend-engineer (QA qa-reviewer — PASS AC1–AC10, 3 Low fixed `7cc3a10`; docs docs-curator — обновлены; deploy platform-security/Lead — ждёт) | T-039      | `docs/state/tasks/T-040-settings-v3-integration.md` · `docs/state/handoffs/2026-12-30-T-040-review.md` · `docs/state/handoffs/2026-12-30-T-040.md` · `docs/work/specs/2026-12-30-settings-v3-integration-design.md` · `docs/work/plans/2026-12-30-settings-v3-integration.md` |
 
 ## Заблокированы
 

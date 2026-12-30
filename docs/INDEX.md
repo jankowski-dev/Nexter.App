@@ -39,10 +39,10 @@
 
 ## Активная работа (`docs/work/`)
 
-- [`docs/work/specs/`](work/specs/README.md) — спецификации задач (frontmatter со статусом; T-037/T-038/T-039 — `deployed`).
-- [`docs/work/plans/`](work/plans/README.md) — планы задач (в работе нет; `2026-12-29-workspace-split-sections.md` — `done`/`deployed`, ожидает переноса в архив; в архиве — `2026-12-26-file-structure-rework.md`, `2026-12-27-signal-only-cleanup.md`, `2026-12-27-design-platform.md`; upstream-планы/спеки 2026-12-14…26 — в `docs/archive/superpowers/`).
+- [`docs/work/specs/`](work/specs/README.md) — спецификации задач (frontmatter со статусом; T-037/T-038/T-039 — `deployed`; `2026-12-30-settings-v3-integration-design.md` — `in_review` в ветке `feat/T-040-settings-v3`, не задеплоено).
+- [`docs/work/plans/`](work/plans/README.md) — планы задач (`2026-12-30-settings-v3-integration.md` — `in_review`, ждёт deploy; `2026-12-29-workspace-split-sections.md` — `done`/`deployed`, ожидает переноса в архив; в архиве — `2026-12-26-file-structure-rework.md`, `2026-12-27-signal-only-cleanup.md`, `2026-12-27-design-platform.md`; upstream-планы/спеки 2026-12-14…26 — в `docs/archive/superpowers/`).
 - После завершения/отмены — переносятся в `docs/archive/work/`.
-- Срез — `docs/state/CURRENT.md`; production deployment `663b7f2f-4e14-478a-bce5-4f88289b4b3d` (`b164ed2`, тот же образ T-039 `06503ef`; релизный `f3b811d2…` заменён redeploy; Workspace → 4 раздела: `/tasks`, `/notes`, `/secrets`, `/files`) SUCCESS.
+- Срез — `docs/state/CURRENT.md`; production deployment `663b7f2f-4e14-478a-bce5-4f88289b4b3d` (`b164ed2`, тот же образ T-039 `06503ef`; релизный `f3b811d2…` заменён redeploy; Workspace → 4 раздела: `/tasks`, `/notes`, `/secrets`, `/files`) SUCCESS; T-040 Settings V3 в Signal Lab — `in_review` (QA PASS, 3 Low fixed `7cc3a10`), production остаётся T-039.
 
 ## Действующие справочники (`docs/reference/`, переработаны 2026-12-26)
 

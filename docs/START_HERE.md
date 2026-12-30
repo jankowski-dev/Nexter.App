@@ -44,7 +44,7 @@ UI на русском, основная навигация и заголовк�
 2. Для команды: задача в `docs/state/tasks/T-###-*.md` (шаблон `agents/templates/task.md`), ветка/worktree.
 3. Схема/контракты/архитектура/безопасность → сначала ADR (`agents/templates/adr.md`), затем код.
 4. Деньги — только `numeric`/decimal-строки; мутации — с аудитом; ledger append-only; UI-копия русская.
-5. Тесты: unit рядом с кодом, DB/e2e — в `apps/api/test` (нужен `NEXTER_TEST_DB=1` и локальный Postgres), Playwright — `apps/e2e` (30 спеков/44 теста; собирай `apps/web/dist` перед прогоном).
+5. Тесты: unit рядом с кодом, DB/e2e — в `apps/api/test` (нужен `NEXTER_TEST_DB=1` и локальный Postgres), Playwright — `apps/e2e` (32 спека/54 теста; собирай `apps/web/dist` перед прогоном).
 6. Проверки: `pnpm format:check`, `pnpm lint` (включая signal-only guard), `pnpm typecheck`, `pnpm test`, `pnpm build`,
    плюс `pnpm docs:check` и `pnpm team:check` при изменении документации/команды.
 7. Документы: обнови `docs/state/CURRENT.md` (если изменилось текущее состояние), запись в

@@ -1,9 +1,9 @@
 # apps/e2e — локальная инструкция
 
-Playwright acceptance-тесты (30 спеков / 44 теста в `tests/*.spec.ts`).
+Playwright acceptance-тесты (32 спека / 54 теста в `tests/*.spec.ts`).
 
 - Конфигурация: `playwright.config.ts`; поднимает `apps/api/dist/main.js` + локальный mock BSC RPC (`scripts/mock-bsc-rpc.mjs`) на `127.0.0.1:3100` и раздаёт собранный `apps/web/dist` — **пересобирай `@nexter/web` и `@nexter/api` после правок**, прежде чем запускать Playwright.
-- Спеки: `auth-scene`, `auth`, `bots`, `dashboard-aquarium`, `design-platform`, `files`, `finance`, `health`, `imports`, `logo`, `manual-flows`, `mobile`, `owner-batch`, `phase11`, `phase5`, `sandbox-factory`, `sandbox-v2`, `signal-p0-order-tasks`, `signal-remaining`, `signal-settings-workspace`, `signal-trade-drawers`, `signal-trading-finance`, `signal-trading-overview`, `statistics`, `swap`, `task-copy`, `themes`, `token-groups`, `token-settings`, `trading-navigation-performance`.
+- Спеки: `auth-scene`, `auth`, `bots`, `dashboard-aquarium`, `design-platform`, `files`, `finance`, `health`, `imports`, `logo`, `manual-flows`, `mobile`, `owner-batch`, `phase11`, `phase5`, `sandbox-factory`, `sandbox-v2`, `settings-v3`, `settings-v3-fallback`, `signal-p0-order-tasks`, `signal-remaining`, `signal-settings-workspace`, `signal-trade-drawers`, `signal-trading-finance`, `signal-trading-overview`, `statistics`, `swap`, `task-copy`, `themes`, `token-groups`, `token-settings`, `trading-navigation-performance`.
 - Темы (`themes.spec.ts`): только Signal/Signal Dark, миграция legacy `nexter-theme` и удаление legacy-ключа; Signal-спеки проверяют `data-design='signal'`, `data-theme`, `data-page-scope` и отсутствие удалённых Studio/UI 2.0-поверхностей.
 - Легитимность тестов: не меняй acceptance-тесты, чтобы скрыть регрессию; обновляй ожидания только при осознанном изменении продукта (и фиксируй это в handoff/журнале).
 - В CI используется Chrome channel (`PLAYWRIGHT_CHANNEL=chrome`) и поднятый API/PostgreSQL; часть тестов требует тестовых данных/фикстур — смотри `global-setup.ts` и существующие спеки. `signal-settings-workspace.spec.ts` может флейкать в общем прогоне — запускай отдельно при необходимости.

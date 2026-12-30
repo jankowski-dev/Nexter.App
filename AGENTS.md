@@ -59,7 +59,7 @@ Light/Dark/Financial удалены (legacy-значения `nexter-theme` ми
 ```text
 apps/api                NestJS/Fastify API + раздача SPA; 24 модуля в src/modules (health + health-data)
 apps/web                React 19 + Vite + TanStack; 23 feature-каталога, темы Signal/Signal Dark
-apps/e2e                Playwright acceptance tests (30 спеков, 44 теста)
+apps/e2e                Playwright acceptance tests (32 спека, 54 теста)
 packages/contracts      общие Zod-схемы и типы API/web (доменные подпапки)
 packages/db             Drizzle-схема (16 доменных файлов, 87 таблиц), 68 миграций, backup/restore/provision
 packages/config         корневой env-лоадер
