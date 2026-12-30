@@ -156,9 +156,7 @@ export function AiSectionView({
                 type="password"
                 aria-label={keyField.ariaLabel ?? keyField.label}
                 autoComplete="off"
-                placeholder={
-                  hasApiKey ? 'Сохранён — введите новый' : (keyField.placeholder ?? 'sk-...')
-                }
+                placeholder={keyField.placeholder ?? 'sk-...'}
                 value={values.apiKey}
                 onChange={(event) => onChange({ apiKey: event.target.value })}
               />
