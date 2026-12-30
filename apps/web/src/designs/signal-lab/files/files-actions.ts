@@ -63,12 +63,11 @@ export function useFilesActions({
     );
     clearSelection();
     if (result.ok > 0) {
-      showToast(
-        result.failed > 0
-          ? `Восстановлено файлов: ${result.ok} · ошибок: ${result.failed}`
-          : `Восстановлено файлов: ${result.ok}`,
-        'restore',
-      );
+      const base =
+        targets.length === 1
+          ? `Файл восстановлен: ${targets[0]!.name}`
+          : `Восстановлено файлов: ${result.ok}`;
+      showToast(result.failed > 0 ? `${base} · ошибок: ${result.failed}` : base, 'restore');
     } else if (result.failed > 0) {
       showToast(mapFilesError(result.firstError, 'Не удалось восстановить файлы'), 'alert');
     }

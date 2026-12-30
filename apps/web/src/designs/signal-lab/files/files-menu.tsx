@@ -159,9 +159,10 @@ export function FilesV2ContextMenu({
   useLayoutEffect(() => {
     const element = menuRef.current;
     if (!element) return;
-    const rect = element.getBoundingClientRect();
-    const menuWidth = rect.width || element.offsetWidth;
-    const menuHeight = rect.height || element.offsetHeight;
+    // offsetWidth/offsetHeight are layout sizes and ignore the opening scale
+    // transform, so the viewport clamp stays exact while animating.
+    const menuWidth = element.offsetWidth;
+    const menuHeight = element.offsetHeight;
     const { left, top } = resolveMenuPosition({
       x,
       y,

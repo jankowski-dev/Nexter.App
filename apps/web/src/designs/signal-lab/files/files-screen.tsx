@@ -365,9 +365,9 @@ export function SignalLabFilesScreen({ screenId: _screenId }: DesignScreenProps)
         tabIndex={-1}
         aria-label="Выбрать файлы для загрузки"
         onChange={(event) => {
-          const list = event.target.files;
+          const list = event.target.files ? Array.from(event.target.files) : [];
           event.target.value = '';
-          if (list && list.length > 0) void uploads.startUploads(Array.from(list));
+          if (list.length > 0) void uploads.startUploads(list);
         }}
       />
       <section className={`vb-main${hasSelection ? ' has-selection' : ''}`} aria-label="Файлы">

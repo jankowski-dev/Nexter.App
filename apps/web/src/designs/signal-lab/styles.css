@@ -24139,3 +24139,51 @@ html[data-design='signal-lab'] .fl-osdrop-card span:last-child {
     animation-duration: 0.001ms !important;
   }
 }
+
+/* T-041: override global Signal Lab form-field !important rules inside Files V2 */
+html[data-design='signal-lab'] .files-v2 .vb-search input,
+html[data-design='signal-lab'] .files-v2 .vb-search input:hover,
+html[data-design='signal-lab'] .files-v2 .vb-search input:focus,
+html[data-design='signal-lab'] .files-v2 .vb-search input:focus-visible {
+  border: 0 !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  color: #ffffff !important;
+  caret-color: #ffffff;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-search input::placeholder {
+  color: #8196b5 !important;
+  opacity: 1;
+}
+
+html[data-design='signal-lab'] .fl-input,
+html[data-design='signal-lab'] .fl-input:hover {
+  border: 1px solid var(--sl-files-line) !important;
+  background-color: var(--sl-files-field) !important;
+  box-shadow: none !important;
+  color: var(--sl-files-ink) !important;
+  caret-color: var(--sl-files-a);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+html[data-design='signal-lab'] .fl-input:hover {
+  border-color: var(--sl-files-line-strong) !important;
+}
+
+html[data-design='signal-lab'] .fl-input:focus,
+html[data-design='signal-lab'] .fl-input:focus-visible {
+  border-color: var(--sl-files-a) !important;
+  background-color: var(--sl-files-surface) !important;
+  box-shadow: 0 0 0 3px rgba(var(--sl-files-a-rgb), 0.16) !important;
+  outline: none !important;
+}
+
+html[data-design='signal-lab'] .fl-input::placeholder {
+  color: var(--sl-files-faint) !important;
+  opacity: 1;
+}
