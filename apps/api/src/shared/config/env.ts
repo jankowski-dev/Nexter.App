@@ -131,6 +131,12 @@ export const envSchema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((value) => value === 'true'),
+  FILES_QUOTA_BYTES: z.coerce
+    .number()
+    .int()
+    .min(1024 * 1024)
+    .max(10 * 1024 ** 3)
+    .default(512 * 1024 * 1024),
   RECONCILIATION_ENABLED: z
     .enum(['true', 'false'])
     .default('false')
