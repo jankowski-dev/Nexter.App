@@ -40,10 +40,7 @@ function extensionOf(name: string): string {
  * Returns the canonical MIME type when BOTH stored MIME and extension are on
  * the inline allowlist and belong to the same family; otherwise `null` (415).
  */
-export function resolveInlineContent(
-  name: string,
-  mimeType: string,
-): { mimeType: string } | null {
+export function resolveInlineContent(name: string, mimeType: string): { mimeType: string } | null {
   const mime = normalizeMime(mimeType);
   const allowedExtensions = INLINE_ALLOWLIST[mime];
   if (!allowedExtensions) return null;
@@ -58,9 +55,16 @@ function asciiFallbackName(name: string): string {
   return name.replace(/[^\x20-\x7E]/g, '_').replace(/["\\]/g, '_') || 'file';
 }
 
+function encodeRfc5987(value: string): string {
+  return encodeURIComponent(value).replace(
+    /['()*]/g,
+    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+}
+
 function contentDisposition(disposition: 'inline' | 'attachment', name: string): string {
   const fallback = asciiFallbackName(name);
-  return `${disposition}; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(name)}`;
+  return `${disposition}; filename="${fallback}"; filename*=UTF-8''${encodeRfc5987(name)}`;
 }
 
 /**

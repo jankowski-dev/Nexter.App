@@ -6,12 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { and, asc, eq, sql } from 'drizzle-orm';
-import {
-  fileFolders,
-  files,
-  type Database,
-  type FileFolderRecord,
-} from '@nexter/db';
+import { fileFolders, files, type Database, type FileFolderRecord } from '@nexter/db';
 import {
   FILE_FOLDER_MAX_DEPTH,
   type FileFolder,
@@ -115,10 +110,7 @@ export class FilesFoldersService {
 
     try {
       const created = await this.db.transaction(async (tx) => {
-        const folders = await tx
-          .select()
-          .from(fileFolders)
-          .where(eq(fileFolders.userId, userId));
+        const folders = await tx.select().from(fileFolders).where(eq(fileFolders.userId, userId));
 
         if (parentId !== null) {
           const parent = folders.find((folder) => folder.id === parentId);
@@ -189,10 +181,7 @@ export class FilesFoldersService {
 
     try {
       const updated = await this.db.transaction(async (tx) => {
-        const folders = await tx
-          .select()
-          .from(fileFolders)
-          .where(eq(fileFolders.userId, userId));
+        const folders = await tx.select().from(fileFolders).where(eq(fileFolders.userId, userId));
 
         const row = folders.find((folder) => folder.id === id);
         if (!row) {
@@ -208,7 +197,10 @@ export class FilesFoldersService {
           if (nextParentId !== null) {
             const parent = folders.find((folder) => folder.id === nextParentId);
             if (!parent) {
-              throw new NotFoundException({ code: 'FOLDER_NOT_FOUND', message: 'Папка не найдена' });
+              throw new NotFoundException({
+                code: 'FOLDER_NOT_FOUND',
+                message: 'Папка не найдена',
+              });
             }
           }
           const nodes: FolderNode[] = folders.map((folder) => ({
@@ -305,7 +297,9 @@ export class FilesFoldersService {
       const movedFiles = Number(filesCount?.count ?? 0);
       const movedFolders = Number(foldersCount?.count ?? 0);
 
-      await tx.delete(fileFolders).where(and(eq(fileFolders.id, id), eq(fileFolders.userId, userId)));
+      await tx
+        .delete(fileFolders)
+        .where(and(eq(fileFolders.id, id), eq(fileFolders.userId, userId)));
 
       await this.audit.log(
         {

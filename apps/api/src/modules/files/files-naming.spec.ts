@@ -10,14 +10,29 @@ describe('file naming helpers', () => {
   it('rejects empty file names and forbidden characters', () => {
     expect(normalizeFileName('   ')).toMatchObject({ ok: false, code: 'FILE_NAME_REQUIRED' });
     expect(normalizeFileName('')).toMatchObject({ ok: false, code: 'FILE_NAME_REQUIRED' });
-    for (const bad of ['.', '..', 'a/b.txt', 'a\\b.txt', 'a:b.txt', 'a*b.txt', 'a?b.txt', 'a"b.txt', 'a<b.txt', 'a>b.txt', 'a|b.txt']) {
+    for (const bad of [
+      '.',
+      '..',
+      'a/b.txt',
+      'a\\b.txt',
+      'a:b.txt',
+      'a*b.txt',
+      'a?b.txt',
+      'a"b.txt',
+      'a<b.txt',
+      'a>b.txt',
+      'a|b.txt',
+    ]) {
       expect(normalizeFileName(bad), bad).toMatchObject({ ok: false, code: 'FILE_NAME_INVALID' });
     }
   });
 
   it('enforces the length limits for files (255) and folders (120)', () => {
     expect(normalizeFileName('a'.repeat(255))).toEqual({ ok: true, name: 'a'.repeat(255) });
-    expect(normalizeFileName('a'.repeat(256))).toMatchObject({ ok: false, code: 'FILE_NAME_INVALID' });
+    expect(normalizeFileName('a'.repeat(256))).toMatchObject({
+      ok: false,
+      code: 'FILE_NAME_INVALID',
+    });
     expect(normalizeFolderName('a'.repeat(120))).toEqual({ ok: true, name: 'a'.repeat(120) });
     expect(normalizeFolderName('a'.repeat(121))).toMatchObject({
       ok: false,

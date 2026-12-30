@@ -5,7 +5,8 @@ export interface FolderNode {
   parentId: string | null;
 }
 
-export type CanMoveResult = { ok: true } | { ok: false; code: 'FOLDER_CYCLE' | 'FOLDER_DEPTH_EXCEEDED' };
+export type CanMoveResult =
+  { ok: true } | { ok: false; code: 'FOLDER_CYCLE' | 'FOLDER_DEPTH_EXCEEDED' };
 
 function indexFolders(folders: readonly FolderNode[]): Map<string, FolderNode> {
   return new Map(folders.map((folder) => [folder.id, folder]));

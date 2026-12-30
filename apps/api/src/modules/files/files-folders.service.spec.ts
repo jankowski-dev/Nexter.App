@@ -28,17 +28,16 @@ function makeChain(result: unknown) {
   chain.returning = self;
   chain.values = vi.fn(self);
   chain.set = vi.fn(self);
-  chain.then = (onFulfilled: (value: unknown) => unknown, onRejected: (reason: unknown) => unknown) =>
-    Promise.resolve(result).then(onFulfilled, onRejected);
-  chain.catch = (onRejected: (reason: unknown) => unknown) => Promise.resolve(result).catch(onRejected);
+  chain.then = (
+    onFulfilled: (value: unknown) => unknown,
+    onRejected: (reason: unknown) => unknown,
+  ) => Promise.resolve(result).then(onFulfilled, onRejected);
+  chain.catch = (onRejected: (reason: unknown) => unknown) =>
+    Promise.resolve(result).catch(onRejected);
   return chain;
 }
 
-function createMocks(plan: {
-  selects?: unknown[];
-  inserts?: unknown[];
-  updates?: unknown[];
-}) {
+function createMocks(plan: { selects?: unknown[]; inserts?: unknown[]; updates?: unknown[] }) {
   const selects = [...(plan.selects ?? [])];
   const inserts = [...(plan.inserts ?? [])];
   const updates = [...(plan.updates ?? [])];
@@ -92,7 +91,12 @@ describe('FilesFoldersService unit', () => {
 
     const created = await service.create(ownerId, { name: '  Документы  ' }, meta);
 
-    expect(created).toMatchObject({ id: row.id, name: 'Документы', parentId: null, favorite: false });
+    expect(created).toMatchObject({
+      id: row.id,
+      name: 'Документы',
+      parentId: null,
+      favorite: false,
+    });
     expect(mocks.insertedValues[0]).toMatchObject({
       userId: ownerId,
       name: 'Документы',

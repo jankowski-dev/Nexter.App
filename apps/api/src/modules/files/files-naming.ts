@@ -1,14 +1,10 @@
 import { FILE_FOLDER_NAME_MAX } from '@nexter/contracts';
 
 export type NameErrorCode =
-  | 'FILE_NAME_REQUIRED'
-  | 'FILE_NAME_INVALID'
-  | 'FOLDER_NAME_REQUIRED'
-  | 'FOLDER_NAME_INVALID';
+  'FILE_NAME_REQUIRED' | 'FILE_NAME_INVALID' | 'FOLDER_NAME_REQUIRED' | 'FOLDER_NAME_INVALID';
 
 export type NameNormalizationResult =
-  | { ok: true; name: string }
-  | { ok: false; code: NameErrorCode; message: string };
+  { ok: true; name: string } | { ok: false; code: NameErrorCode; message: string };
 
 const FORBIDDEN_NAME_CHARS = /[\\/:*?"<>|]/;
 
@@ -20,8 +16,7 @@ function normalize(
   const requiredCode = kind === 'file' ? 'FILE_NAME_REQUIRED' : 'FOLDER_NAME_REQUIRED';
   const invalidCode = kind === 'file' ? 'FILE_NAME_INVALID' : 'FOLDER_NAME_INVALID';
   const requiredMessage = kind === 'file' ? 'Укажите имя файла' : 'Укажите название папки';
-  const invalidMessage =
-    kind === 'file' ? 'Недопустимое имя файла' : 'Недопустимое название папки';
+  const invalidMessage = kind === 'file' ? 'Недопустимое имя файла' : 'Недопустимое название папки';
 
   const cleaned = raw
     .replace(/\p{Cc}/gu, '')

@@ -75,9 +75,9 @@ describe('Files V2 contracts', () => {
     expect(fileListQuerySchema.parse({ sort: 'size' }).sort).toBe('size');
     expect(fileListQuerySchema.parse({ sort: 'type' }).sort).toBe('type');
     expect(fileListQuerySchema.parse({ group: 'media' }).group).toBe('media');
-    expect(fileListQuerySchema.parse({ folderId: '22222222-2222-4222-8222-222222222222' }).folderId).toBe(
-      '22222222-2222-4222-8222-222222222222',
-    );
+    expect(
+      fileListQuerySchema.parse({ folderId: '22222222-2222-4222-8222-222222222222' }).folderId,
+    ).toBe('22222222-2222-4222-8222-222222222222');
     expect(fileListQuerySchema.safeParse({ folderId: 'not-uuid' }).success).toBe(false);
     expect(fileListQuerySchema.safeParse({ limit: 201 }).success).toBe(false);
   });
@@ -145,9 +145,7 @@ describe('Files V2 contracts', () => {
       folderObjectsCount: 4,
     };
     expect(fileStatsSchema.parse(stats)).toEqual(stats);
-    expect(
-      fileStatsSchema.safeParse({ ...stats, quotaBytes: 0 }).success,
-    ).toBe(false);
+    expect(fileStatsSchema.safeParse({ ...stats, quotaBytes: 0 }).success).toBe(false);
     expect(
       fileStatsSchema.safeParse({
         ...stats,
@@ -184,9 +182,7 @@ describe('Files V2 contracts', () => {
     expect(fileFolderCreateRequestSchema.parse({ name: '  Отчёты  ' })).toEqual({
       name: 'Отчёты',
     });
-    expect(
-      fileFolderCreateRequestSchema.safeParse({ name: 'x'.repeat(121) }).success,
-    ).toBe(false);
+    expect(fileFolderCreateRequestSchema.safeParse({ name: 'x'.repeat(121) }).success).toBe(false);
     expect(fileFolderCreateRequestSchema.safeParse({ name: '' }).success).toBe(false);
     expect(fileFolderUpdateRequestSchema.safeParse({}).success).toBe(false);
     expect(fileFolderUpdateRequestSchema.parse({ favorite: true })).toEqual({ favorite: true });

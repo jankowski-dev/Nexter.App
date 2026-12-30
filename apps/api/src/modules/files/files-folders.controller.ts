@@ -18,11 +18,8 @@ import type {
   FileFoldersResponse,
   FileFolderUpdateRequest,
 } from '@nexter/contracts';
-import {
-  fileFolderCreateRequestSchema,
-  fileFolderUpdateRequestSchema,
-} from '@nexter/contracts';
-import { ZodValidationPipe } from '../../shared/validation/zod-validation.pipe';
+import { fileFolderCreateRequestSchema, fileFolderUpdateRequestSchema } from '@nexter/contracts';
+import { FilesNameValidationPipe } from './files-validation.pipe';
 import { CurrentAuth } from '../auth/current-auth.decorator';
 import type { AuthContext } from '../auth/auth.types';
 import { FilesFoldersService } from './files-folders.service';
@@ -47,7 +44,8 @@ export class FileFoldersController {
   @Post()
   create(
     @CurrentAuth() auth: AuthContext,
-    @Body(new ZodValidationPipe(fileFolderCreateRequestSchema)) body: FileFolderCreateRequest,
+    @Body(new FilesNameValidationPipe(fileFolderCreateRequestSchema, 'folder'))
+    body: FileFolderCreateRequest,
     @Req() request: FastifyRequest,
   ): Promise<FileFolder> {
     return this.folders.create(auth.user.id, body, metaFrom(request));
@@ -57,7 +55,8 @@ export class FileFoldersController {
   update(
     @CurrentAuth() auth: AuthContext,
     @Param('id', new ParseUUIDPipe()) id: string,
-    @Body(new ZodValidationPipe(fileFolderUpdateRequestSchema)) body: FileFolderUpdateRequest,
+    @Body(new FilesNameValidationPipe(fileFolderUpdateRequestSchema, 'folder'))
+    body: FileFolderUpdateRequest,
     @Req() request: FastifyRequest,
   ): Promise<FileFolder> {
     return this.folders.update(auth.user.id, id, body, metaFrom(request));

@@ -36,6 +36,7 @@ import {
   fileUpdateRequestSchema,
 } from '@nexter/contracts';
 import { ZodValidationPipe } from '../../shared/validation/zod-validation.pipe';
+import { FilesNameValidationPipe } from './files-validation.pipe';
 import { CurrentAuth } from '../auth/current-auth.decorator';
 import type { AuthContext } from '../auth/auth.types';
 import { applyContentHeaders } from './files-inline';
@@ -72,7 +73,7 @@ export class FilesController {
   @Post()
   create(
     @CurrentAuth() auth: AuthContext,
-    @Body(new ZodValidationPipe(fileCreateRequestSchema)) body: FileCreateRequest,
+    @Body(new FilesNameValidationPipe(fileCreateRequestSchema, 'file')) body: FileCreateRequest,
     @Req() request: FastifyRequest,
   ): Promise<FileItem> {
     return this.files.create(auth.user.id, body, metaFrom(request));
@@ -91,7 +92,7 @@ export class FilesController {
   update(
     @CurrentAuth() auth: AuthContext,
     @Param('id', new ParseUUIDPipe()) id: string,
-    @Body(new ZodValidationPipe(fileUpdateRequestSchema)) body: FileUpdateRequest,
+    @Body(new FilesNameValidationPipe(fileUpdateRequestSchema, 'file')) body: FileUpdateRequest,
     @Req() request: FastifyRequest,
   ): Promise<FileItem> {
     return this.files.update(auth.user.id, id, body, metaFrom(request));

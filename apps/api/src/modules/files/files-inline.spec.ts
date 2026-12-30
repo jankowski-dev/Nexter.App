@@ -77,6 +77,12 @@ describe('inline content allowlist', () => {
     expect(disposition).toMatch(/^inline; filename="[\x20-\x7E]*"; filename\*=UTF-8''/);
     expect(disposition).toContain(encodeURIComponent('Отчёт 2026.pdf'));
     expect(disposition).not.toMatch(/[\r\n]/);
+
+    const special = sink();
+    applyContentHeaders(special.reply, { name: "a (1)'b.pdf", inlineMime: 'application/pdf' });
+    expect(special.headers.get('content-disposition')).toContain(
+      "filename*=UTF-8''a%20%281%29%27b.pdf",
+    );
   });
 
   it('keeps the legacy attachment headers unchanged when inline is not requested', () => {
