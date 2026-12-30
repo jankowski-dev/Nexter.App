@@ -1,18 +1,18 @@
 # T-040 — Settings V3 «Слои» + Concept B header в Signal Lab
 
-- **State:** in_review
+- **State:** done
 - **Priority:** P1
 - **Type:** feature (frontend / design-platform / UI kit)
 - **Requester:** Owner (утвердил V3 «Слои» + Concept B header 2026-12-30)
-- **Owner (роль / agent id):** frontend-engineer (реализация); QA: qa-reviewer — PASS AC1–AC10 (3 Low fixed `7cc3a10`); docs: docs-curator; deploy: platform-security/Lead
+- **Owner (роль / agent id):** frontend-engineer (реализация); QA: qa-reviewer — PASS AC1–AC10 (3 Low fixed `7cc3a10`; AC11 закрыт релизом); docs: docs-curator; deploy: platform-security/Lead — SUCCESS `3ad5c286…` (`532dcad`)
 - **Session ID:** —
-- **Depends on:** T-039 (`done`, production `06503ef`/`b164ed2`), T-037/T-038 (Signal Lab, `done`)
+- **Depends on:** T-039 (`done`; предыдущий production `663b7f2f`/`b164ed2` — rollback-цель T-040, `REMOVED`), T-037/T-038 (Signal Lab, `done`)
 - **SLA / deadline:** 2026-12-31 (heartbeat каждые 10–15 мин)
-- **Branch / worktree:** `feat/T-040-settings-v3` — 10 коммитов: `a47fd27`, `6084104`, `e2a1a22`, `3138a42`, `0ed9c2f`, `84b49f8`, `a5ca745`, `53633a2`, `1c5bcb9`, `7cc3a10`
+- **Branch / worktree:** `feat/T-040-settings-v3` — 10 коммитов: `a47fd27`, `6084104`, `e2a1a22`, `3138a42`, `0ed9c2f`, `84b49f8`, `a5ca745`, `53633a2`, `1c5bcb9`, `7cc3a10` + docs `532dcad`; fast-forward `main` `5c24f32 → 532dcad`, push `5c24f32..532dcad main -> main`; HEAD=`origin/main`=`532dcadf6cd64413e3de00d17b7b500c04ebf518`
 - **Created / Updated:** 2026-12-30
-- **Spec:** `docs/work/specs/2026-12-30-settings-v3-integration-design.md` (`status: in_review`)
-- **Plan:** `docs/work/plans/2026-12-30-settings-v3-integration.md` (`status: in_review`)
-- **Review / Handoff:** `docs/state/handoffs/2026-12-30-T-040.md` (IN_REVIEW), `docs/state/handoffs/2026-12-30-T-040-review.md` (QA PASS; 3 Low fixed in `7cc3a10`; повторная быстрая проверка QA — параллельно)
+- **Spec:** `docs/work/specs/2026-12-30-settings-v3-integration-design.md` (`status: deployed`)
+- **Plan:** `docs/work/plans/2026-12-30-settings-v3-integration.md` (`status: done`, `deployed`)
+- **Review / Handoff:** `docs/state/handoffs/2026-12-30-T-040.md` (DONE — production deployment `3ad5c286-9a74-4ef5-83f2-796a958525c5` SUCCESS), `docs/state/handoffs/2026-12-30-T-040-review.md` (исторический снапшот QA: PASS AC1–AC10; 3 Low fixed in `7cc3a10`)
 
 ## Цель
 
@@ -112,13 +112,15 @@ platform-security deploy в production (свежий encrypted backup, rollback,
       `format:check`, `typecheck` web/e2e, `web test`, `web build`, `docs:index && docs:check && team:check`;
       новые Playwright-спеки V3 + затронутые Signal-спеки PASS на одноразовой тестовой БД; визуальный QA
       1920×1080/1440×900 light/dark (V3 + Signal), 0 ошибок консоли/сети.
-- [ ] AC11: Документация/релиз: обновлены CURRENT/AGENTS/README пакета/журнал/spec-plan/handoff/BOARD/карточка;
+- [x] AC11: Документация/релиз: обновлены CURRENT/AGENTS/README пакета/журнал/spec-plan/handoff/BOARD/карточка;
       после QA PASS — docs-curator → platform-security deploy в production со свежим encrypted backup,
       rollback target и smoke (выполняет Lead/platform-security; не frontend-исполнитель).
-      _Документация обновлена docs-curator (`in_review`); production deploy/backup/rollback/smoke ожидают
-      Lead/platform-security — AC11 не закрыт до деплоя; production остаётся на T-039._
+      _Закрыто 2026-12-30: документация обновлена docs-curator; production deploy
+      `3ad5c286-9a74-4ef5-83f2-796a958525c5` (`532dcad`) SUCCESS, pre-deploy backup
+      `nexter-2026-12-30T07-40-27-719Z.dump.enc`, rollback target `663b7f2f…` (`REMOVED`), smoke PASS
+      (см. «QA / реализация / релиз» и handoff)._
 
-## QA / реализация (in_review, 2026-12-30)
+## QA / реализация / релиз (2026-12-30)
 
 - **Коммиты:** `a47fd27` (UI-kit `SelectMenu`/`TimePicker`), `6084104` (model/payloads/route `settings.notes`),
   `e2a1a22` (shell/context/styles), `3138a42` (general/interface/tasks/notes), `0ed9c2f` (trading/notifications/AI),
@@ -146,9 +148,20 @@ platform-security deploy в production (свежий encrypted backup, rollback,
   Signal-регрессия 10 спеков — 11/11 PASS (QA); визуальный/геометрический аудит 1920×1080/1440×900 light/dark PASS,
   0 ошибок консоли/сети; 390×844 без горизонтального overflow.
 - **QA-ревью:** `docs/state/handoffs/2026-12-30-T-040-review.md` — **VERDICT PASS** (0 Critical / 0 High; 3 Low
-  non-blocking). Все 3 Low закрыты в `7cc3a10`: (1) NBSP в AI-key help; (2) нормализация черновиков, чтобы черновик,
-  совпавший с сервером, не давал ложный `hasDrafts`; (3) блокировка ухода с черновиком за пределы 10 канонических V3-путей
-  (включая legacy read-only `/settings/*`). Повторная быстрая проверка QA — параллельно.
+  non-blocking; review-файл — исторический снапшот 9 коммитов до фикса). Все 3 Low закрыты в `7cc3a10`: (1) NBSP в AI-key help;
+  (2) нормализация черновиков, чтобы черновик, совпавший с сервером, не давал ложный `hasDrafts`; (3) блокировка ухода
+  с черновиком за пределы 10 канонических V3-путей (включая legacy read-only `/settings/*`). AC11 закрыт релизом.
+- **Production deploy (2026-12-30):** fast-forward `main` `5c24f32 → 532dcad`, push `5c24f32..532dcad main -> main`;
+  deployment `3ad5c286-9a74-4ef5-83f2-796a958525c5` — `SUCCESS` (created `2026-12-30T07:42:52.201Z`, commit
+  `532dcadf6cd64413e3de00d17b7b500c04ebf518`, imageDigest
+  `sha256:c3aa3157377f99fb58f633e3e644a732da4fbc71da95db5464c3a00e45e386bf`); pre-deploy backup
+  `nexter-2026-12-30T07-40-27-719Z.dump.enc` (round-trip + `pg_restore --list` OK, plaintext удалён); rollback target
+  `663b7f2f-4e14-478a-bce5-4f88289b4b3d` (T-039, образ `sha256:3fd90892…`) помечен Railway `REMOVED` — откат образом
+  или `git revert 5c24f32..532dcad`; схема/миграции не менялись (68/87); smoke PASS: `/health` 200, `/ready` 200
+  (`database: ok`), `/health` HTML → 302 `/health/nutrition`; ассеты `index-K4xstIac.js`/`index-CRUF1Z6Y.css`/lazy
+  `index-CqxDPvdj.css`/`index-DCA-gaMa.js` байт-в-байт с локальной сборкой (200 `immutable`); 23 deep links → 200 SPA HTML;
+  неавторизованные API → 401; Playwright production `signal-lab`/`signal`/invalid fallback — 0 ошибок (кроме pre-existing
+  favicon 404). Подробнее — spec «Релиз» и handoff.
 - **Уточнения/отклонения (подтверждены QA):** Notes help — «5–60 секунд. Общий для заметок и задач.» (без сейфа);
   Save на «Данные»/«Доступ» отсутствует (save-model §2/§5); PIN-лейблы production-подписей
   («Установить код»/«Изменить код»/«Заблокировать»/«Удалить код»); курсы форматируются без хвостовых нулей
@@ -197,15 +210,18 @@ npx pnpm@10.20.0 --filter @nexter/e2e exec playwright test \
   новый `/system`-хаб — вне scope (при желании владельца отдельная задача).
 - `app/router.tsx` — 719 строк в `FILE_SIZE_BASELINE` (ticket T-040, было 702; счётчик 69 не менялся);
   новые файлы/спеки <600 строк (фактически все <600).
-- Production deploy — только после QA PASS, свежего encrypted backup, rollback target и smoke, силами
-  platform-security/Lead; push/deploy исполнителем не выполняется. На 2026-12-30 задача `in_review`
-  (QA PASS AC1–AC10, 3 Low fixed `7cc3a10`, docs обновлены); production остаётся на T-039; следующий шаг —
-  одобрение владельца → deploy → обновление релизных фактов → `done`/`deployed` (Lead).
+- Production deploy выполнен 2026-12-30: deployment `3ad5c286-9a74-4ef5-83f2-796a958525c5` (`532dcad`) SUCCESS,
+  backup/rollback/smoke PASS; задача `done`. Residual: на production не проверялись авторизованный вход 2FA и
+  клиентский UI Settings V3 под логином (QA — e2e локально), полный `pg_restore` во временную БД (только round-trip +
+  `--list`), полный Playwright 32 спека/54 теста (V3 10/10 + 10 Signal-регрессионных 11/11); pre-existing шум — RPC
+  BSC/Ethereum, DexScreener 429, favicon 404, deprecated `railway.json`. Откат — образ `sha256:3fd90892…` /
+  `git revert 5c24f32..532dcad` / немедленный fallback Signal (`?nexter-design=signal`).
 
 ## История статусов
 
-| Дата       | Статус      | Кто                                      | Комментарий / ссылка                                                                                                                                                                                                                                                                                  |
-| ---------- | ----------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-30 | ready       | analyst-architect                        | Создана вместе со spec и планом по утверждённому владельцем V3 «Слои» + Concept B; только Signal Lab; read-only страницы остаются legacy URL; T-039 done                                                                                                                                              |
-| 2026-12-30 | in_progress | frontend-engineer                        | Реализация в ветке `feat/T-040-settings-v3` (коммиты `a47fd27`…`1c5bcb9`); scope: UI-kit SelectMenu/TimePicker, V3 package, core-адаптер, routes, e2e; API/DB/contracts/Signal не тронуты                                                                                                             |
-| 2026-12-30 | in_review   | qa-reviewer (PASS) / docs-curator (docs) | QA VERDICT PASS AC1–AC10 (0 Critical / 0 High; 3 Low fixed `7cc3a10`; повторная быстрая проверка QA — параллельно); документация обновлена (`CURRENT`, `AGENTS`, README пакета, journal, spec/plan, handoff); production остаётся T-039; ждёт Lead → platform-security deploy (backup/rollback/smoke) |
+| Дата       | Статус      | Кто                                                           | Комментарий / ссылка                                                                                                                                                                                                                                                                                                          |
+| ---------- | ----------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-30 | ready       | analyst-architect                                             | Создана вместе со spec и планом по утверждённому владельцем V3 «Слои» + Concept B; только Signal Lab; read-only страницы остаются legacy URL; T-039 done                                                                                                                                                                      |
+| 2026-12-30 | in_progress | frontend-engineer                                             | Реализация в ветке `feat/T-040-settings-v3` (коммиты `a47fd27`…`1c5bcb9`); scope: UI-kit SelectMenu/TimePicker, V3 package, core-адаптер, routes, e2e; API/DB/contracts/Signal не тронуты                                                                                                                                     |
+| 2026-12-30 | in_review   | qa-reviewer (PASS) / docs-curator (docs)                      | QA VERDICT PASS AC1–AC10 (0 Critical / 0 High; 3 Low fixed `7cc3a10`); документация обновлена (`CURRENT`, `AGENTS`, README пакета, journal, spec/plan, handoff); production на тот момент T-039; передано Lead → platform-security deploy (backup/rollback/smoke)                                                             |
+| 2026-12-30 | done        | platform-security/Lead (deploy) / docs-curator (release docs) | Production deploy `3ad5c286-9a74-4ef5-83f2-796a958525c5` (`532dcad`) SUCCESS; backup `nexter-2026-12-30T07-40-27-719Z.dump.enc` verified; rollback target `663b7f2f…` (`REMOVED`, откат образом/`git revert`); smoke PASS; AC11 `[x]`; spec `deployed`, plan `done`; handoff DONE (`docs/state/handoffs/2026-12-30-T-040.md`) |

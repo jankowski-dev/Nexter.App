@@ -2,12 +2,12 @@
 id: settings-v3-integration-2026-12-30
 type: spec
 title: 'Settings V3 «Слои» + Concept B header в Signal Lab'
-status: in_review
+status: deployed
 date: 2026-12-30
 owner: analyst-architect
 adr: [0117]
 plan: docs/work/plans/2026-12-30-settings-v3-integration.md
-deployed: null
+deployed: '2026-12-30: commit 532dcad, deployment 3ad5c286-9a74-4ef5-83f2-796a958525c5 @ 532dcadf6cd64413e3de00d17b7b500c04ebf518, image sha256:c3aa3157377f99fb58f633e3e644a732da4fbc71da95db5464c3a00e45e386bf, bundle index-K4xstIac.js + index-CRUF1Z6Y.css + signal-lab index-CqxDPvdj.css + index-DCA-gaMa.js, no migration'
 supersedes: []
 supersededBy: []
 tags: [frontend, settings, design-platform, signal-lab, ia, ui-kit]
@@ -23,9 +23,10 @@ tags: [frontend, settings, design-platform, signal-lab, ia, ui-kit]
 > При расхождении с ранними картами `settings-v2/{ia-map,editable-map,save-model}.md` приоритет у финальных
 > утверждённых файлов `content-lab/*` и решений владельца, зафиксированных ниже.
 >
-> **Статус: `in_review`** (2026-12-30) — реализовано в ветке `feat/T-040-settings-v3` (10 коммитов);
-> QA PASS AC1–AC10, 3 Low исправлены в `7cc3a10`; production остаётся на T-039, деплой T-040 не выполнялся.
-> Детали — [QA и реализация](#qa-и-реализация-2026-12-30-in_review).
+> **Статус: `deployed`** (2026-12-30) — реализовано в ветке `feat/T-040-settings-v3` (10 коммитов + docs `532dcad`),
+> QA PASS AC1–AC10, 3 Low исправлены в `7cc3a10`; production deploy выполнен 2026-12-30: deployment
+> `3ad5c286-9a74-4ef5-83f2-796a958525c5` (`SUCCESS`, commit `532dcad`), backup/rollback/smoke PASS; T-040 `done`.
+> Детали — [QA и реализация](#qa-и-реализация-2026-12-30-deployed) и [Релиз](#релиз-production-deploy-2026-12-30).
 
 ## Intent
 
@@ -452,18 +453,19 @@ read-only блоки. Владелец хочет получить в **Signal L
       unit/SSR-тесты), `web build`, `docs:index && docs:check && team:check` PASS; новый Playwright-спек
       V3 + затронутые Signal-спеки PASS на одноразовой тестовой БД; визуальный QA 1920×1080 и 1440×900
       light/dark (V3 + Signal), 0 ошибок консоли/сети.
-- [ ] AC11: **Документация/релиз**: по завершении обновлены `docs/state/CURRENT.md`, `apps/web/AGENTS.md`,
+- [x] AC11: **Документация/релиз**: по завершении обновлены `docs/state/CURRENT.md`, `apps/web/AGENTS.md`,
       `docs/reference/ARCHITECTURE.md` (если нужно), `docs/journal/2026-12.md`, spec/plan статусы, handoff,
       BOARD, карточка; push/deploy в production выполнен Lead/platform-security после QA PASS, со свежим
       encrypted backup, rollback target и smoke (не входит в объём frontend-исполнителя).
-      _Документация подготовлена docs-curator (in_review); production deploy/backup/rollback/smoke ожидают
-      Lead/platform-security — AC11 не закрыт до деплоя._
+      _Закрыто 2026-12-30: документация обновлена docs-curator; production deploy `3ad5c286…`/`532dcad` SUCCESS,
+      pre-deploy backup/rollback/smoke выполнены (см. «Релиз»)._
 
-## QA и реализация (2026-12-30, in_review)
+## QA и реализация (2026-12-30, deployed)
 
-> Статус: `in_review` — код и проверки в ветке `feat/T-040-settings-v3` (10 коммитов); production пока на T-039
-> (деплой T-040 не выполнялся). QA-ревью: `docs/state/handoffs/2026-12-30-T-040-review.md` — **PASS**
-> (0 Critical / 0 High; 3 Low non-blocking, все исправлены в `7cc3a10`); повторная быстрая проверка QA — параллельно.
+> Статус: `deployed` — код и проверки в ветке `feat/T-040-settings-v3` (10 коммитов + docs `532dcad`), влито
+> fast-forward в `main` и задеплоено 2026-12-30 (`3ad5c286…`/`532dcad`). QA-ревью:
+> `docs/state/handoffs/2026-12-30-T-040-review.md` — **PASS** (0 Critical / 0 High; 3 Low non-blocking, все
+> исправлены в `7cc3a10`; review-файл — исторический снапшот 9 коммитов до фикса).
 
 ### Коммиты
 
@@ -506,7 +508,7 @@ read-only блоки. Владелец хочет получить в **Signal L
 | Визуальный/геометрический аудит 1920×1080 / 1440×900, light/dark, collapsed/open | PASS — 10 разделов × 80 состояний; 0 ошибок консоли/сети; 390×844 без горизонтального overflow                                                      |
 
 QA-ревью зафиксировало 9 коммитов/41 файл (+10481/−1); после `7cc3a10` — 10 коммитов/43 файла (+11342/−1).
-QA VERDICT PASS (0 Critical / 0 High; 3 Low fixed); повторная быстрая проверка QA выполняется параллельно.
+QA VERDICT PASS (0 Critical / 0 High; 3 Low fixed `7cc3a10`); AC11 закрыт документацией и production deploy.
 
 ### Уточнения и отклонения (подтверждены QA)
 
@@ -525,12 +527,56 @@ QA VERDICT PASS (0 Critical / 0 High; 3 Low fixed); повторная быст�
 
 ### Что не проверялось / риски
 
-- Production deploy/backup/rollback/smoke — не выполнялись (следующий шаг Lead/platform-security после одобрения владельца);
-  production остаётся на T-039 (`06503ef`/`b164ed2`).
+- Production deploy/backup/rollback/smoke выполнены 2026-12-30 (см. «Релиз»); **не проверялось на production:**
+  авторизованный вход 2FA и клиентский UI Settings V3 под логином (QA проверял e2e локально), полный `pg_restore`
+  во временную БД (только round-trip + `pg_restore --list`), полный Playwright 32 спека/54 теста (прогнаны V3 10/10
+  и 10 Signal-регрессионных 11/11). Pre-existing production-шум: внешние RPC-ошибки BSC/Ethereum, DexScreener 429,
+  favicon 404, deprecated `railway.json` warning.
 - Реальные внешние вызовы DeepSeek/Viber/НБРБ не выполнялись (формы проверены через существующие API/route mocks в e2e).
 - Реальный диалог `beforeunload` кликом не подтверждался — проверено `defaultPrevented === true`; точные коэффициенты контраста
   README не пересчитывались отдельно.
 - Полный Playwright (32 спека) не перезапускался: прогнаны V3-спеки и 10 сигнальных регрессионных спеков; кросс-браузерно — `msedge`.
+
+## Релиз (production deploy, 2026-12-30)
+
+- **Commit / push:** code-коммиты T-040 `a47fd27`…`7cc3a10` (10 коммитов) + docs `532dcad`
+  (`docs: prepare T-040 Settings V3 release`, 20 файлов, +2461/−41); fast-forward `main` `5c24f32 → 532dcad`,
+  push `5c24f32..532dcad main -> main`; `HEAD`/`origin/main` = `532dcadf6cd64413e3de00d17b7b500c04ebf518`.
+- **Pre-deploy backup:** `Backups/prod/dumps/nexter-2026-12-30T07-40-27-719Z.dump.enc` (gitignored; encrypted
+  39 067 735 Б SHA-256 `03e76997883b4bd7d541b66a0a1196f6382d184ec5eafb8e6fcc52691844466a`; plaintext 39 067 700 Б
+  SHA-256 `7edb56660df5b86527debfb0c09d1954ea691d16ea7302ab529cf9d3bd74d164`; decrypt round-trip OK;
+  `pg_restore --list` 674 строки / TOC 659 / TABLE DATA 99 / 2 schema; plaintext удалён; Windows orphan-туннели
+  завершены, порт 55439 свободен).
+- **Rollback target:** deployment `663b7f2f-4e14-478a-bce5-4f88289b4b3d` (`SUCCESS`, created
+  `2026-12-29T10:48:30.496Z`, commit `b164ed208771114e0b9f490d9699350d2886bff1`, imageDigest
+  `sha256:3fd90892591a1c10c9a4bcbd28f05faa4f9c3cada8ceb7016d4a017e2b579434` — T-039); после нового деплоя помечен
+  Railway `REMOVED` — откат через Railway rollback/redeploy образа `sha256:3fd90892…` или `git revert 5c24f32..532dcad`;
+  схема/миграции не менялись — 68 миграций / 87 таблиц (read-only SQL, последняя миграция 2026-12-24); немедленный
+  fallback — выбрать Signal / `?nexter-design=signal`.
+- **Deployment:** `3ad5c286-9a74-4ef5-83f2-796a958525c5` — `SUCCESS` (created `2026-12-30T07:42:52.201Z`, commit
+  `532dcadf6cd64413e3de00d17b7b500c04ebf518`, imageDigest
+  `sha256:c3aa3157377f99fb58f633e3e644a732da4fbc71da95db5464c3a00e45e386bf`); vite build 8.31s; контейнер старт
+  `07:44:17Z`; `Migrations applied` `07:44:17.978Z` без новых миграций; Nest started `07:44:23.95Z`; `/ready` succeeded.
+- **Production smoke (read-only):** `/health` 200, `/ready` 200 (`database: ok`), `/health` с `Accept: text/html` →
+  `302 /health/nutrition`; `/login` 200 → main JS `assets/index-K4xstIac.js` (2 037 331 Б, SHA-256
+  `f76536632ebba05818b0adffca3bfdf8d548f0b60fa6b57f819d6f7ba83ee04e`), main CSS `assets/index-CRUF1Z6Y.css`
+  (529 254 Б, SHA-256 `aed44ab4f595ac839ff54e9076c4c84e66f9f898d491973252fd0c82fcd895a9`), lazy CSS `signal-lab`
+  `assets/index-CqxDPvdj.css` (451 026 Б, SHA-256 `4855983c66c16b90aaeefc8139eb7795b92b4d04b8d98defbcbdad7393f09a4f`),
+  lazy JS V3 `assets/index-DCA-gaMa.js` (104 761 Б, SHA-256 `9355164ff75bfeca33612a8d7cb86aac70af754e5d88858c28e4375890d4178c`),
+  `/theme.js` 4 889 Б SHA-256 `d96bf5d7e5bcdf99169ca3ef859d1703b530ffb015c17e7450ac5ed364e3b2fc`, `/ui-config.js` 41 Б
+  SHA-256 `d426beef8dbde409ffdd9f47702c47476c2fe227dc711ca7f1eb04e2edfb4d97` (`window.__NEXTER_HEALTH_ENABLED__ = true;`);
+  все ассеты 200 `immutable` и байт-в-байт с локальной сборкой HEAD; маркеры main JS: `/settings/notes`×2,
+  `/settings/security`×4, `/settings/general`×4; lazy JS V3: `Нет изменений`×1, `Свернуть все`×1, `Развернуть все`×1,
+  `sl-v3-`×155, `/settings/notes`×1; все 23 deep links (10 канонических + `/settings` + 7 legacy read-only + 5 legacy
+  editable) → 200 SPA HTML; неавторизованные `/api/v1/settings`, `/api/v1/dashboard/summary`, `/api/v1/health/status` →
+  401 `AUTH_REQUIRED`; Playwright production (msedge, read-only): `/login?nexter-design=signal-lab` → 200
+  `data-design=signal-lab`, форма входа, localStorage `signal-lab`, lazy V3 CSS/JS загружаются, 0 pageErrors/failed
+  requests/HTTP≥400 (кроме pre-existing favicon 404); `/login?nexter-design=signal` → 200 `data-design=signal`,
+  0 errors; invalid design → Signal fallback; `/login` default Signal.
+- **Не проверялось на production:** авторизованный вход 2FA и клиентский UI Settings V3 под логином (QA проверял e2e
+  локально); полный `pg_restore` во временную БД (только round-trip + `pg_restore --list`); полный Playwright
+  32 спека/54 теста (прогнаны V3 10/10 и 10 Signal-регрессионных 11/11). Pre-existing production-шум: внешние
+  RPC-ошибки BSC/Ethereum, DexScreener 429, favicon 404, deprecated `railway.json` warning.
 
 ## Риски и митигации
 

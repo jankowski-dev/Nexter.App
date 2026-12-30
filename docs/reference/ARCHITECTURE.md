@@ -22,7 +22,7 @@ verifyWith:
 # Архитектура Nexter
 
 > Справочник описывает устройство системы на 2026-12-30 (Signal-only, ADR 0116: Health, Sandbox V2, finance/trading redesign;
-> T-040 Settings V3 в Signal Lab — `in_review` в ветке `feat/T-040-settings-v3`, production пока T-039).
+> T-040 Settings V3 в Signal Lab — production `532dcad`/`3ad5c286`).
 > Источник фактов — код и `docs/state/CURRENT.md`;
 > прежняя версия — `docs/archive/legacy/project/architecture.md`, upstream-срез 2026-12-26 —
 > `docs/archive/context-2026-12-26/architecture.md` (HISTORICAL). Изменения архитектуры — через ADR.
@@ -118,7 +118,7 @@ RPC/индексер используется для балансов, квит�
   `nexter-ui-version` удаляется. `/ui-config.js` и `/theme.js` — `Cache-Control: no-store`; `/ui-config.js`
   отдаёт только `__NEXTER_HEALTH_ENABLED__`.
 - **Scope (`resolvePageScope` в `lib/ui-preferences.ts`):** `settings-workspace` — `/settings*`, `/tasks`,
-  `/notes`, `/secrets`, `/files`, `/health*` (T-039, production `06503ef`; список
+  `/notes`, `/secrets`, `/files`, `/health*` (T-039; production T-040 `532dcad`/`3ad5c286`; список
   продублирован в pre-paint `public/theme.js` и должен совпадать); `trading-finance` — `/trading*`, `/dashboard`,
   `/import`, `/finance*`; auth/lock-экраны вне scope.
   CSS-слои: `styles.css` (Tailwind/шрифты/база + auth/ом-модалка/статистика), `signal-shared.css` (общие
@@ -134,8 +134,8 @@ RPC/индексер используется для балансов, квит�
   заготовку, `pnpm design:check` (в `pnpm lint`) проверяет манифесты и CSS-изоляцию новых дизайнов
   (`html[data-design='<id>']`, без `@/lib/api`/`fetch`); dev-галерея `/_design` только в dev.
   Signal CSS пока остаётся встроенным fallback-слоем (Phase 1), новые дизайны используют собственный scoped CSS.
-  `screens.ts` — 50 screen id (T-039 `tasks|notes|secrets|files`; T-040 `+settings.notes` в `in_review`).
-- **Signal Lab Settings V3 (T-040, `in_review` в ветке `feat/T-040-settings-v3`; НЕ production):**
+  `screens.ts` — 50 screen id (T-039 `tasks|notes|secrets|files`; T-040 `+settings.notes`, production `532dcad`).
+- **Signal Lab Settings V3 (T-040, production `532dcad`/`3ad5c286`):**
   `designs/signal-lab/index.tsx` экспортирует `screens`: 10 канонических `settings.*` → одна функция `SignalLabSettingsScreen`
   (черновики переживают смену раздела), 5 legacy-редактируемых id (`market/tokens/bots/viber/export`) →
   `SignalLabSettingsLegacyRedirect` (канонический путь + `?group=`). UI V3 — `designs/signal-lab/settings/*`
@@ -298,7 +298,7 @@ Baseline-списки — замороженные снапшоты с обяз�
 - **Web-фичи (`apps/web/src/features/*`)**: фича не импортирует внутренности другой фичи (ни `@/features/...`,
   ни относительными путями); общий код — `components/`, `lib/`, `@nexter/contracts`. Существующие 90
   кросс-фичевых рёбер — в `FEATURE_CROSS_IMPORT_BASELINE` (T-039: 94→90, −4 ребра удалённого
-  `workspace-page.tsx`; production `06503ef`); новые ребра запрещены. Общий слой
+  `workspace-page.tsx`; production T-040 `532dcad`/`3ad5c286`); новые ребра запрещены. Общий слой
   `components/`/`lib/` не импортирует `features/*`; единственное исключение — `lib/app-lock.tsx` →
   `features/auth/form-helpers` (T-027). `app/**` — корень композиции, ему импорт фич разрешён.
 - **API-модули (`apps/api/src/modules/<module>/**`)**: междоменные импорты — только через публичную
@@ -316,5 +316,5 @@ Baseline-списки — замороженные снапшоты с обяз�
   (пустые строки и комментарии учитываются). Снимок `FILE_SIZE_BASELINE` (69 записей) фиксирует лимиты
   крупных файлов: их рост даёт предупреждение, как и новый файл >600 строк; записи удалённых файлов
   вычищены в чистке Signal-only. `token-trade-drawer.tsx` и `testing-page.tsx` — монолиты (разбиение
-  отложено), их baseline-лимиты сохранены. В ветке T-040 (`in_review`) обновлена только max-lines запись
+  отложено), их baseline-лимиты сохранены. В T-040 (production `532dcad`) обновлена только max-lines запись
   `apps/web/src/app/router.tsx` (702→719, ticket T-040), count 69 не менялся.

@@ -56,26 +56,26 @@ lastVerified: 2026-12-30
 - Структура: 24 API-модуля (включая `health`/`health-data`), 23 web-фичи (orphan `reports` удалён), 68 миграций/87 таблиц,
   16 доменных файлов схемы, 24 доменные подпапки контрактов; сохранены API-фасады ledger/finance/swap/trading-bots/watchlist/auth/imports,
   `lib/api/*`, разбиение `import-page`; `token-trade-drawer`/`testing-page` временно монолиты (split отложен).
-  Отсутствуют `apps/worker/` и `packages/ui/`; правила границ `90/14/1/69` (T-039, production `06503ef`; в ветке T-040 `in_review`
-  count не менялся, `app/router.tsx` max-lines 702→719) — в `docs/reference/ARCHITECTURE.md` §2.1/§14 и `CURRENT.md` §5.
-- Web-дизайны: `apps/web/src/designs/screens.ts` — 50 screen id (T-040 `in_review` добавил `settings.notes`);
-  `designs/signal-lab/` — пакет Signal Lab (T-037/T-038, rail 64px; production `06503ef`), в ветке T-040 `in_review` —
+  Отсутствуют `apps/worker/` и `packages/ui/`; правила границ `90/14/1/69` (production T-040 `532dcad`/`3ad5c286`;
+  в T-040 count не менялся, `app/router.tsx` max-lines 702→719) — в `docs/reference/ARCHITECTURE.md` §2.1/§14 и `CURRENT.md` §5.
+- Web-дизайны: `apps/web/src/designs/screens.ts` — 50 screen id (T-040 добавил `settings.notes`, production);
+  `designs/signal-lab/` — пакет Signal Lab (T-037/T-038, rail 64px; T-040 — Settings V3; production `532dcad`/`3ad5c286`),
   `screens` override Settings V3 (10 канонических `settings.*` → `SignalLabSettingsScreen`, 5 legacy → редирект на канон + `?group=`;
   код в `designs/signal-lab/settings/*`, scoped CSS в `designs/signal-lab/styles.css`), UI-kit
   `components/ui/{select-menu,time-picker}.tsx`, core-адаптер `features/settings/settings-v3-data.ts`; Signal-версия настроек
-  и `designs/signal/**` не изменены. Тесты в ветке T-040: web 100 файлов/476 тестов, e2e 32 спека/54 теста
-  (`settings-v3*.spec.ts`), signal-only guard 899, `design:check` 2 дизайна; production T-039 — web 91/433.
+  и `designs/signal/**` не изменены. Тесты: web 100 файлов/476 тестов, e2e 32 спека/54 теста
+  (`settings-v3*.spec.ts`), signal-only guard 899, `design:check` 2 дизайна.
 - ADR 0001–0116 (номер 0091 отсутствует): 0001–0111 нормализованы автоматически (`status/date/links` выведены из текста,
   возможны неточности/пустые даты — сверяйся с `docs/archive/legacy/adr/` или кодом); 0112–0115 добавлены из upstream, 0116 — Signal-only
   (0112 swap build без provider gas-estimation, 0113 видимость/капитал-аккаунты, 0114 Health, 0115 Signal-темы, 0116 удаление Studio/UI 2.0).
 - Upstream-контекст `docs/context/` (2026-12-26) и новые upstream-планы/спеки 2026-12-14…26 — в `docs/archive/` (HISTORICAL, not current):
   полезны для расследования истории, но не являются активной правдой.
-- Product-deploy факты — в `CURRENT.md`: production на T-039 (код/образ `06503ef`, Railway `663b7f2f-4e14-478a-bce5-4f88289b4b3d`
-  @ `b164ed2` — тот же образ, что `f3b811d2-1c51-4c38-8306-90a9a8fa74c1`, 2026-12-29); QA PASS AC1–AC11, deploy SUCCESS, T-039 `done`;
-  цель отката `a42ff1cf-b7e5-4c17-848b-8b80701b9e78` (`812238b`, образ T-038 `sha256:30edc1ed…`) тоже `REMOVED` — откат через
-  Railway rollback/redeploy образа или `git revert`. T-040 Settings V3 (Signal Lab) — `in_review` в ветке `feat/T-040-settings-v3`
-  (QA PASS AC1–AC10, 3 Low fixed `7cc3a10`, docs обновлены; production НЕ затронут; deploy/backup/rollback/smoke — Lead/platform-security
-  после одобрения владельца; миграций нет).
+- Product-deploy факты — в `CURRENT.md`: production на T-040 (Settings V3 в Signal Lab; Railway
+  `3ad5c286-9a74-4ef5-83f2-796a958525c5` @ `532dcad`, 2026-12-30, imageDigest `sha256:c3aa3157…`); QA PASS AC1–AC11
+  (AC1–AC10 + 3 Low fixed `7cc3a10`; AC11 закрыт релизом), deploy SUCCESS, T-040 `done`; backup
+  `nexter-2026-12-30T07-40-27-719Z.dump.enc` verified; rollback target `663b7f2f-4e14-478a-bce5-4f88289b4b3d`
+  (`b164ed2`, T-039, образ `sha256:3fd90892…`) помечен Railway `REMOVED` — откат образом или
+  `git revert 5c24f32..532dcad`; немедленный fallback Signal / `?nexter-design=signal`; миграций нет (68/87).
 - Секреты и production-доступ агентам не передаются; production-действия — только с явного одобрения владельца.
 - Известные residual-риски (бэкапы/PITR, наблюдаемость, retention, single-process, Health-дублирующие индексы, `max-lines` warning'и
   после возврата монолитов, pre-existing swap e2e) перечислены в `CURRENT.md` §5.

@@ -1,6 +1,6 @@
 # apps/e2e — локальная инструкция
 
-Playwright acceptance-тесты (32 спека / 54 теста в `tests/*.spec.ts`).
+Playwright acceptance-тесты (32 спека / 54 теста в `tests/*.spec.ts`; включая `settings-v3.spec.ts`/`settings-v3-fallback.spec.ts` — Signal Lab Settings V3, production T-040 `532dcad`/`3ad5c286`).
 
 - Конфигурация: `playwright.config.ts`; поднимает `apps/api/dist/main.js` + локальный mock BSC RPC (`scripts/mock-bsc-rpc.mjs`) на `127.0.0.1:3100` и раздаёт собранный `apps/web/dist` — **пересобирай `@nexter/web` и `@nexter/api` после правок**, прежде чем запускать Playwright.
 - Спеки: `auth-scene`, `auth`, `bots`, `dashboard-aquarium`, `design-platform`, `files`, `finance`, `health`, `imports`, `logo`, `manual-flows`, `mobile`, `owner-batch`, `phase11`, `phase5`, `sandbox-factory`, `sandbox-v2`, `settings-v3`, `settings-v3-fallback`, `signal-p0-order-tasks`, `signal-remaining`, `signal-settings-workspace`, `signal-trade-drawers`, `signal-trading-finance`, `signal-trading-overview`, `statistics`, `swap`, `task-copy`, `themes`, `token-groups`, `token-settings`, `trading-navigation-performance`.

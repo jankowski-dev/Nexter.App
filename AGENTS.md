@@ -18,7 +18,8 @@ UI на русском; первичная навигация и заголов�
 Темы (ADR 0116): только Signal (по умолчанию, светлая) и Signal Dark; Studio, UI 2.0 и классические
 Light/Dark/Financial удалены (legacy-значения `nexter-theme` мигрируют в `theme.js`). Дизайн — только общие примитивы
 `apps/web/src/components/ui/*` и семантические `--nx-*` токены, без самодельных контролов
-(историческая справка — `docs/archive/context-2026-12-26/ui-kit-rules.md`).
+(историческая справка — `docs/archive/context-2026-12-26/ui-kit-rules.md`). Дизайн-платформа (ADR 0117):
+Signal (default/fallback) и Signal Lab (Settings V3, production `532dcad`/`3ad5c286`).
 Стек: pnpm-монорепо, NestJS 11 + Fastify, PostgreSQL 17 + Drizzle, React 19 + Vite + TanStack, TypeScript strict.
 
 - Один deployable-сервис `@nexter/api` (Railway) + PostgreSQL; раздаёт SPA. Отдельного worker нет: фоновые задачи — in-process под advisory locks.

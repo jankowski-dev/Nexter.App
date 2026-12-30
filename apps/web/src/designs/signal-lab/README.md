@@ -19,7 +19,7 @@
   `signal-lab local overrides / experiments` внизу файла или в других файлах пакета; селекторы
   обязаны начинаться с `html[data-design='signal-lab']`. Signal-файлы не редактировать.
 
-## Settings V3 (T-040, `in_review` в ветке `feat/T-040-settings-v3`; production пока T-039)
+## Settings V3 (T-040, production `532dcad`/`3ad5c286`)
 
 - `settings/*` — Settings V3 «Слои» + Concept B header: `settings-model.ts` + `settings-model-fields.ts`
   (10 разделов/25 групп, поля, legacy-редиректы), `settings-payloads.ts`, `settings-drafts.ts`
@@ -41,7 +41,8 @@
   `signal*.css` и `public/theme.js` не изменены; Signal-маршруты без редиректов, `/settings/notes` в Signal
   редиректит на `/settings/tasks`.
 - Тесты: `apps/e2e/tests/settings-v3.spec.ts` + `settings-v3-fallback.spec.ts` (+ helper) и unit/SSR-тесты
-  в `designs/signal-lab/settings/**`, `components/ui/{select-menu,time-picker}.test.tsx`.
+  в `designs/signal-lab/settings/**`, `components/ui/{select-menu,time-picker}.test.tsx`; production smoke
+  T-040 подтвердил lazy CSS/JS V3 и 23 deep links (детали — `docs/state/CURRENT.md` §2).
 
 ## Откат / сравнение
 
@@ -50,7 +51,8 @@
   Signal-страницам настроек; либо переключиться на Signal в `Настройки → Интерфейс → Дизайн` /
   `?nexter-design=signal`.
 - Удаление пакета (папки `signal-lab`) возвращает состояние «только Signal».
-- Правки только фронтенд: миграций/схемы нет; при откате в production — предыдущий deployment/образ или
-  `git revert` коммитов T-040.
+- Правки только фронтенд: миграций/схемы нет (68 миграций / 87 таблиц); откат production T-040 — Railway
+  rollback/redeploy образа `sha256:3fd90892…` (deployment `663b7f2f…`, помечен `REMOVED`) или
+  `git revert 5c24f32..532dcad`; немедленный fallback — Signal / `?nexter-design=signal`.
 
 Проверка: `pnpm design:check` (входит в `pnpm lint`).

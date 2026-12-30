@@ -2,12 +2,13 @@
 id: settings-v3-integration-plan-2026-12-30
 type: plan
 title: 'Settings V3 «Слои» + Concept B header в Signal Lab — implementation plan'
-status: in_review
+status: done
+completed: 2026-12-30
 date: 2026-12-30
 owner: analyst-architect
 spec: docs/work/specs/2026-12-30-settings-v3-integration-design.md
 adr: [0117]
-deployed: null
+deployed: '2026-12-30: commit 532dcad, deployment 3ad5c286-9a74-4ef5-83f2-796a958525c5 @ 532dcadf6cd64413e3de00d17b7b500c04ebf518, image sha256:c3aa3157377f99fb58f633e3e644a732da4fbc71da95db5464c3a00e45e386bf, bundle index-K4xstIac.js + index-CRUF1Z6Y.css + signal-lab index-CqxDPvdj.css + index-DCA-gaMa.js, no migration'
 tags: [frontend, settings, design-platform, signal-lab, ia, ui-kit]
 ---
 
@@ -40,10 +41,16 @@ Playwright (`apps/e2e`), ESLint boundaries + self-test, `design:check`, Prettier
 **Branch:** `feat/T-040-settings-v3` (фактическая ветка; создана Lead/worktree по протоколу)
 **Визуальный источник истины:** `Backups/design-preview/settings-v2/content-lab/{README.md,variant-3.css,variant-3.js,lab-data.js,lab-core.js,lab-shell.css,lab-select.*,lab-time.*}` (gitignored, не коммитить).
 
-## Факт выполнения (2026-12-30, in_review)
+## Факт выполнения (2026-12-30, done / deployed)
 
-- **Статус:** `in_review` — Tasks 1–8 выполнены, кроме Task 8 Step 6 (production deploy). Production остаётся на T-039
-  (`06503ef`/`b164ed2`); деплой T-040 не выполнялся.
+- **Статус:** `done`/`deployed` — Tasks 1–8 выполнены, включая Task 8 Step 6 (production deploy 2026-12-30).
+  Production deployment `3ad5c286-9a74-4ef5-83f2-796a958525c5` (`SUCCESS`, created `2026-12-30T07:42:52.201Z`, commit
+  `532dcadf6cd64413e3de00d17b7b500c04ebf518`, imageDigest `sha256:c3aa3157377f99fb58f633e3e644a732da4fbc71da95db5464c3a00e45e386bf`);
+  fast-forward `main` `5c24f32 → 532dcad`, push `5c24f32..532dcad main -> main`; pre-deploy backup
+  `nexter-2026-12-30T07-40-27-719Z.dump.enc` (round-trip + `pg_restore --list` OK); rollback target `663b7f2f…` (T-039,
+  образ `sha256:3fd90892…`) помечен Railway `REMOVED` — откат образом или `git revert 5c24f32..532dcad`; схема/миграции
+  не менялись (68/87); production smoke PASS (ассеты байт-в-байт, 23 deep links 200, 401 на API, Playwright read-only
+  `signal-lab`/`signal`/invalid fallback; детали — spec «Релиз» и handoff).
 - **Коммиты (10):** `a47fd27` (UI-kit `SelectMenu`/`TimePicker`), `6084104` (модель/payloads/route `settings.notes`),
   `e2a1a22` (shell/context/styles), `3138a42` (general/interface/tasks/notes), `0ed9c2f` (trading/notifications/AI),
   `84b49f8` (finance/data/access), `a5ca745` (polish header/rates/help), `53633a2` (e2e), `1c5bcb9` (AI placeholder `sk-...`),
@@ -54,14 +61,15 @@ Playwright (`apps/e2e`), ESLint boundaries + self-test, `design:check`, Prettier
   `settings-drafts.ts` (+ тест); секции — `sections/*` + `section-helpers.ts`/`index.tsx`; e2e — `settings-v3.spec.ts`,
   `settings-v3-fallback.spec.ts`, `settings-v3-helpers.ts`.
 - **QA:** `docs/state/handoffs/2026-12-30-T-040-review.md` — **PASS** (0 Critical / 0 High; 3 Low non-blocking, все
-  исправлены в `7cc3a10`); повторная быстрая проверка QA — параллельно.
+  исправлены в `7cc3a10`; review-файл — исторический снапшот 9 коммитов до фикса).
 - **Проверки (итоговое дерево):** web test **100 файлов / 476 тестов PASS**; web/e2e typecheck PASS; `lint` PASS
   (eslint 0; boundaries 20/20; baseline **90/14/1/69**; signal-only guard 899; design:check 2); web build PASS;
   `format:check` PASS; Playwright V3 **10/10 PASS**; Signal-регрессия 10 спеков (11/11) PASS; визуальный/геометрический
   аудит 1920/1440 light/dark PASS, 0 ошибок консоли/сети.
 - **Документы:** обновлены docs-curator (`CURRENT.md`, `apps/web/AGENTS.md`, `docs/reference/ARCHITECTURE.md` (scope/50 экранов),
   `docs/agent/CONTEXT_MANIFEST.md`, signal-lab README, journal, spec/plan/task card/BOARD/handoff); `docs:index`,
-  `docs:check`, `team:check` — PASS. Spec/plan остаются в `docs/work/` до `deployed`/`done`.
+  `docs:check`, `team:check` — PASS. Spec — `deployed`, plan — `done`/`deployed`; остаются в `docs/work/` (перенос в
+  `docs/archive/work/` — после решения Lead, как T-039).
 
 ## Global Constraints
 
@@ -1242,7 +1250,7 @@ Playwright-спеки на отдельной одноразовой БД; пи�
 фактические команды/результаты, решения/риски, обновлённые документы, следующий шаг (QA → docs-curator →
 platform-security deploy). Обновить карточку/BOARD; отправить Lead `[T-040][DONE]`.
 
-- [ ] **Step 6: Production deploy (НЕ исполнитель; после QA PASS + docs + одобрения владельца)**
+- [x] **Step 6: Production deploy (НЕ исполнитель; после QA PASS + docs + одобрения владельца)**
 
 `platform-security`/Lead: свежий encrypted backup (`Backups/prod/...`, round-trip verify, plaintext удалить,
 orphan SSH-туннель закрыть), зафиксировать rollback target (предыдущий deployment/образ), merge/push `main`,
@@ -1251,11 +1259,15 @@ deploy, pre-deploy migrate (новых миграций нет), smoke: `/health
 10 разделов + legacy, `/settings` → `/settings/interface`, `?nexter-design=signal-lab|signal` / invalid
 fallback, неавторизованные API 401; запись релиза в `CURRENT.md`/журнал; статус `done` ставит Lead.
 
+_Выполнено 2026-12-30: deployment `3ad5c286-9a74-4ef5-83f2-796a958525c5` (`SUCCESS`, commit `532dcad`), backup
+`nexter-2026-12-30T07-40-27-719Z.dump.enc` (round-trip + `--list` OK), rollback target `663b7f2f…` (T-039, `REMOVED`),
+smoke PASS (ассеты/хеши, 23 deep links, 401, Playwright read-only); детали — spec «Релиз»._
+
 ---
 
 ## Self-review checklist (для исполнителя перед сдачей)
 
-- [x] AC1–AC10 из spec закрыты и подтверждены QA; AC11 — документация обновлена (`in_review`), production deploy ожидает Lead/platform-security.
+- [x] AC1–AC10 из spec закрыты и подтверждены QA; AC11 — документация обновлена, production deploy выполнен (`3ad5c286…`/`532dcad`, SUCCESS).
 - [x] `git diff --stat`: нет изменений в `apps/api/**`, `packages/**`, `designs/signal/**`, `signal*.css`,
       `public/theme.js`, старых `features/settings/*-page.tsx`/`signal-settings-frame.tsx`.
 - [x] `design:check` PASS; все новые селекторы в `designs/signal-lab/styles.css` начинаются с
