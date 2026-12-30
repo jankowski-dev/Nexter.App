@@ -38,7 +38,7 @@ export type {
   WatchlistTokenSearchResult,
 } from '@nexter/contracts';
 
-export { ApiError, apiDelete, apiFetch, apiPatch, apiPost, apiPut } from './core';
+export { ApiError, apiDelete, apiFetch, apiPatch, apiPost, apiPut, apiUploadJson } from './core';
 export * from './accounting';
 export * from './audit';
 export * from './auth';
