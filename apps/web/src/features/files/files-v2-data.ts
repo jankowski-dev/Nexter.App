@@ -30,6 +30,8 @@ import {
 } from '@nexter/contracts';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+export { ApiError, downloadFile, fetchFileInlineText, fileContentUrl } from '@/lib/api';
+
 export type FilesV2Tab =
   'all' | 'documents' | 'images' | 'media' | 'archives' | 'other' | 'favorites' | 'trash';
 
@@ -107,6 +109,42 @@ export function mapUploadError(error: unknown): string {
     return toRussianError(error, error.message || 'Не удалось загрузить файл');
   }
   return 'Не удалось загрузить файл';
+}
+
+export function mapFilesError(error: unknown, fallback: string): string {
+  if (error instanceof ApiError) {
+    switch (error.code) {
+      case 'FOLDER_NAME_TAKEN':
+        return 'Папка с таким названием уже есть';
+      case 'FOLDER_NAME_REQUIRED':
+        return 'Введите название папки';
+      case 'FOLDER_NAME_INVALID':
+        return 'Название содержит недопустимые символы';
+      case 'FILE_NAME_TAKEN':
+        return 'Файл с таким именем уже есть';
+      case 'FILE_NAME_REQUIRED':
+        return 'Введите имя файла';
+      case 'FILE_NAME_INVALID':
+        return 'Имя файла содержит недопустимые символы';
+      case 'FOLDER_CYCLE':
+        return 'Папку нельзя переместить внутрь себя';
+      case 'FOLDER_DEPTH_EXCEEDED':
+        return 'Достигнута максимальная вложенность папок (10)';
+      case 'FILE_TRASHED':
+        return 'Файл в корзине — сначала восстановите его';
+      case 'FOLDER_NOT_FOUND':
+        return 'Папка не найдена';
+      case 'NOT_FOUND':
+        return 'Файл или папка не найдены';
+      case 'NETWORK_ERROR':
+        return 'Нет соединения с сервером';
+      case 'RATE_LIMITED':
+        return 'Слишком много операций подряд. Подождите и попробуйте снова.';
+      default:
+        return toRussianError(error, error.message || fallback);
+    }
+  }
+  return fallback;
 }
 
 export function mapInlineError(error: unknown): string {

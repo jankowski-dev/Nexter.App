@@ -21672,3 +21672,2470 @@ html[data-design='signal-lab'] .sl-v3-inline-form .ui-input {
     transition: none;
   }
 }
+
+/* ──────────────────────────────────────────────────────────────────
+   T-041 Files V2 «Командная полка» (Signal Lab only)
+   Source of truth: Backups/design-preview/files-v2/shelf.css + files-core.css.
+   All selectors are scoped to html[data-design='signal-lab'].
+   ────────────────────────────────────────────────────────────────── */
+
+html[data-design='signal-lab'] {
+  --sl-files-canvas: #eef2f8;
+  --sl-files-surface: #ffffff;
+  --sl-files-surface-2: #f7f9fc;
+  --sl-files-surface-3: #eef2f8;
+  --sl-files-field: #f7f9fc;
+  --sl-files-line: #e3e8f0;
+  --sl-files-line-strong: #cfd7e4;
+  --sl-files-ink: #0e1626;
+  --sl-files-ink-2: #344054;
+  --sl-files-muted: #5b687c;
+  --sl-files-faint: #7c889b;
+  --sl-files-dot: rgba(104, 124, 152, 0.26);
+  --sl-files-a: #1f4fff;
+  --sl-files-a-hover: #143fd6;
+  --sl-files-a-text: #1b45e0;
+  --sl-files-a-soft: #edf2ff;
+  --sl-files-a-border: #c4d4ff;
+  --sl-files-a-ice: #f4f7ff;
+  --sl-files-a-rgb: 31, 79, 255;
+  --sl-files-neg-text: #b9334b;
+  --sl-files-neg-soft: #fff0f3;
+  --sl-files-shadow-card:
+    0 1px 2px rgba(14, 22, 38, 0.03), 0 18px 38px -28px rgba(14, 22, 38, 0.26);
+  --sl-files-shadow-pop:
+    0 24px 64px -22px rgba(10, 18, 34, 0.35), 0 6px 18px -8px rgba(10, 18, 34, 0.16);
+  --sl-files-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --sl-files-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --sl-files-font-display: 'Inter Tight', 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --sl-files-font-body: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+html[data-design='signal-lab'][data-theme='dark'] {
+  --sl-files-canvas: #0a111d;
+  --sl-files-surface: #121b2b;
+  --sl-files-surface-2: #182335;
+  --sl-files-surface-3: #1d2b41;
+  --sl-files-field: #182335;
+  --sl-files-line: #223047;
+  --sl-files-line-strong: #354965;
+  --sl-files-ink: #eef4ff;
+  --sl-files-ink-2: #c3d0e2;
+  --sl-files-muted: #91a1b8;
+  --sl-files-faint: #72829a;
+  --sl-files-dot: rgba(160, 183, 214, 0.15);
+  --sl-files-a: #5b78ff;
+  --sl-files-a-hover: #718fff;
+  --sl-files-a-text: #9fb8ff;
+  --sl-files-a-soft: #1a2b50;
+  --sl-files-a-border: #324b80;
+  --sl-files-a-ice: #142139;
+  --sl-files-a-rgb: 91, 120, 255;
+  --sl-files-neg-text: #ff8fa1;
+  --sl-files-neg-soft: #361b27;
+}
+
+html[data-design='signal-lab'] #main.signal-main:has(> .files-v2) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden !important;
+  padding: 0 !important;
+  background-color: var(--sl-files-canvas) !important;
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    var(--sl-files-dot) 1.15px,
+    transparent 1.25px
+  ) !important;
+  background-size: 18px 18px !important;
+  background-attachment: local;
+  color: var(--sl-files-ink);
+  font-family: var(--sl-files-font-body);
+}
+
+html[data-design='signal-lab'] .files-v2.vb {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 18px 16px;
+  overflow: hidden;
+  color: var(--sl-files-ink);
+  font-family: var(--sl-files-font-body);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+html[data-design='signal-lab'] .files-v2 button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+html[data-design='signal-lab'] .files-v2 button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+html[data-design='signal-lab'] .files-v2 input {
+  font: inherit;
+  color: inherit;
+}
+
+html[data-design='signal-lab'] .files-v2 h1,
+html[data-design='signal-lab'] .files-v2 h3,
+html[data-design='signal-lab'] .files-v2 p,
+html[data-design='signal-lab'] .files-v2 figure {
+  margin: 0;
+}
+
+html[data-design='signal-lab'] .files-v2 svg {
+  display: block;
+  flex: none;
+}
+
+html[data-design='signal-lab'] .files-v2 .fl-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Dark command header ─────────────────────────────────────────────────── */
+html[data-design='signal-lab'] .files-v2 .vb-cmd {
+  --vb-ctl-h: 38px;
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: 14px 16px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 18px;
+  background-color: #0b1628;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 28px 28px;
+  color: #ffffff;
+  box-shadow: 0 24px 46px -32px rgba(8, 17, 32, 0.85);
+}
+
+html[data-design='signal-lab'][data-theme='dark'] .files-v2 .vb-cmd {
+  background-color: #111e33;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-cmd-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 480px) minmax(0, 1fr);
+  align-items: center;
+  column-gap: 16px;
+  min-height: 42px;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-cmd-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  justify-self: start;
+}
+
+html[data-design='signal-lab'] #main .files-v2 .vb-cmd-title h1 {
+  flex: none;
+  margin: 0 !important;
+  color: #ffffff !important;
+  font-family: var(--sl-files-font-display) !important;
+  font-size: 25px !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1 !important;
+  white-space: nowrap;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-cmd-dot {
+  flex: none;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-cmd-title p {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #9db1cd;
+  font-size: 12px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: var(--vb-ctl-h);
+  box-sizing: border-box;
+  padding: 0 9px 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.065);
+  color: #91a6c4;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-search:focus-within {
+  border-color: rgba(124, 152, 255, 0.78);
+  background: rgba(255, 255, 255, 0.095);
+  box-shadow: 0 0 0 3px rgba(91, 124, 255, 0.2);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-search > svg {
+  flex: none;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: calc(var(--vb-ctl-h) - 2px);
+  border: 0;
+  background: transparent;
+  color: #ffffff;
+  font-size: 13px;
+  outline: none;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-search input::placeholder {
+  color: #8196b5;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-search kbd {
+  flex: none;
+  padding: 2px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #96abc9;
+  font-family: var(--sl-files-font-body);
+  font-size: 9.5px;
+  font-weight: 550;
+  line-height: 1.2;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-search button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: #b9c8df;
+  transition:
+    background-color 0.13s ease,
+    color 0.13s ease;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-search button:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-cmd-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  justify-self: end;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-cmd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: var(--vb-ctl-h);
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.055);
+  color: #e7eefb;
+  font-size: 12.5px;
+  font-weight: 550;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.12s var(--sl-files-ease-out);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-cmd-btn:hover {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-cmd-btn:active {
+  transform: scale(0.97);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-cmd-btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-cmd-btn.primary {
+  border-color: var(--sl-files-a);
+  background: var(--sl-files-a);
+  color: #ffffff;
+  box-shadow:
+    0 14px 26px -15px rgba(var(--sl-files-a-rgb), 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-cmd-btn.primary:hover {
+  border-color: var(--sl-files-a-hover);
+  background: var(--sl-files-a-hover);
+  color: #ffffff;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-cmd-btn svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-tabs {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 11px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-tab {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  height: 44px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: #bdcce2;
+  text-align: left;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-tab:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: #ffffff;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-tab.is-active {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.07);
+  color: #ffffff;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-tab:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-tab-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 27px;
+  height: 27px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.075);
+  color: #d3dff2;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-tab.is-active .vb-tab-ic {
+  background: rgba(255, 255, 255, 0.13);
+  color: #ffffff;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-tab-ic.is-fav {
+  color: #ffd27a;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-tab-ic.is-trash {
+  color: #ffb3bd;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-tab-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-tab-copy b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-tab-copy small {
+  margin-top: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #8ea3c1;
+  font-size: 9.5px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-tab.is-active .vb-tab-copy small {
+  color: #bdcce2;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-tab.is-smart {
+  background: rgba(255, 255, 255, 0.028);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-tab.is-smart:hover {
+  background: rgba(255, 255, 255, 0.065);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-tab.is-smart.is-active {
+  background: rgba(255, 255, 255, 0.085);
+}
+
+/* ── White panel: toolbar + grid ─────────────────────────────────────────── */
+html[data-design='signal-lab'] .files-v2 .vb-main {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 1px solid var(--sl-files-line);
+  border-radius: 16px;
+  background: var(--sl-files-surface);
+  box-shadow: var(--sl-files-shadow-card);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-mainbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  min-height: 54px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--sl-files-line);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 54px;
+  overflow: hidden;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-crumb {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: var(--sl-files-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease;
+}
+
+html[data-design='signal-lab'] .files-v2 button.vb-crumb:hover {
+  background: var(--sl-files-surface-2);
+  color: var(--sl-files-ink);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-crumb.is-current {
+  padding: 0 10px;
+  border: 1px solid var(--sl-files-a-border);
+  border-radius: 8px;
+  background: var(--sl-files-a-ice);
+  color: var(--sl-files-a-text);
+  font-weight: 600;
+}
+
+html[data-design='signal-lab'][data-theme='dark'] .files-v2 .vb-crumb.is-current {
+  border-color: var(--sl-files-a-border);
+  background: var(--sl-files-a-soft);
+}
+
+html[data-design='signal-lab'] .files-v2 button.vb-crumb.is-drop-target {
+  background: var(--sl-files-a-soft);
+  box-shadow: inset 0 0 0 1.5px var(--sl-files-a);
+  color: var(--sl-files-a-text);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-crumbs > svg {
+  flex: none;
+  color: var(--sl-files-faint);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-main-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  margin-left: auto;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-count {
+  margin-right: 3px;
+  color: var(--sl-files-faint);
+  font-size: 10.5px;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-trashbtn {
+  height: 32px;
+  color: var(--sl-files-neg-text);
+  border-color: color-mix(in srgb, var(--sl-files-neg-text) 25%, var(--sl-files-line));
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-trashbtn:hover {
+  background: var(--sl-files-neg-soft);
+  border-color: color-mix(in srgb, var(--sl-files-neg-text) 35%, var(--sl-files-line));
+  color: var(--sl-files-neg-text);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-sortbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  box-sizing: border-box;
+  padding: 0 9px 0 10px;
+  border: 1px solid var(--sl-files-line);
+  border-radius: 9px;
+  background: var(--sl-files-surface);
+  color: var(--sl-files-ink-2);
+  font-size: 11.5px;
+  font-weight: 550;
+  white-space: nowrap;
+  transition:
+    border-color 0.14s ease,
+    background-color 0.14s ease;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-sortbtn:hover {
+  border-color: var(--sl-files-line-strong);
+  background: var(--sl-files-surface-2);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-sortbtn svg:last-child {
+  color: var(--sl-files-muted);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-dirbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  box-sizing: border-box;
+  border: 1px solid var(--sl-files-line);
+  border-radius: 9px;
+  background: var(--sl-files-surface);
+  color: var(--sl-files-ink-2);
+  transition:
+    border-color 0.14s ease,
+    background-color 0.14s ease;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-dirbtn:hover {
+  border-color: var(--sl-files-line-strong);
+  background: var(--sl-files-surface-2);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-dirbtn svg {
+  transition: transform 0.18s var(--sl-files-ease);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-dirbtn.is-asc svg {
+  transform: rotate(180deg);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-searchinfo {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 10px 14px 0;
+  min-height: 32px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 1px solid var(--sl-files-a-border);
+  border-radius: 9px;
+  background: var(--sl-files-a-ice);
+  color: var(--sl-files-a-text);
+  font-size: 11.5px;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-searchinfo b {
+  font-weight: 650;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-searchinfo button {
+  margin-left: auto;
+  padding: 4px 7px;
+  border-radius: 6px;
+  color: var(--sl-files-a-text);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-searchinfo button:hover {
+  background: var(--sl-files-a-soft);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 10px 10px 14px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--sl-files-line-strong) transparent;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-main.has-selection .vb-body {
+  padding-bottom: 92px;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-body.is-drop-target {
+  background: rgba(var(--sl-files-a-rgb), 0.035) !important;
+  box-shadow: inset 0 0 0 1.5px var(--sl-files-a-border) !important;
+  border-radius: 12px;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 128px);
+  gap: 13px 10px;
+  justify-content: start;
+  align-items: start;
+}
+
+/* ── Borderless tiles: icon + name only ──────────────────────────────────── */
+html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+  transition: transform 0.16s var(--sl-files-ease-out);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile:hover {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile:active {
+  transform: scale(0.985);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile:focus-visible {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile:focus-visible .vb-tile-art,
+html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile:focus-visible .vb-photo-box {
+  outline: 2px solid var(--sl-files-a);
+  outline-offset: 4px;
+  border-radius: 18px;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile.is-selected {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile .vb-tile-preview {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 86px;
+  border: 0;
+  background: transparent !important;
+  overflow: visible;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile .vb-tile-preview.is-photo {
+  background: transparent !important;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile .vb-tile-art {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 78px;
+  height: 78px;
+  color: inherit;
+  transition: transform 0.2s var(--sl-files-ease-out);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile-file .vb-tile-art {
+  width: 74px;
+  height: 74px;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile-folder .vb-tile-art {
+  width: 92px;
+  height: 92px;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile .vb-tile-art .vb-ic {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: none;
+  transition: filter 0.16s ease;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile .vb-tile-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 0;
+  min-height: 36px;
+  box-sizing: border-box;
+  padding: 4px 2px 0;
+  border: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  text-align: center;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile .vb-tile-body > b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: normal;
+  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  color: var(--sl-files-ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  transition: color 0.14s ease;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile-folder .vb-tile-body > b {
+  font-weight: 650;
+}
+
+/* folder icon closed/open states */
+html[data-design='signal-lab'] .files-v2 .vb-folder-art {
+  position: relative;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-art {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    opacity 0.16s ease,
+    transform 0.2s var(--sl-files-ease-out);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-art-closed {
+  opacity: 1;
+  transform: none;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-art-open {
+  opacity: 0;
+  transform: translateY(4px) scale(0.95);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-tile-folder:hover .vb-art-closed,
+html[data-design='signal-lab'] .files-v2 .vb-tile-folder:focus-visible .vb-art-closed,
+html[data-design='signal-lab'] .files-v2 .vb-tile-folder.is-selected .vb-art-closed,
+html[data-design='signal-lab'] .files-v2 .vb-tile-folder.is-drop-target .vb-art-closed {
+  opacity: 0;
+  transform: translateY(-2px) scale(1.015);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-tile-folder:hover .vb-art-open,
+html[data-design='signal-lab'] .files-v2 .vb-tile-folder:focus-visible .vb-art-open,
+html[data-design='signal-lab'] .files-v2 .vb-tile-folder.is-selected .vb-art-open,
+html[data-design='signal-lab'] .files-v2 .vb-tile-folder.is-drop-target .vb-art-open {
+  opacity: 1;
+  transform: translateY(-1px) scale(1.015);
+}
+
+/* photo thumbnails */
+html[data-design='signal-lab'] .files-v2 .vb-photo-box {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 92px;
+  height: 68px;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-photo-box .vb-photo {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 12px;
+  box-shadow: 0 8px 16px -10px rgba(10, 20, 40, 0.45);
+  transition:
+    filter 0.16s ease,
+    transform 0.22s var(--sl-files-ease-out),
+    box-shadow 0.16s ease;
+}
+
+/* quiet hover: only brightness + caption accent */
+html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile:hover .vb-tile-art .vb-ic {
+  filter: brightness(1.1) !important;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile:hover .vb-photo {
+  filter: brightness(1.1) !important;
+  transform: none !important;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile:hover .vb-tile-body > b {
+  color: var(--sl-files-a-text);
+}
+
+/* monochrome selection */
+html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile.is-selected .vb-tile-art .vb-ic {
+  filter: grayscale(1) brightness(0.45) contrast(1.08) !important;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile.is-selected:hover .vb-tile-art .vb-ic {
+  filter: grayscale(1) brightness(0.5) contrast(1.08) !important;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile.is-selected .vb-photo {
+  filter: grayscale(1) brightness(0.45) contrast(1.08) !important;
+  box-shadow: 0 8px 16px -10px rgba(10, 20, 40, 0.45) !important;
+  transform: none !important;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile.is-selected:hover .vb-photo {
+  filter: grayscale(1) brightness(0.5) contrast(1.08) !important;
+  transform: none !important;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile.is-selected .vb-tile-body > b,
+html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile-folder.is-selected .vb-tile-body > b {
+  color: var(--sl-files-ink) !important;
+  font-weight: 700;
+}
+
+/* drop target */
+html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile.is-drop-target {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile.is-drop-target .vb-tile-art .vb-ic {
+  filter: brightness(1.12) drop-shadow(0 0 7px rgba(var(--sl-files-a-rgb), 0.78)) !important;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile.is-drop-target .vb-tile-body > b {
+  color: var(--sl-files-a-text) !important;
+}
+
+/* ── Empty states ────────────────────────────────────────────────────────── */
+html[data-design='signal-lab'] .files-v2 .vb-empty {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 36px 24px;
+  text-align: center;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-empty-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 5px;
+  border: 1px dashed var(--sl-files-line-strong);
+  border-radius: 18px;
+  background: var(--sl-files-surface-2);
+  color: var(--sl-files-muted);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-empty-ico.vb-folder-empty {
+  width: 76px;
+  height: 76px;
+  border: 0;
+  background: linear-gradient(160deg, var(--sl-files-a-ice) 0%, var(--sl-files-surface-2) 100%);
+  color: var(--sl-files-a-text);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-empty-ico.vb-folder-empty .vb-ic {
+  width: 54px;
+  height: 54px;
+  overflow: visible;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-empty h3 {
+  color: var(--sl-files-ink);
+  font-family: var(--sl-files-font-display);
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-empty p {
+  max-width: 430px;
+  color: var(--sl-files-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-empty > .fl-btn {
+  margin-top: 8px;
+}
+
+/* ── Unified selection bar ───────────────────────────────────────────────── */
+html[data-design='signal-lab'] .files-v2 .vb-bulk-slot {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  z-index: 6;
+  transform: translateX(-50%);
+  pointer-events: none;
+  max-width: calc(100% - 28px);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-bulk {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 7px 8px 7px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 13px;
+  background: #0e1626;
+  color: #ffffff;
+  white-space: nowrap;
+  box-shadow: 0 24px 48px -18px rgba(6, 12, 24, 0.62);
+  animation: sl-files-pop 0.17s var(--sl-files-ease-out);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-bulk > span:first-child {
+  color: #c3d1e5;
+  font-size: 12px;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-bulk b {
+  color: #ffffff;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-bulk-size {
+  color: #8fa3c0;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-bulk-sep {
+  width: 1px;
+  height: 18px;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-bulk .fl-btn {
+  height: 30px;
+  padding: 0 10px;
+  border-color: transparent;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #eaf1ff;
+  font-size: 11.5px;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-bulk .fl-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-bulk .fl-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-bulk .fl-btn.primary {
+  background: var(--sl-files-a);
+  color: #ffffff;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-bulk .fl-btn.ghost {
+  background: transparent;
+  color: #aebbd0;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-bulk .fl-btn.vb-danger {
+  background: rgba(229, 72, 77, 0.16);
+  color: #ffb9c1;
+}
+
+html[data-design='signal-lab'] .files-v2 .vb-bulk .fl-btn.vb-danger:hover {
+  background: rgba(229, 72, 77, 0.28);
+  color: #ffffff;
+}
+
+/* ── Shared controls (portaled menus/modals also use these) ─────────────── */
+html[data-design='signal-lab'] .fl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  box-sizing: border-box;
+  padding: 0 13px;
+  border: 1px solid var(--sl-files-line);
+  border-radius: 10px;
+  background: var(--sl-files-surface);
+  color: var(--sl-files-ink-2);
+  font-family: var(--sl-files-font-body);
+  font-size: 12.5px;
+  font-weight: 550;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.12s var(--sl-files-ease-out);
+}
+
+html[data-design='signal-lab'] .fl-btn:hover {
+  border-color: var(--sl-files-line-strong);
+  background: var(--sl-files-surface-2);
+  color: var(--sl-files-ink);
+}
+
+html[data-design='signal-lab'] .fl-btn:active {
+  transform: scale(0.97);
+}
+
+html[data-design='signal-lab'] .fl-btn:focus-visible {
+  outline: 2px solid var(--sl-files-a);
+  outline-offset: 2px;
+}
+
+html[data-design='signal-lab'] .fl-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+html[data-design='signal-lab'] .fl-btn.primary {
+  border-color: var(--sl-files-a);
+  background: var(--sl-files-a);
+  color: #ffffff;
+  box-shadow: 0 8px 16px -12px rgba(var(--sl-files-a-rgb), 0.85);
+}
+
+html[data-design='signal-lab'] .fl-btn.primary:hover {
+  border-color: var(--sl-files-a-hover);
+  background: var(--sl-files-a-hover);
+  color: #ffffff;
+}
+
+html[data-design='signal-lab'] .fl-btn.soft {
+  border-color: transparent;
+  background: var(--sl-files-a-soft);
+  color: var(--sl-files-a-text);
+}
+
+html[data-design='signal-lab'] .fl-btn.ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--sl-files-muted);
+}
+
+html[data-design='signal-lab'] .fl-btn.ghost:hover {
+  background: var(--sl-files-surface-2);
+  color: var(--sl-files-ink);
+}
+
+html[data-design='signal-lab'] .fl-btn.danger {
+  border-color: transparent;
+  background: #c63a51;
+  color: #ffffff;
+}
+
+html[data-design='signal-lab'] .fl-btn.danger:hover {
+  background: #ad2f45;
+  color: #ffffff;
+}
+
+html[data-design='signal-lab'] .fl-btn.sm {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 11.5px;
+}
+
+html[data-design='signal-lab'] .fl-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+html[data-design='signal-lab'] .fl-iconbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--sl-files-muted);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.12s var(--sl-files-ease-out);
+}
+
+html[data-design='signal-lab'] .fl-iconbtn:hover {
+  border-color: var(--sl-files-line);
+  background: var(--sl-files-surface);
+  color: var(--sl-files-ink);
+}
+
+html[data-design='signal-lab'] .fl-iconbtn:focus-visible {
+  outline: 2px solid var(--sl-files-a);
+  outline-offset: 2px;
+}
+
+html[data-design='signal-lab'] .fl-iconbtn svg {
+  width: 17px;
+  height: 17px;
+}
+
+html[data-design='signal-lab'] .fl-input {
+  height: 36px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0 11px;
+  border: 1px solid var(--sl-files-line);
+  border-radius: 10px;
+  background: var(--sl-files-field);
+  color: var(--sl-files-ink);
+  font-family: var(--sl-files-font-body);
+  font-size: 13px;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+
+html[data-design='signal-lab'] .fl-input::placeholder {
+  color: var(--sl-files-faint);
+}
+
+html[data-design='signal-lab'] .fl-input:hover {
+  border-color: var(--sl-files-line-strong);
+}
+
+html[data-design='signal-lab'] .fl-input:focus {
+  border-color: var(--sl-files-a);
+  background: var(--sl-files-surface);
+  box-shadow: 0 0 0 3px rgba(var(--sl-files-a-rgb), 0.16);
+  outline: none;
+}
+
+/* ── Context menu / popover ──────────────────────────────────────────────── */
+html[data-design='signal-lab'] .fl-menu {
+  position: fixed;
+  z-index: 420;
+  min-width: 218px;
+  max-width: 290px;
+  box-sizing: border-box;
+  padding: 6px;
+  border: 1px solid var(--sl-files-line);
+  border-radius: 13px;
+  background: var(--sl-files-surface);
+  color: var(--sl-files-ink);
+  font-family: var(--sl-files-font-body);
+  box-shadow: var(--sl-files-shadow-pop);
+  transform-origin: var(--menu-origin, top left);
+  animation: sl-files-pop 0.16s var(--sl-files-ease-out);
+}
+
+html[data-design='signal-lab'] .fl-menu-label {
+  padding: 6px 9px 5px;
+  color: var(--sl-files-faint);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+html[data-design='signal-lab'] .fl-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 34px;
+  box-sizing: border-box;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sl-files-ink-2);
+  font-family: var(--sl-files-font-body);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease;
+}
+
+html[data-design='signal-lab'] .fl-menu-item:hover,
+html[data-design='signal-lab'] .fl-menu-item:focus-visible {
+  background: var(--sl-files-surface-2);
+  color: var(--sl-files-ink);
+  outline: none;
+}
+
+html[data-design='signal-lab'] .fl-menu-item .mi {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  color: var(--sl-files-muted);
+}
+
+html[data-design='signal-lab'] .fl-menu-item .mi svg {
+  width: 16px;
+  height: 16px;
+}
+
+html[data-design='signal-lab'] .fl-menu-item .mk {
+  margin-left: auto;
+  color: var(--sl-files-a-text);
+  display: inline-flex;
+}
+
+html[data-design='signal-lab'] .fl-menu-item .mk svg {
+  width: 14px;
+  height: 14px;
+}
+
+html[data-design='signal-lab'] .fl-menu-item.danger {
+  color: var(--sl-files-neg-text);
+}
+
+html[data-design='signal-lab'] .fl-menu-item.danger .mi {
+  color: var(--sl-files-neg-text);
+}
+
+html[data-design='signal-lab'] .fl-menu-item.danger:hover,
+html[data-design='signal-lab'] .fl-menu-item.danger:focus-visible {
+  background: var(--sl-files-neg-soft);
+}
+
+html[data-design='signal-lab'] .fl-menu-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+html[data-design='signal-lab'] .fl-menu-sep {
+  height: 1px;
+  margin: 5px 6px;
+  background: var(--sl-files-line);
+}
+
+/* ── Modals ──────────────────────────────────────────────────────────────── */
+html[data-design='signal-lab'] .fl-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 390;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  background: rgba(8, 14, 26, 0.52);
+  backdrop-filter: blur(3px);
+  font-family: var(--sl-files-font-body);
+  animation: sl-files-fade 0.16s ease;
+}
+
+html[data-design='signal-lab'] .fl-modal {
+  width: min(460px, 100%);
+  max-height: calc(100dvh - 64px);
+  overflow: auto;
+  box-sizing: border-box;
+  border: 1px solid var(--sl-files-line);
+  border-radius: 18px;
+  background: var(--sl-files-surface);
+  color: var(--sl-files-ink);
+  box-shadow: 0 32px 80px -24px rgba(5, 11, 24, 0.55);
+  animation: sl-files-modal-in 0.22s var(--sl-files-ease-out);
+}
+
+html[data-design='signal-lab'] .fl-modal.wide {
+  width: min(560px, 100%);
+}
+
+html[data-design='signal-lab'] .fl-modal-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px 18px 0 20px;
+}
+
+html[data-design='signal-lab'] .fl-modal-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--sl-files-a-soft);
+  color: var(--sl-files-a-text);
+}
+
+html[data-design='signal-lab'] .fl-modal-ico.danger {
+  background: var(--sl-files-neg-soft);
+  color: var(--sl-files-neg-text);
+}
+
+html[data-design='signal-lab'] .fl-modal-ico svg {
+  width: 19px;
+  height: 19px;
+}
+
+html[data-design='signal-lab'] .fl-modal-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-top: 1px;
+}
+
+html[data-design='signal-lab'] .fl-modal-title h3 {
+  margin: 0;
+  color: var(--sl-files-ink);
+  font-family: var(--sl-files-font-display);
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+html[data-design='signal-lab'] .fl-modal-title p {
+  margin: 4px 0 0;
+  color: var(--sl-files-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+html[data-design='signal-lab'] .fl-modal-x {
+  flex: none;
+  margin: -4px -4px 0 0;
+}
+
+html[data-design='signal-lab'] .fl-modal-body {
+  padding: 16px 20px 4px;
+}
+
+html[data-design='signal-lab'] .fl-modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 20px 18px;
+}
+
+html[data-design='signal-lab'] .fl-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+html[data-design='signal-lab'] .fl-field > span {
+  color: var(--sl-files-muted);
+  font-size: 11px;
+  font-weight: 550;
+}
+
+html[data-design='signal-lab'] .fl-field .fl-input {
+  width: 100%;
+  height: 40px;
+  font-size: 13.5px;
+}
+
+html[data-design='signal-lab'] .fl-field-error {
+  min-height: 16px;
+  margin-top: 5px;
+  color: var(--sl-files-neg-text);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+html[data-design='signal-lab'] .fl-move-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 300px;
+  overflow: auto;
+  margin: 0 -6px;
+  padding: 2px 6px;
+}
+
+html[data-design='signal-lab'] .fl-move-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 38px;
+  box-sizing: border-box;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--sl-files-ink-2);
+  font-family: var(--sl-files-font-body);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease;
+}
+
+html[data-design='signal-lab'] .fl-move-item:hover {
+  background: var(--sl-files-surface-2);
+  color: var(--sl-files-ink);
+}
+
+html[data-design='signal-lab'] .fl-move-item:focus-visible {
+  outline: 2px solid var(--sl-files-a);
+  outline-offset: -2px;
+}
+
+html[data-design='signal-lab'] .fl-move-item.is-current {
+  background: var(--sl-files-a-ice);
+  color: var(--sl-files-a-text);
+}
+
+html[data-design='signal-lab'] .fl-move-item:disabled {
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+html[data-design='signal-lab'] .fl-move-item svg {
+  width: 17px;
+  height: 17px;
+  color: var(--sl-files-muted);
+}
+
+html[data-design='signal-lab'] .fl-move-item.is-current svg {
+  color: var(--sl-files-a-text);
+}
+
+html[data-design='signal-lab'] .fl-move-item small {
+  margin-left: auto;
+  color: var(--sl-files-faint);
+  font-size: 10.5px;
+  font-weight: 450;
+}
+
+/* ── Lightbox ────────────────────────────────────────────────────────────── */
+html[data-design='signal-lab'] .fl-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 460;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(
+    120% 90% at 50% 42%,
+    rgba(22, 30, 48, 0.78) 0%,
+    rgba(6, 10, 18, 0.93) 62%,
+    rgba(3, 6, 12, 0.97) 100%
+  );
+  backdrop-filter: blur(22px) saturate(0.82);
+  -webkit-backdrop-filter: blur(22px) saturate(0.82);
+  color: #ffffff;
+  font-family: var(--sl-files-font-body);
+  animation: sl-files-fade 0.2s ease;
+}
+
+html[data-design='signal-lab'] .fl-lb-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: none;
+  min-height: 68px;
+  padding: 14px 22px 8px 26px;
+}
+
+html[data-design='signal-lab'] .fl-lb-id {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+html[data-design='signal-lab'] .fl-lb-id .lico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #cfe0ff;
+  flex: none;
+}
+
+html[data-design='signal-lab'] .fl-lb-id .lico svg {
+  width: 17px;
+  height: 17px;
+}
+
+html[data-design='signal-lab'] .fl-lb-id h3 {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #ffffff;
+  font-family: var(--sl-files-font-display);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+html[data-design='signal-lab'] .fl-lb-id p {
+  margin: 2px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgba(214, 226, 246, 0.68);
+  font-size: 11.5px;
+  line-height: 1.3;
+}
+
+html[data-design='signal-lab'] .fl-lb-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+html[data-design='signal-lab'] .fl-lb-tag {
+  padding: 5px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(226, 236, 255, 0.82);
+  font-size: 10.5px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+html[data-design='signal-lab'] .fl-lb-round {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
+  background: rgba(15, 23, 40, 0.5);
+  color: #ffffff;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.12s var(--sl-files-ease-out);
+}
+
+html[data-design='signal-lab'] .fl-lb-round:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+html[data-design='signal-lab'] .fl-lb-round:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+html[data-design='signal-lab'] .fl-lb-round svg {
+  width: 19px;
+  height: 19px;
+}
+
+html[data-design='signal-lab'] .fl-lb-stage {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 6px 96px 4px;
+}
+
+html[data-design='signal-lab'] .fl-lb-figure {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  max-height: 100%;
+  margin: 0;
+}
+
+html[data-design='signal-lab'] .fl-lb-img {
+  display: block;
+  max-width: min(1120px, calc(100vw - 250px));
+  max-height: calc(100vh - 190px);
+  width: auto;
+  height: auto;
+  border-radius: 12px;
+  background: #0b1424;
+  box-shadow:
+    0 34px 90px -24px rgba(0, 0, 0, 0.85),
+    0 0 0 1px rgba(255, 255, 255, 0.1);
+  object-fit: contain;
+}
+
+html[data-design='signal-lab'] .fl-lb-nav {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
+  background: rgba(15, 23, 40, 0.55);
+  color: #ffffff;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  transform: translateY(-50%);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.12s var(--sl-files-ease-out);
+}
+
+html[data-design='signal-lab'] .fl-lb-nav:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.32);
+}
+
+html[data-design='signal-lab'] .fl-lb-nav:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+html[data-design='signal-lab'] .fl-lb-nav svg {
+  width: 22px;
+  height: 22px;
+}
+
+html[data-design='signal-lab'] .fl-lb-nav.prev {
+  left: 26px;
+}
+
+html[data-design='signal-lab'] .fl-lb-nav.next {
+  right: 26px;
+}
+
+html[data-design='signal-lab'] .fl-lb-bottom {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 68px;
+  padding: 8px 26px 18px;
+}
+
+html[data-design='signal-lab'] .fl-lb-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 999px;
+  background: rgba(9, 15, 28, 0.52);
+  backdrop-filter: blur(12px);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+html[data-design='signal-lab'] .fl-lb-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+html[data-design='signal-lab'] .fl-lb-dot {
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    transform 0.15s ease;
+}
+
+html[data-design='signal-lab'] .fl-lb-dot.is-active {
+  background: #ffffff;
+  transform: scale(1.35);
+}
+
+html[data-design='signal-lab'] .fl-lb-hint {
+  position: absolute;
+  right: 26px;
+  bottom: 24px;
+  color: rgba(206, 220, 243, 0.55);
+  font-size: 10.5px;
+  letter-spacing: 0.01em;
+}
+
+html[data-design='signal-lab'] .fl-lb-hint kbd {
+  display: inline-block;
+  margin: 0 1px;
+  padding: 1px 5px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.06);
+  font: inherit;
+  font-size: 9.5px;
+  color: rgba(226, 236, 255, 0.8);
+}
+
+/* ── Quick preview ───────────────────────────────────────────────────────── */
+html[data-design='signal-lab'] .fl-preview {
+  width: min(720px, 100%);
+}
+
+html[data-design='signal-lab'] .fl-preview-body {
+  padding: 0 20px 4px;
+}
+
+html[data-design='signal-lab'] .fl-preview-stage {
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 1px solid var(--sl-files-line);
+  border-radius: 14px;
+  background: var(--sl-files-surface-2);
+}
+
+html[data-design='signal-lab'] .fl-preview-stage.text {
+  max-height: 360px;
+  overflow: auto;
+  margin: 0;
+  padding: 16px 18px;
+  background: var(--sl-files-surface-2);
+  color: var(--sl-files-ink-2);
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+html[data-design='signal-lab'] .fl-preview-stage.media {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 250px;
+  padding: 22px;
+  background: radial-gradient(90% 120% at 50% 0%, #1a2d4f 0%, #0b1628 70%);
+}
+
+html[data-design='signal-lab'] .fl-media {
+  display: block;
+  width: 100%;
+  max-height: 320px;
+  border-radius: 10px;
+  background: #0b1628;
+}
+
+html[data-design='signal-lab'] .fl-preview-unsupported {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 220px;
+  padding: 24px;
+  text-align: center;
+  color: var(--sl-files-muted);
+  font-size: 12.5px;
+}
+
+html[data-design='signal-lab'] .fl-preview-unsupported .bigico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--sl-files-surface);
+  color: var(--sl-files-ink-2);
+  box-shadow: 0 12px 24px -16px rgba(14, 22, 38, 0.3);
+}
+
+html[data-design='signal-lab'] .fl-preview-unsupported .bigico svg {
+  width: 26px;
+  height: 26px;
+}
+
+html[data-design='signal-lab'] .fl-preview-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: 12px 2px 0;
+  color: var(--sl-files-muted);
+  font-size: 11.5px;
+}
+
+html[data-design='signal-lab'] .fl-preview-meta b {
+  color: var(--sl-files-ink-2);
+  font-weight: 600;
+}
+
+/* ── Toasts, uploads, OS drop overlay ────────────────────────────────────── */
+html[data-design='signal-lab'] .fl-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  z-index: 520;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 520px;
+  padding: 11px 15px 11px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 13px;
+  background: #0e1626;
+  color: #ffffff;
+  font-family: var(--sl-files-font-body);
+  font-size: 12.5px;
+  font-weight: 500;
+  box-shadow: 0 24px 56px -18px rgba(4, 10, 22, 0.6);
+  transform: translate(-50%, 0);
+  animation: sl-files-toast-in 0.22s var(--sl-files-ease-out);
+}
+
+html[data-design='signal-lab'] .fl-toast .tico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: rgba(107, 137, 255, 0.22);
+  color: #a9beff;
+  flex: none;
+}
+
+html[data-design='signal-lab'] .fl-toast .tico svg {
+  width: 14px;
+  height: 14px;
+}
+
+html[data-design='signal-lab'] .files-v2 .fl-uploads {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  margin: 10px 14px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--sl-files-a-border);
+  border-radius: 13px;
+  background: var(--sl-files-a-ice);
+}
+
+html[data-design='signal-lab'] .files-v2 .fl-upload-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+html[data-design='signal-lab'] .files-v2 .fl-upload-row .uico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--sl-files-a-soft);
+  color: var(--sl-files-a-text);
+  flex: none;
+}
+
+html[data-design='signal-lab'] .files-v2 .fl-upload-row .umain {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+html[data-design='signal-lab'] .files-v2 .fl-upload-row .utop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 5px;
+}
+
+html[data-design='signal-lab'] .files-v2 .fl-upload-row .utop b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sl-files-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+html[data-design='signal-lab'] .files-v2 .fl-upload-row .utop span {
+  flex: none;
+  color: var(--sl-files-a-text);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-design='signal-lab'] .files-v2 .fl-upload-row .ubar {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgba(var(--sl-files-a-rgb), 0.16);
+}
+
+html[data-design='signal-lab'] .files-v2 .fl-upload-row .ubar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--sl-files-a);
+  transition: width 0.16s linear;
+}
+
+html[data-design='signal-lab'] .files-v2 .fl-upload-row[data-upload-status='error'] .ubar i {
+  background: #c63a51;
+}
+
+html[data-design='signal-lab'] .files-v2 .uerr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 5px;
+  color: var(--sl-files-neg-text);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+html[data-design='signal-lab'] .files-v2 .uerr button {
+  padding: 2px 6px;
+  border-radius: 6px;
+  color: var(--sl-files-a-text);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+html[data-design='signal-lab'] .files-v2 .uerr button:hover {
+  background: var(--sl-files-a-soft);
+}
+
+html[data-design='signal-lab'] .fl-osdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 560;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(7, 14, 28, 0.62);
+  backdrop-filter: blur(5px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.16s ease,
+    visibility 0s linear 0.18s;
+}
+
+html[data-design='signal-lab'] .fl-osdrop.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.16s ease,
+    visibility 0s;
+}
+
+html[data-design='signal-lab'] .fl-osdrop-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-width: 460px;
+  box-sizing: border-box;
+  padding: 44px 56px;
+  border: 2px dashed rgba(255, 255, 255, 0.55);
+  border-radius: 24px;
+  background: rgba(16, 28, 50, 0.82);
+  color: #ffffff;
+  font-family: var(--sl-files-font-body);
+  text-align: center;
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.6);
+}
+
+html[data-design='signal-lab'] .fl-osdrop-card .odico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 18px;
+  background: rgba(var(--sl-files-a-rgb), 0.38);
+  color: #ffffff;
+}
+
+html[data-design='signal-lab'] .fl-osdrop-card .odico svg {
+  width: 28px;
+  height: 28px;
+}
+
+html[data-design='signal-lab'] .fl-osdrop-card b {
+  font-family: var(--sl-files-font-display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+html[data-design='signal-lab'] .fl-osdrop-card span:last-child {
+  color: rgba(220, 232, 250, 0.72);
+  font-size: 12.5px;
+}
+
+@keyframes sl-files-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sl-files-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sl-files-modal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.955) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sl-files-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* ── 1440×900 density (max-width 1500) ───────────────────────────────────── */
+@media (max-width: 1500px) {
+  html[data-design='signal-lab'] .files-v2.vb {
+    padding: 12px 16px 14px;
+    gap: 10px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-cmd {
+    --vb-ctl-h: 36px;
+    padding: 12px 14px 10px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-cmd-top {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 400px) minmax(0, 1fr);
+    column-gap: 12px;
+    min-height: 38px;
+  }
+
+  html[data-design='signal-lab'] #main .files-v2 .vb-cmd-title h1 {
+    font-size: 23px !important;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-cmd-title p {
+    font-size: 11.5px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-cmd-btn {
+    padding: 0 12px;
+    font-size: 12px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-tabs {
+    gap: 4px;
+    margin-top: 9px;
+    padding-top: 9px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-tab {
+    height: 40px;
+    padding: 0 7px;
+    gap: 6px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-tab-ic {
+    width: 25px;
+    height: 25px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-tab-copy b {
+    font-size: 10.5px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-tab-copy small {
+    font-size: 9px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-mainbar {
+    min-height: 50px;
+    padding: 0 10px 0 12px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-crumbs {
+    height: 50px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-crumb {
+    font-size: 12px;
+    padding: 0 7px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-body {
+    padding: 8px 8px 12px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-grid {
+    grid-template-columns: repeat(auto-fill, 128px);
+    gap: 13px 10px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile .vb-tile-preview {
+    height: 82px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile .vb-tile-art {
+    width: 76px;
+    height: 76px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile-file .vb-tile-art {
+    width: 72px;
+    height: 72px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile-folder .vb-tile-art {
+    width: 88px;
+    height: 88px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile .vb-tile-body {
+    min-height: 35px;
+    padding-top: 4px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-grid .vb-tile .vb-tile-body > b {
+    font-size: 11.5px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-photo-box {
+    width: 86px;
+    height: 64px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-count {
+    font-size: 10px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-sortbtn {
+    height: 32px;
+    padding: 0 8px 0 9px;
+    font-size: 11px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-dirbtn {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+@media (max-height: 940px) {
+  html[data-design='signal-lab'] .files-v2.vb {
+    padding-top: 11px;
+    padding-bottom: 12px;
+    gap: 9px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-cmd {
+    padding: 10px 14px 9px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-cmd-top {
+    min-height: 36px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-tabs {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-tab {
+    height: 38px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-mainbar {
+    min-height: 48px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-crumbs {
+    height: 48px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-empty {
+    padding: 26px 20px;
+  }
+}
+
+/* ── Responsive fallback ≤1220px (no horizontal overflow) ────────────────── */
+@media (max-width: 1220px) {
+  html[data-design='signal-lab'] .files-v2 .vb-cmd-top {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 10px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-cmd-title {
+    justify-self: stretch;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-search {
+    max-width: 480px;
+    justify-self: center;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-cmd-actions {
+    justify-self: stretch;
+    justify-content: flex-start;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-tabs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-mainbar {
+    flex-wrap: wrap;
+    min-height: 0;
+    padding: 6px 10px;
+    row-gap: 6px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-crumbs {
+    height: 34px;
+    flex: 1 1 180px;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-main-tools {
+    flex-wrap: wrap;
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-bulk {
+    flex-wrap: wrap;
+    white-space: normal;
+    justify-content: center;
+  }
+
+  html[data-design='signal-lab'] .fl-lb-stage {
+    padding: 6px 64px 4px;
+  }
+
+  html[data-design='signal-lab'] .fl-lb-nav.prev {
+    left: 12px;
+  }
+
+  html[data-design='signal-lab'] .fl-lb-nav.next {
+    right: 12px;
+  }
+
+  html[data-design='signal-lab'] .fl-lb-hint {
+    display: none;
+  }
+
+  html[data-design='signal-lab'] .fl-osdrop-card {
+    min-width: 0;
+    width: min(460px, calc(100vw - 48px));
+    padding: 32px 28px;
+  }
+}
+
+@media (max-width: 760px) {
+  html[data-design='signal-lab'] .files-v2 .vb-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html[data-design='signal-lab'] .files-v2 .vb-grid {
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  }
+
+  html[data-design='signal-lab'] .fl-scrim {
+    padding: 16px;
+  }
+
+  html[data-design='signal-lab'] .fl-lb-top {
+    padding: 12px 14px 6px;
+  }
+
+  html[data-design='signal-lab'] .fl-lb-bottom {
+    padding: 8px 14px 14px;
+  }
+
+  html[data-design='signal-lab'] .fl-lb-img {
+    max-width: calc(100vw - 128px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-design='signal-lab'] .files-v2 *,
+  html[data-design='signal-lab'] .fl-menu,
+  html[data-design='signal-lab'] .fl-scrim,
+  html[data-design='signal-lab'] .fl-modal,
+  html[data-design='signal-lab'] .fl-lightbox,
+  html[data-design='signal-lab'] .fl-toast,
+  html[data-design='signal-lab'] .fl-osdrop,
+  html[data-design='signal-lab'] .fl-btn {
+    transition-duration: 0.001ms !important;
+    animation-duration: 0.001ms !important;
+  }
+}

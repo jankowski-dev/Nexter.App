@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   filesV2Keys,
   mapFileSizeError,
+  mapFilesError,
   mapInlineError,
   mapUploadError,
   toFilesListQuery,
@@ -116,5 +117,20 @@ describe('mapInlineError', () => {
       'Предпросмотр недоступен — скачайте файл',
     );
     expect(mapInlineError(new Error('x'))).toBe('Не удалось открыть файл');
+  });
+});
+
+describe('mapFilesError', () => {
+  it('maps folder/file conflict and validation codes to Russian', () => {
+    expect(mapFilesError(new ApiError('FOLDER_NAME_TAKEN', 'x'), 'f')).toBe(
+      'Папка с таким названием уже есть',
+    );
+    expect(mapFilesError(new ApiError('FOLDER_CYCLE', 'x'), 'f')).toBe(
+      'Папку нельзя переместить внутрь себя',
+    );
+    expect(mapFilesError(new ApiError('FILE_TRASHED', 'x'), 'f')).toBe(
+      'Файл в корзине — сначала восстановите его',
+    );
+    expect(mapFilesError(new Error('boom'), 'Не удалось')).toBe('Не удалось');
   });
 });

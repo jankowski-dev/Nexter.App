@@ -1,6 +1,7 @@
 import { applySignalPreferences } from '@/lib/ui-preferences';
 import type { DesignModule } from '../contract';
 import { SignalLabAuthLayout } from './auth-layout';
+import { SignalLabFilesScreen } from './files/files-screen';
 import {
   SignalLabSettingsLegacyRedirect,
   SignalLabSettingsScreen,
@@ -19,6 +20,7 @@ export const design: DesignModule = {
   Shell: SignalLabShell,
   AuthLayout: SignalLabAuthLayout,
   screens: {
+    files: SignalLabFilesScreen,
     'settings.general': SignalLabSettingsScreen,
     'settings.interface': SignalLabSettingsScreen,
     'settings.tasks': SignalLabSettingsScreen,
