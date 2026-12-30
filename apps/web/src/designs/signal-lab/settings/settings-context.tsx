@@ -31,12 +31,18 @@ interface SaveSnapshot {
   error: string | null;
 }
 
+type DraftNormalizer = (draft: Record<string, unknown>) => Record<string, unknown>;
+
 type DraftsState = Partial<Record<SettingsV3SectionId, Record<string, unknown>>>;
 
 interface SettingsV3ContextValue {
   drafts: DraftsState;
   getDraft: <T>(section: SettingsV3SectionId) => Partial<T>;
-  patchDraft: (section: SettingsV3SectionId, patch: Record<string, unknown>) => void;
+  patchDraft: (
+    section: SettingsV3SectionId,
+    patch: Record<string, unknown>,
+    normalize?: DraftNormalizer,
+  ) => void;
   clearDraft: (section: SettingsV3SectionId) => void;
   hasDrafts: boolean;
   openGroups: ReadonlySet<SettingsV3GroupId>;
@@ -52,6 +58,20 @@ interface SettingsV3ContextValue {
 }
 
 const SettingsV3Context = createContext<SettingsV3ContextValue | null>(null);
+
+function cleanDraftRecord(value: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [key, entry] of Object.entries(value)) {
+    if (entry === undefined) continue;
+    if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
+      const nested = cleanDraftRecord(entry as Record<string, unknown>);
+      if (Object.keys(nested).length > 0) out[key] = nested;
+    } else {
+      out[key] = entry;
+    }
+  }
+  return out;
+}
 
 function sameSnapshot(prev: SaveSnapshot | null, next: SaveSnapshot): boolean {
   return (
@@ -75,19 +95,23 @@ export function SettingsV3Provider({ children }: { children: ReactNode }) {
     [drafts],
   );
 
-  const patchDraft = useCallback((section: SettingsV3SectionId, patch: Record<string, unknown>) => {
-    setDrafts((current) => {
-      const nextSection: Record<string, unknown> = { ...(current[section] ?? {}) };
-      for (const [key, value] of Object.entries(patch)) {
-        if (value === undefined) delete nextSection[key];
-        else nextSection[key] = value;
-      }
-      const nextDrafts: DraftsState = { ...current };
-      if (Object.keys(nextSection).length === 0) delete nextDrafts[section];
-      else nextDrafts[section] = nextSection;
-      return nextDrafts;
-    });
-  }, []);
+  const patchDraft = useCallback(
+    (section: SettingsV3SectionId, patch: Record<string, unknown>, normalize?: DraftNormalizer) => {
+      setDrafts((current) => {
+        const nextSection: Record<string, unknown> = { ...(current[section] ?? {}) };
+        for (const [key, value] of Object.entries(patch)) {
+          if (value === undefined) delete nextSection[key];
+          else nextSection[key] = value;
+        }
+        const normalized = cleanDraftRecord(normalize ? normalize(nextSection) : nextSection);
+        const nextDrafts: DraftsState = { ...current };
+        if (Object.keys(normalized).length === 0) delete nextDrafts[section];
+        else nextDrafts[section] = normalized;
+        return nextDrafts;
+      });
+    },
+    [],
+  );
 
   const clearDraft = useCallback((section: SettingsV3SectionId) => {
     setDrafts((current) => {
@@ -206,7 +230,10 @@ export function useSettingsV3(): SettingsV3ContextValue {
   return context;
 }
 
-export function useSettingsV3SectionDraft<T>(section: SettingsV3SectionId): {
+export function useSettingsV3SectionDraft<T extends object>(
+  section: SettingsV3SectionId,
+  normalize?: (draft: Partial<T>) => Partial<T>,
+): {
   draft: Partial<T>;
   patch: (patch: Partial<T>) => void;
   clear: () => void;
@@ -215,9 +242,13 @@ export function useSettingsV3SectionDraft<T>(section: SettingsV3SectionId): {
   const draft = (drafts[section] ?? {}) as Partial<T>;
   const patch = useCallback(
     (next: Partial<T>) => {
-      patchDraft(section, next as Record<string, unknown>);
+      patchDraft(
+        section,
+        next as Record<string, unknown>,
+        normalize ? (raw) => normalize(raw as Partial<T>) as Record<string, unknown> : undefined,
+      );
     },
-    [patchDraft, section],
+    [normalize, patchDraft, section],
   );
   const clear = useCallback(() => {
     clearDraft(section);

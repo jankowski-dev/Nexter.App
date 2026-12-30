@@ -2,6 +2,7 @@ import { toRussianError } from '@/lib/error-messages';
 import { useSettings } from '@/features/settings/use-settings';
 import { useSettingsV3, useSettingsV3SectionDraft } from '../settings-context';
 import { buildGeneralPatch, type GeneralDraft } from '../settings-payloads';
+import { normalizeGeneralDraft } from '../settings-drafts';
 import type { SettingsV3GroupId } from '../settings-model';
 import {
   SettingsV3Band,
@@ -62,9 +63,11 @@ export function GeneralSectionView({
 
 export function GeneralSection() {
   const settings = useSettings();
-  const { draft, patch, clear } = useSettingsV3SectionDraft<GeneralDraft>('general');
-  const { openGroups, toggleGroup } = useSettingsV3();
   const data = settings.data;
+  const { draft, patch, clear } = useSettingsV3SectionDraft<GeneralDraft>('general', (current) =>
+    normalizeGeneralDraft(current, data),
+  );
+  const { openGroups, toggleGroup } = useSettingsV3();
 
   const saveState = usePatchSettingsSave({
     section: 'general',

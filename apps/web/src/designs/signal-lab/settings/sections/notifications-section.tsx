@@ -5,6 +5,7 @@ import { useSettingsV3ViberTest } from '@/features/settings/settings-v3-data';
 import { useState } from 'react';
 import { useSettingsV3, useSettingsV3SectionDraft } from '../settings-context';
 import { buildNotificationsPatch, type NotificationsDraft } from '../settings-payloads';
+import { normalizeNotificationsDraft } from '../settings-drafts';
 import type { SettingsV3GroupId } from '../settings-model';
 import { SettingsV3Icon } from '../settings-icons';
 import {
@@ -113,12 +114,15 @@ export function NotificationsSectionView({
 
 export function NotificationsSection() {
   const settings = useSettings();
-  const { draft, patch, clear } = useSettingsV3SectionDraft<NotificationsDraft>('notifications');
+  const data = settings.data;
+  const { draft, patch, clear } = useSettingsV3SectionDraft<NotificationsDraft>(
+    'notifications',
+    (current) => normalizeNotificationsDraft(current, data),
+  );
   const { openGroups, toggleGroup } = useSettingsV3();
   const viberTest = useSettingsV3ViberTest();
   const [testNotice, setTestNotice] = useState<string | null>(null);
   const [testError, setTestError] = useState<string | null>(null);
-  const data = settings.data;
 
   const saveState = usePatchSettingsSave({
     section: 'notifications',

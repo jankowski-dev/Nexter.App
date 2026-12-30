@@ -453,7 +453,7 @@ export const SETTINGS_V3_GROUP_FIELDS: Readonly<
       'password',
       'apiKey',
       'Новый API-ключ',
-      'Ключ сохранён на сервере. Новый ключ заменит старый.',
+      'Ключ сохранён на сервере. Новый\u00a0ключ\u00a0заменит\u00a0старый.',
       { ariaLabel: 'API-ключ', placeholder: 'sk-...' },
     ),
     field(

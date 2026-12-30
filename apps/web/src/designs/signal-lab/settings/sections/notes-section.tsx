@@ -2,6 +2,7 @@ import { toRussianError } from '@/lib/error-messages';
 import { useSettings } from '@/features/settings/use-settings';
 import { useSettingsV3, useSettingsV3SectionDraft } from '../settings-context';
 import { buildNotesPatch, type NotesDraft } from '../settings-payloads';
+import { normalizeNotesDraft } from '../settings-drafts';
 import type { SettingsV3GroupId } from '../settings-model';
 import {
   SettingsV3Band,
@@ -43,9 +44,11 @@ export function NotesSectionView({
 
 export function NotesSection() {
   const settings = useSettings();
-  const { draft, patch, clear } = useSettingsV3SectionDraft<NotesDraft>('notes');
-  const { openGroups, toggleGroup } = useSettingsV3();
   const data = settings.data;
+  const { draft, patch, clear } = useSettingsV3SectionDraft<NotesDraft>('notes', (current) =>
+    normalizeNotesDraft(current, data),
+  );
+  const { openGroups, toggleGroup } = useSettingsV3();
 
   const saveState = usePatchSettingsSave({
     section: 'notes',

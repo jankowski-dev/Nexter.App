@@ -14,6 +14,7 @@ import {
   useSettingsV3SectionDraft,
 } from '../settings-context';
 import { buildAiUpdateRequest, parseAudioMaxMb, type AiDraft } from '../settings-payloads';
+import { normalizeAiDraft } from '../settings-drafts';
 import type { SettingsV3GroupId } from '../settings-model';
 import { SettingsV3Icon } from '../settings-icons';
 import {
@@ -264,7 +265,11 @@ export function AiSection() {
   const ai = useSettingsV3Ai();
   const generalSettings = useSettings();
   const updateSettings = useUpdateSettings();
-  const { draft, patch } = useSettingsV3SectionDraft<AiDraft>('ai');
+  const aiData = ai.settings.data;
+  const generalData = generalSettings.data;
+  const { draft, patch } = useSettingsV3SectionDraft<AiDraft>('ai', (current) =>
+    normalizeAiDraft(current, aiData, generalData?.audioMaxMb),
+  );
   const { openGroups, toggleGroup } = useSettingsV3();
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -276,8 +281,6 @@ export function AiSection() {
   const [audioNotice, setAudioNotice] = useState<string | null>(null);
   const savingRef = useRef(false);
 
-  const aiData = ai.settings.data;
-  const generalData = generalSettings.data;
   const request = aiData ? buildAiUpdateRequest(aiData, draft) : null;
   const dirty = request !== null;
   const pending = ai.save.isPending;

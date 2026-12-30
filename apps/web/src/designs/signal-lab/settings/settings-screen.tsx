@@ -9,6 +9,7 @@ import {
   resolveSettingsV3Section,
   SETTINGS_V3_SECTIONS,
   settingsV3LegacyRedirect,
+  shouldBlockSettingsV3Navigation,
   type SettingsV3GroupId,
   type SettingsV3SectionId,
 } from './settings-model';
@@ -47,9 +48,11 @@ function SettingsV3Workspace({ sectionId }: { sectionId: SettingsV3SectionId }) 
 
   const shouldBlockFn = useCallback(
     ({ current, next }: { current: { pathname: string }; next: { pathname: string } }) =>
-      hasDrafts &&
-      current.pathname !== next.pathname &&
-      !(next.pathname === '/settings' || next.pathname.startsWith('/settings/')),
+      shouldBlockSettingsV3Navigation({
+        hasDrafts,
+        currentPathname: current.pathname,
+        nextPathname: next.pathname,
+      }),
     [hasDrafts],
   );
 

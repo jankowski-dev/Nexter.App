@@ -528,3 +528,35 @@ export function groupBelongsToSection(groupId: string, section: SettingsV3Sectio
   const config = SECTION_BY_ID[section];
   return config.groups.some((item) => item.id === groupId);
 }
+
+const SETTINGS_V3_PATHS: ReadonlySet<string> = new Set(
+  SETTINGS_V3_SECTIONS.map((section) => section.path),
+);
+
+function normalizePathname(pathname: string): string {
+  return pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+}
+
+/** Paths that keep V3 drafts inside the same provider (canonical sections + /settings redirect). */
+export function isInternalSettingsV3Path(pathname: string): boolean {
+  const normalized = normalizePathname(pathname);
+  return normalized === '/settings' || SETTINGS_V3_PATHS.has(normalized);
+}
+
+/**
+ * Leaving V3 with real drafts must be confirmed everywhere except internal V3 section switches
+ * (including legacy read-only paths under /settings/*, legacy redirects and external routes).
+ */
+export function shouldBlockSettingsV3Navigation({
+  hasDrafts,
+  currentPathname,
+  nextPathname,
+}: {
+  hasDrafts: boolean;
+  currentPathname: string;
+  nextPathname: string;
+}): boolean {
+  if (!hasDrafts) return false;
+  if (normalizePathname(currentPathname) === normalizePathname(nextPathname)) return false;
+  return !isInternalSettingsV3Path(nextPathname);
+}

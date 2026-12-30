@@ -27,6 +27,7 @@ import { cn } from '@/lib/utils';
 import { useEffect, useState } from 'react';
 import { useSettingsV3, useSettingsV3SectionDraft } from '../settings-context';
 import { buildInterfacePollPatch, type InterfacePollDraft } from '../settings-payloads';
+import { normalizeInterfacePollDraft } from '../settings-drafts';
 import type { SettingsV3GroupId } from '../settings-model';
 import { SettingsV3Icon } from '../settings-icons';
 import {
@@ -356,7 +357,11 @@ export function InterfaceSectionView({
 
 export function InterfaceSection() {
   const settings = useSettings();
-  const { draft, patch, clear } = useSettingsV3SectionDraft<InterfacePollDraft>('interface');
+  const data = settings.data;
+  const { draft, patch, clear } = useSettingsV3SectionDraft<InterfacePollDraft>(
+    'interface',
+    (current) => normalizeInterfacePollDraft(current, data),
+  );
   const { openGroups, toggleGroup } = useSettingsV3();
   const design = useDesign();
   const wallet = useWallet();
@@ -364,7 +369,6 @@ export function InterfaceSection() {
   const [preferences, setPreferences] = useState<SignalPreferences>(() => readSignalPreferences());
   const [accentColors, setAccentColors] = useState<AccentColors>(() => readAccentColors());
   const [colorsSaved, setColorsSaved] = useState(false);
-  const data = settings.data;
 
   const saveState = usePatchSettingsSave({
     section: 'interface',

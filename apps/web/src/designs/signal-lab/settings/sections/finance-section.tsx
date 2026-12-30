@@ -14,6 +14,7 @@ import {
   type FinanceDraft,
   type FinanceDraftCurrency,
 } from '../settings-payloads';
+import { normalizeFinanceDraft } from '../settings-drafts';
 import type { SettingsV3GroupId, SettingsV3IconName } from '../settings-model';
 import { SettingsV3Icon } from '../settings-icons';
 import {
@@ -175,7 +176,6 @@ export function FinanceSectionView({
 export function FinanceSection() {
   const finance = useSettingsV3Finance();
   const { rates, accounts, dashboard, save } = finance;
-  const { draft, patch, clear } = useSettingsV3SectionDraft<FinanceDraft>('finance');
   const { openGroups, toggleGroup } = useSettingsV3();
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -191,6 +191,20 @@ export function FinanceSection() {
   const serverRates = ratesData?.rates ?? [];
   const serverDashboardIds = dashboardData?.accountIds ?? [];
   const serverDashboardSet = new Set(serverDashboardIds);
+  const normalizeServer = ready
+    ? {
+        accounts: activeAccounts.map((account) => ({
+          id: account.id,
+          includeInCapital: account.includeInCapital,
+        })),
+        dashboardAccountIds: serverDashboardIds,
+        rates: serverRates,
+      }
+    : undefined;
+
+  const { draft, patch, clear } = useSettingsV3SectionDraft<FinanceDraft>('finance', (current) =>
+    normalizeFinanceDraft(current, normalizeServer),
+  );
 
   const request = ready
     ? buildFinanceSaveRequest(

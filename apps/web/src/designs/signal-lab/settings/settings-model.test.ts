@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   SETTINGS_V3_SECTIONS,
   groupBelongsToSection,
+  isInternalSettingsV3Path,
   resolveSettingsV3Section,
   settingsV3LegacyRedirect,
+  shouldBlockSettingsV3Navigation,
 } from './settings-model';
 
 describe('settings V3 model', () => {
@@ -72,6 +74,67 @@ describe('settings V3 model', () => {
     expect(groupBelongsToSection('unknown', 'trading')).toBe(false);
   });
 
+  it('blocks leaving V3 drafts to legacy read-only paths and external routes', () => {
+    expect(isInternalSettingsV3Path('/settings/general')).toBe(true);
+    expect(isInternalSettingsV3Path('/settings/security')).toBe(true);
+    expect(isInternalSettingsV3Path('/settings/notes')).toBe(true);
+    expect(isInternalSettingsV3Path('/settings')).toBe(true);
+    expect(isInternalSettingsV3Path('/settings/audit')).toBe(false);
+    expect(isInternalSettingsV3Path('/settings/accounts')).toBe(false);
+    expect(isInternalSettingsV3Path('/settings/market')).toBe(false);
+    expect(isInternalSettingsV3Path('/dashboard')).toBe(false);
+
+    expect(
+      shouldBlockSettingsV3Navigation({
+        hasDrafts: true,
+        currentPathname: '/settings/general',
+        nextPathname: '/settings/trading',
+      }),
+    ).toBe(false);
+    expect(
+      shouldBlockSettingsV3Navigation({
+        hasDrafts: true,
+        currentPathname: '/settings/general',
+        nextPathname: '/settings/audit',
+      }),
+    ).toBe(true);
+    expect(
+      shouldBlockSettingsV3Navigation({
+        hasDrafts: true,
+        currentPathname: '/settings/general',
+        nextPathname: '/settings/accounts',
+      }),
+    ).toBe(true);
+    expect(
+      shouldBlockSettingsV3Navigation({
+        hasDrafts: true,
+        currentPathname: '/settings/general',
+        nextPathname: '/settings/market',
+      }),
+    ).toBe(true);
+    expect(
+      shouldBlockSettingsV3Navigation({
+        hasDrafts: true,
+        currentPathname: '/settings/general',
+        nextPathname: '/dashboard',
+      }),
+    ).toBe(true);
+    expect(
+      shouldBlockSettingsV3Navigation({
+        hasDrafts: true,
+        currentPathname: '/settings/general',
+        nextPathname: '/settings/general',
+      }),
+    ).toBe(false);
+    expect(
+      shouldBlockSettingsV3Navigation({
+        hasDrafts: false,
+        currentPathname: '/settings/general',
+        nextPathname: '/settings/audit',
+      }),
+    ).toBe(false);
+  });
+
   it('keeps field metadata on every non-layout group', () => {
     const groups = SETTINGS_V3_SECTIONS.flatMap((section) => section.groups);
     expect(
@@ -83,5 +146,9 @@ describe('settings V3 model', () => {
     expect(groups.find((group) => group.id === 'poll')?.fields).toHaveLength(4);
     expect(groups.find((group) => group.id === 'robot')?.fields).toHaveLength(9);
     expect(groups.find((group) => group.id === 'capital')?.layout).toBe('accounts');
+    expect(
+      groups.find((group) => group.id === 'ai-model')?.fields.find((field) => field.id === 'ai-key')
+        ?.desc,
+    ).toContain('Новый\u00a0ключ\u00a0заменит\u00a0старый.');
   });
 });

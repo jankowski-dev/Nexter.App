@@ -18,6 +18,7 @@ import {
   type TokensDraft,
   type TradingDraft,
 } from '../settings-payloads';
+import { normalizeTradingSectionDraft, type TradingSectionDraft } from '../settings-drafts';
 import type { SettingsV3GroupId } from '../settings-model';
 import {
   SettingsV3Band,
@@ -26,11 +27,6 @@ import {
   SettingsV3StandardFields,
 } from '../settings-ui';
 import { groupOf } from './section-helpers';
-
-export interface TradingSectionDraft {
-  settings?: TradingDraft;
-  tokens?: TokensDraft;
-}
 
 export interface TradingSectionViewProps {
   settingsValues: Record<string, string>;
@@ -101,15 +97,18 @@ export function TradingSection() {
   const watchlistGroups = useSettingsV3WatchlistGroups();
   const updateSettings = useUpdateSettings();
   const updateTokens = useUpdateTokenSettings();
-  const { draft, patch, clear } = useSettingsV3SectionDraft<TradingSectionDraft>('trading');
+  const data = settings.data;
+  const tokenData = tokenSettings.data;
+  const { draft, patch, clear } = useSettingsV3SectionDraft<TradingSectionDraft>(
+    'trading',
+    (current) => normalizeTradingSectionDraft(current, data, tokenData),
+  );
   const { openGroups, toggleGroup } = useSettingsV3();
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
 
-  const data = settings.data;
-  const tokenData = tokenSettings.data;
   const settingsDraft = draft.settings ?? {};
   const tokensDraft = draft.tokens ?? {};
 

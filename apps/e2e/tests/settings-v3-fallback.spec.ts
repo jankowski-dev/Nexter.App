@@ -5,6 +5,7 @@ import {
   csrfToken,
   enterV3,
   expandAll,
+  helpWrapMetrics,
   openV3,
   resetTables,
   setupOwner,
@@ -500,4 +501,92 @@ test('Signal Lab Settings V3: data export and access actions', async ({ page }) 
   await revoke.click();
   await expect(sessionsBand.locator('.sl-v3-session')).toHaveCount(1);
   await expect(sessionsBand.getByText('E2E second device')).toHaveCount(0);
+});
+
+test('Signal Lab Settings V3: AI key help wrap, normalized drafts and legacy read-only blocker', async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await setupOwner(page);
+  await enterV3(page, '/settings/interface');
+  const aiHelp = '.sl-v3-field[data-field-id="ai-key"] .sl-v3-field-help';
+  for (const withKey of [false, true]) {
+    if (withKey) {
+      const response = await page.request.put('/api/v1/settings/ai', {
+        headers: { 'x-csrf-token': await csrfToken(page) },
+        data: { apiKey: 'sk-help-check' },
+      });
+      expect(response.ok()).toBeTruthy();
+    }
+    for (const width of [1440, 1920]) {
+      await page.setViewportSize({ width, height: width === 1440 ? 900 : 1080 });
+      for (const dark of [false, true]) {
+        await page.evaluate(
+          (value) => localStorage.setItem('nexter-theme', value),
+          dark ? 'signal-dark' : 'signal',
+        );
+        await openV3(page, '/settings/ai');
+        await expect(page.locator('.sl-v3-band')).toHaveCount(3);
+        await expandAll(page);
+        const metrics = await helpWrapMetrics(page, aiHelp);
+        if (width === 1440) {
+          expect(metrics.lines).toBe(2);
+          expect(metrics.tail).toBe('Новый ключ заменит старый.');
+        }
+        expect(metrics.lines === 1 || metrics.tailWords >= 3).toBe(true);
+      }
+    }
+  }
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.evaluate(() => localStorage.setItem('nexter-theme', 'signal'));
+  await openV3(page, '/settings/general');
+  await expect(page.locator('.sl-v3-band')).toHaveCount(2);
+  await expandAll(page);
+  const tz = page.getByLabel('Часовой пояс (IANA)');
+  const originalTz = await tz.inputValue();
+  await tz.fill('Europe/Warsaw');
+  await expect(page.getByRole('button', { name: 'Сохранить настройки' })).toBeEnabled();
+  await tz.fill(originalTz);
+  await expect(page.getByRole('button', { name: 'Сохранить настройки' })).toBeDisabled();
+  await expect(page.locator('.sl-v3-save-status')).toHaveText('Нет изменений');
+  await page.getByRole('link', { name: 'Dashboard' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+
+  await openV3(page, '/settings/ai');
+  await expect(page.locator('.sl-v3-band')).toHaveCount(3);
+  await expandAll(page);
+  const audio = page.getByLabel('Максимальный размер аудио');
+  const serverAudio = await audio.inputValue();
+  await audio.fill('12');
+  await expect(page.getByRole('button', { name: 'Применить лимит' })).toBeEnabled();
+  await audio.fill(serverAudio);
+  await expect(page.getByRole('button', { name: 'Применить лимит' })).toBeDisabled();
+  await page.getByLabel('API-ключ').fill('   ');
+  await expect(page.getByRole('button', { name: 'Сохранить настройки' })).toBeDisabled();
+  await expect(page.locator('.sl-v3-save-status')).toHaveText('Нет изменений');
+  await page.getByRole('link', { name: 'Dashboard' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+
+  await openV3(page, '/settings/general');
+  await expect(page.locator('.sl-v3-band')).toHaveCount(2);
+  await expandAll(page);
+  await page.getByLabel('Часовой пояс (IANA)').fill('Europe/Warsaw');
+  await page.evaluate(() => {
+    const current = window.history.state ?? {};
+    const state = {
+      ...current,
+      __TSR_index: (current.__TSR_index ?? 0) + 1,
+      key: 't040-audit',
+      __TSR_key: 't040-audit',
+    };
+    History.prototype.pushState.call(window.history, state, '', '/settings/audit');
+    window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+  });
+  const dialog = page.getByRole('dialog', { name: 'Уйти без сохранения?' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Остаться' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(/\/settings\/general$/);
+  await expect(page.getByLabel('Часовой пояс (IANA)')).toHaveValue('Europe/Warsaw');
 });

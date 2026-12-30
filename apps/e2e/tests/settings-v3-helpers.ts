@@ -70,3 +70,34 @@ export async function createGroup(page: Page, name: string): Promise<{ id: strin
   expect(response.ok()).toBeTruthy();
   return (await response.json()) as { id: string; name: string };
 }
+
+export async function helpWrapMetrics(
+  page: Page,
+  selector: string,
+): Promise<{ lines: number; tailWords: number; tail: string }> {
+  return page.locator(selector).evaluate((el) => {
+    const text = (el.textContent ?? '').trim();
+    const node = el.firstChild;
+    if (!node || !node.textContent || !text) return { lines: 0, tailWords: 0, tail: '' };
+    const words = text.split(/\s+/);
+    let offset = 0;
+    const lines = new Map<number, string[]>();
+    for (const word of words) {
+      const start = node.textContent.indexOf(word, offset);
+      offset = start + word.length;
+      const range = document.createRange();
+      range.setStart(node, start);
+      range.setEnd(node, offset);
+      const rect = range.getBoundingClientRect();
+      const bucket = Math.round(rect.top / 4) * 4;
+      const bucketWords = lines.get(bucket) ?? [];
+      bucketWords.push(word);
+      lines.set(bucket, bucketWords);
+    }
+    const ordered = [...lines.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([, bucketWords]) => bucketWords);
+    const last = ordered[ordered.length - 1] ?? [];
+    return { lines: ordered.length, tailWords: last.length, tail: last.join(' ') };
+  });
+}
