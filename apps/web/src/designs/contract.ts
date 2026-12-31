@@ -45,11 +45,16 @@ export interface DesignScreenProps {
 
 export type DesignScreenComponent = ComponentType<DesignScreenProps>;
 
+export interface DesignAppLockProps {
+  view: 'unlock' | 'setup';
+}
+
 export interface DesignModule {
   Shell: ComponentType<DesignShellProps>;
   AuthLayout: ComponentType<DesignAuthLayoutProps>;
   screens?: Partial<Record<DesignScreenId, DesignScreenComponent>>;
   Settings?: ComponentType;
+  AppLock?: ComponentType<DesignAppLockProps>;
 }
 
 export interface LoadedDesign {

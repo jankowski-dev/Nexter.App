@@ -4,7 +4,7 @@ import { NotificationBell } from '@/features/notifications/notification-bell';
 import { NotificationsPanelProvider } from '@/features/notifications/notifications-panel-context';
 import { apiPost, fetchNotificationUnreadCount } from '@/lib/api';
 import { UNAUTHORIZED_EVENT } from '@/lib/auth-events';
-import { LockProvider, useAppLock } from '@/lib/app-lock';
+import { LegacyAppLock, LockProvider, useAppLock } from '@/lib/app-lock';
 import { ConfirmProvider } from '@/lib/confirm';
 import { DesignScreen, useDesign } from '@/designs/provider';
 import { resolveDesignScreenId } from '@/designs/screens';
@@ -51,6 +51,20 @@ function RouteLoadingOverlay() {
       <span className="route-loading-spinner h-10 w-10 animate-spin rounded-full border-4 border-emerald-600 border-t-transparent" />
     </div>
   );
+}
+
+function AppLockHost() {
+  const appLock = useAppLock();
+  const design = useDesign();
+  const LockView = design.module.AppLock;
+
+  if (appLock.setupOpen) {
+    return LockView ? <LockView view="setup" /> : <LegacyAppLock view="setup" />;
+  }
+  if (appLock.locked) {
+    return LockView ? <LockView view="unlock" /> : <LegacyAppLock view="unlock" />;
+  }
+  return null;
 }
 
 function RootLayoutContent() {
@@ -163,6 +177,7 @@ function RootLayoutContent() {
         {page}
         <RouteLoadingOverlay />
       </Shell>
+      <AppLockHost />
     </NotificationsPanelProvider>
   );
 }
