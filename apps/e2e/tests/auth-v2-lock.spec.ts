@@ -45,11 +45,20 @@ test('Signal Lab app-lock: Feather PIN setup, keypad unlock, auto-submit and log
   await expect(overlay.locator('.sl-auth-meta')).toHaveText('Блокировка');
   await expect(overlay.getByRole('heading', { name: 'Код блокировки' })).toBeVisible();
   await expect(overlay.locator('.sl-auth-logo canvas')).toBeVisible();
-  await expect(overlay.getByLabel('Новый код блокировки')).toBeVisible();
+  const newPinInput = overlay.getByLabel('Новый код блокировки');
+  const cancelSetup = overlay.getByRole('button', { name: 'Отмена' });
+  await expect(newPinInput).toBeVisible();
   await expect(overlay.getByLabel('Повторите код блокировки')).toBeVisible();
 
-  await overlay.getByRole('button', { name: 'Отмена' }).click();
+  // Setup overlay traps Tab and restores focus to the trigger on cancel.
+  await cancelSetup.focus();
+  await page.keyboard.press('Tab');
+  await expect(newPinInput).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(cancelSetup).toBeFocused();
+  await cancelSetup.click();
   await expect(page.locator('.sl-auth--lock')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Установить код' })).toBeFocused();
 
   await page.getByRole('button', { name: 'Установить код' }).click();
   await page.getByLabel('Новый код блокировки', { exact: true }).fill('12345');
@@ -75,6 +84,14 @@ test('Signal Lab app-lock: Feather PIN setup, keypad unlock, auto-submit and log
   await expect(page.getByText('Код хранится только на этом устройстве')).toHaveCount(0);
   await expect(page.locator('.sl-auth--lock .sl-auth-logo canvas')).toBeVisible();
 
+  const pinInput = page.getByLabel('Код блокировки', { exact: true });
+  const resetLink = page.getByRole('button', { name: 'Забыли код? Сбросить и выйти' });
+  await expect(pinInput).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(resetLink).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(pinInput).toBeFocused();
+
   const keypad = page.getByRole('group', { name: 'Цифровая клавиатура' });
   await expect(keypad).toBeVisible();
   await keypad.getByRole('button', { name: '2', exact: true }).click();
@@ -94,18 +111,38 @@ test('Signal Lab app-lock: Feather PIN setup, keypad unlock, auto-submit and log
 
   // Physical keyboard (focus restored to the PIN input) → success view → unlock.
   await page.keyboard.type('246810');
+  await page.locator('.sl-auth-success').waitFor({ state: 'visible' });
+  const successFocus = await page.evaluate(() => {
+    const active = document.activeElement as HTMLElement | null;
+    return {
+      tag: active?.tagName ?? '',
+      inDialog: Boolean(active?.closest('.sl-auth--lock')),
+      inSuccess: Boolean(active?.closest('.sl-auth-success')),
+    };
+  });
+  expect(successFocus.tag).not.toBe('BODY');
+  expect(successFocus.inDialog).toBe(true);
+  expect(successFocus.inSuccess).toBe(true);
   await expect(page.getByText('Разблокировано')).toBeVisible();
   await expect(page.locator('.sl-auth--lock .sl-auth-meta')).toHaveText('Готово');
   await expect(page.getByText('Сейчас откроем рабочее пространство.')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('.sl-v3-page')).toBeVisible();
+  const restoredFocus = await page.evaluate(() => {
+    const active = document.activeElement as HTMLElement | null;
+    return {
+      isBody: active === document.body || active === null,
+      inMain: Boolean(active?.closest('#main')),
+    };
+  });
+  expect(restoredFocus.isBody).toBe(false);
+  expect(restoredFocus.inMain).toBe(true);
 
   // Lock again via Shift+L, cancel and confirm the inline reset.
   await page.mouse.click(10, 10);
   await page.keyboard.press('Shift+L');
   await expect(page.locator('.sl-auth--lock')).toBeVisible();
 
-  const resetLink = page.getByRole('button', { name: 'Забыли код? Сбросить и выйти' });
   await resetLink.click();
   const confirm = page.getByRole('group', { name: 'Подтверждение выхода' });
   await expect(confirm).toBeVisible();

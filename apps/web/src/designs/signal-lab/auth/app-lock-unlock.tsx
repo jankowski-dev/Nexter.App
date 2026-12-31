@@ -3,6 +3,7 @@ import { isValidLockPin } from '@/lib/app-lock-crypto';
 import { useBodyScrollLock } from '@/lib/use-body-scroll-lock';
 import { useEffect, useRef, useState } from 'react';
 import { FeatherAlert, FeatherConfirm, FeatherSuccess } from './feather-controls';
+import { useFocusTrap } from './feather-focus';
 import { useFeatherReducedMotion } from './feather-motion';
 import {
   FEATHER_CODE_LENGTH,
@@ -31,8 +32,10 @@ export function FeatherLockUnlock() {
   const [confirmBusy, setConfirmBusy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const resetLinkRef = useRef<HTMLButtonElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
 
   useBodyScrollLock(true);
+  useFocusTrap(overlayRef);
 
   useEffect(() => {
     if (cooldownUntil === 0) return;
@@ -206,7 +209,7 @@ export function FeatherLockUnlock() {
 
   if (success) {
     return (
-      <FeatherShell overlay meta="Готово">
+      <FeatherShell overlay meta="Готово" containerRef={overlayRef}>
         <FeatherSuccess title="Разблокировано" subtitle="Сейчас откроем рабочее пространство." />
       </FeatherShell>
     );
@@ -215,7 +218,7 @@ export function FeatherLockUnlock() {
   const locked = busy || success || cooldownSeconds > 0;
 
   return (
-    <FeatherShell overlay meta="Заблокировано">
+    <FeatherShell overlay meta="Заблокировано" containerRef={overlayRef}>
       <h1 className="sl-auth-title sl-auth-title--unlock">С возвращением</h1>
       <p className="sl-auth-caption">Nexter · заблокировано</p>
       <form

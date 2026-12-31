@@ -169,6 +169,7 @@ describe('Feather primitives', () => {
     expect(success).toContain('role="status"');
     expect(success).toContain('sl-auth-check');
     expect(success).toContain('Разблокировано');
+    expect(success.toLowerCase()).toContain('tabindex="-1"');
 
     const confirm = renderToStaticMarkup(
       <FeatherConfirm

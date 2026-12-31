@@ -68,6 +68,12 @@ test('Signal Lab Auth V2 Feather: setup, 2FA, login, reset, recovery through the
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.locator('.signal-app')).toBeVisible();
 
+  // Already-enabled TOTP on /setup-2fa redirects back to the dashboard
+  // (409 CONFLICT with details.reason = TOTP_ALREADY_ENABLED).
+  await page.goto('/setup-2fa');
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.locator('.signal-app')).toBeVisible();
+
   // 4. Logout → Feather login.
   await page.getByRole('button', { name: 'Выйти' }).first().click();
   await expect(page).toHaveURL(/\/login$/);

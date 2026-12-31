@@ -136,8 +136,20 @@ export function FeatherSubmitButton({
 }
 
 export function FeatherSuccess({ title, subtitle }: { title: string; subtitle: string }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    containerRef.current?.focus();
+  }, []);
+
   return (
-    <div className="sl-auth-success" role="status" aria-live="polite">
+    <div
+      ref={containerRef}
+      className="sl-auth-success"
+      role="status"
+      aria-live="polite"
+      tabIndex={-1}
+    >
       <span className="sl-auth-check" aria-hidden="true">
         <CheckIcon />
       </span>

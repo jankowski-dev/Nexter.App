@@ -3,7 +3,6 @@ import { Client } from 'pg';
 
 export const setupToken = process.env.SETUP_TOKEN ?? '';
 export const testPassword = 'correct horse battery staple';
-export const shotsDir = 'C:/Users/user/AppData/Local/Temp/opencode/t042-shots';
 
 export async function resetAuthTables(): Promise<void> {
   if (process.env.NEXTER_TEST_DB !== '1') return;

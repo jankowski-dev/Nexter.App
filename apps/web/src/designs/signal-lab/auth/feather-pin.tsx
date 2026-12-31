@@ -51,7 +51,6 @@ export function FeatherPinCapsule({
         pattern="[0-9]{6}"
         maxLength={FEATHER_CODE_LENGTH}
         autoComplete="off"
-        autoFocus
         disabled={disabled || busy}
         value={value}
         aria-invalid={hasError ? 'true' : 'false'}

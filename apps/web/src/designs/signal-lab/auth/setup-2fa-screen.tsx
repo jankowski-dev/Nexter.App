@@ -1,6 +1,6 @@
 import {
   authV2EnableTwoFactor,
-  authV2ErrorCode,
+  authV2ErrorMatches,
   authV2StartTwoFactorSetup,
 } from '@/features/auth/auth-v2-data';
 import { toRussianError } from '@/lib/error-messages';
@@ -31,12 +31,11 @@ export function SignalLabSetup2faScreen() {
         setSecret(result.secret);
       })
       .catch((requestError: unknown) => {
-        const code = authV2ErrorCode(requestError);
-        if (code === 'AUTH_REQUIRED') {
+        if (authV2ErrorMatches(requestError, 'AUTH_REQUIRED')) {
           void navigate({ to: '/login' });
           return;
         }
-        if (code === 'TOTP_ALREADY_ENABLED') {
+        if (authV2ErrorMatches(requestError, 'TOTP_ALREADY_ENABLED')) {
           void navigate({ to: '/dashboard' });
           return;
         }

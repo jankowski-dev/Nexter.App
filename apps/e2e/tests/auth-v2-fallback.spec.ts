@@ -207,6 +207,42 @@ test('Signal Lab 2FA: step meta, empty validation and pasted six-digit code', as
   await expect(page.getByLabel('Цифра 1 из 6')).toHaveAttribute('aria-invalid', 'false');
 });
 
+test('Signal Lab 2FA success keeps focus inside the success block', async ({ page }) => {
+  await page.route('**/api/v1/auth/2fa/verify', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        user: {
+          id: '00000000-0000-4000-8000-000000000001',
+          email: 'owner@example.com',
+          role: 'owner',
+          totpEnabled: true,
+        },
+      }),
+    });
+  });
+  await page.goto('/2fa?nexter-design=signal-lab');
+  await page.getByLabel('Цифра 1 из 6').click();
+  await page.keyboard.type('123456');
+  await page.getByRole('button', { name: 'Подтвердить' }).click();
+  await page.locator('.sl-auth-code.is-success').waitFor({ state: 'visible' });
+  const focus = await page.evaluate(() => {
+    const active = document.activeElement as HTMLElement | null;
+    return {
+      tag: active?.tagName ?? '',
+      text: active?.textContent?.trim() ?? '',
+      inAuth: Boolean(active?.closest('.sl-auth')),
+    };
+  });
+  expect(focus.tag).not.toBe('BODY');
+  expect(focus.tag).toBe('H1');
+  expect(focus.text).toBe('Подтвердите вход');
+  expect(focus.inAuth).toBe(true);
+  await expect(page.locator('.sl-auth-code.is-success')).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
+});
+
 test('Signal Lab: reduced motion logo is static and dark theme stays white', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => localStorage.setItem('nexter-theme', 'signal-dark'));

@@ -1,9 +1,10 @@
 import { useAppLock } from '@/lib/app-lock';
 import { isValidLockPin } from '@/lib/app-lock-crypto';
 import { useBodyScrollLock } from '@/lib/use-body-scroll-lock';
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { FeatherAlert, FeatherSubmitButton } from './feather-controls';
 import { FeatherField } from './feather-field';
+import { useFocusTrap } from './feather-focus';
 import { FEATHER_CODE_LENGTH } from './feather-model';
 import { FeatherShell } from './feather-shell';
 
@@ -18,8 +19,14 @@ export function FeatherLockSetup() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const firstInputRef = useRef<HTMLInputElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
 
   useBodyScrollLock(true);
+  useFocusTrap(overlayRef);
+
+  useEffect(() => {
+    firstInputRef.current?.focus();
+  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -51,7 +58,7 @@ export function FeatherLockSetup() {
   }
 
   return (
-    <FeatherShell overlay meta="Блокировка">
+    <FeatherShell overlay meta="Блокировка" containerRef={overlayRef}>
       <h1 className="sl-auth-title sl-auth-title--unlock">Код блокировки</h1>
       <p className="sl-auth-sub">
         Придумайте 6 цифр для быстрой разблокировки. Код хранится только на этом устройстве.
@@ -69,7 +76,6 @@ export function FeatherLockSetup() {
             if (error) setError('');
           }}
           disabled={busy}
-          autoFocus
           inputRef={firstInputRef}
         />
         <FeatherField

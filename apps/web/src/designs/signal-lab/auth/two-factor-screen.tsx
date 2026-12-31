@@ -1,7 +1,7 @@
 import { authV2VerifyTwoFactor } from '@/features/auth/auth-v2-data';
 import { toRussianError } from '@/lib/error-messages';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { FeatherCodeInput } from './feather-code-input';
 import { FeatherAlert, FeatherSubmitButton } from './feather-controls';
 import { FEATHER_CODE_LENGTH, normalizeCodeDigits, waitMs } from './feather-model';
@@ -15,6 +15,11 @@ export function SignalLabTwoFactorScreen() {
   const [invalid, setInvalid] = useState(false);
   const [success, setSuccess] = useState(false);
   const [focusKey, setFocusKey] = useState(0);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (success) titleRef.current?.focus();
+  }, [success]);
 
   function handleCodeChange(next: string) {
     setCode(next);
@@ -59,7 +64,9 @@ export function SignalLabTwoFactorScreen() {
 
   return (
     <>
-      <h1 className="sl-auth-title">Подтвердите вход</h1>
+      <h1 ref={titleRef} className="sl-auth-title" tabIndex={-1}>
+        Подтвердите вход
+      </h1>
       <p className="sl-auth-sub">Введите шесть цифр из приложения-аутентификатора.</p>
       <form className="sl-auth-form" onSubmit={submit} noValidate autoComplete="off">
         <FeatherCodeInput
@@ -83,6 +90,9 @@ export function SignalLabTwoFactorScreen() {
           Подтвердить
         </FeatherSubmitButton>
       </form>
+      <p className="sr-only" role="status" aria-live="polite">
+        {success ? 'Код подтверждён' : ''}
+      </p>
       <div className="sl-auth-links">
         <Link className="sl-auth-link" to="/login">
           Назад ко входу

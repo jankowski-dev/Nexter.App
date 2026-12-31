@@ -24262,6 +24262,12 @@ html[data-design='signal-lab'] .sl-auth--lock {
   overscroll-behavior: contain;
 }
 
+html[data-design='signal-lab'] .sl-auth--lock:focus,
+html[data-design='signal-lab'] .sl-auth-success:focus,
+html[data-design='signal-lab'] .sl-auth-title:focus {
+  outline: none;
+}
+
 html[data-design='signal-lab'] .sl-auth-top {
   display: flex;
   flex: none;
