@@ -24187,3 +24187,555 @@ html[data-design='signal-lab'] .fl-input::placeholder {
   color: var(--sl-files-faint) !important;
   opacity: 1;
 }
+
+/* ==========================================================================
+   T-042 Auth V2 · Feather (Signal Lab only)
+   White surface always (incl. data-theme=dark), soft capsule fields with
+   floating labels, blue-only focus rings (no dark borders/outlines).
+   ========================================================================== */
+
+html[data-design='signal-lab'] .sl-auth {
+  --sl-auth-white: #ffffff;
+  --sl-auth-ink: #0a0a0a;
+  --sl-auth-ink-soft: #26262b;
+  --sl-auth-muted: #66666f;
+  --sl-auth-line: #e3e3e7;
+  --sl-auth-line-strong: #c9c9d0;
+  --sl-auth-line-field: #8c8c96;
+  --sl-auth-fill: #f5f5f6;
+  --sl-auth-fill-hover: #ececef;
+  --sl-auth-error: #b42318;
+  --sl-auth-focus: #1f4fff;
+  --sl-auth-ok: #0d6b3f;
+  --sl-auth-ring: 0 0 0 2px rgba(31, 79, 255, 0.8), 0 0 0 6px rgba(31, 79, 255, 0.18);
+  --sl-auth-ring-sm: 0 0 0 1.5px rgba(31, 79, 255, 0.85), 0 0 0 4px rgba(31, 79, 255, 0.18);
+  --sl-auth-ring-error: 0 0 0 2px rgba(180, 35, 24, 0.8), 0 0 0 6px rgba(180, 35, 24, 0.14);
+  --sl-auth-ring-error-sm: 0 0 0 1.5px rgba(180, 35, 24, 0.85), 0 0 0 4px rgba(180, 35, 24, 0.14);
+  --sl-auth-soft-error: 0 0 0 3px rgba(180, 35, 24, 0.12);
+  --sl-auth-soft-ok: 0 0 0 3px rgba(13, 107, 63, 0.1);
+  --sl-auth-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --sl-auth-font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --sl-auth-font-display:
+    'Inter Tight', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --sl-auth-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 100dvh;
+  background: var(--sl-auth-white);
+  color: var(--sl-auth-ink);
+  color-scheme: light;
+  font-family: var(--sl-auth-font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  text-align: left;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html[data-design='signal-lab'] .sl-auth :where(button, input) {
+  font: inherit;
+  color: inherit;
+}
+
+html[data-design='signal-lab'] .sl-auth :where(button) {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+html[data-design='signal-lab'] .sl-auth :where(input) {
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+html[data-design='signal-lab'] .sl-auth--lock {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+html[data-design='signal-lab'] .sl-auth-top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 34px clamp(24px, 3.2vw, 48px) 0;
+}
+
+html[data-design='signal-lab'] .sl-auth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--sl-auth-ink);
+  text-decoration: none;
+}
+
+html[data-design='signal-lab'] .sl-auth-logo {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  overflow: visible;
+}
+
+html[data-design='signal-lab'] .sl-auth-word {
+  font-family: var(--sl-auth-font-display);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.005em;
+  color: var(--sl-auth-ink);
+}
+
+html[data-design='signal-lab'] .sl-auth-meta {
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--sl-auth-muted);
+  white-space: nowrap;
+}
+
+html[data-design='signal-lab'] .sl-auth-body {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 16px 24px 86px;
+}
+
+html[data-design='signal-lab'] .sl-auth-card {
+  width: 100%;
+  max-width: 400px;
+  text-align: center;
+}
+
+html[data-design='signal-lab'] .sl-auth-title {
+  margin: 0;
+  font-family: var(--sl-auth-font-display);
+  font-size: 40px;
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--sl-auth-ink);
+}
+
+html[data-design='signal-lab'] .sl-auth-title--unlock {
+  font-size: 34px;
+}
+
+html[data-design='signal-lab'] .sl-auth-sub {
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--sl-auth-muted);
+}
+
+html[data-design='signal-lab'] .sl-auth-caption {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--sl-auth-muted);
+}
+
+html[data-design='signal-lab'] .sl-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 32px;
+  text-align: left;
+}
+
+html[data-design='signal-lab'] .sl-auth-field {
+  position: relative;
+}
+
+html[data-design='signal-lab'] .sl-auth-input {
+  display: block;
+  width: 100%;
+  height: 62px;
+  padding: 24px 20px 6px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: var(--sl-auth-fill);
+  font-family: var(--sl-auth-font-sans);
+  font-size: 15.5px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--sl-auth-ink);
+  text-align: left;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+html[data-design='signal-lab'] .sl-auth-input::placeholder {
+  color: transparent;
+}
+
+html[data-design='signal-lab'] .sl-auth-input--pw {
+  padding-right: 56px;
+}
+
+html[data-design='signal-lab'] .sl-auth-input:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: transparent;
+  box-shadow: var(--sl-auth-ring);
+}
+
+html[data-design='signal-lab'] .sl-auth-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+html[data-design='signal-lab'] .sl-auth-field.is-invalid .sl-auth-input {
+  background: #ffffff;
+  border-color: var(--sl-auth-error);
+  box-shadow: var(--sl-auth-soft-error);
+}
+
+html[data-design='signal-lab'] .sl-auth-field.is-invalid .sl-auth-input:focus {
+  outline: none;
+  border-color: var(--sl-auth-error);
+  box-shadow: var(--sl-auth-ring-error);
+}
+
+html[data-design='signal-lab'] .sl-auth-label {
+  position: absolute;
+  top: 31px;
+  left: 20px;
+  transform: translateY(-50%);
+  transform-origin: left center;
+  font-size: 15px;
+  line-height: 1.2;
+  color: var(--sl-auth-muted);
+  white-space: nowrap;
+  pointer-events: none;
+  transition:
+    transform 180ms var(--sl-auth-ease-out),
+    color 180ms ease;
+}
+
+html[data-design='signal-lab'] .sl-auth-field:focus-within .sl-auth-label,
+html[data-design='signal-lab'] .sl-auth-field.has-value .sl-auth-label {
+  transform: translateY(calc(-50% - 14px)) scale(0.78);
+  color: var(--sl-auth-ink-soft);
+}
+
+html[data-design='signal-lab'] .sl-auth-field.is-invalid .sl-auth-label {
+  color: var(--sl-auth-error);
+}
+
+html[data-design='signal-lab'] .sl-auth-eye {
+  position: absolute;
+  top: 31px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  color: var(--sl-auth-muted);
+  transform: translateY(-50%);
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 120ms var(--sl-auth-ease-out);
+}
+
+html[data-design='signal-lab'] .sl-auth-eye:active:not(:disabled) {
+  transform: translateY(-50%) scale(0.93);
+}
+
+html[data-design='signal-lab'] .sl-auth-eye:focus-visible {
+  outline: none;
+  background: rgba(31, 79, 255, 0.07);
+  box-shadow: var(--sl-auth-ring-sm);
+}
+
+html[data-design='signal-lab'] .sl-auth-eye:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-design='signal-lab'] .sl-auth-eye:hover:not(:disabled) {
+    background: #e9e9ec;
+    color: var(--sl-auth-ink);
+  }
+}
+
+html[data-design='signal-lab'] .sl-auth-field-error {
+  margin: 7px 0 0;
+  padding: 0 20px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--sl-auth-error);
+  text-align: left;
+}
+
+html[data-design='signal-lab'] .sl-auth-alert {
+  margin: 0;
+  padding: 0 8px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--sl-auth-error);
+  text-align: center;
+}
+
+html[data-design='signal-lab'] .sl-auth-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 62px;
+  margin-top: 6px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sl-auth-ink);
+  color: #ffffff;
+  font-family: var(--sl-auth-font-sans);
+  font-size: 15.5px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.005em;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    transform 140ms var(--sl-auth-ease-out),
+    opacity 160ms ease;
+}
+
+html[data-design='signal-lab'] .sl-auth-submit:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+html[data-design='signal-lab'] .sl-auth-submit:focus-visible {
+  outline: none;
+  box-shadow: var(--sl-auth-ring);
+}
+
+html[data-design='signal-lab'] .sl-auth-submit:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+html[data-design='signal-lab'] .sl-auth-submit.is-loading:disabled {
+  opacity: 0.72;
+  cursor: progress;
+}
+
+html[data-design='signal-lab'] .sl-auth-submit.is-loading::before {
+  content: '';
+  display: inline-block;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: sl-auth-spin 0.7s linear infinite;
+}
+
+html[data-design='signal-lab'] .sl-auth-submit.is-done {
+  background: var(--sl-auth-ok);
+  opacity: 1;
+}
+
+html[data-design='signal-lab'] .sl-auth-submit.is-done:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-design='signal-lab'] .sl-auth-submit:hover:not(:disabled) {
+    background: #202024;
+  }
+
+  html[data-design='signal-lab'] .sl-auth-submit.is-done:hover:not(:disabled) {
+    background: var(--sl-auth-ok);
+  }
+}
+
+html[data-design='signal-lab'] .sl-auth-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  margin-top: 20px;
+}
+
+html[data-design='signal-lab'] .sl-auth-links--muted {
+  margin-top: 14px;
+  font-size: 12.5px;
+  color: var(--sl-auth-muted);
+}
+
+html[data-design='signal-lab'] .sl-auth-links--single {
+  margin-top: 20px;
+}
+
+html[data-design='signal-lab'] .sl-auth-links-note {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--sl-auth-muted);
+}
+
+html[data-design='signal-lab'] .sl-auth-dot {
+  flex: none;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--sl-auth-line-strong);
+}
+
+html[data-design='signal-lab'] .sl-auth-link {
+  display: inline;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font-family: var(--sl-auth-font-sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--sl-auth-ink-soft);
+  text-decoration: underline;
+  text-decoration-color: var(--sl-auth-line-strong);
+  text-underline-offset: 4px;
+  cursor: pointer;
+  transition:
+    color 140ms ease,
+    text-decoration-color 140ms ease;
+}
+
+html[data-design='signal-lab'] .sl-auth-link:focus-visible {
+  outline: none;
+  background: rgba(31, 79, 255, 0.07);
+  box-shadow: var(--sl-auth-ring-sm);
+}
+
+html[data-design='signal-lab'] .sl-auth-link:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-design='signal-lab'] .sl-auth-link:hover:not(:disabled) {
+    color: var(--sl-auth-muted);
+    text-decoration-color: var(--sl-auth-muted);
+  }
+}
+
+html[data-design='signal-lab'] .sl-auth-foot {
+  margin: 22px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--sl-auth-muted);
+}
+
+html[data-design='signal-lab'] .sl-auth-hint {
+  max-width: 42ch;
+  margin: 16px auto 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--sl-auth-muted);
+}
+
+html[data-design='signal-lab'] .sl-auth-note {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--sl-auth-muted);
+}
+
+html[data-design='signal-lab'] .sl-auth-code {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+html[data-design='signal-lab'] .sl-auth-cell {
+  display: block;
+  width: 100%;
+  height: 62px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: var(--sl-auth-fill);
+  font-family: var(--sl-auth-font-display);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--sl-auth-ink);
+  text-align: center;
+  caret-color: var(--sl-auth-focus);
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+html[data-design='signal-lab'] .sl-auth-cell:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: transparent;
+  box-shadow: var(--sl-auth-ring-sm);
+}
+
+html[data-design='signal-lab'] .sl-auth-code.is-invalid .sl-auth-cell {
+  background: #ffffff;
+  border-color: var(--sl-auth-error);
+  box-shadow: var(--sl-auth-soft-error);
+}
+
+html[data-design='signal-lab'] .sl-auth-code.is-invalid .sl-auth-cell:focus {
+  outline: none;
+  border-color: var(--sl-auth-error);
+  box-shadow: var(--sl-auth-ring-error-sm);
+}
+
+html[data-design='signal-lab'] .sl-auth-code.is-success .sl-auth-cell {
+  background: #ffffff;
+  border-color: var(--sl-auth-ok);
+  box-shadow: var(--sl-auth-soft-ok);
+}
+
+html[data-design='signal-lab'] .sl-auth-code.is-success .sl-auth-cell:focus {
+  outline: none;
+  border-color: var(--sl-auth-ok);
+  box-shadow: var(--sl-auth-soft-ok);
+}
+
+html[data-design='signal-lab'] .sl-auth-cell:disabled {
+  cursor: default;
+}
+
+@keyframes sl-auth-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

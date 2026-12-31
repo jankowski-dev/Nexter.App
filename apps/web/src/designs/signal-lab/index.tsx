@@ -1,6 +1,8 @@
 import { applySignalPreferences } from '@/lib/ui-preferences';
 import type { DesignModule } from '../contract';
 import { SignalLabAuthLayout } from './auth-layout';
+import { SignalLabLoginScreen } from './auth/login-screen';
+import { SignalLabTwoFactorScreen } from './auth/two-factor-screen';
 import { SignalLabFilesScreen } from './files/files-screen';
 import {
   SignalLabSettingsLegacyRedirect,
@@ -20,6 +22,8 @@ export const design: DesignModule = {
   Shell: SignalLabShell,
   AuthLayout: SignalLabAuthLayout,
   screens: {
+    'auth.login': SignalLabLoginScreen,
+    'auth.2fa': SignalLabTwoFactorScreen,
     files: SignalLabFilesScreen,
     'settings.general': SignalLabSettingsScreen,
     'settings.interface': SignalLabSettingsScreen,
