@@ -9,8 +9,9 @@
   (accent/density/ticker/motion), т.к. ядро делает это только для `signal`. С T-040 экспортирует
   `screens`: 10 канонических `settings.*` → `SignalLabSettingsScreen` (одна функция компонента, чтобы
   черновики переживали смену раздела) и 5 legacy-редактируемых id (`settings.market/tokens/bots/viber/export`)
-  → `SignalLabSettingsLegacyRedirect` (канонический путь + `?group=`). С T-041 (`in_review`, НЕ
-  production) экспортирует `screens.files = SignalLabFilesScreen` (Files V2 «Командная полка»).
+  → `SignalLabSettingsLegacyRedirect` (канонический путь + `?group=`). С T-041 (production
+  `8ad2230`/`feb5231c`, 2026-12-31) экспортирует `screens.files = SignalLabFilesScreen`
+  (Files V2 «Командная полка»).
 - `shell.tsx`, `auth-layout.tsx` — копии `designs/signal/*`; здесь и в `styles.css` вносим правки
   нового дизайна. В Signal Lab сайдбар — узкий тёмный icon-rail из прототипа Cobalt Ledger
   (логотип Nexter, иконки разделов и выход); панель выбранного актива не переносилась.
@@ -20,7 +21,7 @@
   `signal-lab local overrides / experiments` внизу файла или в других файлах пакета; селекторы
   обязаны начинаться с `html[data-design='signal-lab']`. Signal-файлы не редактировать.
 
-## Settings V3 (T-040, production `532dcad`/`3ad5c286`)
+## Settings V3 (T-040, production; сейчас в T-041 `8ad2230`/`feb5231c`)
 
 - `settings/*` — Settings V3 «Слои» + Concept B header: `settings-model.ts` + `settings-model-fields.ts`
   (10 разделов/25 групп, поля, legacy-редиректы), `settings-payloads.ts`, `settings-drafts.ts`
@@ -45,9 +46,10 @@
   в `designs/signal-lab/settings/**`, `components/ui/{select-menu,time-picker}.test.tsx`; production smoke
   T-040 подтвердил lazy CSS/JS V3 и 23 deep links (детали — `docs/state/CURRENT.md` §2).
 
-## Files V2 — «Командная полка» (T-041, `in_review`; НЕ production)
+## Files V2 — «Командная полка» (T-041, production `8ad2230`/`feb5231c` с 2026-12-31)
 
-- Ветка `feat/T-041-files-workspace` (HEAD `ea4b091`); реализация только в Signal Lab: `index.tsx`
+- Реализация только в Signal Lab (ветка `feat/T-041-files-workspace` → fast-forward `main` `9a732ba → 8ad2230`;
+  HEAD = `origin/main` = `8ad22309831d49b8cc322fea109d29e83a756a0a`): `index.tsx`
   `screens.files = SignalLabFilesScreen`; код `files/*`:
   - `files-model.ts` — 8 вкладок, сортировки, дерево/пути/subtree, формат байт/плюрализация;
   - `files-icons.tsx` — `GlassFolderIcon` (`vb-glass-ref-v3`), `FlatFileIcon` (10 типов
@@ -74,11 +76,18 @@
 - Тесты: unit/SSR в `files/*.test.*`, `features/files/files-v2-data.test.ts`, `lib/api/core.test.ts`;
   Playwright `files-v2.spec.ts`, `files-v2-actions.spec.ts`, `files-v2-fallback.spec.ts` (+
   `files.spec.ts` без изменений); web unit 110/546; QA PASS (`docs/state/handoffs/2026-12-31-T-041-review.md`).
+- Production deploy T-041: deployment `feb5231c-36f8-437f-a55c-d0e1b36647b3` (`SUCCESS`, commit
+  `8ad2230`), миграция `0068_files_v2` применена — 69 миграций / 88 таблиц (read-only SQL),
+  backup/restore-check/rollback/smoke PASS; ассеты `index-Cp_iI7zZ.js`/`index-CRUF1Z6Y.css` + lazy
+  `index-DExjgb8B.js`/`index-AXuTf1p7.css` byte-equal локальной сборке HEAD; production smoke
+  подтвердил `data-design=signal-lab` и lazy CSS/JS, авторизованный UI Files V2 на production не
+  проверялся без кредов (QA локально 5/5 Playwright, API e2e 15 + migration 19).
 - Откат UI: переключиться на Signal / `?nexter-design=signal` или убрать `screens.files` из
   `index.tsx` (и при желании удалить `files/` + CSS-секцию). Backend/миграция `0068` additive:
   старый образ её игнорирует, но старый список не фильтрует `deleted_at` (файлы корзины видны как
-  активные) и его `DELETE` жёсткий — оговорка rollback; детали — `docs/state/handoffs/2026-12-31-T-041.md`.
-  Миграция в ветке — 69 миграций/88 таблиц (production T-040 до деплоя — 68/87).
+  активные) и его `DELETE` жёсткий — оговорка rollback; откат — redeploy образа T-040
+  (`c391cc8d-86a7-4e0f-acf4-7fd1ab30f49e`/`9a732ba`, `sha256:c3aa3157…`, Railway `REMOVED`) /
+  `git revert 8ad2230`; destructive drop не делать; детали — `docs/state/handoffs/2026-12-31-T-041.md`.
 
 ## Откат / сравнение
 
@@ -88,9 +97,9 @@
   `?nexter-design=signal`.
 - Удаление пакета (папки `signal-lab`) возвращает состояние «только Signal».
 - T-040 — правки только фронтенд: миграций/схемы нет (на момент T-040 — 68 миграций / 87 таблиц); откат
-  production T-040 — Railway rollback/redeploy образа `sha256:3fd90892…` (deployment `663b7f2f…`,
-  помечен `REMOVED`) или `git revert 5c24f32..532dcad`; немедленный fallback — Signal /
-  `?nexter-design=signal`. T-041 (`in_review`, не production) добавляет миграцию `0068_files_v2.sql`
-  (69/88 в ветке; production T-040 пока 68/87).
+  T-040 — Railway rollback/redeploy образа `sha256:c3aa3157…` (deployment
+  `c391cc8d-86a7-4e0f-acf4-7fd1ab30f49e` @ `9a732ba`, помечен `REMOVED`) или `git revert 8ad2230`;
+  немедленный fallback — Signal / `?nexter-design=signal`. T-041 (production `8ad2230`) добавляет
+  миграцию `0068_files_v2.sql` (69/88 в production и исходниках).
 
 Проверка: `pnpm design:check` (входит в `pnpm lint`).

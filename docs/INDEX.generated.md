@@ -345,13 +345,13 @@
 | Документ | Заголовок | Статус | Дата |
 |---|---|---|---|
 | [`docs/work/plans/2026-12-29-workspace-split-sections.md`](work/plans/2026-12-29-workspace-split-sections.md) | Workspace → 4 самостоятельных раздела (Tasks, Notes, Secrets, Files) — implementation plan | done | 2026-12-29 |
-| [`docs/work/plans/2026-12-30-files-v2-integration.md`](work/plans/2026-12-30-files-v2-integration.md) | Files V2 «Командная полка» (Signal Lab) — implementation plan | in_review | 2026-12-30 |
+| [`docs/work/plans/2026-12-30-files-v2-integration.md`](work/plans/2026-12-30-files-v2-integration.md) | Files V2 «Командная полка» (Signal Lab) — implementation plan | done | 2026-12-30 |
 | [`docs/work/plans/2026-12-30-settings-v3-integration.md`](work/plans/2026-12-30-settings-v3-integration.md) | Settings V3 «Слои» + Concept B header в Signal Lab — implementation plan | done | 2026-12-30 |
 | [`docs/work/plans/README.md`](work/plans/README.md) | Планы реализации в работе — `docs/work/plans/` | — | — |
 | [`docs/work/specs/2026-12-29-signal-lab-editable-copy-design.md`](work/specs/2026-12-29-signal-lab-editable-copy-design.md) | Signal Lab — редактируемая копия Signal в отдельном пакете дизайна | deployed | 2026-12-29 |
 | [`docs/work/specs/2026-12-29-signal-lab-rail-sidebar.md`](work/specs/2026-12-29-signal-lab-rail-sidebar.md) | Signal Lab — сайдбар: узкий тёмный icon-rail из прототипа Cobalt Ledger | deployed | 2026-12-29 |
 | [`docs/work/specs/2026-12-29-workspace-split-sections-design.md`](work/specs/2026-12-29-workspace-split-sections-design.md) | Workspace → 4 самостоятельных раздела: Tasks, Notes, Secrets, Files | deployed | 2026-12-29 |
-| [`docs/work/specs/2026-12-30-files-v2-integration-design.md`](work/specs/2026-12-30-files-v2-integration-design.md) | Files V2 «Командная полка» в Signal Lab: папки, корзина, избранное, квота, inline-просмотр | in_review | 2026-12-30 |
+| [`docs/work/specs/2026-12-30-files-v2-integration-design.md`](work/specs/2026-12-30-files-v2-integration-design.md) | Files V2 «Командная полка» в Signal Lab: папки, корзина, избранное, квота, inline-просмотр | deployed | 2026-12-30 |
 | [`docs/work/specs/2026-12-30-settings-v3-integration-design.md`](work/specs/2026-12-30-settings-v3-integration-design.md) | Settings V3 «Слои» + Concept B header в Signal Lab | deployed | 2026-12-30 |
 | [`docs/work/specs/README.md`](work/specs/README.md) | Спецификации в работе — `docs/work/specs/` | — | — |
 

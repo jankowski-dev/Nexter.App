@@ -2,21 +2,23 @@
 id: files-v2-integration-plan-2026-12-30
 type: plan
 title: 'Files V2 «Командная полка» (Signal Lab) — implementation plan'
-status: in_review
+status: done
+completed: 2026-12-31
 date: 2026-12-30
 owner: analyst-architect
 spec: docs/work/specs/2026-12-30-files-v2-integration-design.md
 adr: [0118]
-deployed: null
+deployed: '2026-12-31: commit 8ad2230, deployment feb5231c-36f8-437f-a55c-d0e1b36647b3 @ 8ad22309831d49b8cc322fea109d29e83a756a0a, image sha256:594cd6a0798955c1f48cc9e34441bf1fbfa6e721ef261fb0b9a031e7e51f619f, bundle index-Cp_iI7zZ.js + index-CRUF1Z6Y.css + signal-lab index-DExjgb8B.js + index-AXuTf1p7.css, migration 0068_files_v2 (69 migrations / 88 tables)'
 tags: [files, backend, frontend, signal-lab, design-platform, security, migration, quota]
 ---
 
 # Files V2 «Командная полка» (Signal Lab) — Implementation Plan
 
-> **Статус: `in_review`, `deployed: null`** (2026-12-31): Tasks 1–10 выполнены (backend,
-> frontend, security review PASS после Low-fixes, QA PASS, документация в процессе/обновлена);
-> Task 11 (merge → backup → migrate 0068 → deploy → smoke) ожидает Lead/platform-security.
-> Production пока на T-040; T-041 не задеплоена.
+> **Статус: `done` / `deployed`** (2026-12-31): Tasks 1–11 выполнены (backend, frontend,
+> security review PASS после Low-fixes, QA PASS, документация, merge → backup → migrate 0068 →
+> deploy → smoke). Production deploy `feb5231c-36f8-437f-a55c-d0e1b36647b3` (`SUCCESS`, commit
+> `8ad2230`), миграция `0068_files_v2` применена (69 миграций / 88 таблиц), backup/restore-check/
+> rollback/smoke PASS — детали в spec § «Релиз» и `docs/state/CURRENT.md` §2.
 >
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development`
 > (recommended) or `superpowers:executing-plans` to implement this plan task-by-task. Steps use
@@ -710,45 +712,61 @@ Modify `apps/web/src/designs/signal-lab/index.tsx`, `styles.css`, `README.md` (R
 
 ### Task 11 (Lead / platform-security, после QA PASS): merge, backup, deploy, smoke
 
-- [ ] Merge ветки `feat/T-041-files-workspace` в `main` после зелёных гейтов/QA PASS (только Lead).
-- [ ] Pre-deploy: свежий encrypted backup (`packages/db/scripts/backup.mjs`) → проверка
-      round-trip + `pg_restore --list`; зафиксировать rollback target (предыдущий deployment).
-- [ ] Pre-deploy миграция `0068_files_v2.sql` под owner-ролью (`MIGRATION_DATABASE_URL`):
-      проверить `file_folders`, колонки, индексы, гранты `nexter_app` (`\dp`/has_table_privilege).
-- [ ] Deploy; smoke: `/ready`, `/health`, `401` на `/api/v1/files`/`/api/v1/file-folders`/
-      `/api/v1/files/stats` без авторизации; Signal `/files` старый UI; Signal Lab `/files` новый
-      UI (Playwright read-only/или с тестовым владельцем — по процедуре); проверка inline-заголовков
-      curl-ом на тестовом файле; ассеты байт-в-байт с локальной сборкой.
-- [ ] Запись в `docs/journal/2026-12.md`, `CURRENT.md`, spec `deployed`, plan `done`, карточка
-      `done`, BOARD, handoff. Rollback: предыдущий образ; схема остаётся «спящей»; мгновенный
-      fallback UI — `?nexter-design=signal`.
+- [x] Merge ветки `feat/T-041-files-workspace` в `main` после зелёных гейтов/QA PASS (только Lead) —
+      fast-forward `9a732ba → 8ad2230`; push `9a732ba..8ad2230 main -> main`; HEAD = `8ad2230`.
+- [x] Pre-deploy: свежий encrypted backup (`Backups/prod/dumps/nexter-2026-12-31T00-41-05-774Z.dump.enc`,
+      round-trip OK, `pg_restore --list` 674 строки/TOC 663/TABLE DATA 99, реальный restore в disposable БД
+      PASS — 87 таблиц/68 миграций, orphans=0, dry-run миграции 0068 PASS); rollback target —
+      deployment `c391cc8d-86a7-4e0f-acf4-7fd1ab30f49e` (`9a732ba`, образ `sha256:c3aa3157…`).
+- [x] Pre-deploy миграция `0068_files_v2.sql` под owner-ролью (`MIGRATION_DATABASE_URL`):
+      production read-only SQL подтвердил `file_folders`, колонки `files.deleted_at/favorite/folder_id`,
+      `file_folders_unique_name` с `NULLS NOT DISTINCT`, гранты `nexter_app` (DELETE/INSERT/SELECT/UPDATE
+      на `file_folders` и `files`); 69 миграций / 88 таблиц, files_count=3.
+- [x] Deploy `feb5231c-36f8-437f-a55c-d0e1b36647b3` (`SUCCESS`, created `2026-12-31T00:48:12.890Z`,
+      commit `8ad2230`, image `sha256:594cd6a0…`, preDeploy `Migrations applied` `00:49:42.021Z`, app start
+      `00:50:04Z`, `/ready` 200); smoke: `/health` 200, `/ready` 200 `database: ok`, `/health` html →
+      302 `/health/nutrition`, маркеры Files V2 в бандле, Playwright `/login` signal/signal-lab/invalid,
+      deep links 200 SPA, неавторизованные files/file-folders/settings/dashboard/health/files content →
+      401 `AUTH_REQUIRED`, ассеты byte-equal локальной сборке HEAD (2 044 338/529 254/191 135/500 884 Б).
+      Авторизованный UI Files V2 и inline-заголовки под авторизацией на production не проверялись (нет кредов;
+      QA локально 5/5 Playwright, API e2e 15 + migration 19).
+- [x] Запись в `docs/journal/2026-12.md`, `CURRENT.md`, spec `deployed`, plan `done`, карточка
+      `done` (AC12 `[x]`), BOARD, handoff. Rollback: образ T-040 (`c391cc8d…`/`9a732ba`, `REMOVED`) /
+      `git revert 8ad2230`; схема «спящая», destructive drop не делать; мгновенный fallback UI —
+      Signal / `?nexter-design=signal`; оговорка — старый код не фильтрует `deleted_at` (корзина видна
+      как активные), его `DELETE` жёсткий.
 
 ---
 
-## Фактическое выполнение (in_review, 2026-12-31)
+## Фактическое выполнение (deployed, 2026-12-31)
 
-**Ветка:** `feat/T-041-files-workspace`; Task 11 (release) — не выполнен, production пока T-040.
+**Ветка:** `feat/T-041-files-workspace` → fast-forward `main` `9a732ba → 8ad2230`; Task 11 (release) выполнен
+2026-12-31: deployment `feb5231c-36f8-437f-a55c-d0e1b36647b3` SUCCESS, миграция `0068` (69/88), backup/restore-check/
+rollback/smoke PASS.
 
-| Task                                                                           | Статус                  | Фактические коммиты / результат                                                                                                                                                                                                                                                                  |
-| ------------------------------------------------------------------------------ | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1. Contracts + классификатор                                                   | done                    | `b71545b`; `packages/contracts/src/files/{files,folders,groups}.ts` + тесты; contracts 13/88                                                                                                                                                                                                     |
-| 2. DB + миграция `0068_files_v2.sql`                                           | done                    | `b3b9f69`; `file_folders`, `files.folder_id/favorite/deleted_at`, гранты `nexter_app`, `NULLS NOT DISTINCT`; 69 миграций/88 таблиц в исходниках                                                                                                                                                  |
-| 3. Files API (list/create/update/trash/restore/purge/empty/stats/inline/quota) | done                    | `d71fd7c`, `22c6e27` (+`files-records`, `files-validation.pipe`, `files-body-limit`, hardening); API unit files 6/66                                                                                                                                                                             |
-| 4. Folders API + module wiring + DB-backed e2e                                 | done                    | `8d5e683`, `9d68b3c`, `22c6e27` (+`files-v2-storage.e2e.spec.ts`, `test/helpers/files-v2.ts`); API e2e files 4 файла/15 тестов                                                                                                                                                                   |
-| 5. Web API client + core adapter                                               | done                    | `bd828fa`; `apiUploadJson` в `lib/api/core.ts`, `lib/api/files.ts`, `features/files/files-v2-data.ts` + тесты                                                                                                                                                                                    |
-| 6. Signal Lab Files V2 UI + CSS                                                | done                    | `5e398f5`, `5961ff7`, `b71d3df`; `designs/signal-lab/files/*` (model/icons/ui/header/menu/modals/lightbox/screen/actions/dnd/uploads/selection/view-model/copy/handlers/types), scoped CSS `T-041 Files V2`; `screens.files = SignalLabFilesScreen`; `designs/signal` и Signal-файлы не изменены |
-| 7. Playwright `files-v2*` + визуальный QA                                      | done                    | `ea4b091`; `files-v2.spec.ts`, `files-v2-actions.spec.ts` (доп. спек), `files-v2-fallback.spec.ts`, `files-v2-helpers.ts`; Playwright 5/5 PASS                                                                                                                                                   |
-| 8. Security review (`platform-security`)                                       | done                    | PASS_WITH_CONDITIONS → Low 1–5 fixed `c356be0` (+`files-v2-prod-headers.e2e.spec.ts`, `api-response-hooks`); итог PASS; отчёт `docs/state/handoffs/2026-12-31-T-041-security-review.md`                                                                                                          |
-| 9. Documentation (docs-curator)                                                | in_progress → обновлено | spec/plan `in_review`, карточка/BOARD/handoff, `CURRENT.md`, `reference/*`, AGENTS/README, `PITFALLS`, `CONTEXT_MANIFEST`, journal, индексы                                                                                                                                                      |
-| 10. QA review (`qa-reviewer`)                                                  | done                    | **PASS** (0 Critical/High/Medium; 3 Low/1 Info не блокируют); отчёт `docs/state/handoffs/2026-12-31-T-041-review.md`; факты — в разделе «Проверки»                                                                                                                                               |
-| 11. Release (Lead / platform-security)                                         | pending                 | merge в `main` → fresh encrypted backup + restore-check → миграция `0068` под owner-ролью → deploy → smoke/rollback (см. Task 11)                                                                                                                                                                |
+| Task                                                                           | Статус | Фактические коммиты / результат                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------------------------------------------------------------ | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Contracts + классификатор                                                   | done   | `b71545b`; `packages/contracts/src/files/{files,folders,groups}.ts` + тесты; contracts 13/88                                                                                                                                                                                                                                                                                  |
+| 2. DB + миграция `0068_files_v2.sql`                                           | done   | `b3b9f69`; `file_folders`, `files.folder_id/favorite/deleted_at`, гранты `nexter_app`, `NULLS NOT DISTINCT`; 69 миграций/88 таблиц в исходниках                                                                                                                                                                                                                               |
+| 3. Files API (list/create/update/trash/restore/purge/empty/stats/inline/quota) | done   | `d71fd7c`, `22c6e27` (+`files-records`, `files-validation.pipe`, `files-body-limit`, hardening); API unit files 6/66                                                                                                                                                                                                                                                          |
+| 4. Folders API + module wiring + DB-backed e2e                                 | done   | `8d5e683`, `9d68b3c`, `22c6e27` (+`files-v2-storage.e2e.spec.ts`, `test/helpers/files-v2.ts`); API e2e files 4 файла/15 тестов                                                                                                                                                                                                                                                |
+| 5. Web API client + core adapter                                               | done   | `bd828fa`; `apiUploadJson` в `lib/api/core.ts`, `lib/api/files.ts`, `features/files/files-v2-data.ts` + тесты                                                                                                                                                                                                                                                                 |
+| 6. Signal Lab Files V2 UI + CSS                                                | done   | `5e398f5`, `5961ff7`, `b71d3df`; `designs/signal-lab/files/*` (model/icons/ui/header/menu/modals/lightbox/screen/actions/dnd/uploads/selection/view-model/copy/handlers/types), scoped CSS `T-041 Files V2`; `screens.files = SignalLabFilesScreen`; `designs/signal` и Signal-файлы не изменены                                                                              |
+| 7. Playwright `files-v2*` + визуальный QA                                      | done   | `ea4b091`; `files-v2.spec.ts`, `files-v2-actions.spec.ts` (доп. спек), `files-v2-fallback.spec.ts`, `files-v2-helpers.ts`; Playwright 5/5 PASS                                                                                                                                                                                                                                |
+| 8. Security review (`platform-security`)                                       | done   | PASS_WITH_CONDITIONS → Low 1–5 fixed `c356be0` (+`files-v2-prod-headers.e2e.spec.ts`, `api-response-hooks`); итог PASS; отчёт `docs/state/handoffs/2026-12-31-T-041-security-review.md`                                                                                                                                                                                       |
+| 9. Documentation (docs-curator)                                                | done   | spec `deployed`/plan `done`, карточка/BOARD/handoff, `CURRENT.md`, `reference/*`, AGENTS/README, `PITFALLS`, `CONTEXT_MANIFEST`, journal, индексы — релизные факты 2026-12-31                                                                                                                                                                                                 |
+| 10. QA review (`qa-reviewer`)                                                  | done   | **PASS** (0 Critical/High/Medium; 3 Low/1 Info не блокируют); отчёт `docs/state/handoffs/2026-12-31-T-041-review.md`; факты — в разделе «Проверки»                                                                                                                                                                                                                            |
+| 11. Release (Lead / platform-security)                                         | done   | merge `9a732ba → 8ad2230` + push; encrypted backup `nexter-2026-12-31T00-41-05-774Z.dump.enc` + restore в disposable БД PASS + dry-run миграции PASS; deploy `feb5231c-36f8-437f-a55c-d0e1b36647b3` SUCCESS; миграция `0068` (69/88) подтверждена read-only SQL; smoke PASS; rollback-цель `c391cc8d…`/`9a732ba` (`REMOVED`); авторская оговорка rollback — в Task 11/CURRENT |
 
 **Фактические проверки QA (итоговое дерево HEAD `ea4b091`):** contracts 13/88, db 3/4, API unit files
 6/66, полный API unit 90/517 (+32 skipped), API e2e `files*` 4 файла/15 тестов + migration 19,
 web 110/546, typecheck/build api/web/e2e, `lint` PASS (eslint 0; boundaries 20/20; baseline
 90/14/1/69; signal-only guard 955; design:check 2), `format:check`, Playwright `files-v2`,
 `files-v2-actions`, `files-v2-fallback`, `files` — 5/5 PASS. **Не проверено:** полный root
-`typecheck`/`build`/`test`; браузерный рендер PDF под CSP (PS проверил в Edge); production deploy.
+`typecheck`/`build`/`test`; браузерный рендер PDF под CSP (PS проверил в Edge).
+**Production deploy выполнен 2026-12-31** (см. Task 11 и spec § «Релиз»): `feb5231c-36f8-437f-a55c-d0e1b36647b3` SUCCESS,
+миграция `0068` (69/88), backup/restore-check/rollback/smoke PASS; не проверялись на production авторизованный UI Files V2
+и inline-заголовки под авторизацией (QA локально 5/5 Playwright, API e2e 15 + migration 19).
 **Отклонения/декомпозиция:** см. spec § «Реализация, ревью и QA» (квота 512 МиБ, лимит 10 МБ, нативный
 DnD, фото-фикстуры, move-dialog без счётчика, доп. спек `files-v2-actions`, доп. вспомогательные модули
 backend/frontend).

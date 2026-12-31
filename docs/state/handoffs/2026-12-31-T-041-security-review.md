@@ -55,4 +55,6 @@ VERDICT: **PASS_WITH_CONDITIONS** (PASS с условиями; security-блок
 **Post-review update (2026-12-31):** Low 1–5 закрыты коммитом `c356be0` (сохранение явного `Cache-Control` в
 api-response-hooks + `files-v2-prod-headers.e2e.spec.ts`; комментарий/DB-тест `NULLS NOT DISTINCT`; `fitName` ≤255;
 авто-суффикс при restore; пустой `FILES_QUOTA_BYTES` → default); QA независимо подтвердил PASS
-(`docs/state/handoffs/2026-12-31-T-041-review.md`). T-041 — `in_review`, production пока T-040.
+(`docs/state/handoffs/2026-12-31-T-041-review.md`). **Release update (2026-12-31):** T-041 задеплоена
+(deployment `feb5231c-36f8-437f-a55c-d0e1b36647b3`, commit `8ad2230`, миграция `0068` — 69/88, backup/restore-check/
+smoke PASS) и переведена в `done`; production-факты — `docs/state/CURRENT.md` §2.

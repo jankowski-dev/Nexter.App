@@ -22,8 +22,8 @@ verifyWith:
 # Архитектура Nexter
 
 > Справочник описывает устройство системы на 2026-12-31 (Signal-only, ADR 0116: Health, Sandbox V2, finance/trading redesign;
-> T-040 Settings V3 в Signal Lab — production `532dcad`/`3ad5c286`; T-041 Files V2 в Signal Lab + папки/корзина/квота/inline —
-> `in_review` в ветке `feat/T-041-files-workspace`, НЕ production; production пока T-040).
+> T-041 Files V2 в Signal Lab + папки/корзина/квота/inline — production `8ad2230`/`feb5231c`, 69 миграций/88 таблиц;
+> T-040 Settings V3 — предыдущий релиз/rollback-цель `9a732ba`/`c391cc8d`, образ `sha256:c3aa3157…`, `REMOVED`).
 > Источник фактов — код и `docs/state/CURRENT.md`;
 > прежняя версия — `docs/archive/legacy/project/architecture.md`, upstream-срез 2026-12-26 —
 > `docs/archive/context-2026-12-26/architecture.md` (HISTORICAL). Изменения архитектуры — через ADR.
@@ -88,7 +88,7 @@ RPC/индексер используется для балансов, квит�
   - `health-data/`: контроллер `/api/v1/health/*` + `HealthEnabledGuard` (`HEALTH_ENABLED`, 404 `HEALTH_DISABLED`),
     `health-status.controller.ts` (`/health/status`), сервисы profile/habits/measurements/nutrition/workouts/statistics
     и `health-content.ts` (статический каталог рецептов/тренировок; без content-таблиц).
-  - `files/` (T-041 `in_review`, ADR 0118): `files.controller.ts`/`files.service.ts` (list/create/update/
+  - `files/` (T-041, production `8ad2230`, ADR 0118): `files.controller.ts`/`files.service.ts` (list/create/update/
     soft-delete/purge/restore/trash-empty/stats/inline/quota), `files-folders.controller.ts`/
     `files-folders.service.ts` (`/api/v1/file-folders`), `files-naming.ts`, `files-tree.ts`,
     `files-inline.ts`, `files-sql.ts`, `files-records.ts`, `files-validation.pipe.ts`,
@@ -100,9 +100,9 @@ RPC/индексер используется для балансов, квит�
   `trading-bots`, `vault`, `watchlist`) + `index.ts` — re-export barrel, единственная публичная точка входа.
 - **Схема БД (`packages/db/src/schema/`):** 16 доменных файлов (`auth`, `accounting`, `market`,
   `watchlist`, `swap`, `finance`, `tasks`, `health`, `notes`, `files`, `vault`, `bots`, `sandbox`, `settings`,
-  `audit`, `notifications`) + `index.ts` (re-export, **88 таблиц** в ветке T-041 `in_review`; production
-  T-040 — 87); `drizzle.config.ts` смотрит на `schema/index.ts`; миграции — `packages/db/drizzle/`
-  (**69 файлов** в ветке T-041, последняя `0068_files_v2`; production T-040 — 68, последняя `0067_health_section`).
+  `audit`, `notifications`) + `index.ts` (re-export, **88 таблиц** — production и исходники HEAD `8ad2230`);
+  `drizzle.config.ts` смотрит на `schema/index.ts`; миграции — `packages/db/drizzle/`
+  (**69 файлов** — production и исходники, последняя `0068_files_v2`).
 - **Web API-клиент (`apps/web/src/lib/api/`):** `core.ts` (fetch/CSRF/ошибки/Zod, 265 строк; + `apiUploadJson` —
   XHR-загрузка с прогрессом, CSRF, Zod, ApiError) + 18 доменных
   модулей (`accounting`, `audit`, `auth`, `bots`, `dashboard`, `files`, `finance`, `habits`, `imports`,
@@ -115,7 +115,7 @@ RPC/индексер используется для балансов, квит�
   и `components/robots-tab.tsx` удалены как orphan в чистке Signal-only (ADR 0116). `health` грузится lazy.
   - Сохранено: `import/import-page.tsx` + `import/import-page/*`, `lib/api/*`, `lib/strategy-params.ts`.
   - `features/files/`: `files-page.tsx`/`file-groups.ts` (старый Signal UI, не изменён) + `files-v2-data.ts`
-    (core-адаптер Files V2, T-041 `in_review`).
+    (core-адаптер Files V2, T-041 production `8ad2230`).
   - `trade/token-trade-drawer.tsx` и `testing/testing-page.tsx` — монолиты (разбиение отложено), их
     размеры в `FILE_SIZE_BASELINE` не превышены после чистки.
 - **Удалённые артефакты:** `apps/worker/` отсутствует (фоновые задачи — in-process); `packages/ui/` удалён
@@ -129,7 +129,7 @@ RPC/индексер используется для балансов, квит�
   `nexter-ui-version` удаляется. `/ui-config.js` и `/theme.js` — `Cache-Control: no-store`; `/ui-config.js`
   отдаёт только `__NEXTER_HEALTH_ENABLED__`.
 - **Scope (`resolvePageScope` в `lib/ui-preferences.ts`):** `settings-workspace` — `/settings*`, `/tasks`,
-  `/notes`, `/secrets`, `/files`, `/health*` (T-039; production T-040 `532dcad`/`3ad5c286`; список
+  `/notes`, `/secrets`, `/files`, `/health*` (T-039; production T-041 `8ad2230`/`feb5231c`; список
   продублирован в pre-paint `public/theme.js` и должен совпадать); `trading-finance` — `/trading*`, `/dashboard`,
   `/import`, `/finance*`; auth/lock-экраны вне scope.
   CSS-слои: `styles.css` (Tailwind/шрифты/база + auth/ом-модалка/статистика), `signal-shared.css` (общие
@@ -146,8 +146,8 @@ RPC/индексер используется для балансов, квит�
   (`html[data-design='<id>']`, без `@/lib/api`/`fetch`); dev-галерея `/_design` только в dev.
   Signal CSS пока остаётся встроенным fallback-слоем (Phase 1), новые дизайны используют собственный scoped CSS.
   `screens.ts` — 50 screen id (T-039 `tasks|notes|secrets|files`; T-040 `+settings.notes`, production `532dcad`;
-  T-041 не меняет `screens.ts`, только добавляет `screens.files` override в `designs/signal-lab/index.tsx`).
-- **Signal Lab Settings V3 (T-040, production `532dcad`/`3ad5c286`):**
+  T-041 production `8ad2230` не меняет `screens.ts`, только добавляет `screens.files` override в `designs/signal-lab/index.tsx`).
+- **Signal Lab Settings V3 (T-040; production, сейчас в T-041 `8ad2230`/`feb5231c`):**
   `designs/signal-lab/index.tsx` экспортирует `screens`: 10 канонических `settings.*` → одна функция `SignalLabSettingsScreen`
   (черновики переживают смену раздела), 5 legacy-редактируемых id (`market/tokens/bots/viber/export`) →
   `SignalLabSettingsLegacyRedirect` (канонический путь + `?group=`). UI V3 — `designs/signal-lab/settings/*`
@@ -163,7 +163,7 @@ RPC/индексер используется для балансов, квит�
   Сохранение: primary Save в шапке активной секции (на «Данных»/«Доступе» скрыт), черновики в контексте с нормализованным
   diff, `beforeunload`/confirm при выходе за пределы 10 канонических V3-путей; канон полей `notificationsPollSeconds`,
   `robotGroupId`, `autosaveIntervalSeconds`. API/БД/контракты не менялись.
-- **Signal Lab Files V2 (T-041, `in_review` — НЕ production):** `designs/signal-lab/index.tsx`
+- **Signal Lab Files V2 (T-041, production `8ad2230`/`feb5231c`, 2026-12-31):** `designs/signal-lab/index.tsx`
   `screens.files = SignalLabFilesScreen`; код — `designs/signal-lab/files/*` (model/icons/ui/header/menu/
   modals/lightbox/screen/actions/dnd/uploads/selection/view-model/copy/handlers/types), scoped CSS —
   секция `T-041 Files V2` в конце `designs/signal-lab/styles.css`. Данные — core-адаптер
@@ -174,7 +174,7 @@ RPC/индексер используется для балансов, квит�
   gap 13/10), папки `vb-glass-ref-v3`, файлы `vb-flat-v1` 10 типов, единый нижний бар, контекстные
   меню, lightbox/PDF inline/quick preview, DnD, XHR-загрузка с прогрессом/квотой, корзина/избранное;
   лимит файла 10 МиБ, квота `FILES_QUOTA_BYTES` default 512 МиБ (включает корзину). Миграция
-  `0068_files_v2.sql` (69/88 в ветке; production 68/87), ADR 0118.
+  `0068_files_v2.sql` применена в production (69 миграций / 88 таблиц), ADR 0118.
 - **Health (ADR 0114):** маршруты `/health` → `/health/nutrition`, `/health/workouts`, `/health/habits`,
   `/health/statistics` (lazy chunk); при `HEALTH_ENABLED=false` пункт навигации скрыт, UI — disabled-экран,
   data-API — 404 `HEALTH_DISABLED`. `GET /health` — liveness JSON для probe / 302 → `/health/nutrition` для HTML;
@@ -277,7 +277,7 @@ QUOTED → BUILT → [APPROVAL_REQUIRED] → READY → AWAITING_SIGNATURE
   (404 `HEALTH_DISABLED`). Статистика (`/health/statistics`) считается on-demand из реальных записей.
 - `vault`: E2E-шифрование в браузере (PBKDF2-SHA-256 600k → AES-256-GCM); сервер хранит salt, iterations,
   wrapped key, IV и ciphertext, расшифровать не может. Мастер-пароль не сохраняется и не восстанавливается.
-- `files`: хранилище раздела «Файлы» (`/files`; ранее Workspace) в Postgres (data URL, до 10 МБ/файл), owner-scoped, `source_kind`/`source_id`. С T-041 (`in_review`, ADR 0118): `file_folders` (вложенность ≤10, удаление переносит прямые файлы/подпапки в корень), `files.folder_id/favorite/deleted_at` (корзина только файлов), избранное, `GET /files/stats`, квота `FILES_QUOTA_BYTES` (default 512 МиБ, включает корзину, advisory lock), inline `GET /files/:id/content?disposition=inline` по allowlist MIME+расширение (415 для html/svg/xml/js/css), strict-аудит всех мутаций; старые API/поведение совместимы. Signal UI — старый `FilesPage`; новый UI только в Signal Lab.
+- `files`: хранилище раздела «Файлы» (`/files`; ранее Workspace) в Postgres (data URL, до 10 МБ/файл), owner-scoped, `source_kind`/`source_id`. С T-041 (production `8ad2230`, ADR 0118): `file_folders` (вложенность ≤10, удаление переносит прямые файлы/подпапки в корень), `files.folder_id/favorite/deleted_at` (корзина только файлов), избранное, `GET /files/stats`, квота `FILES_QUOTA_BYTES` (default 512 МиБ, включает корзину, advisory lock), inline `GET /files/:id/content?disposition=inline` по allowlist MIME+расширение (415 для html/svg/xml/js/css), strict-аудит всех мутаций; старые API/поведение совместимы. Signal UI — старый `FilesPage`; новый UI только в Signal Lab. Миграция `0068` применена в production (69/88).
 
 ## 10. Бумажные торговые роботы
 
@@ -322,7 +322,7 @@ Baseline-списки — замороженные снапшоты с обяз�
 - **Web-фичи (`apps/web/src/features/*`)**: фича не импортирует внутренности другой фичи (ни `@/features/...`,
   ни относительными путями); общий код — `components/`, `lib/`, `@nexter/contracts`. Существующие 90
   кросс-фичевых рёбер — в `FEATURE_CROSS_IMPORT_BASELINE` (T-039: 94→90, −4 ребра удалённого
-  `workspace-page.tsx`; production T-040 `532dcad`/`3ad5c286`); новые ребра запрещены. Общий слой
+  `workspace-page.tsx`; production T-041 `8ad2230`/`feb5231c`); новые ребра запрещены. Общий слой
   `components/`/`lib/` не импортирует `features/*`; единственное исключение — `lib/app-lock.tsx` →
   `features/auth/form-helpers` (T-027). `app/**` — корень композиции, ему импорт фич разрешён.
 - **API-модули (`apps/api/src/modules/<module>/**`)**: междоменные импорты — только через публичную
@@ -341,5 +341,5 @@ Baseline-списки — замороженные снапшоты с обяз�
   крупных файлов: их рост даёт предупреждение, как и новый файл >600 строк; записи удалённых файлов
   вычищены в чистке Signal-only. `token-trade-drawer.tsx` и `testing-page.tsx` — монолиты (разбиение
   отложено), их baseline-лимиты сохранены. В T-040 (production `532dcad`) обновлена только max-lines запись
-  `apps/web/src/app/router.tsx` (702→719, ticket T-040), count 69 не менялся. T-041 (`in_review`)
+  `apps/web/src/app/router.tsx` (702→719, ticket T-040), count 69 не менялся. T-041 (production `8ad2230`)
   baseline не менял (90/14/1/69), новые файлы <600 строк; signal-only guard — 955 файлов (T-041).

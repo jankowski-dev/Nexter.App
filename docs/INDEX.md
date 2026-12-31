@@ -39,24 +39,24 @@
 
 ## Активная работа (`docs/work/`)
 
-- [`docs/work/specs/`](work/specs/README.md) — спецификации задач (frontmatter со статусом; `2026-12-30-files-v2-integration-design.md` — `in_review`, T-041 Files V2, `deployed: null`, QA PASS, ждёт deploy; T-037/T-038/T-039/T-040 — `deployed`; `2026-12-30-settings-v3-integration-design.md` — `deployed`, production `532dcad`/`3ad5c286`).
-- [`docs/work/plans/`](work/plans/README.md) — планы задач (`2026-12-30-files-v2-integration.md` — `in_review`, T-041, `deployed: null`, Tasks 1–10 выполнены, Task 11 ожидает; `2026-12-30-settings-v3-integration.md` — `done`/`deployed`; `2026-12-29-workspace-split-sections.md` — `done`/`deployed`; оба ожидают переноса в архив; в архиве — `2026-12-26-file-structure-rework.md`, `2026-12-27-signal-only-cleanup.md`, `2026-12-27-design-platform.md`; upstream-планы/спеки 2026-12-14…26 — в `docs/archive/superpowers/`).
+- [`docs/work/specs/`](work/specs/README.md) — спецификации задач (frontmatter со статусом; `2026-12-30-files-v2-integration-design.md` — `deployed`, T-041 Files V2, production `8ad2230`/`feb5231c`; T-037/T-038/T-039/T-040 — `deployed`; `2026-12-30-settings-v3-integration-design.md` — `deployed`, production `532dcad`/`3ad5c286`).
+- [`docs/work/plans/`](work/plans/README.md) — планы задач (`2026-12-30-files-v2-integration.md` — `done`/`deployed`, T-041, Tasks 1–11 выполнены; `2026-12-30-settings-v3-integration.md` — `done`/`deployed`; `2026-12-29-workspace-split-sections.md` — `done`/`deployed`; ожидают переноса в архив; в архиве — `2026-12-26-file-structure-rework.md`, `2026-12-27-signal-only-cleanup.md`, `2026-12-27-design-platform.md`; upstream-планы/спеки 2026-12-14…26 — в `docs/archive/superpowers/`).
 - После завершения/отмены — переносятся в `docs/archive/work/`.
-- Срез — `docs/state/CURRENT.md`; production deployment `3ad5c286-9a74-4ef5-83f2-796a958525c5` (`532dcad`; T-040 Settings V3 в Signal Lab; backup/rollback/smoke PASS) SUCCESS; предыдущий релиз T-039 (`663b7f2f…`/`b164ed2`, тот же образ `06503ef`) — rollback-цель T-040, помечен Railway `REMOVED`; откат образом `sha256:3fd90892…` или `git revert 5c24f32..532dcad`. **T-041 Files V2 (`in_review`, НЕ production):** ветка `feat/T-041-files-workspace` (HEAD `ea4b091`), QA PASS + `platform-security` PASS (Low 1–5 fixed `c356be0`), миграция `0068_files_v2` (69/88 в ветке; production пока 68/87), ждёт merge → backup → migrate → deploy → smoke (Task 11); handoff — `docs/state/handoffs/2026-12-31-T-041.md`.
+- Срез — `docs/state/CURRENT.md`; production deployment `feb5231c-36f8-437f-a55c-d0e1b36647b3` (`8ad2230`; T-041 Files V2 в Signal Lab + папки/корзина/избранное/квота/inline; 69 миграций/88 таблиц; backup/restore-check/rollback/smoke PASS) SUCCESS; предыдущий релиз T-040 (`c391cc8d-86a7-4e0f-acf4-7fd1ab30f49e`/`9a732ba`, образ `sha256:c3aa3157…` = `3ad5c286`, T-040 Settings V3) — rollback-цель T-041, помечен Railway `REMOVED`; откат образом T-040 / `9a732ba` / `git revert 8ad2230`, схема `0068` «спящая»; handoff — `docs/state/handoffs/2026-12-31-T-041.md`.
 
 ## Действующие справочники (`docs/reference/`, переработаны 2026-12-26)
 
-| Документ                                                                                   | Назначение                                                                                                                             |
-| ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| [`README.md`](reference/README.md)                                                         | Указатель справочников, владельцы, что проверять по коду                                                                               |
-| [`ARCHITECTURE.md`](reference/ARCHITECTURE.md)                                             | Топология, слои, 24 модуля/23 фичи, ledger/FIFO, свопы, финансы, боты, Sandbox V2, Health, фон, Signal-темы                            |
-| [`DATA_MODEL.md`](reference/DATA_MODEL.md)                                                 | 16 доменных файлов схемы (88 таблиц в ветке T-041 `in_review`; production T-040 — 87), связи, Health-таблицы, Files V2, спящие объекты |
-| [`API.md`](reference/API.md)                                                               | Правила API и карта эндпоинтов по модулям (включая health-data)                                                                        |
-| [`SECURITY.md`](reference/SECURITY.md)                                                     | Модель угроз, меры, swap-гейты, vault, SSRF, ограничения                                                                               |
-| [`OPERATIONS.md`](reference/OPERATIONS.md)                                                 | Окружения, env, миграции, бэкапы, мониторинг, флаги, rollback, residual-риски                                                          |
-| [`TRADING_BOTS.md`](reference/TRADING_BOTS.md)                                             | Бумажные роботы, стратегии, runner, API/UI                                                                                             |
-| [`TROUBLESHOOTING.md`](reference/TROUBLESHOOTING.md)                                       | Диагностика типовых проблем (API, auth, свопы, Health, котировки, импорт, боты, тесты)                                                 |
-| [`archive/context-2026-12-26/ui-kit-rules.md`](archive/context-2026-12-26/ui-kit-rules.md) | HISTORICAL: UI Kit rules 2026-12-19/20 (общие примитивы/токены) — не активная правда                                                   |
+| Документ                                                                                   | Назначение                                                                                                        |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| [`README.md`](reference/README.md)                                                         | Указатель справочников, владельцы, что проверять по коду                                                          |
+| [`ARCHITECTURE.md`](reference/ARCHITECTURE.md)                                             | Топология, слои, 24 модуля/23 фичи, ledger/FIFO, свопы, финансы, боты, Sandbox V2, Health, фон, Signal-темы       |
+| [`DATA_MODEL.md`](reference/DATA_MODEL.md)                                                 | 16 доменных файлов схемы (88 таблиц, production T-041 `8ad2230`), связи, Health-таблицы, Files V2, спящие объекты |
+| [`API.md`](reference/API.md)                                                               | Правила API и карта эндпоинтов по модулям (включая health-data)                                                   |
+| [`SECURITY.md`](reference/SECURITY.md)                                                     | Модель угроз, меры, swap-гейты, vault, SSRF, ограничения                                                          |
+| [`OPERATIONS.md`](reference/OPERATIONS.md)                                                 | Окружения, env, миграции, бэкапы, мониторинг, флаги, rollback, residual-риски                                     |
+| [`TRADING_BOTS.md`](reference/TRADING_BOTS.md)                                             | Бумажные роботы, стратегии, runner, API/UI                                                                        |
+| [`TROUBLESHOOTING.md`](reference/TROUBLESHOOTING.md)                                       | Диагностика типовых проблем (API, auth, свопы, Health, котировки, импорт, боты, тесты)                            |
+| [`archive/context-2026-12-26/ui-kit-rules.md`](archive/context-2026-12-26/ui-kit-rules.md) | HISTORICAL: UI Kit rules 2026-12-19/20 (общие примитивы/токены) — не активная правда                              |
 
 Локальные гайды: [`apps/api/AGENTS.md`](../apps/api/AGENTS.md), [`apps/web/AGENTS.md`](../apps/web/AGENTS.md),
 [`apps/e2e/AGENTS.md`](../apps/e2e/AGENTS.md), README пакетов в `packages/*/README.md`.
@@ -88,7 +88,7 @@
 | [`docs/adr/INDEX.md`](adr/INDEX.md)   | Автогенерируемый индекс ADR 0001–0118 (117 ADR; номер 0091 отсутствует) |
 
 ADR 0001–0111 нормализованы 2026-12-26 (frontmatter/status/дата/связи/source; оригиналы — `docs/archive/legacy/adr/`);
-ADR 0112–0115 добавлены после merge `origin/main` (2026-12-27) в upstream-формате (без нормализованного frontmatter); 0116 — Signal-only чистка, 0117 — дизайн-платформа (2026-12-27), 0118 — Files V2: папки/корзина/избранное/квота/inline (T-041, 2026-12-30).
+ADR 0112–0115 добавлены после merge `origin/main` (2026-12-27) в upstream-формате (без нормализованного frontmatter); 0116 — Signal-only чистка, 0117 — дизайн-платформа (2026-12-27), 0118 — Files V2: папки/корзина/избранное/квота/inline (T-041, production `8ad2230`, 2026-12-31).
 
 ## Архив (`docs/archive/`, только HISTORICAL, NOT CURRENT)
 

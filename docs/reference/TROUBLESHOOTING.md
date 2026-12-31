@@ -77,7 +77,7 @@ verifyWith:
   (`applyToSeries: false` для статуса).
 - Вложения не добавляются: MIME/размер/лимит 5 шт.; список заметок/задач отдаёт только `attachmentCount`,
   полные вложения — detail-эндпоинт.
-- Файлы: до 10 МБ/файл; хранятся в Postgres (data URL), без шифрования. Files V2 (T-041 `in_review`, Signal Lab): `413 FILES_QUOTA_EXCEEDED` — квота `FILES_QUOTA_BYTES` (default 512 МиБ, включает корзину) исчерпана, освободить место можно только purge/очисткой корзины; `415 FILE_INLINE_FORBIDDEN` — тип не в allowlist MIME+расширение (html/svg/xml/js/css) — скачать файл; `409 FOLDER_NAME_TAKEN`/`FOLDER_CYCLE`/`FOLDER_DEPTH_EXCEEDED` — имя/цикл/глубина >10; `409 FILE_TRASHED` — файл в корзине нельзя переименовать/переместить; `409 FILE_NOT_TRASHED` — `?purge=true` только из корзины; миграция `0068_files_v2` + гранты `nexter_app` на `file_folders` и `NULLS NOT DISTINCT`; при откате на старый образ файлы корзины видны как активные, его `DELETE` жёсткий.
+- Файлы: до 10 МБ/файл; хранятся в Postgres (data URL), без шифрования. Files V2 (T-041, production `8ad2230`, Signal Lab): `413 FILES_QUOTA_EXCEEDED` — квота `FILES_QUOTA_BYTES` (default 512 МиБ, включает корзину) исчерпана, освободить место можно только purge/очисткой корзины; `415 FILE_INLINE_FORBIDDEN` — тип не в allowlist MIME+расширение (html/svg/xml/js/css) — скачать файл; `409 FOLDER_NAME_TAKEN`/`FOLDER_CYCLE`/`FOLDER_DEPTH_EXCEEDED` — имя/цикл/глубина >10; `409 FILE_TRASHED` — файл в корзине нельзя переименовать/переместить; `409 FILE_NOT_TRASHED` — `?purge=true` только из корзины; миграция `0068_files_v2` применена в production (69 миграций/88 таблиц), гранты `nexter_app` на `file_folders`/`files` и `NULLS NOT DISTINCT` подтверждены; при откате на старый образ (T-040 `c391cc8d…`/`9a732ba`, `REMOVED`, или `git revert 8ad2230`) файлы корзины видны как активные, его `DELETE` жёсткий, destructive drop не делать.
 - Vault: забыт мастер-пароль — восстановления нет (E2E-шифрование).
 
 ## 7. Финансы (BYN)
@@ -137,10 +137,10 @@ verifyWith:
   и отсутствие legacy-атрибутов.
 - Health-роуты `/health/*` грузятся lazy-chunk'ом; если UI пуст — проверить `__NEXTER_HEALTH_ENABLED__` из `/ui-config.js`.
 - DB-тесты пропускаются без `NEXTER_TEST_DB=1` + локальный/CI Postgres (имя БД содержит `test`); CI — авторитет.
-- E2E: 35 спеков / 58 Playwright-тестов в `apps/e2e/tests` (`settings-v3*.spec.ts` T-040; `files-v2.spec.ts`, `files-v2-actions.spec.ts`, `files-v2-fallback.spec.ts` T-041 `in_review`);
+- E2E: 35 спеков / 58 Playwright-тестов в `apps/e2e/tests` (`settings-v3*.spec.ts` T-040; `files-v2.spec.ts`, `files-v2-actions.spec.ts`, `files-v2-fallback.spec.ts` T-041 production `8ad2230`);
   Playwright раздаёт `apps/web/dist` — после правок web/CSS пересобери `@nexter/web`; CI использует `PLAYWRIGHT_CHANNEL=chrome`.
   `signal-settings-workspace.spec.ts` может флейкать в общем прогоне — запускать отдельно.
 - Pre-existing (upstream, проверить на merged): полный `swap.e2e.spec.ts` может падать на `links a swap to selected close groups`
   (порядок `closeGroupIds`); targeted-тесты проходят; не «чинить» ослаблением acceptance-тестов.
-- Migration drift: `pnpm db:generate`, review SQL/journal; в ветке T-041 (`in_review`) — 69 миграций (последняя `0068_files_v2`, 88 таблиц); production T-040 — 68 миграций (последняя `0067_health_section`), 87 таблиц.
+- Migration drift: `pnpm db:generate`, review SQL/journal; production и исходники HEAD `8ad2230` (T-041) — 69 миграций (последняя `0068_files_v2`), 88 таблиц; до T-041 (T-040) — 68 миграций (последняя `0067_health_section`), 87 таблиц.
 - Windows CRLF-предупреждения Prettier не блокируют CI (коммиты LF).

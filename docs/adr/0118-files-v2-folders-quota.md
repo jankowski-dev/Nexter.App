@@ -17,9 +17,12 @@ source: docs/work/specs/2026-12-30-files-v2-integration-design.md
 
 ## Status
 
-accepted — 2026-12-30. Техническое решение для T-041 «Files V2» по утверждённому владельцем
-UI Concept B («Командная полка»); реализовано в ветке `feat/T-041-files-workspace` (`in_review`,
-QA PASS, `platform-security` PASS после Low 1–5), ожидает merge/деплоя (Task 11); production пока T-040.
+accepted — 2026-12-30; production с 2026-12-31. Техническое решение для T-041 «Files V2» по
+утверждённому владельцем UI Concept B («Командная полка»); реализовано в ветке
+`feat/T-041-files-workspace` (QA PASS, `platform-security` PASS после Low 1–5), задеплоено
+2026-12-31: deployment `feb5231c-36f8-437f-a55c-d0e1b36647b3` (`SUCCESS`, commit `8ad2230`),
+миграция `0068_files_v2` применена в production (69 миграций / 88 таблиц, подтверждено
+read-only SQL), backup/restore-check/rollback/smoke PASS; T-041 `done`.
 
 ## Context
 
@@ -255,10 +258,21 @@ inline-отдачи — это требует ADR (правило AGENTS.md п.9
 - Текущий код: `apps/api/src/modules/files/*`, `packages/db/src/schema/files.ts`,
   `packages/db/drizzle/0065_files.sql`, `packages/contracts/src/files/files.ts`,
   `apps/web/src/features/files/*`, `apps/web/src/designs/signal-lab/index.tsx`.
-- Реализация T-041 (`in_review`, ветка `feat/T-041-files-workspace`, HEAD `ea4b091`; production пока T-040):
-  миграция `0068_files_v2.sql`, API/contracts/UI Signal Lab, security review PASS после Low 1–5 (`c356be0`),
-  QA PASS (`docs/state/handoffs/2026-12-31-T-041-review.md`), сводный handoff —
+- Реализация T-041 (ветка `feat/T-041-files-workspace`, `ea4b091`): миграция `0068_files_v2.sql`,
+  API/contracts/UI Signal Lab, security review PASS после Low 1–5 (`c356be0`), QA PASS
+  (`docs/state/handoffs/2026-12-31-T-041-review.md`), сводный handoff —
   `docs/state/handoffs/2026-12-31-T-041.md`.
+- Production deploy (2026-12-31): merge fast-forward `9a732ba → 8ad2230` (docs `docs: prepare T-041 Files V2
+release`), deployment `feb5231c-36f8-437f-a55c-d0e1b36647b3` (`SUCCESS`, imageDigest
+  `sha256:594cd6a0798955c1f48cc9e34441bf1fbfa6e721ef261fb0b9a031e7e51f619f`), preDeploy `Migrations applied`
+  `2026-12-31T00:49:42.021Z`; миграция `0068` в production подтверждена read-only SQL (69 миграций /
+  88 таблиц, `file_folders`, `files.deleted_at/favorite/folder_id`, `files_count=3`,
+  `file_folders_unique_name ... NULLS NOT DISTINCT`, гранты `nexter_app` DELETE/INSERT/SELECT/UPDATE);
+  pre-deploy encrypted backup `nexter-2026-12-31T00-41-05-774Z.dump.enc` + реальный restore в disposable БД
+  PASS (87 таблиц/68 миграций, orphans=0) + dry-run миграции PASS (69/88); smoke PASS (ассеты byte-equal,
+  401 на приватных files-маршрутах, `/ready` 200); rollback target — `c391cc8d-86a7-4e0f-acf4-7fd1ab30f49e`
+  (`9a732ba`, образ T-040 `sha256:c3aa3157…`, Railway `REMOVED`) / `git revert 8ad2230`, схема `0068`
+  «спящая», destructive drop не выполнять; детали — `docs/state/CURRENT.md` §2 и `docs/journal/2026-12.md`.
 - Тесты: `packages/contracts/src/files/*.test.ts`, `packages/db/src/schema/files.test.ts`,
   `apps/api/src/modules/files/*.spec.ts`, `apps/api/test/files{,-v2,-v2-storage,-v2-prod-headers}.e2e.spec.ts`,
   `apps/e2e/tests/files-v2{,-actions,-fallback}.spec.ts`, unit/SSR

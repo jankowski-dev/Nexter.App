@@ -96,9 +96,16 @@ RESTORE_DRILL_SOURCE_URL="$DATABASE_URL" pnpm restore:drill
 ## Rules
 
 - Никогда не восстанавливать поверх production без проверенного бэкапа; старую БД не удалять до PASS.
-- С T-041 (`in_review`, миграция `0068_files_v2`) дамп включает `file_folders` и колонки `files.folder_id/favorite/deleted_at`;
-  при полной квоте `FILES_QUOTA_BYTES` (default 512 МиБ) объём дампа растёт ~+680 МиБ (base64) — учитывать при проверке
-  размера/восстановления; после restore старого дампа — применить недостающие миграции (`node packages/db/dist/migrate.js`).
+- С T-041 (production `8ad2230`, миграция `0068_files_v2`, 69 миграций/88 таблиц) дамп включает `file_folders` и колонки
+  `files.folder_id/favorite/deleted_at`; при полной квоте `FILES_QUOTA_BYTES` (default 512 МиБ) объём дампа растёт
+  ~+680 МиБ (base64) — учитывать при проверке размера/восстановления; после restore старого дампа — применить недостающие
+  миграции (`node packages/db/dist/migrate.js`).
+- Последний pre-deploy restore-check (2026-12-31, перед T-041): `Backups/prod/dumps/nexter-2026-12-31T00-41-05-774Z.dump.enc`
+  (encrypted 38 942 806 Б SHA-256 `fdd49f3876cef63a98fc67c3ea68a02bd471fc77717766e2b2f2179a5d6f6b86`; plaintext
+  38 942 771 Б SHA-256 `cc345d778445e4a8f0645f51033ce19739feca5bb97d403f5fa517cc3ec93741`; `pg_restore --list`
+  674 строки / TOC 663 / TABLE DATA 99) — decrypt round-trip OK; реальный restore в disposable БД PASS (13.9 c;
+  87 таблиц/68 миграций, users=1, files=3, transactions=987, audit_log=14364, orphans=0); dry-run миграции `0068` на
+  restored copy → `Migrations applied`, 69/88, колонки и `NULLS NOT DISTINCT` индекс, files=3; plaintext/temp/БД удалены.
 - Не хранить plaintext-дампы дольше drill; секреты/ключи — только в защищённых хранилищах.
 - Записывать каждое учение и восстановление (дата, SHA-256, длительность, drift, data-loss window).
 - После любого destructive-изменения — внеочередной restore drill.

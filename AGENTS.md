@@ -19,7 +19,7 @@ UI на русском; первичная навигация и заголов�
 Light/Dark/Financial удалены (legacy-значения `nexter-theme` мигрируют в `theme.js`). Дизайн — только общие примитивы
 `apps/web/src/components/ui/*` и семантические `--nx-*` токены, без самодельных контролов
 (историческая справка — `docs/archive/context-2026-12-26/ui-kit-rules.md`). Дизайн-платформа (ADR 0117):
-Signal (default/fallback) и Signal Lab (Settings V3, production `532dcad`/`3ad5c286`; Files V2 T-041 `in_review`).
+Signal (default/fallback) и Signal Lab (Settings V3 + Files V2 T-041, production `8ad2230`/`feb5231c`, 69 миграций/88 таблиц).
 Стек: pnpm-монорепо, NestJS 11 + Fastify, PostgreSQL 17 + Drizzle, React 19 + Vite + TanStack, TypeScript strict.
 
 - Один deployable-сервис `@nexter/api` (Railway) + PostgreSQL; раздаёт SPA. Отдельного worker нет: фоновые задачи — in-process под advisory locks.
@@ -62,7 +62,7 @@ apps/api                NestJS/Fastify API + раздача SPA; 24 модуля
 apps/web                React 19 + Vite + TanStack; 23 feature-каталога, темы Signal/Signal Dark
 apps/e2e                Playwright acceptance tests (35 спеков, 58 тестов)
 packages/contracts      общие Zod-схемы и типы API/web (доменные подпапки)
-packages/db             Drizzle-схема (16 доменных файлов, 88 таблиц), 69 миграций (in_review; prod 68/87), backup/restore/provision
+packages/db             Drizzle-схема (16 доменных файлов, 88 таблиц), 69 миграций (prod 69/88), backup/restore/provision
 packages/config         корневой env-лоадер
 packages/strategies     реестр 14 стратегий (Zod-параметры)
 packages/sandbox-core   независимый paper-движок (без импортов apps/*/AI/trading-bots)

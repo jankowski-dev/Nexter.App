@@ -33,13 +33,21 @@ verifyWith:
 
 1. Merge в `main` только после зелёного CI.
 2. Railway деплоит `@nexter/api`; pre-deploy запускает `node packages/db/dist/migrate.js` под owner-ролью
-   (ветка T-041 `in_review`: 69 миграций, последняя `0068_files_v2`; production T-040 — 68 миграций, последняя
-   `0067_health_section`). Для T-041: свежий encrypted backup → restore-check → миграция `0068` до деплоя образа →
-   проверить `file_folders`/колонки/`NULLS NOT DISTINCT`/гранты `nexter_app` → env `FILES_QUOTA_BYTES` при необходимости.
+   (production T-041 `8ad2230`: 69 миграций, последняя `0068_files_v2`; до неё T-040 — 68 миграций, последняя
+   `0067_health_section`). Для T-041 (выполнено 2026-12-31): свежий encrypted backup → restore-check → миграция
+   `0068` до деплоя образа → проверить `file_folders`/колонки/`NULLS NOT DISTINCT`/гранты `nexter_app` → env
+   `FILES_QUOTA_BYTES` при необходимости. Последний backup: `nexter-2026-12-31T00-41-05-774Z.dump.enc` (реальный
+   restore в disposable БД PASS — 87 таблиц/68 миграций, orphans=0, dry-run миграции 0068 PASS: 69/88).
 3. Проверить `/ready`, `/health`, `/ui-config.js` (флаги), ключевые страницы (`/dashboard`, `/trading`, `/finance`, `/tasks`, `/notes`, `/secrets`, `/files`, `/settings`,
-   `/health/nutrition` при `HEALTH_ENABLED=true`) и вход с 2FA. Для T-041: `/files` в Signal (старый UI) и Signal Lab (новый UI),
+   `/health/nutrition` при `HEALTH_ENABLED=true`) и вход с 2FA. Для T-041 (production `8ad2230`/`feb5231c`): `/files` в Signal (старый UI) и Signal Lab (новый UI),
    `GET /api/v1/files/stats`, inline PDF-заголовки (`Content-Type`/`Content-Disposition`/CSP sandbox/`private, no-store`/`nosniff`/CORP),
-   upload/download, 415 на html/svg, 413 при квоте.
+   upload/download, 415 на html/svg, 413 при квоте; production smoke 2026-12-31 подтвердил `/health` 200, `/ready` 200,
+   `/health` html → 302 `/health/nutrition`, маркеры Files V2 в бандле, `/login` signal-lab/signal/invalid, deep links
+   `/files`/`/settings/*` → 200 SPA, неавторизованные files/file-folders/settings/dashboard/health/files-content → 401
+   `AUTH_REQUIRED`, ассеты byte-equal локальной сборке HEAD (`index-Cp_iI7zZ.js` 2 044 338 Б, `index-CRUF1Z6Y.css`
+   529 254 Б, lazy `index-DExjgb8B.js` 191 135 Б, `index-AXuTf1p7.css` 500 884 Б); авторизованный UI Files V2 и
+   inline-заголовки под авторизацией на production не проверялись без кредов (QA локально 5/5 Playwright, API e2e 15 +
+   migration 19).
 4. Записать deployment id, миграцию, проверки и rollback в `docs/journal/YYYY-MM.md`; обновить `docs/state/CURRENT.md`
    (историю в `AGENTS.md` не писать).
 
@@ -48,8 +56,10 @@ verifyWith:
 - Сначала аварийные рычаги: `SWAP_KILL_SWITCH=true`, `SWAP_EXECUTION_ENABLED=false`, `SWAP_ETHEREUM_EXECUTION_ENABLED=false`;
   дождаться завершения/учёта активных ордеров BSC и Ethereum.
 - БД: при аддитивной миграции — forward fix; restore/PITR только при destructive-инциденте (`docs/runbooks/restore.md`).
-  Для T-041 (`in_review`) откат образа на T-040 оставляет схему `0068` «спящей»; оговорка — старый список не фильтрует
-  `deleted_at` (файлы корзины видны как активные), его `DELETE` жёсткий; UI fallback — `?nexter-design=signal`. Destructive drop не делать.
+  Для T-041 (production `8ad2230`) откат — redeploy образа T-040 (`c391cc8d-86a7-4e0f-acf4-7fd1ab30f49e`/`9a732ba`,
+  `sha256:c3aa3157…`, Railway `REMOVED`) или `git revert 8ad2230`; схема `0068` остаётся «спящей»; оговорка — старый
+  список не фильтрует `deleted_at` (файлы корзины видны как активные), его `DELETE` жёсткий; UI fallback — Signal /
+  `?nexter-design=signal`. Destructive drop не делать.
 - После отката: `/ready`, вход, проверить ключевые данные; сохранить логи и SHA неудачного деплоя.
 
 ## Monitoring

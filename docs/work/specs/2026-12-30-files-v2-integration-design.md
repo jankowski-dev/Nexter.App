@@ -2,12 +2,12 @@
 id: files-v2-integration-2026-12-30
 type: spec
 title: 'Files V2 «Командная полка» в Signal Lab: папки, корзина, избранное, квота, inline-просмотр'
-status: in_review
+status: deployed
 date: 2026-12-30
 owner: analyst-architect
 adr: [0118]
 plan: docs/work/plans/2026-12-30-files-v2-integration.md
-deployed: null
+deployed: '2026-12-31: commit 8ad2230, deployment feb5231c-36f8-437f-a55c-d0e1b36647b3 @ 8ad22309831d49b8cc322fea109d29e83a756a0a, image sha256:594cd6a0798955c1f48cc9e34441bf1fbfa6e721ef261fb0b9a031e7e51f619f, bundle index-Cp_iI7zZ.js + index-CRUF1Z6Y.css + signal-lab index-DExjgb8B.js + index-AXuTf1p7.css, migration 0068_files_v2 (69 migrations / 88 tables)'
 supersedes: []
 supersededBy: []
 tags: [files, backend, frontend, signal-lab, design-platform, security, migration, quota]
@@ -25,11 +25,12 @@ tags: [files, backend, frontend, signal-lab, design-platform, security, migratio
 > ADR: `docs/adr/0118-files-v2-folders-quota.md`. План: `docs/work/plans/2026-12-30-files-v2-integration.md`.
 > Карточка: `docs/state/tasks/T-041-files-v2.md`. Ветка: `feat/T-041-files-workspace`.
 >
-> **Статус: `in_review`**, `deployed: null` — реализация backend/frontend завершена (ветка
-> `feat/T-041-files-workspace`, HEAD `ea4b091`), ревью `platform-security` PASS после Low-fixes
-> (`c356be0`), независимое QA — **PASS** (0 Critical/High/Medium). Production пока на T-040;
-> T-041 **не задеплоена** — ожидает merge, pre-deploy backup, миграции `0068` и deploy (Task 11).
-> При расхождении с ранними картами `backend-map.md` приоритет у решений этого spec и ADR 0118.
+> **Статус: `deployed`** (2026-12-31) — T-041 `done`: реализация backend/frontend завершена в ветке
+> `feat/T-041-files-workspace` (`ea4b091`), ревью `platform-security` PASS после Low-fixes (`c356be0`),
+> независимое QA — **PASS** (0 Critical/High/Medium), production deploy выполнен: deployment
+> `feb5231c-36f8-437f-a55c-d0e1b36647b3` (`SUCCESS`, commit `8ad2230`), миграция `0068_files_v2`
+> применена (69 миграций / 88 таблиц), backup/restore-check/rollback/smoke PASS; детали — раздел
+> «Релиз» ниже. При расхождении с ранними картами `backend-map.md` приоритет у решений этого spec и ADR 0118.
 
 ## Intent
 
@@ -282,15 +283,15 @@ default/fallback со старым UI и API/БД/контрактов, обра
       визуальный/геометрический QA 1920×1080/1440×900 light/dark; `format:check`, `lint` (eslint
       0, boundaries 20/20 baseline без роста, signal-only guard, design:check), `typecheck`
       (api/web/e2e), `test`, `build` web/api, `docs:index && docs:check && team:check`.
-- [ ] **AC12 (ревью/документы):** ревью `platform-security` (inline/XSS/MIME, квота, миграция,
+- [x] **AC12 (ревью/документы):** ревью `platform-security` (inline/XSS/MIME, квота, миграция,
       бэкап/rollback) — PASS; QA `qa-reviewer` — PASS по AC1–AC11; документация обновлена
       (`docs/state/CURRENT.md`, `docs/reference/{DATA_MODEL,API,SECURITY,OPERATIONS}.md`,
       `apps/{api,web}/AGENTS.md`, `docs/agent/{PITFALLS,CONTEXT_MANIFEST}.md`,
       `packages/{db,contracts}/README.md`, `apps/web/src/designs/signal-lab/README.md`,
       `docs/journal/2026-12.md`, статусы spec/plan/ADR, карточка, BOARD, handoff).
-      **in_review (2026-12-31):** `platform-security` PASS (Low 1–5 fixed `c356be0`), QA PASS
-      по AC1–AC11, документация обновлена docs-curator; AC12 закрывается при переводе в `done`
-      после релиза (Task 11).
+      **Закрыто 2026-12-31 релизом:** `platform-security` PASS (Low 1–5 fixed `c356be0`), QA PASS
+      по AC1–AC11, production deploy `feb5231c-36f8-437f-a55c-d0e1b36647b3` (`8ad2230`) SUCCESS,
+      документация переведена в `deployed`/`done` (Task 11 выполнен).
 
 ## UX / состояния / ошибки
 
@@ -496,19 +497,21 @@ default/fallback со старым UI и API/БД/контрактов, обра
   breadcrumbs/тулбар, нижний бар (`bottom:14px`, padding-bottom 92px), меню, модалки, lightbox,
   превью, тосты, пустые состояния, responsive ≤1220px (без горизонтального overflow).
 
-## Реализация, ревью и QA (in_review, 2026-12-31)
+## Реализация, ревью и QA (2026-12-31; исторический срез in_review → deployed)
 
 - **Ветка/коммиты:** `feat/T-041-files-workspace`; backend — `b71545b` (contracts), `b3b9f69`
   (DB/0068), `d71fd7c` (files API/quota/trash/inline), `8d5e683` (folders API + e2e), `9d68b3c`
   (migration journal assertion), `22c6e27` (split files service/e2e helpers + name/inline hardening),
   `c356be0` (security Low 1–5 fixes); frontend — `bd828fa` (API client `apiUploadJson` + core
   adapter), `5e398f5` (Signal Lab model/icons), `5961ff7` (Signal Lab screen/styles), `b71d3df`
-  (inputs/menu clamp/upload polish), `ea4b091` (Playwright `files-v2*`). Diff `9a732ba..HEAD`:
-  79 файлов, +28408/−167; Signal-файлы (`designs/signal/**`, `files-page.tsx`, `file-groups.ts`,
-  `signal*.css`, `theme.js`, `screens.ts`, `router.tsx`) и `eslint.config.mjs` не изменены.
+  (inputs/menu clamp/upload polish), `ea4b091` (Playwright `files-v2*`); docs — `8ad2230`
+  (`docs: prepare T-041 Files V2 release`, 28 modified + 8 new); fast-forward `9a732ba → 8ad2230`.
+  Diff `9a732ba..HEAD`: 79+ файлов; Signal-файлы (`designs/signal/**`, `files-page.tsx`,
+  `file-groups.ts`, `signal*.css`, `theme.js`, `screens.ts`, `router.tsx`) и `eslint.config.mjs`
+  не изменены.
 - **Архитектура:** контракты — `packages/contracts/src/files/{files,folders,groups}.ts` (10 видов/
   5 групп); схема/миграция — `packages/db/src/schema/files.ts`, `drizzle/0068_files_v2.sql`
-  (+ snapshot/journal, 69 миграций, 88 таблиц в исходниках; production T-040 — 68/87); API —
+  (+ snapshot/journal, 69 миграций, 88 таблиц — production подтверждено 2026-12-31); API —
   `apps/api/src/modules/files/*` (`files.controller/service`, `files-folders.controller/service`,
   `files-naming/tree/inline/sql/records`, `files-validation.pipe`, `files-body-limit`),
   `FILES_QUOTA_BYTES` (env, default 512 МиБ), `api-response-hooks` сохраняет явный `Cache-Control`;
@@ -528,8 +531,8 @@ default/fallback со старым UI и API/БД/контрактов, обра
   `format:check`, Playwright `files-v2`, `files-v2-actions`, `files-v2-fallback`, `files` — 5/5
   PASS; визуальный/DOM-аудит 1920×1080/1440×900 light/dark. Отчёт:
   `docs/state/handoffs/2026-12-31-T-041-review.md`.
-  **Не проверено:** полный root `typecheck`/`build`/`test`; браузерный рендер PDF-просмотрщика под
-  CSP (PS проверил в Edge); production deploy.
+  **Не проверено на момент QA:** полный root `typecheck`/`build`/`test`; браузерный рендер
+  PDF-просмотрщика под CSP (PS проверил в Edge); production deploy (выполнен 2026-12-31 — см. «Релиз»).
 - **Low-находки (не блокируют, приняты как есть):** `updatedAt` меняется при favorite/trash/restore
   (спека допускает); `movedFiles` учитывает и файлы корзины в удаляемой папке (тост может быть
   больше видимых); тост 3.2с может перекрыть нижний бар (как в эталоне). **Info:** `content`
@@ -541,10 +544,59 @@ default/fallback со старым UI и API/БД/контрактов, обра
   декомпозиции backend/frontend добавлены вспомогательные модули (`files-records`,
   `files-validation.pipe`, `files-body-limit`, `files-actions`, `files-dnd`, `files-uploads` и др.)
   для соблюдения лимита <600 строк.
-- **Документы (in_review):** `CURRENT.md`, `apps/{api,web}/AGENTS.md`, `docs/reference/*`,
-  `docs/agent/{PITFALLS,CONTEXT_MANIFEST}.md`, `packages/{db,contracts}/README.md`,
-  `apps/web/src/designs/signal-lab/README.md`, `docs/journal/2026-12.md`, карточка/BOARD/handoff —
-  обновлены docs-curator; статусы spec/plan — `in_review`, `deployed: null` до релиза.
+- **Документы:** обновлены docs-curator (CURRENT, reference, AGENTS/README, PITFALLS,
+  CONTEXT_MANIFEST, package READMEs, signal-lab README, journal, карточка/BOARD/handoff);
+  статусы spec/plan переведены в `deployed`/`done` после релиза 2026-12-31.
+
+## Релиз (production deploy, 2026-12-31)
+
+- **Merge/push:** docs-коммит `8ad2230` (`docs: prepare T-041 Files V2 release`, 28 modified + 8 new,
+  всё docs/README/AGENTS) fast-forward `9a732ba → 8ad2230`; push `9a732ba..8ad2230 main -> main`;
+  HEAD = `origin/main` = `8ad22309831d49b8cc322fea109d29e83a756a0a`; 13 коммитов T-041 (12 code/tests + docs).
+- **Pre-deploy backup (encrypted):** `Backups/prod/dumps/nexter-2026-12-31T00-41-05-774Z.dump.enc`
+  (gitignored): encrypted 38 942 806 Б SHA-256 `fdd49f3876cef63a98fc67c3ea68a02bd471fc77717766e2b2f2179a5d6f6b86`;
+  plaintext 38 942 771 Б SHA-256 `cc345d778445e4a8f0645f51033ce19739feca5bb97d403f5fa517cc3ec93741`;
+  `pg_restore --list` 674 строки / TOC 663 / TABLE DATA 99; decrypt round-trip OK.
+  **Реальный restore в disposable БД PASS (13.9 c):** 87 таблиц / 68 миграций, users=1, files=3,
+  transactions=987, audit_log=14364, orphans=0; dry-run миграции на restored copy → `Migrations
+applied`, 69 миграций / 88 таблиц, колонки и `NULLS NOT DISTINCT` индекс, files=3;
+  plaintext/temp/временная БД удалены; orphan-туннель убит, порт 55439 свободен.
+- **Rollback target до деплоя:** deployment `c391cc8d-86a7-4e0f-acf4-7fd1ab30f49e`, commit `9a732ba`
+  (docs T-040), imageDigest `sha256:c3aa3157377f99fb58f633e3e644a732da4fbc71da95db5464c3a00e45e386bf`,
+  created `2026-12-30T07:58:17.211Z` (образ T-040, тот же что `3ad5c286`), теперь Railway `REMOVED`.
+  Откат: redeploy образа T-040 / commit `9a732ba` / `git revert 8ad2230`; схема `0068` «спящая»,
+  destructive drop не делать; старый код не фильтрует `deleted_at` (корзина видна как активные) и
+  его `DELETE` жёсткий; немедленный fallback UI — Signal / `?nexter-design=signal`.
+- **Deployment:** `feb5231c-36f8-437f-a55c-d0e1b36647b3` — `SUCCESS`, created
+  `2026-12-31T00:48:12.890Z`, commit `8ad22309831d49b8cc322fea109d29e83a756a0a`, imageDigest
+  `sha256:594cd6a0798955c1f48cc9e34441bf1fbfa6e721ef261fb0b9a031e7e51f619f`; preDeploy
+  `Migrations applied` `2026-12-31T00:49:42.021Z`; app start `00:50:04Z`; `/ready` 200.
+- **Миграция `0068` (production, read-only SQL):** drizzle migrations = 69; public tables = 88;
+  `file_folders` существует; `files` содержит `deleted_at/favorite/folder_id`; `files_count=3`;
+  индекс `CREATE UNIQUE INDEX file_folders_unique_name ON public.file_folders USING btree
+(user_id, parent_id, lower(name)) NULLS NOT DISTINCT`; гранты `nexter_app` на `file_folders` →
+  DELETE/INSERT/SELECT/UPDATE и `files` → DELETE/INSERT/SELECT/UPDATE.
+- **Ассеты (prod == локальная сборка HEAD, byte-equal, 200 immutable):** main JS
+  `/assets/index-Cp_iI7zZ.js` 2 044 338 Б SHA-256 `f2a7018719c19c90cb6e7a3232db51b42beb918299a6739c64ecd5c4189d8f9b`;
+  main CSS `/assets/index-CRUF1Z6Y.css` 529 254 Б SHA-256 `aed44ab4f595ac839ff54e9076c4c84e66f9f898d491973252fd0c82fcd895a9`;
+  lazy Signal Lab JS `/assets/index-DExjgb8B.js` 191 135 Б SHA-256 `24ed9b2fe0e574d0c651076d8ad424844ab80b9ecf4a595a1762cc9301633f38`;
+  lazy Signal Lab CSS `/assets/index-AXuTf1p7.css` 500 884 Б SHA-256 `0b27b213517cd525751a78f1e9399f1ee646f840f718b85e22b89f2f4f052e89`;
+  `/login` body 575 Б SHA-256 `a7d00b3cd5d81dc3177f194576eb222cd018337cd285e4dd7e966ad032194936`
+  byte-equal; `/theme.js` 4 889 Б SHA-256 `d96bf5d7e5bcdf99169ca3ef859d1703b530ffb015c17e7450ac5ed364e3b2fc`;
+  `/ui-config.js` 41 Б `__NEXTER_HEALTH_ENABLED__ = true`.
+- **Production smoke:** `/health` 200, `/ready` 200 `database: ok`, `/health` html → 302
+  `/health/nutrition`; маркеры Files V2 в бандле: `files-v2`, `sl-files`, `file-folders`,
+  `/api/v1/file-folders`, `FILES_QUOTA_EXCEEDED`, `Новая папка`; Playwright
+  `/login?nexter-design=signal-lab` 200 `data-design=signal-lab`, lazy CSS/JS loaded,
+  `/login?nexter-design=signal` 200 `signal`, invalid → `signal`, 0 page errors/failed requests
+  (2 favicon 404 игнорируются); deep links `/files`, `/settings`, `/settings/audit`,
+  `/settings/data-quality`, `/settings/system-status`, `/settings/files` → 200 SPA; неавторизованные
+  `/api/v1/files`, `/api/v1/files/stats`, `/api/v1/file-folders`, `/api/v1/settings`,
+  `/api/v1/dashboard/summary`, `/api/v1/health/status`, `/api/v1/files/:id/content?disposition=inline`
+  → 401 `AUTH_REQUIRED`; секретов/утечек нет.
+- **Не проверялось на production:** авторизованный UI Files V2 и inline-заголовки под авторизацией
+  без кредов (QA локально 5/5 Playwright, API e2e 15 + migration 19). Pre-existing шум: favicon 404,
+  RPC BSC/Ethereum, DexScreener.
 
 ## Риски и митигации
 

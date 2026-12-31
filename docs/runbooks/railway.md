@@ -25,7 +25,7 @@ verifyWith:
 - Variables: `NODE_ENV=production`, `DATABASE_URL` (роль `nexter_app`), `MIGRATION_DATABASE_URL` (owner/DDL),
   `APP_URL=https://<domain>`, `SETUP_TOKEN`, `AUTH_ENCRYPTION_KEY` (32 байта base64 или 64 hex),
   `ENABLE_DOCS=false`, `TRUST_PROXY` (для Railway — `1` или точный CIDR; `true` в production запрещён),
-  опционально `SENTRY_DSN`; feature flags/env по `docs/reference/OPERATIONS.md` (`HEALTH_ENABLED`, `FILES_QUOTA_BYTES` — int 1 MiB–10 GiB, default 512 MiB, T-041 `in_review`; swap/reconciler и т.д.).
+  опционально `SENTRY_DSN`; feature flags/env по `docs/reference/OPERATIONS.md` (`HEALTH_ENABLED`, `FILES_QUOTA_BYTES` — int 1 MiB–10 GiB, default 512 MiB, T-041 production; swap/reconciler и т.д.).
 - `WEB_DIST_PATH` уже задан в Dockerfile — не переопределять вручную.
 - Watch patterns (railway.json): `apps/api/**`, `apps/web/**`, `packages/**`, `Dockerfile`, lock/workspace-файлы,
   `railway.json`. Frontend-only изменения требуют пересборки образа API (шаблоны отслеживают `apps/web/**`).
@@ -46,9 +46,11 @@ verifyWith:
    - deep links (`/login`, `/dashboard`, `/trading`, `/trading/tokens`, `/trading/orders`, `/trading/journal`, `/trading/statistics`, `/trading/robots`, `/trading/sandbox`, `/import`, `/finance`, `/tasks`, `/notes`, `/secrets`, `/files`, `/settings/interface`, `/health/nutrition`) → 200 SPA (старые `/workspace*` отдают SPA-оболочку, но клиентский `RouteNotFound` → 404);
    - неавторизованные `/api/v1/settings`, `/api/v1/dashboard/summary` (и др. приватные) → 401;
    - при миграциях — подтвердить число применённых миграций/новые объекты и гранты `nexter_app`;
-     для T-041: `/api/v1/files`/`/api/v1/file-folders`/`/api/v1/files/stats` (401 без cookie), `file_folders`,
-     `files.folder_id/favorite/deleted_at`, `file_folders_unique_name` с `NULLS NOT DISTINCT`, гранты `file_folders`;
-     Signal `/files` (старый UI), Signal Lab `/files` (новый UI), inline PDF-заголовки, 415 на html/svg, upload/download.
+     для T-041 (production `8ad2230`/`feb5231c`, 2026-12-31): `/api/v1/files`/`/api/v1/file-folders`/`/api/v1/files/stats`
+     (401 без cookie), `file_folders`, `files.folder_id/favorite/deleted_at`, `file_folders_unique_name` с `NULLS NOT DISTINCT`,
+     гранты `nexter_app` на `file_folders` и `files` (DELETE/INSERT/SELECT/UPDATE), 69 миграций/88 таблиц; Signal `/files`
+     (старый UI), Signal Lab `/files` (новый UI), inline PDF-заголовки, 415 на html/svg, upload/download — авторизованная
+     часть на production не проверялась без кредов (QA локально 5/5 Playwright, API e2e 15 + migration 19).
 6. Записать deployment id, commit, bundle/хэши, backup evidence, проверки и rollback target в `docs/journal/2026-12.md` и `docs/state/CURRENT.md`.
 
 ## Encrypted pre-deploy backup (production)
@@ -82,10 +84,11 @@ verifyWith:
   что роль не superuser/createdb/createrole.
 - Перед миграцией: encrypted backup → restore-проверка → миграция → `/ready`, схема, гранты → запись в журнал/state.
 - Аддитивные миграции `0066_owner_ui_finance` (`trade_groups.hidden_at`, `finance_accounts.include_in_capital`),
-  `0067_health_section` (5 health-таблиц + 5 колонок `habits`) и `0068_files_v2` (T-041 `in_review`: `file_folders`,
+  `0067_health_section` (5 health-таблиц + 5 колонок `habits`) и `0068_files_v2` (T-041 production `8ad2230`: `file_folders`,
   `files.folder_id/favorite/deleted_at`, гранты `nexter_app`, `NULLS NOT DISTINCT`) не переписывают существующие данные;
-  откат кода не требует удаления новых объектов. Для `0068` — окно низкой нагрузки (`CREATE INDEX`/FK берут кратковременные
-  блокировки), проверка `NULLS NOT DISTINCT` и грантов после применения. Destructive-изменения — только с отдельным ADR,
+  откат кода не требует удаления новых объектов. `0068` применена в production 2026-12-31 pre-deploy (`Migrations applied`
+  `00:49:42.021Z`; окно низкой нагрузки — `CREATE INDEX`/FK берут кратковременные блокировки), проверка `NULLS NOT DISTINCT`,
+  колонок и грантов `nexter_app` выполнена read-only SQL (69 миграций/88 таблиц). Destructive-изменения — только с отдельным ADR,
   бэкапом и одобрением владельца.
 
 ## Backups
@@ -102,8 +105,10 @@ verifyWith:
 - Аварийные рычаги: `SWAP_KILL_SWITCH=true`, `SWAP_EXECUTION_ENABLED=false`, `SWAP_ETHEREUM_EXECUTION_ENABLED=false`;
   дождаться завершения/учёта активных ордеров.
 - UI: Signal-темы code-only (rollback = предыдущий deployment); для Health — `HEALTH_ENABLED=false`; для T-041
-  немедленный fallback UI — `?nexter-design=signal` (Signal Lab → старый Files), схема `0068` остаётся «спящей».
-  Оговорка T-041: старый код показывает файлы корзины как активные, его `DELETE` — жёсткий; destructive drop не делать.
+  немедленный fallback UI — Signal / `?nexter-design=signal` (Signal Lab → старый Files), схема `0068` остаётся «спящей».
+  Откат T-041 — redeploy образа T-040 / deployment `c391cc8d-86a7-4e0f-acf4-7fd1ab30f49e` (`9a732ba`,
+  `sha256:c3aa3157…`, Railway `REMOVED`) или `git revert 8ad2230`. Оговорка T-041: старый код показывает файлы корзины
+  как активные, его `DELETE` — жёсткий; destructive drop не делать.
 - Полный откат образа: redeploy предыдущего Railway deployment id (зафиксирован в `docs/state/CURRENT.md`/журнале).
 - БД: при аддитивной миграции — forward fix/оставить новые объекты; restore/PITR — только при destructive-инциденте
   (`docs/runbooks/restore.md`). После отката: `/ready`, вход/2FA, ключевые страницы; сохранить логи и SHA неудачного деплоя.
