@@ -458,7 +458,9 @@ test('Signal Lab Settings V3: data export and access actions', async ({ page }) 
   await page.getByLabel('Новый код блокировки').fill('123456');
   await page.getByLabel('Повторите код блокировки').fill('123456');
   await page.getByRole('button', { name: 'Сохранить и заблокировать' }).click();
-  await expect(page.getByText('Приложение заблокировано')).toBeVisible();
+  await expect(page.locator('.sl-auth--lock')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'С возвращением' })).toBeVisible();
+  await expect(page.getByText('Nexter · заблокировано')).toBeVisible();
   await page.getByLabel('Код блокировки').fill('123456');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Удалить код' })).toBeVisible();

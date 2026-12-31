@@ -1,10 +1,5 @@
 import { cn } from '@/lib/utils';
-import {
-  useEffect,
-  useRef,
-  type ClipboardEvent,
-  type KeyboardEvent,
-} from 'react';
+import { useEffect, useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
 import {
   FEATHER_CODE_LENGTH,
   applyCodeCellInput,
@@ -56,22 +51,34 @@ export function FeatherCodeInput({
 
   function handleChange(index: number, raw: string) {
     if (disabled) return;
-    const nextCells = applyCodeCellInput(cells, index, raw);
+    const position = Math.min(index, value.length);
+    const nextCells = applyCodeCellInput(cells, position, raw);
     onChange(codeFromCells(nextCells));
-    if (normalizeCodeDigits(raw).length > 0 && index < FEATHER_CODE_LENGTH - 1) {
-      focusCell(index + 1);
+    if (normalizeCodeDigits(raw).length > 0 && position < FEATHER_CODE_LENGTH - 1) {
+      focusCell(position + 1);
     }
   }
 
   function handleKeyDown(index: number, event: KeyboardEvent<HTMLInputElement>) {
+    if (/^\d$/.test(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      if (index >= value.length) return;
+      event.preventDefault();
+      if (disabled) return;
+      const position = Math.min(index, value.length);
+      onChange(codeFromCells(applyCodeCellInput(cells, position, event.key)));
+      if (position < FEATHER_CODE_LENGTH - 1) focusCell(position + 1);
+      return;
+    }
     if (event.key === 'Backspace') {
       event.preventDefault();
       if (disabled) return;
-      if (cells[index]) {
-        onChange(codeFromCells(applyCodeCellInput(cells, index, '')));
-      } else if (index > 0) {
-        onChange(codeFromCells(applyCodeCellInput(cells, index - 1, '')));
-        focusCell(index - 1);
+      const position = Math.min(index, value.length);
+      if (position < value.length) {
+        onChange(codeFromCells(applyCodeCellInput(cells, position, '')));
+        focusCell(position);
+      } else if (position > 0) {
+        onChange(codeFromCells(applyCodeCellInput(cells, position - 1, '')));
+        focusCell(position - 1);
       }
       return;
     }
@@ -96,9 +103,7 @@ export function FeatherCodeInput({
   }
 
   return (
-    <fieldset
-      className={cn('sl-auth-code', invalid && 'is-invalid', success && 'is-success')}
-    >
+    <fieldset className={cn('sl-auth-code', invalid && 'is-invalid', success && 'is-success')}>
       <legend className="sr-only">{legend}</legend>
       {cells.map((cell, index) => (
         <input
@@ -120,11 +125,7 @@ export function FeatherCodeInput({
           onChange={(event) => handleChange(index, event.target.value)}
           onKeyDown={(event) => handleKeyDown(index, event)}
           onPaste={handlePaste}
-          onFocus={(event) => {
-            if (disabled) return;
-            if (index > value.length) focusCell(value.length);
-            else event.currentTarget.select();
-          }}
+          onFocus={(event) => event.currentTarget.select()}
           onClick={(event) => event.currentTarget.select()}
         />
       ))}

@@ -83,16 +83,11 @@ export function SignalLabSetupScreen() {
           Коды сохранены? После продолжения они больше не будут показаны.
         </p>
         <div className="sl-auth-actions">
-          <FeatherSubmitButton
-            type="button"
-            onClick={() => void navigate({ to: '/setup-2fa' })}
-          >
+          <FeatherSubmitButton type="button" onClick={() => void navigate({ to: '/setup-2fa' })}>
             Я сохранил коды — продолжить
           </FeatherSubmitButton>
         </div>
-        <p className="sl-auth-hint">
-          Дальше подключите двухфакторную аутентификацию по QR-коду.
-        </p>
+        <p className="sl-auth-hint">Дальше подключите двухфакторную аутентификацию по QR-коду.</p>
       </>
     );
   }
@@ -183,8 +178,8 @@ export function SignalLabSetupScreen() {
         </Link>
       </div>
       <p className="sl-auth-hint">
-        После создания владельца вы получите коды восстановления и подключите 2FA. Пароль — не короче
-        12 символов.
+        После создания владельца вы получите коды восстановления и подключите 2FA. Пароль — не
+        короче 12 символов.
       </p>
     </>
   );

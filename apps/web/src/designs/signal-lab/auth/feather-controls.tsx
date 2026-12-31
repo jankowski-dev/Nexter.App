@@ -111,7 +111,11 @@ export function FeatherSubmitButton({
   const showDone = done;
   const showLoading = !showDone && loading;
   const busy = showDone || showLoading;
-  const label = showDone ? (doneLabel ?? children) : showLoading ? (loadingLabel ?? children) : children;
+  const label = showDone
+    ? (doneLabel ?? children)
+    : showLoading
+      ? (loadingLabel ?? children)
+      : children;
 
   return (
     <button
@@ -181,12 +185,7 @@ export function FeatherConfirm({
         >
           {cancelLabel}
         </button>
-        <button
-          type="button"
-          className="sl-auth-btn-solid"
-          disabled={busy}
-          onClick={onConfirm}
-        >
+        <button type="button" className="sl-auth-btn-solid" disabled={busy} onClick={onConfirm}>
           {confirmLabel}
         </button>
       </div>

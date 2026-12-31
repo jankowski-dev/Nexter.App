@@ -56,7 +56,6 @@ export function FeatherLockUnlock() {
     inputRef.current?.focus();
     // Intentionally not re-running on confirmOpen: closing the confirm restores
     // focus to the reset link, not to the PIN input.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [busy, cooldownSeconds, success]);
 
   async function submit(raw: string = pin) {
@@ -193,15 +192,22 @@ export function FeatherLockUnlock() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [busy, cooldownSeconds, confirmOpen, confirmBusy, pin, error, failedAttempts, reduced, success]);
+  }, [
+    busy,
+    cooldownSeconds,
+    confirmOpen,
+    confirmBusy,
+    pin,
+    error,
+    failedAttempts,
+    reduced,
+    success,
+  ]);
 
   if (success) {
     return (
       <FeatherShell overlay meta="Готово">
-        <FeatherSuccess
-          title="Разблокировано"
-          subtitle="Сейчас откроем рабочее пространство."
-        />
+        <FeatherSuccess title="Разблокировано" subtitle="Сейчас откроем рабочее пространство." />
       </FeatherShell>
     );
   }
@@ -236,11 +242,7 @@ export function FeatherLockUnlock() {
         <p className="sl-auth-status" role="status" aria-live="polite">
           {cooldownSeconds > 0 ? `Подождите ${cooldownSeconds} с` : busy ? 'Проверяем…' : ''}
         </p>
-        <FeatherKeypad
-          disabled={locked}
-          onDigit={handleDigit}
-          onBackspace={handleBackspace}
-        />
+        <FeatherKeypad disabled={locked} onDigit={handleDigit} onBackspace={handleBackspace} />
       </form>
       <div className="sl-auth-links sl-auth-links--single">
         <button

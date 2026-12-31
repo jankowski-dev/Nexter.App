@@ -26,7 +26,10 @@ describe('Feather auth model', () => {
   });
 
   it('validates login fields like the approved prototype', () => {
-    expect(validateLoginFields('', '')).toEqual({ email: 'Введите email', password: 'Введите пароль' });
+    expect(validateLoginFields('', '')).toEqual({
+      email: 'Введите email',
+      password: 'Введите пароль',
+    });
     expect(validateLoginFields('owner@', 'secret')).toEqual({ email: 'Проверьте формат email' });
     expect(validateLoginFields(' owner@nexter.app ', 'secret')).toEqual({});
     expect(validateLoginFields('owner@nexter.app', '')).toEqual({ password: 'Введите пароль' });

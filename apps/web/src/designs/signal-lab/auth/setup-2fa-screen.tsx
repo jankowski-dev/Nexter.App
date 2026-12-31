@@ -97,11 +97,7 @@ export function SignalLabSetup2faScreen() {
           focusKey={focusKey}
         />
         {error ? <FeatherAlert id="sl-setup-2fa-error">{error}</FeatherAlert> : null}
-        <FeatherSubmitButton
-          loading={loading}
-          loadingLabel="Проверяем…"
-          disabled={!qrDataUrl}
-        >
+        <FeatherSubmitButton loading={loading} loadingLabel="Проверяем…" disabled={!qrDataUrl}>
           Включить 2FA
         </FeatherSubmitButton>
       </form>
@@ -110,9 +106,7 @@ export function SignalLabSetup2faScreen() {
           Назад ко входу
         </Link>
         <span className="sl-auth-dot" aria-hidden="true" />
-        <span className="sl-auth-links-note">
-          После включения понадобится код при каждом входе
-        </span>
+        <span className="sl-auth-links-note">После включения понадобится код при каждом входе</span>
       </div>
       <p className="sl-auth-hint">
         Сохраните секрет в надёжном месте. Резервные коды созданы при регистрации владельца.

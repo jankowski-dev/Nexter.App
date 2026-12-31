@@ -30,12 +30,7 @@ export function FeatherPinCapsule({
 
   return (
     <div
-      className={cn(
-        'sl-auth-pin',
-        hasError && 'is-error',
-        busy && 'is-busy',
-        shake && 'is-shake',
-      )}
+      className={cn('sl-auth-pin', hasError && 'is-error', busy && 'is-busy', shake && 'is-shake')}
     >
       <label className="sr-only" htmlFor={inputId}>
         Код блокировки

@@ -25143,6 +25143,10 @@ html[data-design='signal-lab'] .sl-auth-status {
   text-align: center;
 }
 
+html[data-design='signal-lab'] .sl-auth-status:empty {
+  display: none;
+}
+
 @keyframes sl-auth-shake {
   10%,
   90% {
@@ -25225,4 +25229,87 @@ html[data-design='signal-lab'][data-motion='reduce'] .sl-auth *::after {
 html[data-design='signal-lab'][data-motion='reduce'] .sl-auth .sl-auth-submit.is-loading::before {
   border-right-color: currentColor;
   opacity: 0.6;
+}
+
+/* Override the global Signal Lab form-control !important resets for Feather inputs. */
+html[data-design='signal-lab'] .sl-auth-input,
+html[data-design='signal-lab'] .sl-auth-input:hover {
+  border: 1px solid transparent !important;
+  background-color: var(--sl-auth-fill) !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+html[data-design='signal-lab'] .sl-auth-field.is-invalid .sl-auth-input,
+html[data-design='signal-lab'] .sl-auth-field.is-invalid .sl-auth-input:hover {
+  border: 1px solid var(--sl-auth-error) !important;
+  background-color: #ffffff !important;
+  box-shadow: var(--sl-auth-soft-error) !important;
+}
+
+html[data-design='signal-lab'] .sl-auth-input:focus,
+html[data-design='signal-lab'] .sl-auth-input:focus-visible {
+  border: 1px solid transparent !important;
+  background-color: #ffffff !important;
+  box-shadow: var(--sl-auth-ring) !important;
+  outline: none !important;
+}
+
+html[data-design='signal-lab'] .sl-auth-field.is-invalid .sl-auth-input:focus,
+html[data-design='signal-lab'] .sl-auth-field.is-invalid .sl-auth-input:focus-visible {
+  border: 1px solid var(--sl-auth-error) !important;
+  background-color: #ffffff !important;
+  box-shadow: var(--sl-auth-ring-error) !important;
+  outline: none !important;
+}
+
+html[data-design='signal-lab'] .sl-auth-cell,
+html[data-design='signal-lab'] .sl-auth-cell:hover {
+  border: 1px solid transparent !important;
+  background-color: var(--sl-auth-fill) !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+html[data-design='signal-lab'] .sl-auth-cell:focus,
+html[data-design='signal-lab'] .sl-auth-cell:focus-visible {
+  border: 1px solid transparent !important;
+  background-color: #ffffff !important;
+  box-shadow: var(--sl-auth-ring-sm) !important;
+  outline: none !important;
+}
+
+html[data-design='signal-lab'] .sl-auth-code.is-invalid .sl-auth-cell,
+html[data-design='signal-lab'] .sl-auth-code.is-invalid .sl-auth-cell:hover {
+  border: 1px solid var(--sl-auth-error) !important;
+  background-color: #ffffff !important;
+  box-shadow: var(--sl-auth-soft-error) !important;
+}
+
+html[data-design='signal-lab'] .sl-auth-code.is-invalid .sl-auth-cell:focus,
+html[data-design='signal-lab'] .sl-auth-code.is-invalid .sl-auth-cell:focus-visible {
+  border: 1px solid var(--sl-auth-error) !important;
+  background-color: #ffffff !important;
+  box-shadow: var(--sl-auth-ring-error-sm) !important;
+  outline: none !important;
+}
+
+html[data-design='signal-lab'] .sl-auth-code.is-success .sl-auth-cell,
+html[data-design='signal-lab'] .sl-auth-code.is-success .sl-auth-cell:hover,
+html[data-design='signal-lab'] .sl-auth-code.is-success .sl-auth-cell:focus,
+html[data-design='signal-lab'] .sl-auth-code.is-success .sl-auth-cell:focus-visible {
+  border: 1px solid var(--sl-auth-ok) !important;
+  background-color: #ffffff !important;
+  box-shadow: var(--sl-auth-soft-ok) !important;
+  outline: none !important;
+}
+
+html[data-design='signal-lab'] .sl-auth-pin-native,
+html[data-design='signal-lab'] .sl-auth-pin-native:hover,
+html[data-design='signal-lab'] .sl-auth-pin-native:focus,
+html[data-design='signal-lab'] .sl-auth-pin-native:focus-visible {
+  border: 0 !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
 }

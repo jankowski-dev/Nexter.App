@@ -57,7 +57,12 @@ describe('Feather primitives', () => {
     expect(html).toContain('is-invalid');
 
     const filled = renderToStaticMarkup(
-      <FeatherField id="sl-login-email" label="Email" value="owner@example.com" onChange={() => undefined} />,
+      <FeatherField
+        id="sl-login-email"
+        label="Email"
+        value="owner@example.com"
+        onChange={() => undefined}
+      />,
     );
     expect(filled).toContain('has-value');
     expect(filled).toContain('aria-invalid="false"');
@@ -66,7 +71,13 @@ describe('Feather primitives', () => {
 
   it('keeps a field invalid without an error paragraph when the error text is empty', () => {
     const html = renderToStaticMarkup(
-      <FeatherField id="sl-login-email" label="Email" value="x" onChange={() => undefined} error="" />,
+      <FeatherField
+        id="sl-login-email"
+        label="Email"
+        value="x"
+        onChange={() => undefined}
+        error=""
+      />,
     );
     expect(html).toContain('is-invalid');
     expect(html).toContain('aria-invalid="true"');
