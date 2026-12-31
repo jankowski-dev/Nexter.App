@@ -87,7 +87,8 @@ npx pnpm@10.20.0 design:check
    **App-lock (ADR 0119):** оверлей локального PIN подключается опциональным слотом
    `DesignModule.AppLock?: ComponentType<DesignAppLockProps>` (`view: 'unlock' | 'setup'`); действия/состояние —
    `useAppLock()` из `lib/app-lock-state.tsx`. Если слот не задан, `AppLockHost` в `app/root-layout.tsx` рендерит
-   `LegacyAppLock` (прежний Signal `.auth-page--lock`). Пример — `designs/signal-lab/auth/app-lock*.tsx` (T-042).
+   `LegacyAppLock` (прежний Signal `.auth-page--lock`). Пример — `designs/signal-lab/auth/app-lock*.tsx` (T-042,
+   production `c43381c`/`b2d57cbf`; слот `DesignModule.AppLock` используется Signal Lab, ADR 0119 `accepted`).
 4. **Быстрый цикл.** В dev открой `/_design` (галерея примитивов + переключатель дизайнов) и
    `Настройки → Интерфейс → Дизайн`. Переключение мгновенное, без перезагрузки; проверь
    `?nexter-design=signal` как аварийный возврат.

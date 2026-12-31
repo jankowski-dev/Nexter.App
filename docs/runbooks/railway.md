@@ -46,11 +46,17 @@ verifyWith:
    - deep links (`/login`, `/dashboard`, `/trading`, `/trading/tokens`, `/trading/orders`, `/trading/journal`, `/trading/statistics`, `/trading/robots`, `/trading/sandbox`, `/import`, `/finance`, `/tasks`, `/notes`, `/secrets`, `/files`, `/settings/interface`, `/health/nutrition`) → 200 SPA (старые `/workspace*` отдают SPA-оболочку, но клиентский `RouteNotFound` → 404);
    - неавторизованные `/api/v1/settings`, `/api/v1/dashboard/summary` (и др. приватные) → 401;
    - при миграциях — подтвердить число применённых миграций/новые объекты и гранты `nexter_app`;
-     для T-041 (production `8ad2230`/`feb5231c`, 2026-12-31): `/api/v1/files`/`/api/v1/file-folders`/`/api/v1/files/stats`
-     (401 без cookie), `file_folders`, `files.folder_id/favorite/deleted_at`, `file_folders_unique_name` с `NULLS NOT DISTINCT`,
-     гранты `nexter_app` на `file_folders` и `files` (DELETE/INSERT/SELECT/UPDATE), 69 миграций/88 таблиц; Signal `/files`
-     (старый UI), Signal Lab `/files` (новый UI), inline PDF-заголовки, 415 на html/svg, upload/download — авторизованная
-     часть на production не проверялась без кредов (QA локально 5/5 Playwright, API e2e 15 + migration 19).
+     для T-042 (production `c43381c`/`b2d57cbf`, 2026-12-31): `/login?nexter-design=signal-lab` → 200
+     `data-design=signal-lab`, `.sl-auth` (`.fa-auth` нет), lazy signal-lab CSS/JS 200, маркеры `sl-auth`/`sl-auth--lock`/
+     `sl-auth-logo`/`Шаг 1 из 2`/`Вход в Nexter`/`С возвращением`; `/login?nexter-design=signal` → `.fa-auth=1`/`.sl-auth=0`,
+     lazy не грузятся; invalid → signal; deep links `/login`, `/2fa`, `/setup`, `/setup-2fa`, `/recovery`, `/reset-password`,
+     `/files`, `/settings/*` → 200 SPA; неавторизованные `/api/v1/settings`, `/api/v1/files`, `/files/stats`,
+     `/file-folders`, `/dashboard/summary`, `/health/status`, `/auth/me` → 401 `AUTH_REQUIRED`; ассеты byte-equal
+     (`index-DSnyO0ay.js`/`index-CRUF1Z6Y.css`/lazy `index-BOm69giY.js`/`index-CI5HK2Z9.css`), `/login` body 575 Б;
+     схема 69/88 без изменений (T-042 frontend-only); авторизованный production auth-flow (вход/2FA/recovery/app-lock)
+     не проверялся без кредов (QA локально 16/16, web 113/564, e2e 38/68). T-041 (`8ad2230`/`feb5231c` + `9548afe3…`/`c192475`)
+     — предыдущий релиз/rollback-цель, Railway `REMOVED`; `/api/v1/files`/`/api/v1/file-folders`/`/api/v1/files/stats` →
+     401, `file_folders`, `files` v2 cols, `file_folders_unique_name`, гранты `nexter_app` — подтверждены ранее.
 6. Записать deployment id, commit, bundle/хэши, backup evidence, проверки и rollback target в `docs/journal/2026-12.md` и `docs/state/CURRENT.md`.
 
 ## Encrypted pre-deploy backup (production)
@@ -104,11 +110,13 @@ verifyWith:
 
 - Аварийные рычаги: `SWAP_KILL_SWITCH=true`, `SWAP_EXECUTION_ENABLED=false`, `SWAP_ETHEREUM_EXECUTION_ENABLED=false`;
   дождаться завершения/учёта активных ордеров.
-- UI: Signal-темы code-only (rollback = предыдущий deployment); для Health — `HEALTH_ENABLED=false`; для T-041
-  немедленный fallback UI — Signal / `?nexter-design=signal` (Signal Lab → старый Files), схема `0068` остаётся «спящей».
-  Откат T-041 — redeploy образа T-040 / deployment `c391cc8d-86a7-4e0f-acf4-7fd1ab30f49e` (`9a732ba`,
-  `sha256:c3aa3157…`, Railway `REMOVED`) или `git revert 8ad2230`. Оговорка T-041: старый код показывает файлы корзины
-  как активные, его `DELETE` — жёсткий; destructive drop не делать.
+- UI: Signal-темы code-only (rollback = предыдущий deployment); для Health — `HEALTH_ENABLED=false`; для T-042
+  немедленный fallback UI — Signal / `?nexter-design=signal` (Signal не тронут), схема 69/88 без изменений. Откат
+  T-042 — redeploy образа T-041 / deployment `9548afe3-7f97-49ab-abc9-a59d6617991c` (`c192475`, `sha256:3bdf3f5f…`,
+  Railway `REMOVED`) или `feb5231c-36f8-437f-a55c-d0e1b36647b3` (`8ad2230`, `sha256:594cd6a0…`, `REMOVED`), либо
+  `git revert` коммитов T-042. Для T-041 (если откатывать с T-042 на T-040) — redeploy образа T-040 / deployment
+  `c391cc8d-86a7-4e0f-acf4-7fd1ab30f49e` (`9a732ba`, `sha256:c3aa3157…`, Railway `REMOVED`) или `git revert 8ad2230`;
+  оговорка T-041: старый код показывает файлы корзины как активные, его `DELETE` — жёсткий; destructive drop не делать.
 - Полный откат образа: redeploy предыдущего Railway deployment id (зафиксирован в `docs/state/CURRENT.md`/журнале).
 - БД: при аддитивной миграции — forward fix/оставить новые объекты; restore/PITR — только при destructive-инциденте
   (`docs/runbooks/restore.md`). После отката: `/ready`, вход/2FA, ключевые страницы; сохранить логи и SHA неудачного деплоя.

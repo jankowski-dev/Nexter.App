@@ -9,10 +9,10 @@
   (accent/density/ticker/motion), т.к. ядро делает это только для `signal`. С T-040 экспортирует
   `screens`: 10 канонических `settings.*` → `SignalLabSettingsScreen` (одна функция компонента, чтобы
   черновики переживали смену раздела) и 5 legacy-редактируемых id (`settings.market/tokens/bots/viber/export`)
-  → `SignalLabSettingsLegacyRedirect` (канонический путь + `?group=`). С T-041 (production
-  `8ad2230`/`feb5231c`, 2026-12-31) экспортирует `screens.files = SignalLabFilesScreen`
-  (Files V2 «Командная полка»). С T-042 (`in_review` в ветке `feat/T-042-auth-feather`, не production)
-  экспортирует `screens` для 6 `auth.*` id (Auth V2 · Feather) и `AppLock: SignalLabAppLock` (ADR 0119).
+  → `SignalLabSettingsLegacyRedirect` (канонический путь + `?group=`). С T-041 экспортирует
+  `screens.files = SignalLabFilesScreen` (Files V2 «Командная полка»). С T-042 (production
+  `c43381c`/`b2d57cbf`, 2026-12-31) экспортирует `screens` для 6 `auth.*` id (Auth V2 · Feather)
+  и `AppLock: SignalLabAppLock` (ADR 0119, `accepted`/implemented).
 - `shell.tsx`, `auth-layout.tsx` — копии `designs/signal/*`; здесь и в `styles.css` вносим правки
   нового дизайна. В Signal Lab сайдбар — узкий тёмный icon-rail из прототипа Cobalt Ledger
   (логотип Nexter, иконки разделов и выход); панель выбранного актива не переносилась.
@@ -22,7 +22,7 @@
   `signal-lab local overrides / experiments` внизу файла или в других файлах пакета; селекторы
   обязаны начинаться с `html[data-design='signal-lab']`. Signal-файлы не редактировать.
 
-## Settings V3 (T-040, production; сейчас в T-041 `8ad2230`/`feb5231c`)
+## Settings V3 (T-040, production; сейчас в T-042 `c43381c`/`b2d57cbf`)
 
 - `settings/*` — Settings V3 «Слои» + Concept B header: `settings-model.ts` + `settings-model-fields.ts`
   (10 разделов/25 групп, поля, legacy-редиректы), `settings-payloads.ts`, `settings-drafts.ts`
@@ -47,10 +47,10 @@
   в `designs/signal-lab/settings/**`, `components/ui/{select-menu,time-picker}.test.tsx`; production smoke
   T-040 подтвердил lazy CSS/JS V3 и 23 deep links (детали — `docs/state/CURRENT.md` §2).
 
-## Files V2 — «Командная полка» (T-041, production `8ad2230`/`feb5231c` с 2026-12-31)
+## Files V2 — «Командная полка» (T-041, production с 2026-12-31; сейчас в T-042 `c43381c`/`b2d57cbf`)
 
 - Реализация только в Signal Lab (ветка `feat/T-041-files-workspace` → fast-forward `main` `9a732ba → 8ad2230`;
-  HEAD = `origin/main` = `8ad22309831d49b8cc322fea109d29e83a756a0a`): `index.tsx`
+  production T-041, сейчас T-042 `c43381c`/`b2d57cbf`): `index.tsx`
   `screens.files = SignalLabFilesScreen`; код `files/*`:
   - `files-model.ts` — 8 вкладок, сортировки, дерево/пути/subtree, формат байт/плюрализация;
   - `files-icons.tsx` — `GlassFolderIcon` (`vb-glass-ref-v3`), `FlatFileIcon` (10 типов
@@ -79,10 +79,13 @@
   `files.spec.ts` без изменений); web unit 110/546; QA PASS (`docs/state/handoffs/2026-12-31-T-041-review.md`).
 - Production deploy T-041: deployment `feb5231c-36f8-437f-a55c-d0e1b36647b3` (`SUCCESS`, commit
   `8ad2230`), миграция `0068_files_v2` применена — 69 миграций / 88 таблиц (read-only SQL),
-  backup/restore-check/rollback/smoke PASS; ассеты `index-Cp_iI7zZ.js`/`index-CRUF1Z6Y.css` + lazy
-  `index-DExjgb8B.js`/`index-AXuTf1p7.css` byte-equal локальной сборке HEAD; production smoke
-  подтвердил `data-design=signal-lab` и lazy CSS/JS, авторизованный UI Files V2 на production не
-  проверялся без кредов (QA локально 5/5 Playwright, API e2e 15 + migration 19).
+  backup/restore-check/rollback/smoke PASS; T-041 сейчас rollback-цель T-042 (`feb5231c…`/`8ad2230`
+  и `9548afe3…`/`c192475`, Railway `REMOVED`). Текущий production T-042: deployment
+  `b2d57cbf-035e-4734-97a6-c74e0217236c` (`SUCCESS`, commit `c43381c`), схема 69/88 без изменений;
+  ассеты `index-DSnyO0ay.js`/`index-CRUF1Z6Y.css` + lazy `index-BOm69giY.js`/`index-CI5HK2Z9.css`
+  byte-equal локальной сборке HEAD; production smoke подтвердил `data-design=signal-lab`, lazy CSS/JS и
+  Auth V2-маркеры; авторизованный UI Files V2/Auth V2 на production не проверялся без кредов (QA
+  локально 5/5 Playwright, API e2e 15 + migration 19).
 - Откат UI: переключиться на Signal / `?nexter-design=signal` или убрать `screens.files` из
   `index.tsx` (и при желании удалить `files/` + CSS-секцию). Backend/миграция `0068` additive:
   старый образ её игнорирует, но старый список не фильтрует `deleted_at` (файлы корзины видны как
@@ -90,11 +93,13 @@
   (`c391cc8d-86a7-4e0f-acf4-7fd1ab30f49e`/`9a732ba`, `sha256:c3aa3157…`, Railway `REMOVED`) /
   `git revert 8ad2230`; destructive drop не делать; детали — `docs/state/handoffs/2026-12-31-T-041.md`.
 
-## Auth V2 · Feather (T-042, `in_review` в ветке `feat/T-042-auth-feather`, НЕ production)
+## Auth V2 · Feather (T-042, production `c43381c`/`b2d57cbf` с 2026-12-31)
 
-- **Статус:** `in_review`, `deployed: null` — реализация Tasks 0–7 (`dc623a8..139cc88`, 8 коммитов), QA PASS
-  (круг 2 на `139cc88`, 0 Critical/High; 1 Low-флейк существующего ассерта — отдельный тест-коммит); production
-  остаётся на T-041 (`8ad2230`/`feb5231c`). Детали — `docs/state/handoffs/2026-12-31-T-042.md`, QA —
+- **Статус:** `deployed`/`done` — production deployment `b2d57cbf-035e-4734-97a6-c74e0217236c` (`SUCCESS`,
+  created `2026-12-31T04:21:16.243Z`, commit `c43381c`, imageDigest
+  `sha256:f40795fe230023fddaf99d8e2abb5d4634aee116d2c3c1db2d08669343595821`); QA PASS (круг 2 на `139cc88`,
+  0 Critical/High; Low-флейк `auth-v2-fallback` login-focus стабилизирован `d8cdf7d`); миграций/API/БД нет
+  (69 миграций / 88 таблиц без изменений). Детали — `docs/state/handoffs/2026-12-31-T-042.md` (DONE), QA —
   `docs/state/handoffs/2026-12-31-T-042-review.md`, spec — `docs/work/specs/2026-12-31-auth-v2-feather-design.md`.
 - **Экраны:** `index.tsx` — `screens` для `auth.login`, `auth.2fa`, `auth.setup`, `auth.setup-2fa`, `auth.recovery`,
   `auth.reset-password` + `AppLock: SignalLabAppLock`; `auth-layout.tsx` — Feather-оболочка `FeatherShell` (белый
@@ -108,11 +113,11 @@
   `login-screen.tsx`, `two-factor-screen.tsx`, `setup-screen.tsx`, `setup-2fa-screen.tsx`, `recovery-screen.tsx`,
   `reset-password-screen.tsx`, `app-lock.tsx` (`SignalLabAppLock({ view })`), `app-lock-unlock.tsx`,
   `app-lock-setup.tsx`; unit/SSR — `feather-model.test.ts`, `feather-ui.test.tsx`.
-- **App-lock (ADR 0119, additive):** контракт `DesignModule.AppLock?: ComponentType<DesignAppLockProps>` (`view:
-'unlock' | 'setup'`); ядро — `lib/app-lock-state.tsx` (состояние/действия; `LockProvider` больше не рендерит
-  оверлей), `lib/app-lock.tsx` (`LegacyAppLock` — прежний Signal DOM/классы/лейблы), `app/root-layout.tsx`
-  (`AppLockHost`: `design.module.AppLock` или `LegacyAppLock`). Signal-пакет `AppLock` не задаёт → legacy-оверлей
-  `.auth-page--lock` без изменений.
+- **App-lock (ADR 0119, additive, `accepted`/implemented в production):** контракт
+  `DesignModule.AppLock?: ComponentType<DesignAppLockProps>` (`view: 'unlock' | 'setup'`); ядро —
+  `lib/app-lock-state.tsx` (состояние/действия; `LockProvider` больше не рендерит оверлей), `lib/app-lock.tsx`
+  (`LegacyAppLock` — прежний Signal DOM/классы/лейблы), `app/root-layout.tsx` (`AppLockHost`: `design.module.AppLock`
+  или `LegacyAppLock`). Signal-пакет `AppLock` не задаёт → legacy-оверлей `.auth-page--lock` без изменений.
 - **Данные:** core-адаптер `features/auth/auth-v2-data.ts` (существующие `/api/v1/auth/*` и схемы
   `@nexter/contracts`; `authV2Login/VerifyTwoFactor/VerifyRecoveryCode/ResetPassword/FetchStatus/Setup/
 StartTwoFactorSetup/EnableTwoFactor`, `authV2ErrorCode`, `authV2ErrorReason`, `authV2ErrorMatches`,
@@ -129,17 +134,32 @@ StartTwoFactorSetup/EnableTwoFactor`, `authV2ErrorCode`, `authV2ErrorReason`, `a
   поля/кнопка 62px, 2FA-ячейки 58.3×62, PIN-капсула 272×64, клавиатура 58×58, success-круг 56px; reduced-motion;
   адаптив 1920×1080 / 1440×900 / 390×844.
 - **Signal не изменён:** `designs/signal/**`, `signal*.css`, `public/theme.js`, старые `features/auth/*-page.tsx`,
-  `designs/screens.ts`, `app/router.tsx` — не тронуты; в Signal рендерятся прежние `.fa-auth` и `.auth-page--lock`.
-  Единственное осознанное обновление ожидания — `apps/e2e/tests/settings-v3-fallback.spec.ts` (Feather lock).
+  `designs/screens.ts`, `app/router.tsx` — не тронуты; в Signal рендерятся прежние `.fa-auth` и
+  `.auth-page--lock`. Единственное осознанное обновление ожидания — `apps/e2e/tests/settings-v3-fallback.spec.ts`
+  (Feather lock).
 - **Тесты:** unit/SSR `designs/signal-lab/auth/{feather-model.test.ts,feather-ui.test.tsx}`,
   `features/auth/auth-v2-data.test.ts`; Playwright `auth-v2.spec.ts` (1, DB-backed), `auth-v2-lock.spec.ts` (3,
   DB-backed), `auth-v2-fallback.spec.ts` (6, без БД) + `auth-v2-helpers.ts`; QA PASS (`web 113/564`, `16/16`
   Playwright 4 спеков, регрессия Signal PASS, visual/DOM 1920/1440/390 light/dark/reduced-motion; e2e discovery
   38/68).
+- **Production (2026-12-31):** deployment `b2d57cbf-035e-4734-97a6-c74e0217236c` (`SUCCESS`, created
+  `2026-12-31T04:21:16.243Z`, commit `c43381c`, imageDigest `sha256:f40795…`), `Migrations applied` без новых
+  миграций, app start `04:23:11Z`, `/ready` succeeded; ассеты `index-DSnyO0ay.js` 2 045 009 Б /
+  `index-CRUF1Z6Y.css` 529 254 Б / lazy `index-BOm69giY.js` 220 625 Б / `index-CI5HK2Z9.css` 524 167 Б
+  byte-equal, `/login` body 575 Б byte-equal; smoke: `/health` 200, `/ready` 200, `/health` html → 302
+  `/health/nutrition`; маркеры `sl-auth` (137 JS/334 CSS), `sl-auth--lock`, `sl-auth-logo`, `Шаг 1 из 2`,
+  `Шаг 2 из 2`, `Вход в Nexter`, `Подтвердите вход`, `С возвращением`, `Nexter · заблокировано`, `Забыли код?`,
+  `/api/v1/auth/login`, `/api/v1/auth/2fa`; Playwright 3/3 signal-lab/signal/invalid; deep links `/login`, `/2fa`,
+  `/setup`, `/setup-2fa`, `/recovery`, `/reset-password`, `/files`, `/settings/*` → 200 SPA; неавторизованные API
+  → 401 `AUTH_REQUIRED`; `/ui-config.js`/`/theme.js` no-store. Pre-deploy backup
+  `nexter-2026-12-31T04-15-08-956Z.dump.enc` (restore-check PASS: 88 таблиц/69 миграций, files=3, orphans=0);
+  rollback-цель `9548afe3…`/`c192475` (`sha256:3bdf…`) и `feb5231c…`/`8ad2230` (`sha256:594c…`), оба Railway
+  `REMOVED`.
 - **Откат:** переключиться на Signal / `?nexter-design=signal` (Signal UI не тронут) или убрать auth-override и
-  `AppLock` из `index.tsx` / `git revert` коммитов T-042; миграций/API/БД нет; production-откат — redeploy образа
-  T-041 (`feb5231c…`/`8ad2230`) после свежего encrypted backup. Остаток: Low-флейк `auth-v2-fallback` login-focus
-  (border transition) — отдельный тест-коммит.
+  `AppLock` из `index.tsx` / `git revert` коммитов T-042; миграций/API/БД нет; production-откат — redeploy
+  `9548afe3`/`sha256:3bdf…` или `feb5231c`/`sha256:594c…`; схема остаётся 69/88. Residual: авторизованный
+  production auth-flow (вход/2FA/recovery/app-lock) без кредов не проверялся (покрыт локальным e2e);
+  recovery-ссылки — реальные; legacy-паритет app-lock (cooldown/PIN maxLength).
 
 ## Откат / сравнение
 
@@ -152,6 +172,8 @@ StartTwoFactorSetup/EnableTwoFactor`, `authV2ErrorCode`, `authV2ErrorReason`, `a
   T-040 — Railway rollback/redeploy образа `sha256:c3aa3157…` (deployment
   `c391cc8d-86a7-4e0f-acf4-7fd1ab30f49e` @ `9a732ba`, помечен `REMOVED`) или `git revert 8ad2230`;
   немедленный fallback — Signal / `?nexter-design=signal`. T-041 (production `8ad2230`) добавляет
-  миграцию `0068_files_v2.sql` (69/88 в production и исходниках).
+  миграцию `0068_files_v2.sql` (69/88 в production и исходниках). T-042 (production `c43381c`) —
+  фронтенд-only без миграций; его rollback — redeploy T-041 (`9548afe3…`/`c192475` или `feb5231c…`/
+  `8ad2230`, Railway `REMOVED`) или `git revert` коммитов T-042; T-041 сейчас rollback-цель T-042.
 
 Проверка: `pnpm design:check` (входит в `pnpm lint`).

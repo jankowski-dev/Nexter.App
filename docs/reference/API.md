@@ -127,7 +127,7 @@ HTTP-маршрутов (структура — `ARCHITECTURE.md` §2.1).
 - `GET /health/statistics?period=7d|30d|90d|year|all` — вес/сон/обхваты/тренировки/привычки/питание по реальным записям;
   `range.dataStart`/`range.truncated` — честное покрытие; demo-данных и content-таблиц нет.
 
-### Files (ADR 0118; T-041 production `8ad2230`/`feb5231c`, 2026-12-31)
+### Files (ADR 0118; T-041; production T-042 `c43381c`/`b2d57cbf`, 2026-12-31)
 
 > Миграция `0068_files_v2` применена в production (69 миграций / 88 таблиц; read-only SQL подтвердил `file_folders`,
 > колонки `files.deleted_at/favorite/folder_id`, индекс `file_folders_unique_name ... NULLS NOT DISTINCT` и гранты

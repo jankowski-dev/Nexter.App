@@ -34,16 +34,19 @@ verifyWith:
 | TOTP отклонён             | Проверить время устройства; повторно использованный код → `TOTP_REPLAY` |
 | Потерян доступ к аккаунту | `docs/runbooks/auth-recovery.md` (только владелец, с бэкапом)           |
 
-- **Signal Lab Auth V2 · Feather (T-042, `in_review` в ветке `feat/T-042-auth-feather`, НЕ production):** 6
+- **Signal Lab Auth V2 · Feather (T-042, production `c43381c`/`b2d57cbf`):** 6
   auth-маршрутов (`/login`, `/2fa`, `/setup`, `/setup-2fa`, `/recovery`, `/reset-password`) и Feather app-lock
   (unlock/setup PIN) рендерятся только при `data-design=signal-lab` (`.sl-auth*`); в Signal (default, `?nexter-design=signal`,
-  invalid) — прежние `.fa-auth` и `.auth-page--lock` (`LegacyAppLock`). Код ошибок `TOTP_ALREADY_ENABLED` API отдаёт
+  invalid) — прежние `.fa-auth` и `.auth-page--lock` (`LegacyAppLock`). Production smoke подтвердил маркеры `sl-auth`/
+  `sl-auth--lock`/`sl-auth-logo`/`Шаг 1 из 2`/`Вход в Nexter`/`С возвращением` в lazy Signal Lab бандле и Playwright 3/3
+  (signal-lab/signal/invalid). Код ошибок `TOTP_ALREADY_ENABLED` API отдаёт
   как `409 CONFLICT` + `details.reason: TOTP_ALREADY_ENABLED` — адаптер `features/auth/auth-v2-data.ts` матчит
   `error.code` ИЛИ `details.reason` (`authV2ErrorMatches`) → редирект `/setup-2fa → /dashboard`; если редиректа нет —
   проверить `details.reason`/адаптер, не `error.code`. Оверлей app-lock не рендерится: проверить `AppLockHost` в
   `app/root-layout.tsx` (`design.module.AppLock` или `LegacyAppLock`) и `LockProvider` (`lib/app-lock-state.tsx`);
   `resetPinAndLogout` очищает `nexter-lock-pin-v1`/`nexter-app-locked-v1`. Локальная проверка — Playwright `auth-v2*`
-  на одноразовой БД (`NEXTER_TEST_DB=1`); production-логин на production не выполнять без окна владельца.
+  на одноразовой БД (`NEXTER_TEST_DB=1`); авторизованный production-логин/2FA/recovery/app-lock на production не
+  выполняется без окна владельца (покрыто локальным e2e); production mutations не выполнялись.
 
 ## 3. Свопы
 
@@ -88,7 +91,7 @@ verifyWith:
   (`applyToSeries: false` для статуса).
 - Вложения не добавляются: MIME/размер/лимит 5 шт.; список заметок/задач отдаёт только `attachmentCount`,
   полные вложения — detail-эндпоинт.
-- Файлы: до 10 МБ/файл; хранятся в Postgres (data URL), без шифрования. Files V2 (T-041, production `8ad2230`, Signal Lab): `413 FILES_QUOTA_EXCEEDED` — квота `FILES_QUOTA_BYTES` (default 512 МиБ, включает корзину) исчерпана, освободить место можно только purge/очисткой корзины; `415 FILE_INLINE_FORBIDDEN` — тип не в allowlist MIME+расширение (html/svg/xml/js/css) — скачать файл; `409 FOLDER_NAME_TAKEN`/`FOLDER_CYCLE`/`FOLDER_DEPTH_EXCEEDED` — имя/цикл/глубина >10; `409 FILE_TRASHED` — файл в корзине нельзя переименовать/переместить; `409 FILE_NOT_TRASHED` — `?purge=true` только из корзины; миграция `0068_files_v2` применена в production (69 миграций/88 таблиц), гранты `nexter_app` на `file_folders`/`files` и `NULLS NOT DISTINCT` подтверждены; при откате на старый образ (T-040 `c391cc8d…`/`9a732ba`, `REMOVED`, или `git revert 8ad2230`) файлы корзины видны как активные, его `DELETE` жёсткий, destructive drop не делать.
+- Файлы: до 10 МБ/файл; хранятся в Postgres (data URL), без шифрования. Files V2 (T-041; production T-042 `c43381c`, Signal Lab): `413 FILES_QUOTA_EXCEEDED` — квота `FILES_QUOTA_BYTES` (default 512 МиБ, включает корзину) исчерпана, освободить место можно только purge/очисткой корзины; `415 FILE_INLINE_FORBIDDEN` — тип не в allowlist MIME+расширение (html/svg/xml/js/css) — скачать файл; `409 FOLDER_NAME_TAKEN`/`FOLDER_CYCLE`/`FOLDER_DEPTH_EXCEEDED` — имя/цикл/глубина >10; `409 FILE_TRASHED` — файл в корзине нельзя переименовать/переместить; `409 FILE_NOT_TRASHED` — `?purge=true` только из корзины; миграция `0068_files_v2` применена в production (69 миграций/88 таблиц), гранты `nexter_app` на `file_folders`/`files` и `NULLS NOT DISTINCT` подтверждены; при откате на старый образ (T-040 `c391cc8d…`/`9a732ba`, `REMOVED`, или `git revert 8ad2230`) файлы корзины видны как активные, его `DELETE` жёсткий, destructive drop не делать.
 - Vault: забыт мастер-пароль — восстановления нет (E2E-шифрование).
 
 ## 7. Финансы (BYN)
@@ -148,15 +151,16 @@ verifyWith:
   и отсутствие legacy-атрибутов.
 - Health-роуты `/health/*` грузятся lazy-chunk'ом; если UI пуст — проверить `__NEXTER_HEALTH_ENABLED__` из `/ui-config.js`.
 - DB-тесты пропускаются без `NEXTER_TEST_DB=1` + локальный/CI Postgres (имя БД содержит `test`); CI — авторитет.
-- E2E: **38 спеков / 68 Playwright-тестов** в `apps/e2e/tests` в ветке T-042 (production T-041 — 35/58):
-  `settings-v3*.spec.ts` T-040; `files-v2.spec.ts`, `files-v2-actions.spec.ts`, `files-v2-fallback.spec.ts` T-041
-  production `8ad2230`; `auth-v2.spec.ts`, `auth-v2-lock.spec.ts`, `auth-v2-fallback.spec.ts` T-042 `in_review`
+- E2E: **38 спеков / 68 Playwright-тестов** в `apps/e2e/tests` (production T-042 `c43381c`; T-041 — 35/58):
+  `settings-v3*.spec.ts` T-040; `files-v2.spec.ts`, `files-v2-actions.spec.ts`, `files-v2-fallback.spec.ts` T-041;
+  `auth-v2.spec.ts`, `auth-v2-lock.spec.ts`, `auth-v2-fallback.spec.ts` T-042 production `c43381c`
   (первые два DB-backed; `settings-v3-fallback.spec.ts` — осознанное обновление ожидания Feather lock);
   Playwright раздаёт `apps/web/dist` — после правок web/CSS пересобери `@nexter/web`; CI использует `PLAYWRIGHT_CHANNEL=chrome`.
-  `signal-settings-workspace.spec.ts` может флейкать в общем прогоне — запускать отдельно. T-042 QA-остаток:
-  Low-флейк `auth-v2-fallback.spec.ts` login-focus (`border-top-color` во время 180ms transition после `fill()`) —
-  отдельный тест-коммит; Signal Lab auth в Signal показывает `.fa-auth`/`.auth-page--lock`, а `.sl-auth` — только в Signal Lab.
+  `signal-settings-workspace.spec.ts` может флейкать в общем прогоне — запускать отдельно. Low-флейк
+  `auth-v2-fallback.spec.ts` login-focus (`border-top-color` во время 180ms transition после `fill()`) стабилизирован
+  `d8cdf7d` (ожидание `border-top-color`/`box-shadow` до замера computed styles); Signal Lab auth в Signal
+  показывает `.fa-auth`/`.auth-page--lock`, а `.sl-auth` — только в Signal Lab.
 - Pre-existing (upstream, проверить на merged): полный `swap.e2e.spec.ts` может падать на `links a swap to selected close groups`
   (порядок `closeGroupIds`); targeted-тесты проходят; не «чинить» ослаблением acceptance-тестов.
-- Migration drift: `pnpm db:generate`, review SQL/journal; production и исходники HEAD `8ad2230` (T-041) — 69 миграций (последняя `0068_files_v2`), 88 таблиц; до T-041 (T-040) — 68 миграций (последняя `0067_health_section`), 87 таблиц.
+- Migration drift: `pnpm db:generate`, review SQL/journal; production и исходники HEAD `c43381c` (T-042; T-042 frontend-only, миграций не добавляет) — 69 миграций (последняя `0068_files_v2`), 88 таблиц; до T-041 (T-040) — 68 миграций (последняя `0067_health_section`), 87 таблиц.
 - Windows CRLF-предупреждения Prettier не блокируют CI (коммиты LF).

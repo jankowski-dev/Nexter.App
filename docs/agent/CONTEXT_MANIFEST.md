@@ -54,56 +54,49 @@ lastVerified: 2026-12-31
   `origin/main` (Signal-темы, Health, Sandbox V2, finance/trading redesign) и чистки Signal-only (ADR 0116, UI 2.0/Studio удалены);
   не каждый таблица/эндпоинт перепроверены вручную.
 - Структура: 24 API-модуля (включая `health`/`health-data`), 23 web-фичи (orphan `reports` удалён), **69 миграций/88 таблиц**
-  в production T-041 `8ad2230`/`feb5231c` (2026-12-31; до T-041 — 68/87),
+  в production T-042 `c43381c`/`b2d57cbf` (2026-12-31; T-042 frontend-only, миграций не добавляет; до T-041 — 68/87),
   16 доменных файлов схемы, 24 доменные подпапки контрактов; сохранены API-фасады ledger/finance/swap/trading-bots/watchlist/auth/imports,
   `lib/api/*`, разбиение `import-page`; `token-trade-drawer`/`testing-page` временно монолиты (split отложен).
-  Отсутствуют `apps/worker/` и `packages/ui/`; правила границ `90/14/1/69` (T-041 baseline не менял,
+  Отсутствуют `apps/worker/` и `packages/ui/`; правила границ `90/14/1/69` (T-041/T-042 baseline не меняли,
   `app/router.tsx` max-lines 702→719 в T-040) — в `docs/reference/ARCHITECTURE.md` §2.1/§14 и `CURRENT.md` §5.
 - Web-дизайны: `apps/web/src/designs/screens.ts` — 50 screen id (T-040 добавил `settings.notes`, production);
-  `designs/signal-lab/` — пакет Signal Lab (T-037/T-038, rail 64px; T-040 — Settings V3; T-041 — Files V2; production
-  `8ad2230`/`feb5231c`): `screens.files = SignalLabFilesScreen`, код `designs/signal-lab/files/*`, scoped CSS-секция
+  `designs/signal-lab/` — пакет Signal Lab (T-037/T-038, rail 64px; T-040 — Settings V3; T-041 — Files V2; T-042 — Auth V2 · Feather; production
+  `c43381c`/`b2d57cbf`): `screens.files = SignalLabFilesScreen`, код `designs/signal-lab/files/*`, scoped CSS-секция
   `T-041 Files V2`, core-адаптер `features/files/files-v2-data.ts`; Signal-файлы `files-page.tsx`/`file-groups.ts`/`designs/signal/**`/
-  `signal*.css`/`theme.js`/`screens.ts`/`router.tsx` не изменены), `screens` override Settings V3 (10 канонических `settings.*` →
+  `signal*.css`/`theme.js`/`screens.ts`/`router.tsx` не изменены; `screens` override Settings V3 (10 канонических `settings.*` →
   `SignalLabSettingsScreen`, 5 legacy → редирект на канон + `?group=`; код в `designs/signal-lab/settings/*`), UI-kit
   `components/ui/{select-menu,time-picker}.tsx`, core-адаптеры `features/settings/settings-v3-data.ts` и `features/files/files-v2-data.ts`;
-  Signal-версия настроек и `designs/signal/**` не изменены. Тесты (production T-041 `8ad2230`): web 110 файлов/546 тестов, e2e 35 спеков/58 тестов
-  (`settings-v3*.spec.ts`, `files-v2*.spec.ts`), signal-only guard 955, `design:check` 2 дизайна. Предыдущий T-040: web 100/476, e2e 32/54, guard 899.
-  **T-042 Auth V2 · Feather (`in_review` в ветке `feat/T-042-auth-feather` от `main` `c192475`, НЕ production; QA PASS):** только Signal Lab —
-  6 auth-экранов (`auth.login`, `auth.2fa`, `auth.setup`, `auth.setup-2fa`, `auth.recovery`, `auth.reset-password`) в Feather-стиле
-  (`.sl-auth*`, пакет `designs/signal-lab/auth/*`, core-адаптер `features/auth/auth-v2-data.ts` с `authV2ErrorReason`/`authV2ErrorMatches`)
-  - Feather app-lock (unlock/setup PIN) через новый опциональный слот `DesignModule.AppLock` (ADR 0119; рендер оверлея вынесен из
-    `LockProvider` в `RootLayout`/`AppLockHost`, legacy Signal UI — `LegacyAppLock` без изменений, `resetPinAndLogout` очищает lock-флаг).
-    Коммиты `dc623a8..139cc88` (8 шт.); QA PASS (круг 2 на `139cc88`, 0 Critical/High; 1 Low-флейк существующего ассерта — отдельный
-    тест-коммит; `docs/state/handoffs/2026-12-31-T-042-review.md`). Signal (default/fallback), API/БД/контракты и `screens.ts` не изменены;
-    production остаётся на T-041 (`8ad2230`/`feb5231c`). В ветке: web unit 113/564, e2e 38/68, guard 981, baseline 90/14/1/69.
-    Документы: `docs/work/specs/2026-12-31-auth-v2-feather-design.md` (`in_review`, `deployed: null`),
-    `docs/work/plans/2026-12-31-auth-v2-feather.md` (`in_review`), `docs/state/tasks/T-042-auth-v2-feather.md`,
-    `docs/state/handoffs/2026-12-31-T-042.md` (IN_REVIEW). Впереди deploy (fresh backup → rollback target T-041 → merge/deploy → smoke → `done`).
+  **T-042 Auth V2 · Feather** (`designs/signal-lab/auth/*`, `screens` для 6 `auth.*` + `AppLock: SignalLabAppLock`, ADR 0119 `accepted`/implemented,
+  `lib/app-lock-state.tsx` + `LegacyAppLock` в `lib/app-lock.tsx` + `AppLockHost` в `app/root-layout.tsx`, core-адаптер
+  `features/auth/auth-v2-data.ts` с `authV2ErrorReason`/`authV2ErrorMatches`, scoped CSS-секция `T-042 Auth V2 · Feather`; Signal не изменён).
+  Signal-версия настроек и `designs/signal/**` не изменены. Тесты (production T-042 `c43381c`): web 113 файлов/564 теста, e2e 38 спеков/68 тестов
+  (`settings-v3*.spec.ts`, `files-v2*.spec.ts`, `auth-v2*.spec.ts`), signal-only guard 981, `design:check` 2 дизайна.
+  Предыдущий T-041: web 110/546, e2e 35/58, guard 955; T-040: web 100/476, e2e 32/54, guard 899.
 - ADR 0001–0119 (номер 0091 отсутствует; следующий — 0120): 0001–0111 нормализованы автоматически (`status/date/links` выведены из текста,
   возможны неточности/пустые даты — сверяйся с `docs/archive/legacy/adr/` или кодом); 0112–0115 добавлены из upstream, 0116 — Signal-only,
   0117 — дизайн-платформа, 0118 — Files V2 (папки/корзина/избранное/квота/inline, ADR accepted), 0119 — `DesignModule.AppLock` (T-042 Auth V2 ·
-  Feather, `accepted` 2026-12-31; `in_review` в ветке, не production, QA PASS)
+  Feather, `accepted` 2026-12-31, реализован в production `c43381c`/`b2d57cbf`, smoke PASS)
   (0112 swap build без provider gas-estimation, 0113 видимость/капитал-аккаунты, 0114 Health, 0115 Signal-темы, 0116 удаление Studio/UI 2.0).
 - Upstream-контекст `docs/context/` (2026-12-26) и новые upstream-планы/спеки 2026-12-14…26 — в `docs/archive/` (HISTORICAL, not current):
   полезны для расследования истории, но не являются активной правдой.
-- Product-deploy факты — в `CURRENT.md`: production на T-041 Files V2 (Railway `feb5231c-36f8-437f-a55c-d0e1b36647b3` @
-  `8ad2230`, 2026-12-31, imageDigest `sha256:594cd6a0…`; `HEAD` = `origin/main` =
-  `8ad22309831d49b8cc322fea109d29e83a756a0a`; fast-forward `9a732ba → 8ad2230`; preDeploy `Migrations applied`
-  `2026-12-31T00:49:42.021Z`; 69 миграций / 88 таблиц, миграция `0068_files_v2` применена и подтверждена read-only SQL;
-  ассеты `index-Cp_iI7zZ.js`/`index-CRUF1Z6Y.css`/lazy `index-DExjgb8B.js`/`index-AXuTf1p7.css` byte-equal; smoke PASS).
-  QA PASS AC1–AC12 (0 Critical/High/Medium; `2026-12-31-T-041-review.md`), `platform-security` PASS после Low 1–5
-  (`c356be0`), T-041 `done`; pre-deploy backup `nexter-2026-12-31T00-41-05-774Z.dump.enc` (round-trip OK, реальный restore
-  в disposable БД PASS 87 таблиц/68 миграций, orphans=0, dry-run миграции `0068` PASS (69/88)); rollback target до деплоя —
-  deployment `c391cc8d-86a7-4e0f-acf4-7fd1ab30f49e` (`9a732ba`, образ T-040 `sha256:c3aa3157…` = `3ad5c286`), теперь
-  Railway `REMOVED`; откат — redeploy образа T-040 / `9a732ba` / `git revert 8ad2230`; немедленный fallback UI —
-  Signal / `?nexter-design=signal`; схема `0068` «спящая» (старый код показывает корзину как активные, его DELETE
-  жёсткий; destructive drop не делать); не проверялись на production авторизованный UI Files V2 и inline-заголовки
-  под авторизацией (QA локально 5/5 Playwright, API e2e 15 + migration 19).
+- Product-deploy факты — в `CURRENT.md`: production на T-042 Auth V2 · Feather (Railway `b2d57cbf-035e-4734-97a6-c74e0217236c` @
+  `c43381c`, 2026-12-31, imageDigest `sha256:f40795fe…`; `HEAD` = `origin/main` = `c43381c4ca62bc1e128a09b375d19aa6fe814a1f`;
+  fast-forward `c192475 → c43381c`; preDeploy `Migrations applied` без новых миграций; 69 миграций / 88 таблиц без изменений;
+  ассеты `index-DSnyO0ay.js`/`index-CRUF1Z6Y.css`/lazy `index-BOm69giY.js`/`index-CI5HK2Z9.css` byte-equal; smoke PASS: `/health` 200,
+  `/ready` 200, маркеры Auth V2 в lazy-бандле, Playwright 3/3 signal-lab/signal/invalid, deep links 200, 401 API).
+  QA PASS AC1–AC10 (0 Critical/High; `2026-12-31-T-042-review.md`), T-042 `done`; pre-deploy backup
+  `nexter-2026-12-31T04-15-08-956Z.dump.enc` (round-trip OK, реальный restore в disposable БД PASS: 88 таблиц/69 миграций,
+  users=1, files=3, transactions=987, audit_log=14374, file_folders=0, orphans=0, идемпотентный migrate → 69); rollback-цель —
+  T-041 `9548afe3-7f97-49ab-abc9-a59d6617991c` @ `c192475` (`sha256:3bdf…`, `REMOVED`) и `feb5231c-36f8-437f-a55c-d0e1b36647b3` @
+  `8ad2230` (`sha256:594c…`, `REMOVED`); откат — redeploy `9548afe3` или `feb5231c` / `git revert` коммитов T-042; немедленный
+  fallback UI — Signal / `?nexter-design=signal`; T-042 frontend-only, схема 69/88 без изменений; **не проверялись на production**
+  авторизованный auth-flow (вход/2FA/recovery/app-lock) и production mutations (покрыто локальным QA/e2e).
 - Секреты и production-доступ агентам не передаются; production-действия — только с явного одобрения владельца.
 - Известные residual-риски (бэкапы/PITR, наблюдаемость, retention, single-process, Health-дублирующие индексы, `max-lines` warning'и
   после возврата монолитов, pre-existing swap e2e; T-041: квота включает корзину, рост дампа ~+680 МиБ при 512 МиБ,
   лимит списка 200, rate limit 60 мутаций/мин, MIME-гейт без magic bytes, авторизованный prod-smoke, rollback-оговорка
-  `deleted_at`) перечислены в `CURRENT.md` §5.
+  `deleted_at`; T-042: авторизованный prod auth-flow, recovery-ссылки, legacy-паритет app-lock, Low-флейк стабилизирован `d8cdf7d`)
+  перечислены в `CURRENT.md` §5.
 
 ## 5. Самопроверка нового агента (10 вопросов)
 

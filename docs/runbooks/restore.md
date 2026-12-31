@@ -100,12 +100,15 @@ RESTORE_DRILL_SOURCE_URL="$DATABASE_URL" pnpm restore:drill
   `files.folder_id/favorite/deleted_at`; при полной квоте `FILES_QUOTA_BYTES` (default 512 МиБ) объём дампа растёт
   ~+680 МиБ (base64) — учитывать при проверке размера/восстановления; после restore старого дампа — применить недостающие
   миграции (`node packages/db/dist/migrate.js`).
-- Последний pre-deploy restore-check (2026-12-31, перед T-041): `Backups/prod/dumps/nexter-2026-12-31T00-41-05-774Z.dump.enc`
-  (encrypted 38 942 806 Б SHA-256 `fdd49f3876cef63a98fc67c3ea68a02bd471fc77717766e2b2f2179a5d6f6b86`; plaintext
-  38 942 771 Б SHA-256 `cc345d778445e4a8f0645f51033ce19739feca5bb97d403f5fa517cc3ec93741`; `pg_restore --list`
-  674 строки / TOC 663 / TABLE DATA 99) — decrypt round-trip OK; реальный restore в disposable БД PASS (13.9 c;
-  87 таблиц/68 миграций, users=1, files=3, transactions=987, audit_log=14364, orphans=0); dry-run миграции `0068` на
-  restored copy → `Migrations applied`, 69/88, колонки и `NULLS NOT DISTINCT` индекс, files=3; plaintext/temp/БД удалены.
+- Последний pre-deploy restore-check (2026-12-31, перед T-042): `Backups/prod/dumps/nexter-2026-12-31T04-15-08-956Z.dump.enc`
+  (encrypted 38 918 327 Б SHA-256 `9e1dfd447c7fe9e9e8394c55e7b4a6119fecd9f6ced0b76fae9d555e14c91bee`; plaintext
+  38 918 292 Б SHA-256 `f3e88cbbaf7a6e8955686bc652006928f734a0ac15ed2f2d0f67e1d69b9615f2`; `pg_restore --list`
+  684 строки / TOC 669 / TABLE DATA 100 / SCHEMA 2) — decrypt round-trip OK; реальный restore в disposable БД PASS
+  (11.7 c; 88 таблиц/69 миграций, users=1, files=3, transactions=987, audit_log=14374, file_folders=0, orphans=0;
+  объекты `0068` на месте); идемпотентный migrate на restored copy → 69; plaintext/temp/БД удалены; orphan-туннель
+  убит, порт 55439 свободен. Предыдущий restore-check (перед T-041): `nexter-2026-12-31T00-41-05-774Z.dump.enc`
+  (674 строки / TOC 663 / TABLE DATA 99; restore PASS 13.9 c: 87 таблиц/68 миграций, users=1, files=3, transactions=987,
+  audit_log=14364, orphans=0; dry-run `0068` → 69/88, колонки и `NULLS NOT DISTINCT` индекс, files=3).
 - Не хранить plaintext-дампы дольше drill; секреты/ключи — только в защищённых хранилищах.
 - Записывать каждое учение и восстановление (дата, SHA-256, длительность, drift, data-loss window).
 - После любого destructive-изменения — внеочередной restore drill.

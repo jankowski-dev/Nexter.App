@@ -32,8 +32,8 @@ docs/          START_HERE, state, journal, work, reference, adr, runbooks, agent
 ```
 
 Примечание: фоновые задачи работают внутри API под advisory locks (отдельного worker-процесса нет).
-Актуальное состояние (2026-12-31; production T-041 Files V2 в Signal Lab + папки/корзина/избранное/квота/inline — deployment `feb5231c-36f8-437f-a55c-d0e1b36647b3`/commit `8ad2230`, 69 миграций/88 таблиц, backup/restore-check/rollback/smoke PASS; T-040 Settings V3 — предыдущий релиз/rollback-цель `c391cc8d…`/`9a732ba`, `REMOVED`): 24 API-модуля, 23 web-фичи, 69 миграций/88 таблиц, 35 e2e-спеков/58 тестов (production), web unit 110 файлов/546 тестов, signal-only guard 955.
-T-042 Auth V2 · Feather в Signal Lab (6 auth-экранов + AppLock slot ADR 0119) — `in_review` в ветке `feat/T-042-auth-feather`, QA PASS, **не production**: в ветке 38 e2e-спеков/68 тестов, web unit 113 файлов/564 теста, signal-only guard 981; handoff — `docs/state/handoffs/2026-12-31-T-042.md`;
+Актуальное состояние (2026-12-31; production T-042 Auth V2 · Feather в Signal Lab — deployment `b2d57cbf-035e-4734-97a6-c74e0217236c`/commit `c43381c`, 69 миграций/88 таблиц, backup/restore-check/rollback/smoke PASS; T-041 Files V2 `8ad2230`/`feb5231c` + `9548afe3…`/`c192475` — предыдущий релиз/rollback-цель, `REMOVED`): 24 API-модуля, 23 web-фичи, 69 миграций/88 таблиц, 38 e2e-спеков/68 тестов, web unit 113 файлов/564 теста, signal-only guard 981.
+Auth V2 · Feather: 6 auth-экранов + Feather app-lock (ADR 0119, слот `DesignModule.AppLock`), только Signal Lab; Signal — default/fallback (`.fa-auth`, `LegacyAppLock`); handoff — `docs/state/handoffs/2026-12-31-T-042.md`;
 основные продукты/модули и известные остаточные риски (бэкапы/PITR, наблюдаемость и др.) — в `docs/state/CURRENT.md`.
 Upstream-контекст `docs/context/` (2026-12-26) — в `docs/archive/context-2026-12-26/` (HISTORICAL).
 

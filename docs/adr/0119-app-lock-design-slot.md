@@ -17,14 +17,16 @@ source: docs/work/specs/2026-12-31-auth-v2-feather-design.md
 
 ## Status
 
-accepted — 2026-12-31 (amends ADR 0117 additively). Принято для реализации T-042 «Auth V2 · Feather»
-(ветка `feat/T-042-auth-feather`, только Signal Lab; spec
-`docs/work/specs/2026-12-31-auth-v2-feather-design.md`, план
-`docs/work/plans/2026-12-31-auth-v2-feather.md`). На 2026-12-31 решение принято (Task 0) и реализовано в ветке
-`feat/T-042-auth-feather` (коммиты `dc623a8..139cc88`, 8 шт.); **QA PASS** (круг 2 на `139cc88`, 0 Critical/High;
-`docs/state/handoffs/2026-12-31-T-042-review.md`), документация `in_review` (`deployed: null`); production остаётся
-на T-041 (`8ad2230` / deployment `feb5231c-36f8-437f-a55c-d0e1b36647b3`, 69 миграций / 88 таблиц). T-042 не в
-production до отдельного deploy (Task 8); evidence деплоя — после релиза.
+accepted — 2026-12-31 (amends ADR 0117 additively), **implemented and deployed in production** 2026-12-31 as part
+of T-042 «Auth V2 · Feather» (только Signal Lab; spec `docs/work/specs/2026-12-31-auth-v2-feather-design.md`,
+план `docs/work/plans/2026-12-31-auth-v2-feather.md`). Решение принято (Task 0), реализовано в ветке
+`feat/T-042-auth-feather` (коммиты `dc623a8..139cc88`, 8 шт., плюс `d8cdf7d` стабилизация e2e-ассерта), влито в
+`main` fast-forward `c192475 → c43381c`; **QA PASS** (круг 2 на `139cc88`, 0 Critical/High;
+`docs/state/handoffs/2026-12-31-T-042-review.md`). Production: deployment
+`b2d57cbf-035e-4734-97a6-c74e0217236c` (`SUCCESS`, created `2026-12-31T04:21:16.243Z`, commit `c43381c`,
+imageDigest `sha256:f40795fe230023fddaf99d8e2abb5d4634aee116d2c3c1db2d08669343595821`), smoke PASS (маркеры
+`sl-auth`/`sl-auth--lock`/`sl-auth-logo`, Playwright 3/3 signal-lab/signal/invalid, lazy signal-lab CSS/JS);
+схема без изменений (69 миграций / 88 таблиц); backup/restore-check/rollback/smoke PASS. T-042 `done`.
 
 ## Context
 
@@ -72,10 +74,14 @@ savePin, resetPinAndLogout`) and `lib/app-lock.tsx` (legacy Signal presentation 
 ## Migration / rollout / rollback
 
 - No DB/schema/API changes; no migrations. Feature lives in `designs/signal-lab/index.tsx` (`AppLock`) and is
-  inert for Signal. Rollback: remove `AppLock`/auth screens from the signal-lab pack (`git revert`), or switch
-  to Signal (`?nexter-design=signal`); production rollback via previous deployment/image (T-041).
-- Rollout: T-042 branch `feat/T-042-auth-feather` from `main` after T-041; after QA PASS, docs and explicit
-  owner approval (already given) — backup, rollback target and deploy by Lead/`platform-security`.
+  inert for Signal. Rollback: remove `AppLock`/auth screens from the signal-lab pack (`git revert` коммитов T-042),
+  or switch to Signal (`?nexter-design=signal`); production rollback — redeploy previous T-041 image
+  (`9548afe3-7f97-49ab-abc9-a59d6617991c` @ `c192475`, `sha256:3bdf…`, or `feb5231c-36f8-437f-a55c-d0e1b36647b3`
+  @ `8ad2230`, `sha256:594c…`; оба Railway `REMOVED`); схема остаётся 69/88.
+- Rollout (выполнено 2026-12-31): T-042 branch `feat/T-042-auth-feather` from `main` after T-041 → QA PASS →
+  pre-deploy encrypted backup (`nexter-2026-12-31T04-15-08-956Z.dump.enc`, restore-check PASS) → fast-forward
+  `c192475 → c43381c`, push `main`, Railway deploy `b2d57cbf…` `SUCCESS`, production smoke PASS. Не проверялось на
+  production: авторизованный auth-flow (вход/2FA/recovery/app-lock) без кредов — покрыт локальным e2e/QA.
 
 ## Evidence
 
@@ -86,3 +92,7 @@ savePin, resetPinAndLogout`) and `lib/app-lock.tsx` (legacy Signal presentation 
   `auth-v2-fallback.spec.ts` (6), `auth.spec.ts`/`logo.spec.ts`/`auth-scene.spec.ts` (без изменений ожиданий),
   `designs/signal-lab/auth/{feather-model.test.ts,feather-ui.test.tsx}`; handoff
   `docs/state/handoffs/2026-12-31-T-042.md`.
+- Production evidence (2026-12-31): deployment `b2d57cbf-035e-4734-97a6-c74e0217236c` (`SUCCESS`, commit `c43381c`),
+  слот `AppLock` используется Signal Lab (`AppLock: SignalLabAppLock`), Signal без слота рендерит `LegacyAppLock`;
+  production smoke/Playwright 3/3 и regression `auth`/`logo`/`auth-scene` PASS; QA PASS (`web 113/564`, 16/16);
+  запись — `docs/journal/2026-12.md`, `docs/state/CURRENT.md` §2/§3.

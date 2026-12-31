@@ -2,12 +2,13 @@
 id: auth-v2-feather-plan-2026-12-31
 type: plan
 title: 'Auth V2 · Feather в Signal Lab — implementation plan'
-status: in_review
+status: done
+completed: 2026-12-31
 date: 2026-12-31
 owner: frontend-engineer
 spec: docs/work/specs/2026-12-31-auth-v2-feather-design.md
 adr: [0117, 0119]
-deployed: null
+deployed: '2026-12-31: commit c43381c, deployment b2d57cbf-035e-4734-97a6-c74e0217236c @ c43381c4ca62bc1e128a09b375d19aa6fe814a1f, image sha256:f40795fe230023fddaf99d8e2abb5d4634aee116d2c3c1db2d08669343595821, bundle index-DSnyO0ay.js + index-CRUF1Z6Y.css + signal-lab index-BOm69giY.js + index-CI5HK2Z9.css, no migrations (69 migrations / 88 tables)'
 tags: [frontend, auth, design-platform, signal-lab, app-lock, accessibility]
 ---
 
@@ -18,34 +19,35 @@ tags: [frontend, auth, design-platform, signal-lab, app-lock, accessibility]
 > tracking. Исполнитель кода — `frontend-engineer`; независимая приёмка — `qa-reviewer`; документация —
 > `docs-curator`; production deploy — `platform-security`/Lead после QA PASS и одобрения владельца.
 >
-> **Статус: `in_review`**, `deployed: null` — Task 0 (docs bootstrap) выполнен 2026-12-31; **Tasks 1–7 выполнены**
-> (8 коммитов `dc623a8..139cc88`), **QA PASS** (круг 2 на `139cc88`, 0 Critical/High; 1 Low-флейк — отдельный
-> тест-коммит), Task 8: Step 1 (QA) — выполнен, Step 2 (docs pre-deploy, `in_review`) — выполнен; **Step 3–4
-> (deploy/backup/rollback/smoke/release-факты) — ожидают**. Ветка `feat/T-042-auth-feather` от `main` (`c192475` —
-> docs-фиксация релиза T-041; production deployment `feb5231c-36f8-437f-a55c-d0e1b36647b3` @ `8ad2230`; 69 миграций /
-> 88 таблиц). Реализация — **только Signal Lab**; Signal (default/fallback), API/БД/контракты и security-гейты не
-> изменены. Production остаётся на T-041; T-042 не в production до Step 3–4. Рабочее дерево docs (Task 8) —
-> без коммита (по указанию Lead).
+> **Статус: `done` / `deployed`** (2026-12-31) — Task 0 (docs bootstrap) выполнен; **Tasks 1–7 выполнены**
+> (10 коммитов `dc623a8..c43381c`, включая `d8cdf7d` — стабилизация e2e-ассерта), **QA PASS** (круг 2 на `139cc88`,
+> 0 Critical/High), Task 8: Step 1 (QA) — выполнен, Step 2 (docs pre-deploy) — выполнен; **Step 3–4
+> (deploy/backup/rollback/smoke/release-факты) — выполнены 2026-12-31**. Ветка `feat/T-042-auth-feather` от `main`
+> (`c192475`) → fast-forward `c192475 → c43381c` (push `c192475..c43381c main -> main`; HEAD = `origin/main` =
+> `c43381c4ca62bc1e128a09b375d19aa6fe814a1f`). Production: deployment `b2d57cbf-035e-4734-97a6-c74e0217236c`
+> (`SUCCESS`, created `2026-12-31T04:21:16.243Z`, commit `c43381c`, imageDigest `sha256:f40795fe…`), схема 69 миграций /
+> 88 таблиц без изменений, backup/restore-check/rollback/smoke PASS. Реализация — **только Signal Lab**; Signal
+> (default/fallback), API/БД/контракты и security-гейты не изменены.
 >
 > **Task card:** `docs/state/tasks/T-042-auth-v2-feather.md`. **Spec:** `docs/work/specs/2026-12-31-auth-v2-feather-design.md`.
 > **ADR 0119:** `docs/adr/0119-app-lock-design-slot.md`. **Визуальный источник:** gitignored-песочница
 > `Backups/design-preview/auth-v2/concept-c.{html,css}`, `assets/*`, `README.md`, `shots/c-*.png` (не коммитить).
 
-## Фактическое выполнение (2026-12-31, in_review)
+## Фактическое выполнение (2026-12-31, deployed/done)
 
-| Task                                              | Статус           | Коммит / факт                                                                                                                                                                                                                                                                           |
-| ------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Task 0 — docs bootstrap                           | done             | spec/plan/ADR 0119/карточка/BOARD/CURRENT/INDEX (рабочее дерево, без коммита)                                                                                                                                                                                                           |
-| Task 1 — core-адаптер + Feather-модель            | done             | `dc623a8` — `features/auth/auth-v2-data.ts`, `designs/signal-lab/auth/feather-model.ts` + `feather-model.test.ts`; в `139cc88` добавлены `authV2ErrorReason`/`authV2ErrorMatches` + `auth-v2-data.test.ts`                                                                              |
-| Task 2 — AppLock slot + split app-lock            | done             | `50ddb46` — `designs/contract.ts` (`DesignAppLockProps`, `AppLock?`), `lib/app-lock-state.tsx`, `lib/app-lock.tsx` (`LegacyAppLock`), `app/root-layout.tsx` (`AppLockHost`)                                                                                                             |
-| Task 3 — Feather-примитивы + motion               | done             | `6102a7a` — `feather-motion.ts`, `feather-shell.tsx`, `feather-field.tsx`, `feather-code-input.tsx`, `feather-pin.tsx`, `feather-controls.tsx`, `feather-ui.test.tsx`; в `139cc88` — `feather-focus.ts` (`useFocusTrap`)                                                                |
-| Task 4 — layout + login + 2FA + CSS ч.1           | done             | `dbdf1ae` — `auth-layout.tsx` (Feather-оболочка), `login-screen.tsx`, `two-factor-screen.tsx`, `index.tsx`, CSS-секция `T-042 Auth V2 · Feather`                                                                                                                                        |
-| Task 5 — setup/setup-2fa/recovery/reset + CSS ч.2 | done             | `9a47a96` — 4 экрана, `index.tsx` (все 6 `auth.*`), CSS ч.2                                                                                                                                                                                                                             |
-| Task 6 — Feather app-lock + `AppLock` + CSS ч.3   | done             | `ffc09ec` — `app-lock.tsx`, `app-lock-unlock.tsx`, `app-lock-setup.tsx`, `index.tsx` (`AppLock: SignalLabAppLock`), CSS ч.3                                                                                                                                                             |
-| Task 7 — e2e/аудит/полировка                      | done             | `dafaf5a` — `auth-v2-helpers.ts`, `auth-v2.spec.ts`, `auth-v2-lock.spec.ts`, `auth-v2-fallback.spec.ts`, осознанное обновление `settings-v3-fallback.spec.ts`; `139cc88` — фиксы QA (Medium `TOTP_ALREADY_ENABLED` через `details.reason`, focus-trap/success-фокус, удалён `shotsDir`) |
-| Task 8 Step 1 — QA-ревью                          | done (PASS)      | `docs/state/handoffs/2026-12-31-T-042-review.md`: круг 1 CHANGES_REQUESTED (1 Medium AC5 + 2 Low) → круг 2 PASS на `139cc88` (0 Critical/High; 1 Low-флейк существующего ассерта)                                                                                                       |
-| Task 8 Step 2 — docs (pre-deploy)                 | done (in_review) | spec/plan `in_review`, `deployed: null`, карточка/handoff `2026-12-31-T-042.md`, CURRENT/BOARD/INDEX/справочники/AGENTS/README/журнал; release-факты — после deploy                                                                                                                     |
-| Task 8 Step 3–4 — deploy/backup/rollback/smoke    | pending          | production пока T-041 (`feb5231c…`/`8ad2230`); ждёт platform-security/Lead после свежего encrypted backup → rollback target T-041 → merge/deploy → smoke → `done`                                                                                                                       |
+| Task                                              | Статус      | Коммит / факт                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Task 0 — docs bootstrap                           | done        | spec/plan/ADR 0119/карточка/BOARD/CURRENT/INDEX (рабочее дерево, без коммита)                                                                                                                                                                                                                                            |
+| Task 1 — core-адаптер + Feather-модель            | done        | `dc623a8` — `features/auth/auth-v2-data.ts`, `designs/signal-lab/auth/feather-model.ts` + `feather-model.test.ts`; в `139cc88` добавлены `authV2ErrorReason`/`authV2ErrorMatches` + `auth-v2-data.test.ts`                                                                                                               |
+| Task 2 — AppLock slot + split app-lock            | done        | `50ddb46` — `designs/contract.ts` (`DesignAppLockProps`, `AppLock?`), `lib/app-lock-state.tsx`, `lib/app-lock.tsx` (`LegacyAppLock`), `app/root-layout.tsx` (`AppLockHost`)                                                                                                                                              |
+| Task 3 — Feather-примитивы + motion               | done        | `6102a7a` — `feather-motion.ts`, `feather-shell.tsx`, `feather-field.tsx`, `feather-code-input.tsx`, `feather-pin.tsx`, `feather-controls.tsx`, `feather-ui.test.tsx`; в `139cc88` — `feather-focus.ts` (`useFocusTrap`)                                                                                                 |
+| Task 4 — layout + login + 2FA + CSS ч.1           | done        | `dbdf1ae` — `auth-layout.tsx` (Feather-оболочка), `login-screen.tsx`, `two-factor-screen.tsx`, `index.tsx`, CSS-секция `T-042 Auth V2 · Feather`                                                                                                                                                                         |
+| Task 5 — setup/setup-2fa/recovery/reset + CSS ч.2 | done        | `9a47a96` — 4 экрана, `index.tsx` (все 6 `auth.*`), CSS ч.2                                                                                                                                                                                                                                                              |
+| Task 6 — Feather app-lock + `AppLock` + CSS ч.3   | done        | `ffc09ec` — `app-lock.tsx`, `app-lock-unlock.tsx`, `app-lock-setup.tsx`, `index.tsx` (`AppLock: SignalLabAppLock`), CSS ч.3                                                                                                                                                                                              |
+| Task 7 — e2e/аудит/полировка                      | done        | `dafaf5a` — `auth-v2-helpers.ts`, `auth-v2.spec.ts`, `auth-v2-lock.spec.ts`, `auth-v2-fallback.spec.ts`, осознанное обновление `settings-v3-fallback.spec.ts`; `139cc88` — фиксы QA (Medium `TOTP_ALREADY_ENABLED` через `details.reason`, focus-trap/success-фокус, удалён `shotsDir`)                                  |
+| Task 8 Step 1 — QA-ревью                          | done (PASS) | `docs/state/handoffs/2026-12-31-T-042-review.md`: круг 1 CHANGES_REQUESTED (1 Medium AC5 + 2 Low) → круг 2 PASS на `139cc88` (0 Critical/High; 1 Low-флейк существующего ассерта)                                                                                                                                        |
+| Task 8 Step 2 — docs (pre-deploy)                 | done        | pre-deploy docs (spec/plan `in_review`, карточка/handoff, CURRENT/BOARD/INDEX/справочники/AGENTS/README/журнал); release-факты внесены 2026-12-31 (spec `deployed`, plan `done`, карточка/BOARD `done`, ADR 0119 evidence)                                                                                               |
+| Task 8 Step 3–4 — deploy/backup/rollback/smoke    | done        | backup `nexter-2026-12-31T04-15-08-956Z.dump.enc` (restore-check PASS) → rollback target T-041 (`9548afe3…`/`c192475`, `feb5231c…`/`8ad2230`) → fast-forward `c192475 → c43381c` → deployment `b2d57cbf-035e-4734-97a6-c74e0217236c` `SUCCESS` (commit `c43381c`) → smoke PASS → T-042 `done`; схема 69/88 без изменений |
 
 **Фактические проверки (QA, круг 2 на `139cc88`):** web unit **113 файлов / 564 теста PASS**; typecheck web/e2e +
 root PASS; `lint` PASS (eslint 0/0, boundaries self-test 20/20, baseline **90/14/1/69**, signal-only guard **981**,
@@ -53,14 +55,16 @@ root PASS; `lint` PASS (eslint 0/0, boundaries self-test 20/20, baseline **90/14
 `auth-v2-fallback`, `settings-v3-fallback` **16/16 PASS**; регрессия `auth`, `auth-scene`, `logo`, `design-platform`
 PASS без правок; `themes`, `files`, `files-v2*` PASS; визуал/DOM 1920×1080/1440×900/390×844, light/dark,
 reduced-motion, 0 ошибок консоли. Playwright discovery: **38 спеков / 68 тестов** (было 35/58). Полный root
-`build`/`test` не запускался (затронутые web/e2e/api + root typecheck); production deploy — pending.
+`build`/`test` не запускался (запускались web/api build, typecheck web/e2e/root, web unit, Playwright); production deploy —
+выполнен 2026-12-31 (`b2d57cbf…`/`c43381c`), smoke PASS; авторизованный production auth-flow без кредов не проверялся.
 
 **Отклонения/решения (итог):** `authV2ErrorReason`/`authV2ErrorMatches` (матч `error.code` ИЛИ `details.reason` для
 `409 CONFLICT + TOTP_ALREADY_ENABLED` → `/dashboard`); `useFocusTrap` + фокус на success-блоке/заголовке и возврат
 фокуса; `resetPinAndLogout` очищает lock-флаг; scoped `!important` только под `html[data-design='signal-lab'] .sl-auth*`;
 пустой `.sl-auth-status` скрыт; label `top:31px`; SSR `maxLength`; legacy-паритет cooldown/PIN `maxLength`;
-`settings-v3-fallback.spec.ts` — единственное осознанное обновление ожидания (Feather lock). Остаток: Low-флейк
-`auth-v2-fallback` login-focus (border transition) — отдельный тест-коммит. Детали:
+`settings-v3-fallback.spec.ts` — единственное осознанное обновление ожидания (Feather lock). Low-флейк
+`auth-v2-fallback` login-focus (border transition) стабилизирован `d8cdf7d` (ожидание `border-top-color`/
+`box-shadow` до замера computed styles). Production deploy `b2d57cbf…`/`c43381c` `SUCCESS`, smoke PASS; детали:
 `docs/state/handoffs/2026-12-31-T-042.md`, `docs/state/handoffs/2026-12-31-T-042-review.md`.
 
 **Goal:** Перенести утверждённый Concept C · Feather в Signal Lab для всех 6 auth-экранов и локального
@@ -672,11 +676,11 @@ await expect(page.getByText('Nexter · заблокировано')).toBeVisible
 
 - [x] **Step 1 (QA):** Независимое ревью ветки: AC1–AC10 из spec, diff против `main`, проверка scoped CSS/`design:check`, отсутствие изменений в Signal/API/БД, прогон/подтверждение гейтов и e2e (включая Signal-регрессию), визуальный аудит 1920/1440 light/dark. Артефакт: `docs/state/handoffs/2026-12-31-T-042-review.md` (VERDICT PASS/FAIL, 0 Critical/0 High; Low — исправить или зафиксировать).
 - [x] **Step 2 (docs-curator, pre-deploy `in_review`):** после QA PASS обновлены: `docs/work/specs/2026-12-31-auth-v2-feather-design.md` и `docs/work/plans/2026-12-31-auth-v2-feather.md` (`in_review`, `deployed: null`; AC1–AC8 `[x]`, AC9 docs in_review, AC10 deploy pending; секция «Реализация и QA»), `docs/state/CURRENT.md` (Signal Lab Auth V2 · Feather in_review, AppLock slot, счётчики ветки web 113/564, e2e 38/68, guard 981, baseline 90/14/1/69, residual; production T-041 не тронут), `apps/web/AGENTS.md`, `apps/e2e/AGENTS.md`, `apps/web/src/designs/signal-lab/README.md`, `docs/reference/{ARCHITECTURE,OPERATIONS,TROUBLESHOOTING}.md`, `docs/agent/{CONTEXT_MANIFEST,PITFALLS}.md`, `docs/journal/2026-12.md` (запись T-042), карточка T-042 (`in_review`), `docs/state/BOARD.md` («Ожидают ревью/приёмки»), handoff `docs/state/handoffs/2026-12-31-T-042.md`, `docs/INDEX.md`/`INDEX.generated.md`, root `AGENTS.md`/`README.md`. Проверки: `docs:index && docs:check && team:check && format:check` → PASS. **После deploy (Step 3–4):** финальные release-факты — spec `deployed` (`deployed:` metadata), план `done`, карточка/BOARD `done`, ADR 0119 evidence деплоя, перенос spec/plan в `docs/archive/work/` — отдельным шагом release.
-- [ ] **Step 3 (platform-security/Lead, deploy — pending, production пока T-041):**
-  1. Свежий encrypted backup БД (`Backups/prod/dumps/nexter-<ts>.dump.enc`, decrypt round-trip + `pg_restore --list`, plaintext удалить, завершить orphan-туннели).
-  2. Зафиксировать rollback target: текущий production deployment/commit/image (T-041) + предыдущий образ; `main` fast-forward merge ветки T-042 (Lead), push, Railway deploy.
-  3. Production smoke (read-only): `/login?nexter-design=signal-lab` → 200, `data-design=signal-lab`, загружается lazy signal-lab CSS/JS, в HTML/JS есть `.sl-auth`/`sl-auth-logo`; `/login?nexter-design=signal` и `/login` → старый `.fa-auth`, `.sl-auth` отсутствует; invalid design → Signal fallback; `/2fa`, `/setup`, `/setup-2fa`, `/recovery`, `/reset-password` → 200 SPA HTML; неавторизованные `/api/v1/auth/me` → 401; ассеты 200 immutable; 0 новых ошибок (favicon 404 — pre-existing). Интерактивный вход/2FA/lock на production не выполнять без отдельного окна владельца — покрыто локальным e2e на одноразовой БД; зафиксировать residual.
-  4. Записать deploy/backup/rollback/smoke факты в журнал/handoff; Lead переводит T-042 в `done`.
+- [x] **Step 3 (platform-security/Lead, deploy — выполнено 2026-12-31):**
+  1. Свежий encrypted backup БД: `Backups/prod/dumps/nexter-2026-12-31T04-15-08-956Z.dump.enc` (decrypt round-trip + `pg_restore --list` 684 строки / TOC 669 / TABLE DATA 100 / SCHEMA 2; restore в disposable БД PASS 11.7 c: 88 таблиц/69 миграций, users=1, files=3, transactions=987, audit_log=14374, file_folders=0, orphans=0; plaintext удалён, orphan-туннель убит, порт 55439 свободен).
+  2. Зафиксирован rollback target: T-041 `9548afe3-7f97-49ab-abc9-a59d6617991c` @ `c192475` (`sha256:3bdf…`) и `feb5231c-36f8-437f-a55c-d0e1b36647b3` @ `8ad2230` (`sha256:594c…`), оба Railway `REMOVED`; `main` fast-forward `c192475 → c43381c` (10 коммитов, diff 64 файла +6958/−425), push `c192475..c43381c main -> main`, Railway deploy `b2d57cbf-035e-4734-97a6-c74e0217236c` `SUCCESS` (commit `c43381c`, image `sha256:f40795fe…`, `Migrations applied` без новых миграций, app start `04:23:11Z`, `/ready` succeeded).
+  3. Production smoke (read-only) PASS: `/health` 200, `/ready` 200 db ok, `/health` html → 302 `/health/nutrition`; маркеры `sl-auth` (137 JS/334 CSS), `sl-auth--lock`, `sl-auth-logo`, `Шаг 1 из 2`, `Шаг 2 из 2`, `Вход в Nexter`, `Подтвердите вход`, `С возвращением`, `Nexter · заблокировано`, `Забыли код?`, `/api/v1/auth/login`, `/api/v1/auth/2fa` в lazy бандле; Playwright 3/3 (signal-lab/signal/invalid); deep links `/login`, `/2fa`, `/setup`, `/setup-2fa`, `/recovery`, `/reset-password`, `/files`, `/settings/*` → 200 SPA; неавторизованные API → 401 `AUTH_REQUIRED`; `/ui-config.js`/`/theme.js` no-store; ассеты byte-equal. Интерактивный вход/2FA/lock на production не выполнялся без отдельного окна владельца — покрыто локальным e2e на одноразовой БД; residual зафиксирован.
+  4. Deploy/backup/rollback/smoke факты записаны в журнал/handoff/CURRENT; T-042 переведена в `done` (Lead).
 
 ---
 
