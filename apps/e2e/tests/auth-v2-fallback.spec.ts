@@ -131,6 +131,10 @@ test('Signal Lab login: validation, server error and soft blue focus ring', asyn
   await email.fill('owner@example.com');
   await expect(email).toHaveAttribute('aria-invalid', 'false');
   await email.focus();
+  // Wait for the 180ms invalid→valid and focus transitions to settle before
+  // sampling computed styles, otherwise border/box-shadow can be mid-transition.
+  await expect(email).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+  await expect(email).toHaveCSS('box-shadow', /rgba?\(31, 79, 255/);
   const blueFocus = await email.evaluate((element) => {
     const style = getComputedStyle(element);
     return {
