@@ -24739,3 +24739,145 @@ html[data-design='signal-lab'] .sl-auth-cell:disabled {
     transform: rotate(360deg);
   }
 }
+
+html[data-design='signal-lab'] .sl-auth-actions {
+  display: flex;
+  flex-direction: column;
+  margin-top: 24px;
+}
+
+html[data-design='signal-lab'] .sl-auth-actions > .sl-auth-submit {
+  margin-top: 0;
+}
+
+html[data-design='signal-lab'] .sl-auth-foot--tight {
+  margin-top: 0;
+}
+
+html[data-design='signal-lab'] .sl-auth-qr {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--sl-auth-fill);
+}
+
+html[data-design='signal-lab'] .sl-auth-qr img {
+  display: block;
+  width: 176px;
+  height: 176px;
+  max-width: 100%;
+}
+
+html[data-design='signal-lab'] .sl-auth-qr--pending {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--sl-auth-muted);
+}
+
+html[data-design='signal-lab'] .sl-auth-secret-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+html[data-design='signal-lab'] .sl-auth-secret {
+  display: block;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--sl-auth-fill);
+  font-family: var(--sl-auth-font-mono);
+  font-size: 12.5px;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  color: var(--sl-auth-ink);
+  text-align: center;
+  user-select: all;
+  word-break: break-all;
+}
+
+html[data-design='signal-lab'] .sl-auth-codes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin: 16px 0;
+}
+
+html[data-design='signal-lab'] .sl-auth-codes code {
+  display: block;
+  padding: 8px;
+  border: 1px solid var(--sl-auth-line);
+  border-radius: 10px;
+  background: var(--sl-auth-fill);
+  font-family: var(--sl-auth-font-mono);
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  color: var(--sl-auth-ink);
+  text-align: center;
+  word-break: break-all;
+}
+
+html[data-design='signal-lab'] .sl-auth-strength {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: -4px;
+}
+
+html[data-design='signal-lab'] .sl-auth-strength-bars {
+  display: flex;
+  gap: 4px;
+}
+
+html[data-design='signal-lab'] .sl-auth-strength-bar {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--sl-auth-line);
+  transition: background-color 180ms ease;
+}
+
+html[data-design='signal-lab'] .sl-auth-strength-bar.is-weak {
+  background: #c9871a;
+}
+
+html[data-design='signal-lab'] .sl-auth-strength-bar.is-medium {
+  background: var(--sl-auth-focus);
+}
+
+html[data-design='signal-lab'] .sl-auth-strength-bar.is-strong {
+  background: var(--sl-auth-ok);
+}
+
+html[data-design='signal-lab'] .sl-auth-strength-label {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--sl-auth-muted);
+}
+
+html[data-design='signal-lab'] .sl-auth-success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 12px;
+}
+
+html[data-design='signal-lab'] .sl-auth-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 22px;
+  border-radius: 50%;
+  background: var(--sl-auth-ink);
+  color: #ffffff;
+}
+
+html[data-design='signal-lab'] .sl-auth-success .sl-auth-sub {
+  margin-top: 10px;
+}

@@ -2,6 +2,10 @@ import { applySignalPreferences } from '@/lib/ui-preferences';
 import type { DesignModule } from '../contract';
 import { SignalLabAuthLayout } from './auth-layout';
 import { SignalLabLoginScreen } from './auth/login-screen';
+import { SignalLabRecoveryScreen } from './auth/recovery-screen';
+import { SignalLabResetPasswordScreen } from './auth/reset-password-screen';
+import { SignalLabSetup2faScreen } from './auth/setup-2fa-screen';
+import { SignalLabSetupScreen } from './auth/setup-screen';
 import { SignalLabTwoFactorScreen } from './auth/two-factor-screen';
 import { SignalLabFilesScreen } from './files/files-screen';
 import {
@@ -24,6 +28,10 @@ export const design: DesignModule = {
   screens: {
     'auth.login': SignalLabLoginScreen,
     'auth.2fa': SignalLabTwoFactorScreen,
+    'auth.setup': SignalLabSetupScreen,
+    'auth.setup-2fa': SignalLabSetup2faScreen,
+    'auth.recovery': SignalLabRecoveryScreen,
+    'auth.reset-password': SignalLabResetPasswordScreen,
     files: SignalLabFilesScreen,
     'settings.general': SignalLabSettingsScreen,
     'settings.interface': SignalLabSettingsScreen,
