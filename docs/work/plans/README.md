@@ -1,6 +1,6 @@
 # Планы реализации в работе — `docs/work/plans/`
 
-Здесь лежат только **актуальные** планы незавершённых задач.
+Здесь лежат только **актуальные** планы незавершённых задач (`in_progress` / `in_review` — pre-deploy).
 
 - Имя файла: `YYYY-MM-DD-<slug>.md`; парный spec — в `docs/work/specs/`.
 - Шаблон/структура: `agents/templates/spec.md` (frontmatter) и требования `agents/PROTOCOL.md`.

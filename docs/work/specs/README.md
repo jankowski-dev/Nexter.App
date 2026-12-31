@@ -1,6 +1,6 @@
 # Спецификации в работе — `docs/work/specs/`
 
-Здесь лежат только **актуальные** спецификации: `draft`, `approved`, `in_progress`.
+Здесь лежат только **актуальные** спецификации: `draft`, `approved`, `in_progress`, `in_review` (pre-deploy, `deployed: null`).
 
 - Имя файла: `YYYY-MM-DD-<slug>-design.md`.
 - Шаблон и frontmatter: `agents/templates/spec.md`.

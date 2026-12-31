@@ -23,7 +23,8 @@ verifyWith:
 
 > Справочник описывает устройство системы на 2026-12-31 (Signal-only, ADR 0116: Health, Sandbox V2, finance/trading redesign;
 > T-041 Files V2 в Signal Lab + папки/корзина/квота/inline — production `8ad2230`/`feb5231c`, 69 миграций/88 таблиц;
-> T-040 Settings V3 — предыдущий релиз/rollback-цель `9a732ba`/`c391cc8d`, образ `sha256:c3aa3157…`, `REMOVED`).
+> T-040 Settings V3 — предыдущий релиз/rollback-цель `9a732ba`/`c391cc8d`, образ `sha256:c3aa3157…`, `REMOVED`);
+> T-042 Auth V2 · Feather в Signal Lab (6 auth-экранов + AppLock slot, ADR 0119) — `in_review` в ветке `feat/T-042-auth-feather`, QA PASS, **не production**.
 > Источник фактов — код и `docs/state/CURRENT.md`;
 > прежняя версия — `docs/archive/legacy/project/architecture.md`, upstream-срез 2026-12-26 —
 > `docs/archive/context-2026-12-26/architecture.md` (HISTORICAL). Изменения архитектуры — через ADR.
@@ -136,17 +137,25 @@ RPC/индексер используется для балансов, квит�
   Signal-токены/примитивы), `signal.css` (тема/оболочка Signal), `signal-mock.css` (mock-слой страниц),
   `signal-preferences.css`, feature-CSS аддитивно. Общие примитивы — `components/ui/*`, токены — `--nx-*`;
   исторические UI Kit rules — `docs/archive/context-2026-12-26/ui-kit-rules.md`; guard — `scripts/lint/signal-only-guard.mjs`.
-- **Дизайн-платформа (ADR 0117, Phase 1):** `apps/web/src/designs/<slug>/` — устанавливаемый пакет
-  (`manifest.json` + `index.tsx`: `Shell`, `AuthLayout`, опциональные `screens`/`Settings`). Встроенный `signal` —
+- **Дизайн-платформа (ADR 0117, Phase 1; AppLock slot — ADR 0119):** `apps/web/src/designs/<slug>/` — устанавливаемый пакет
+  (`manifest.json` + `index.tsx`: `Shell`, `AuthLayout`, опциональные `screens`/`Settings`/`AppLock`). Встроенный `signal` —
   default и fallback; активный id хранится в `localStorage['nexter-design']`, тема light/dark — независимо в
   `nexter-theme`. `DesignProvider` лениво загружает пакет и подменяет `Shell`/`AuthLayout`/экраны через
   `DesignScreen` (`resolveDesignScreenId(pathname)`); при ошибке/неизвестном id — откат на Signal.
   Escape hatch — `?nexter-design=<id>` (валидирует, сохраняет, убирает параметр). `pnpm design:new <slug>` создаёт
   заготовку, `pnpm design:check` (в `pnpm lint`) проверяет манифесты и CSS-изоляцию новых дизайнов
   (`html[data-design='<id>']`, без `@/lib/api`/`fetch`); dev-галерея `/_design` только в dev.
+  **AppLock (ADR 0119, additive):** `DesignModule.AppLock?: ComponentType<DesignAppLockProps>` (`view: 'unlock' | 'setup'`);
+  рендер оверлея локального PIN вынесен из `LockProvider` в composition root — `AppLockHost` в `app/root-layout.tsx`
+  (`design.module.AppLock` или `LegacyAppLock` из `lib/app-lock.tsx`). `LockProvider`/`useAppLock` — `lib/app-lock-state.tsx`
+  (состояние/действия: `locked`, `hasPin`, `setupOpen`, `lock`, `openSetup`, `closeSetup`, `removePin`, `resetPin`,
+  `clearLocked`, `verifyPin`, `savePin`, `resetPinAndLogout`; `resetPinAndLogout` → `POST /auth/logout` +
+  `queryClient.clear()` + `/login` + очистка lock-флага). Signal не задаёт `AppLock` → `LegacyAppLock` (прежний DOM
+  `.auth-page--lock` без изменений).
   Signal CSS пока остаётся встроенным fallback-слоем (Phase 1), новые дизайны используют собственный scoped CSS.
   `screens.ts` — 50 screen id (T-039 `tasks|notes|secrets|files`; T-040 `+settings.notes`, production `532dcad`;
-  T-041 production `8ad2230` не меняет `screens.ts`, только добавляет `screens.files` override в `designs/signal-lab/index.tsx`).
+  T-041 production `8ad2230` не меняет `screens.ts`, только добавляет `screens.files` override в `designs/signal-lab/index.tsx`;
+  T-042 `in_review` также не меняет `screens.ts` — добавляет `screens` для 6 существующих `auth.*` id и `AppLock`).
 - **Signal Lab Settings V3 (T-040; production, сейчас в T-041 `8ad2230`/`feb5231c`):**
   `designs/signal-lab/index.tsx` экспортирует `screens`: 10 канонических `settings.*` → одна функция `SignalLabSettingsScreen`
   (черновики переживают смену раздела), 5 legacy-редактируемых id (`market/tokens/bots/viber/export`) →
@@ -175,6 +184,20 @@ RPC/индексер используется для балансов, квит�
   меню, lightbox/PDF inline/quick preview, DnD, XHR-загрузка с прогрессом/квотой, корзина/избранное;
   лимит файла 10 МиБ, квота `FILES_QUOTA_BYTES` default 512 МиБ (включает корзину). Миграция
   `0068_files_v2.sql` применена в production (69 миграций / 88 таблиц), ADR 0118.
+- **Signal Lab Auth V2 · Feather (T-042, `in_review` в ветке `feat/T-042-auth-feather`, НЕ production; 2026-12-31):**
+  `designs/signal-lab/index.tsx` — `screens` для 6 `auth.*` id (`auth.login`, `auth.2fa`, `auth.setup`, `auth.setup-2fa`,
+  `auth.recovery`, `auth.reset-password`) + `AppLock: SignalLabAppLock`; код — `designs/signal-lab/auth/*` (feather-model/
+  motion/shell/field/code-input/pin/controls/focus, 6 экранов, app-lock unlock/setup, unit/SSR-тесты);
+  `SignalLabAuthLayout` — Feather-оболочка `FeatherShell` (белый фон всегда включая `signal-dark`, живой
+  `NexterLogo` 24×24, Inter/Inter Tight, карточка 400px); scoped CSS — секция `T-042 Auth V2 · Feather` в `styles.css`.
+  Данные — core-адаптер `features/auth/auth-v2-data.ts` (существующие `/api/v1/auth/*` и схемы `@nexter/contracts`;
+  `authV2ErrorCode`/`authV2ErrorReason`/`authV2ErrorMatches` — матч `error.code` ИЛИ `details.reason`, в т.ч.
+  `409 CONFLICT + details.reason: TOTP_ALREADY_ENABLED` → `/dashboard`); пакет не импортирует `@/lib/api`/`fetch`.
+  Signal не изменён: `designs/signal/**`, `signal*.css`, `theme.js`, старые `features/auth/*-page.tsx`, `screens.ts`,
+  `router.tsx` не тронуты; в Signal — прежние `.fa-auth` и `.auth-page--lock`. App-lock — через `DesignModule.AppLock`
+  (ADR 0119, см. выше). QA PASS (круг 2 на `139cc88`, 0 Critical/High; 1 Low-флейк существующего ассерта — отдельный
+  тест-коммит); ветка: web unit 113/564, e2e 38/68, guard 981, baseline 90/14/1/69. Миграций/API/БД нет; production
+  остаётся на T-041 (`8ad2230`/`feb5231c`).
 - **Health (ADR 0114):** маршруты `/health` → `/health/nutrition`, `/health/workouts`, `/health/habits`,
   `/health/statistics` (lazy chunk); при `HEALTH_ENABLED=false` пункт навигации скрыт, UI — disabled-экран,
   data-API — 404 `HEALTH_DISABLED`. `GET /health` — liveness JSON для probe / 302 → `/health/nutrition` для HTML;
@@ -193,6 +216,10 @@ RPC/индексер используется для балансов, квит�
   первичная настройка — по `SETUP_TOKEN` (singleton-владелец на уровне БД).
 - Step-up TOTP для операций дороже `SWAP_STEP_UP_THRESHOLD_USD` (по умолчанию $500).
 - Rate limit: edge in-memory (auth 10/мин, mutations 60/мин, reads 300/мин) + DB-backed auth-лимиты.
+- UI auth-экранов: Signal (default/fallback) — прежние `features/auth/*-page.tsx` (`.fa-auth`) и legacy app-lock
+  `LegacyAppLock` (`.auth-page--lock`); Signal Lab (T-042, `in_review`, не production) — Feather-экраны
+  `designs/signal-lab/auth/*` (`.sl-auth*`, белый фон всегда) и Feather app-lock через `DesignModule.AppLock`.
+  Логика/API/редиректы/ошибки общие (адаптер `features/auth/auth-v2-data.ts`; `/api/v1/auth/*`).
 
 ## 4. Учётный контур (ledger)
 
@@ -342,4 +369,6 @@ Baseline-списки — замороженные снапшоты с обяз�
   вычищены в чистке Signal-only. `token-trade-drawer.tsx` и `testing-page.tsx` — монолиты (разбиение
   отложено), их baseline-лимиты сохранены. В T-040 (production `532dcad`) обновлена только max-lines запись
   `apps/web/src/app/router.tsx` (702→719, ticket T-040), count 69 не менялся. T-041 (production `8ad2230`)
-  baseline не менял (90/14/1/69), новые файлы <600 строк; signal-only guard — 955 файлов (T-041).
+  baseline не менял (90/14/1/69), новые файлы <600 строк; signal-only guard — 955 файлов (T-041). T-042 (`in_review`,
+  ветка `feat/T-042-auth-feather`) baseline также не менял (90/14/1/69), новые файлы <600 строк; signal-only guard —
+  981 файл (ветка; в production T-041 — 955).

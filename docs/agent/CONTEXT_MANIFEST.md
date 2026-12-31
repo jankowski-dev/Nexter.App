@@ -68,9 +68,21 @@ lastVerified: 2026-12-31
   `components/ui/{select-menu,time-picker}.tsx`, core-адаптеры `features/settings/settings-v3-data.ts` и `features/files/files-v2-data.ts`;
   Signal-версия настроек и `designs/signal/**` не изменены. Тесты (production T-041 `8ad2230`): web 110 файлов/546 тестов, e2e 35 спеков/58 тестов
   (`settings-v3*.spec.ts`, `files-v2*.spec.ts`), signal-only guard 955, `design:check` 2 дизайна. Предыдущий T-040: web 100/476, e2e 32/54, guard 899.
-- ADR 0001–0118 (номер 0091 отсутствует; следующий — 0119): 0001–0111 нормализованы автоматически (`status/date/links` выведены из текста,
+  **T-042 Auth V2 · Feather (`in_review` в ветке `feat/T-042-auth-feather` от `main` `c192475`, НЕ production; QA PASS):** только Signal Lab —
+  6 auth-экранов (`auth.login`, `auth.2fa`, `auth.setup`, `auth.setup-2fa`, `auth.recovery`, `auth.reset-password`) в Feather-стиле
+  (`.sl-auth*`, пакет `designs/signal-lab/auth/*`, core-адаптер `features/auth/auth-v2-data.ts` с `authV2ErrorReason`/`authV2ErrorMatches`)
+  - Feather app-lock (unlock/setup PIN) через новый опциональный слот `DesignModule.AppLock` (ADR 0119; рендер оверлея вынесен из
+    `LockProvider` в `RootLayout`/`AppLockHost`, legacy Signal UI — `LegacyAppLock` без изменений, `resetPinAndLogout` очищает lock-флаг).
+    Коммиты `dc623a8..139cc88` (8 шт.); QA PASS (круг 2 на `139cc88`, 0 Critical/High; 1 Low-флейк существующего ассерта — отдельный
+    тест-коммит; `docs/state/handoffs/2026-12-31-T-042-review.md`). Signal (default/fallback), API/БД/контракты и `screens.ts` не изменены;
+    production остаётся на T-041 (`8ad2230`/`feb5231c`). В ветке: web unit 113/564, e2e 38/68, guard 981, baseline 90/14/1/69.
+    Документы: `docs/work/specs/2026-12-31-auth-v2-feather-design.md` (`in_review`, `deployed: null`),
+    `docs/work/plans/2026-12-31-auth-v2-feather.md` (`in_review`), `docs/state/tasks/T-042-auth-v2-feather.md`,
+    `docs/state/handoffs/2026-12-31-T-042.md` (IN_REVIEW). Впереди deploy (fresh backup → rollback target T-041 → merge/deploy → smoke → `done`).
+- ADR 0001–0119 (номер 0091 отсутствует; следующий — 0120): 0001–0111 нормализованы автоматически (`status/date/links` выведены из текста,
   возможны неточности/пустые даты — сверяйся с `docs/archive/legacy/adr/` или кодом); 0112–0115 добавлены из upstream, 0116 — Signal-only,
-  0117 — дизайн-платформа, 0118 — Files V2 (папки/корзина/избранное/квота/inline, ADR accepted)
+  0117 — дизайн-платформа, 0118 — Files V2 (папки/корзина/избранное/квота/inline, ADR accepted), 0119 — `DesignModule.AppLock` (T-042 Auth V2 ·
+  Feather, `accepted` 2026-12-31; `in_review` в ветке, не production, QA PASS)
   (0112 swap build без provider gas-estimation, 0113 видимость/капитал-аккаунты, 0114 Health, 0115 Signal-темы, 0116 удаление Studio/UI 2.0).
 - Upstream-контекст `docs/context/` (2026-12-26) и новые upstream-планы/спеки 2026-12-14…26 — в `docs/archive/` (HISTORICAL, not current):
   полезны для расследования истории, но не являются активной правдой.

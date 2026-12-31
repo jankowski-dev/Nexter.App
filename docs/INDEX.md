@@ -39,9 +39,10 @@
 
 ## Активная работа (`docs/work/`)
 
-- [`docs/work/specs/`](work/specs/README.md) — спецификации задач (frontmatter со статусом; `2026-12-30-files-v2-integration-design.md` — `deployed`, T-041 Files V2, production `8ad2230`/`feb5231c`; T-037/T-038/T-039/T-040 — `deployed`; `2026-12-30-settings-v3-integration-design.md` — `deployed`, production `532dcad`/`3ad5c286`).
-- [`docs/work/plans/`](work/plans/README.md) — планы задач (`2026-12-30-files-v2-integration.md` — `done`/`deployed`, T-041, Tasks 1–11 выполнены; `2026-12-30-settings-v3-integration.md` — `done`/`deployed`; `2026-12-29-workspace-split-sections.md` — `done`/`deployed`; ожидают переноса в архив; в архиве — `2026-12-26-file-structure-rework.md`, `2026-12-27-signal-only-cleanup.md`, `2026-12-27-design-platform.md`; upstream-планы/спеки 2026-12-14…26 — в `docs/archive/superpowers/`).
+- [`docs/work/specs/`](work/specs/README.md) — спецификации задач (frontmatter со статусом; **`2026-12-31-auth-v2-feather-design.md` — `in_review` (QA PASS, `deployed: null`), T-042 Auth V2 · Feather в Signal Lab (ветка `feat/T-042-auth-feather`, не production)**; `2026-12-30-files-v2-integration-design.md` — `deployed`, T-041 Files V2, production `8ad2230`/`feb5231c`; T-037/T-038/T-039/T-040 — `deployed`; `2026-12-30-settings-v3-integration-design.md` — `deployed`, production `532dcad`/`3ad5c286`).
+- [`docs/work/plans/`](work/plans/README.md) — планы задач (**`2026-12-31-auth-v2-feather.md` — `in_review`, T-042, Tasks 0–7 + Task 8 Step 1–2 выполнены (QA PASS, docs pre-deploy), Step 3–4 deploy pending**; `2026-12-30-files-v2-integration.md` — `done`/`deployed`, T-041, Tasks 1–11 выполнены; `2026-12-30-settings-v3-integration.md` — `done`/`deployed`; `2026-12-29-workspace-split-sections.md` — `done`/`deployed`; ожидают переноса в архив; в архиве — `2026-12-26-file-structure-rework.md`, `2026-12-27-signal-only-cleanup.md`, `2026-12-27-design-platform.md`; upstream-планы/спеки 2026-12-14…26 — в `docs/archive/superpowers/`).
 - После завершения/отмены — переносятся в `docs/archive/work/`.
+- **В разработке (`in_review`, не production):** T-042 Auth V2 · Feather в Signal Lab — ветка `feat/T-042-auth-feather` от `main` (`c192475`), 8 коммитов `dc623a8..139cc88`; 6 auth-экранов + Feather app-lock, слот `DesignModule.AppLock` (ADR 0119); Signal fallback не меняется; **QA PASS** (круг 2 на `139cc88`, 0 Critical/High; 1 Low-флейк — отдельный тест-коммит); docs pre-deploy обновлены (handoff `docs/state/handoffs/2026-12-31-T-042.md` (IN_REVIEW), QA review `docs/state/handoffs/2026-12-31-T-042-review.md`); production остаётся на T-041; ждёт deploy (backup → rollback target T-041 → merge/deploy → smoke).
 - Срез — `docs/state/CURRENT.md`; production deployment `feb5231c-36f8-437f-a55c-d0e1b36647b3` (`8ad2230`; T-041 Files V2 в Signal Lab + папки/корзина/избранное/квота/inline; 69 миграций/88 таблиц; backup/restore-check/rollback/smoke PASS) SUCCESS; предыдущий релиз T-040 (`c391cc8d-86a7-4e0f-acf4-7fd1ab30f49e`/`9a732ba`, образ `sha256:c3aa3157…` = `3ad5c286`, T-040 Settings V3) — rollback-цель T-041, помечен Railway `REMOVED`; откат образом T-040 / `9a732ba` / `git revert 8ad2230`, схема `0068` «спящая»; handoff — `docs/state/handoffs/2026-12-31-T-041.md`.
 
 ## Действующие справочники (`docs/reference/`, переработаны 2026-12-26)
@@ -84,11 +85,11 @@
 
 | Документ                              | Назначение                                                              |
 | ------------------------------------- | ----------------------------------------------------------------------- |
-| [`docs/adr/README.md`](adr/README.md) | Правила, формат, шаблон; следующий свободный номер — 0119               |
-| [`docs/adr/INDEX.md`](adr/INDEX.md)   | Автогенерируемый индекс ADR 0001–0118 (117 ADR; номер 0091 отсутствует) |
+| [`docs/adr/README.md`](adr/README.md) | Правила, формат, шаблон; следующий свободный номер — 0120               |
+| [`docs/adr/INDEX.md`](adr/INDEX.md)   | Автогенерируемый индекс ADR 0001–0119 (118 ADR; номер 0091 отсутствует) |
 
 ADR 0001–0111 нормализованы 2026-12-26 (frontmatter/status/дата/связи/source; оригиналы — `docs/archive/legacy/adr/`);
-ADR 0112–0115 добавлены после merge `origin/main` (2026-12-27) в upstream-формате (без нормализованного frontmatter); 0116 — Signal-only чистка, 0117 — дизайн-платформа (2026-12-27), 0118 — Files V2: папки/корзина/избранное/квота/inline (T-041, production `8ad2230`, 2026-12-31).
+ADR 0112–0115 добавлены после merge `origin/main` (2026-12-27) в upstream-формате (без нормализованного frontmatter); 0116 — Signal-only чистка, 0117 — дизайн-платформа (2026-12-27), 0118 — Files V2: папки/корзина/избранное/квота/inline (T-041, production `8ad2230`, 2026-12-31), 0119 — `DesignModule.AppLock` (T-042 Auth V2 · Feather, `accepted`, 2026-12-31; `in_review` в ветке, не production, QA PASS).
 
 ## Архив (`docs/archive/`, только HISTORICAL, NOT CURRENT)
 

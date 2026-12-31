@@ -88,6 +88,19 @@ verifyWith:
   `sha256:c3aa3157…`, Railway `REMOVED`) или `git revert 8ad2230`; немедленный fallback UI — Signal / `?nexter-design=signal`;
   схема `0068` остаётся «спящей»; оговорка — старый список не фильтрует `deleted_at` (файлы корзины видны как активные),
   его `DELETE` жёсткий; destructive drop не выполнять.
+- **T-042 Auth V2 · Feather (`in_review` в ветке `feat/T-042-auth-feather`, не production; 2026-12-31):** только
+  фронтенд — миграций/изменений API/БД/контрактов/новых env нет (69 миграций / 88 таблиц без изменений; production
+  остаётся на T-041). Изменения — Signal Lab auth-экраны (`designs/signal-lab/auth/*`, `screens` 6 `auth.*` +
+  `AppLock`) и core-инфраструктура слота `DesignModule.AppLock` (ADR 0119: `designs/contract.ts`,
+  `lib/app-lock-state.tsx`, `lib/app-lock.tsx` `LegacyAppLock`, `app/root-layout.tsx` `AppLockHost`), адаптер
+  `features/auth/auth-v2-data.ts`, scoped CSS-секция `T-042 Auth V2 · Feather`. Signal не тронут → немедленный
+  fallback UI — Signal / `?nexter-design=signal`. Rollback: `git revert` коммитов T-042 или redeploy текущего
+  production-образа T-041 (`feb5231c-36f8-437f-a55c-d0e1b36647b3` @ `8ad2230`, `sha256:594cd6a0…`). Перед deploy —
+  свежий encrypted backup (схема не меняется), после — smoke: `/login?nexter-design=signal-lab` (200, `data-design=signal-lab`,
+  lazy signal-lab CSS/JS, маркеры `.sl-auth`/`sl-auth-logo`), `/login` и `/login?nexter-design=signal` (старый
+  `.fa-auth`, без `.sl-auth`), invalid design → Signal, deep links `/2fa`, `/setup`, `/setup-2fa`, `/recovery`,
+  `/reset-password` → 200 SPA HTML, неавторизованные `/api/v1/auth/me` → 401. QA PASS (круг 2 на `139cc88`); в ветке
+  web unit 113/564, e2e 38/68, guard 981, baseline 90/14/1/69; **не проверялось:** production deploy/логин.
 
 ## 4. Бэкапы и восстановление
 
@@ -146,3 +159,6 @@ verifyWith:
   rate limit 60/мин, `content` доступен владельцу и для файла корзины по прямому URL, MIME-гейт без magic bytes;
   авторизованный prod-smoke UI Files V2 и inline-заголовки под авторизацией не выполнялись (QA локально 5/5 Playwright,
   API e2e 15 + migration 19); rollback-оговорка — старый код показывает корзину как активные, его `DELETE` жёсткий.
+  T-042 (`in_review`, не production): production пока T-041 (69/88); frontend-only, миграций нет; QA-остаток —
+  Low-флейк `auth-v2-fallback.spec.ts` login-focus (border transition, отдельный тест-коммит); production-логин/2FA/lock
+  на production не выполняются без отдельного окна владельца (покрыто локальным e2e на одноразовой БД).

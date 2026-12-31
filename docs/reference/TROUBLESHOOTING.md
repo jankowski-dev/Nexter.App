@@ -34,6 +34,17 @@ verifyWith:
 | TOTP отклонён             | Проверить время устройства; повторно использованный код → `TOTP_REPLAY` |
 | Потерян доступ к аккаунту | `docs/runbooks/auth-recovery.md` (только владелец, с бэкапом)           |
 
+- **Signal Lab Auth V2 · Feather (T-042, `in_review` в ветке `feat/T-042-auth-feather`, НЕ production):** 6
+  auth-маршрутов (`/login`, `/2fa`, `/setup`, `/setup-2fa`, `/recovery`, `/reset-password`) и Feather app-lock
+  (unlock/setup PIN) рендерятся только при `data-design=signal-lab` (`.sl-auth*`); в Signal (default, `?nexter-design=signal`,
+  invalid) — прежние `.fa-auth` и `.auth-page--lock` (`LegacyAppLock`). Код ошибок `TOTP_ALREADY_ENABLED` API отдаёт
+  как `409 CONFLICT` + `details.reason: TOTP_ALREADY_ENABLED` — адаптер `features/auth/auth-v2-data.ts` матчит
+  `error.code` ИЛИ `details.reason` (`authV2ErrorMatches`) → редирект `/setup-2fa → /dashboard`; если редиректа нет —
+  проверить `details.reason`/адаптер, не `error.code`. Оверлей app-lock не рендерится: проверить `AppLockHost` в
+  `app/root-layout.tsx` (`design.module.AppLock` или `LegacyAppLock`) и `LockProvider` (`lib/app-lock-state.tsx`);
+  `resetPinAndLogout` очищает `nexter-lock-pin-v1`/`nexter-app-locked-v1`. Локальная проверка — Playwright `auth-v2*`
+  на одноразовой БД (`NEXTER_TEST_DB=1`); production-логин на production не выполнять без окна владельца.
+
 ## 3. Свопы
 
 | Код/симптом                                                    | Что проверить                                                             |
@@ -137,9 +148,14 @@ verifyWith:
   и отсутствие legacy-атрибутов.
 - Health-роуты `/health/*` грузятся lazy-chunk'ом; если UI пуст — проверить `__NEXTER_HEALTH_ENABLED__` из `/ui-config.js`.
 - DB-тесты пропускаются без `NEXTER_TEST_DB=1` + локальный/CI Postgres (имя БД содержит `test`); CI — авторитет.
-- E2E: 35 спеков / 58 Playwright-тестов в `apps/e2e/tests` (`settings-v3*.spec.ts` T-040; `files-v2.spec.ts`, `files-v2-actions.spec.ts`, `files-v2-fallback.spec.ts` T-041 production `8ad2230`);
+- E2E: **38 спеков / 68 Playwright-тестов** в `apps/e2e/tests` в ветке T-042 (production T-041 — 35/58):
+  `settings-v3*.spec.ts` T-040; `files-v2.spec.ts`, `files-v2-actions.spec.ts`, `files-v2-fallback.spec.ts` T-041
+  production `8ad2230`; `auth-v2.spec.ts`, `auth-v2-lock.spec.ts`, `auth-v2-fallback.spec.ts` T-042 `in_review`
+  (первые два DB-backed; `settings-v3-fallback.spec.ts` — осознанное обновление ожидания Feather lock);
   Playwright раздаёт `apps/web/dist` — после правок web/CSS пересобери `@nexter/web`; CI использует `PLAYWRIGHT_CHANNEL=chrome`.
-  `signal-settings-workspace.spec.ts` может флейкать в общем прогоне — запускать отдельно.
+  `signal-settings-workspace.spec.ts` может флейкать в общем прогоне — запускать отдельно. T-042 QA-остаток:
+  Low-флейк `auth-v2-fallback.spec.ts` login-focus (`border-top-color` во время 180ms transition после `fill()`) —
+  отдельный тест-коммит; Signal Lab auth в Signal показывает `.fa-auth`/`.auth-page--lock`, а `.sl-auth` — только в Signal Lab.
 - Pre-existing (upstream, проверить на merged): полный `swap.e2e.spec.ts` может падать на `links a swap to selected close groups`
   (порядок `closeGroupIds`); targeted-тесты проходят; не «чинить» ослаблением acceptance-тестов.
 - Migration drift: `pnpm db:generate`, review SQL/journal; production и исходники HEAD `8ad2230` (T-041) — 69 миграций (последняя `0068_files_v2`), 88 таблиц; до T-041 (T-040) — 68 миграций (последняя `0067_health_section`), 87 таблиц.

@@ -54,8 +54,9 @@ lastVerified: 2026-12-26
 
 ## 4. Статусы и метаданные
 
-- Активные документы: `status: current` (справочники/процедуры), `status: proposed|approved|in_progress` (spec/plan),
-  ADR: `accepted|proposed|superseded|deprecated`.
+- Активные документы: `status: current` (справочники/процедуры), `status: proposed|approved|in_progress|in_review`
+  (spec/plan; `in_review` — pre-deploy, `deployed: null`; после релиза — `deployed`/`done`), ADR:
+  `accepted|proposed|superseded|deprecated`.
 - После замены/устаревания документ переносится в `docs/archive/...` с баннером и при необходимости ссылкой `supersededBy`.
 - `lastVerified` — дата последней сверки с кодом/командой; Docs Curator проверяет просроченные при аудите.
 - Источники (`source`) и команды проверки (`verifyWith`) помогают новому агенту воспроизвести факты.

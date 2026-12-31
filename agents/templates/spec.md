@@ -1,7 +1,7 @@
 ---
 id: <slug>-YYYY-MM-DD
 type: spec
-status: draft # draft | approved | in_progress | deployed | superseded | archived
+status: draft # draft | approved | in_progress | in_review | deployed | superseded | archived
 date: YYYY-MM-DD
 owner: analyst-architect
 adr: []

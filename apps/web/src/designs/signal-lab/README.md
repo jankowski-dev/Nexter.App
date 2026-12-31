@@ -11,7 +11,8 @@
   черновики переживали смену раздела) и 5 legacy-редактируемых id (`settings.market/tokens/bots/viber/export`)
   → `SignalLabSettingsLegacyRedirect` (канонический путь + `?group=`). С T-041 (production
   `8ad2230`/`feb5231c`, 2026-12-31) экспортирует `screens.files = SignalLabFilesScreen`
-  (Files V2 «Командная полка»).
+  (Files V2 «Командная полка»). С T-042 (`in_review` в ветке `feat/T-042-auth-feather`, не production)
+  экспортирует `screens` для 6 `auth.*` id (Auth V2 · Feather) и `AppLock: SignalLabAppLock` (ADR 0119).
 - `shell.tsx`, `auth-layout.tsx` — копии `designs/signal/*`; здесь и в `styles.css` вносим правки
   нового дизайна. В Signal Lab сайдбар — узкий тёмный icon-rail из прототипа Cobalt Ledger
   (логотип Nexter, иконки разделов и выход); панель выбранного актива не переносилась.
@@ -88,6 +89,57 @@
   активные) и его `DELETE` жёсткий — оговорка rollback; откат — redeploy образа T-040
   (`c391cc8d-86a7-4e0f-acf4-7fd1ab30f49e`/`9a732ba`, `sha256:c3aa3157…`, Railway `REMOVED`) /
   `git revert 8ad2230`; destructive drop не делать; детали — `docs/state/handoffs/2026-12-31-T-041.md`.
+
+## Auth V2 · Feather (T-042, `in_review` в ветке `feat/T-042-auth-feather`, НЕ production)
+
+- **Статус:** `in_review`, `deployed: null` — реализация Tasks 0–7 (`dc623a8..139cc88`, 8 коммитов), QA PASS
+  (круг 2 на `139cc88`, 0 Critical/High; 1 Low-флейк существующего ассерта — отдельный тест-коммит); production
+  остаётся на T-041 (`8ad2230`/`feb5231c`). Детали — `docs/state/handoffs/2026-12-31-T-042.md`, QA —
+  `docs/state/handoffs/2026-12-31-T-042-review.md`, spec — `docs/work/specs/2026-12-31-auth-v2-feather-design.md`.
+- **Экраны:** `index.tsx` — `screens` для `auth.login`, `auth.2fa`, `auth.setup`, `auth.setup-2fa`, `auth.recovery`,
+  `auth.reset-password` + `AppLock: SignalLabAppLock`; `auth-layout.tsx` — Feather-оболочка `FeatherShell` (белый
+  фон всегда, включая `signal-dark`; живой `NexterLogo` 24×24, статичный при reduced-motion/`motion=reduce`;
+  Inter/Inter Tight; карточка 400px; meta по pathname: «Шаг 1 из 2», «Шаг 2 из 2», «Первый запуск», «Два фактора»,
+  «Восстановление доступа», «Сброс пароля»).
+- **Код `auth/*`:** `feather-model.ts` (meta/валидация/код/PIN/тексты ошибок), `feather-motion.ts`
+  (`useFeatherReducedMotion`), `feather-shell.tsx`, `feather-field.tsx` (`FeatherField`/`FeatherPasswordField`),
+  `feather-code-input.tsx` (6 ячеек), `feather-pin.tsx` (`FeatherPinCapsule`/`FeatherKeypad`), `feather-controls.tsx`
+  (`FeatherAlert`/`FeatherSubmitButton`/`FeatherSuccess`/`FeatherConfirm`), `feather-focus.ts` (`useFocusTrap`),
+  `login-screen.tsx`, `two-factor-screen.tsx`, `setup-screen.tsx`, `setup-2fa-screen.tsx`, `recovery-screen.tsx`,
+  `reset-password-screen.tsx`, `app-lock.tsx` (`SignalLabAppLock({ view })`), `app-lock-unlock.tsx`,
+  `app-lock-setup.tsx`; unit/SSR — `feather-model.test.ts`, `feather-ui.test.tsx`.
+- **App-lock (ADR 0119, additive):** контракт `DesignModule.AppLock?: ComponentType<DesignAppLockProps>` (`view:
+'unlock' | 'setup'`); ядро — `lib/app-lock-state.tsx` (состояние/действия; `LockProvider` больше не рендерит
+  оверлей), `lib/app-lock.tsx` (`LegacyAppLock` — прежний Signal DOM/классы/лейблы), `app/root-layout.tsx`
+  (`AppLockHost`: `design.module.AppLock` или `LegacyAppLock`). Signal-пакет `AppLock` не задаёт → legacy-оверлей
+  `.auth-page--lock` без изменений.
+- **Данные:** core-адаптер `features/auth/auth-v2-data.ts` (существующие `/api/v1/auth/*` и схемы
+  `@nexter/contracts`; `authV2Login/VerifyTwoFactor/VerifyRecoveryCode/ResetPassword/FetchStatus/Setup/
+StartTwoFactorSetup/EnableTwoFactor`, `authV2ErrorCode`, `authV2ErrorReason`, `authV2ErrorMatches`,
+  `authV2IsInvalidCredentials` — матч `error.code` ИЛИ `details.reason`, чтобы ловить
+  `409 CONFLICT + details.reason: TOTP_ALREADY_ENABLED` → `/dashboard`); пакет не импортирует `@/lib/api`/`fetch`.
+- **Поведение/копирайт C:** login «Шаг 1 из 2» / «Вход в Nexter», 2FA «Шаг 2 из 2» / «Подтвердите вход» / foot
+  «Код обновляется каждые 30 секунд», unlock «С возвращением» / «Nexter · заблокировано», success «Разблокировано» /
+  «Сейчас откроем рабочее пространство.»; удалены «Личный кабинет», «Только для владельца кабинета», аватар,
+  «Код хранится только на этом устройстве», foot на login/unlock; мягкий синий focus-ring без тёмных рамок, ошибки
+  красные; PIN 6 цифр — авто-сабмит, 5 попыток → 30с cooldown, success 450ms → `clearLocked()`, inline-confirm
+  сброса → logout/`/login` (lock-флаг очищается); setup PIN → немедленная блокировка.
+- **Стили:** scoped-секция `T-042 Auth V2 · Feather` в конце `styles.css` (`--sl-auth-*`, `.sl-auth*`; все селекторы
+  `html[data-design='signal-lab']`; `!important` только scoped под `.sl-auth*`); white/ink, Inter/Inter Tight,
+  поля/кнопка 62px, 2FA-ячейки 58.3×62, PIN-капсула 272×64, клавиатура 58×58, success-круг 56px; reduced-motion;
+  адаптив 1920×1080 / 1440×900 / 390×844.
+- **Signal не изменён:** `designs/signal/**`, `signal*.css`, `public/theme.js`, старые `features/auth/*-page.tsx`,
+  `designs/screens.ts`, `app/router.tsx` — не тронуты; в Signal рендерятся прежние `.fa-auth` и `.auth-page--lock`.
+  Единственное осознанное обновление ожидания — `apps/e2e/tests/settings-v3-fallback.spec.ts` (Feather lock).
+- **Тесты:** unit/SSR `designs/signal-lab/auth/{feather-model.test.ts,feather-ui.test.tsx}`,
+  `features/auth/auth-v2-data.test.ts`; Playwright `auth-v2.spec.ts` (1, DB-backed), `auth-v2-lock.spec.ts` (3,
+  DB-backed), `auth-v2-fallback.spec.ts` (6, без БД) + `auth-v2-helpers.ts`; QA PASS (`web 113/564`, `16/16`
+  Playwright 4 спеков, регрессия Signal PASS, visual/DOM 1920/1440/390 light/dark/reduced-motion; e2e discovery
+  38/68).
+- **Откат:** переключиться на Signal / `?nexter-design=signal` (Signal UI не тронут) или убрать auth-override и
+  `AppLock` из `index.tsx` / `git revert` коммитов T-042; миграций/API/БД нет; production-откат — redeploy образа
+  T-041 (`feb5231c…`/`8ad2230`) после свежего encrypted backup. Остаток: Low-флейк `auth-v2-fallback` login-focus
+  (border transition) — отдельный тест-коммит.
 
 ## Откат / сравнение
 

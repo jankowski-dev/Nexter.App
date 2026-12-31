@@ -2,7 +2,7 @@
 type: runbook
 status: current
 owner: team-lead
-lastVerified: 2026-12-27
+lastVerified: 2026-12-31
 verifyWith:
   - apps/web/src/designs
   - scripts/design/new.mjs
@@ -84,6 +84,10 @@ npx pnpm@10.20.0 design:check
    (`screens.ts`), например `dashboard`, `trading.overview`, `settings.interface`. Компонент
    получает `{ screenId }`; данные и действия бери из существующих хуков/ядра, не дублируй
    бизнес-логику. Без override рендерится Signal-страница — внедряй экраны волнами.
+   **App-lock (ADR 0119):** оверлей локального PIN подключается опциональным слотом
+   `DesignModule.AppLock?: ComponentType<DesignAppLockProps>` (`view: 'unlock' | 'setup'`); действия/состояние —
+   `useAppLock()` из `lib/app-lock-state.tsx`. Если слот не задан, `AppLockHost` в `app/root-layout.tsx` рендерит
+   `LegacyAppLock` (прежний Signal `.auth-page--lock`). Пример — `designs/signal-lab/auth/app-lock*.tsx` (T-042).
 4. **Быстрый цикл.** В dev открой `/_design` (галерея примитивов + переключатель дизайнов) и
    `Настройки → Интерфейс → Дизайн`. Переключение мгновенное, без перезагрузки; проверь
    `?nexter-design=signal` как аварийный возврат.
@@ -122,13 +126,14 @@ npx pnpm@10.20.0 --filter @nexter/web build
 
 ## Быстрая шпаргалка
 
-| Что                    | Где/как                                          |
-| ---------------------- | ------------------------------------------------ |
-| Новый пакет            | `npx pnpm@10.20.0 design:new <slug>`             |
-| Проверка контракта/CSS | `npx pnpm@10.20.0 design:check`                  |
-| Переключатель          | `Настройки → Интерфейс → Дизайн`                 |
-| Dev-галерея            | `/_design` (только dev)                          |
-| Аварийный возврат      | `?nexter-design=signal`                          |
-| Контракт               | `apps/web/src/designs/contract.ts`, `screens.ts` |
-| Пример                 | `apps/web/src/designs/signal/`                   |
-| Архитектура            | ADR 0117                                         |
+| Что                    | Где/как                                           |
+| ---------------------- | ------------------------------------------------- |
+| Новый пакет            | `npx pnpm@10.20.0 design:new <slug>`              |
+| Проверка контракта/CSS | `npx pnpm@10.20.0 design:check`                   |
+| Переключатель          | `Настройки → Интерфейс → Дизайн`                  |
+| Dev-галерея            | `/_design` (только dev)                           |
+| Аварийный возврат      | `?nexter-design=signal`                           |
+| Контракт               | `apps/web/src/designs/contract.ts`, `screens.ts`  |
+| AppLock slot           | `DesignModule.AppLock` (ADR 0119), `useAppLock()` |
+| Пример                 | `apps/web/src/designs/signal/`                    |
+| Архитектура            | ADR 0117, ADR 0119 (AppLock slot)                 |

@@ -2,7 +2,7 @@
 
 > Сгенерировано `pnpm docs:index`. Правила и шаблон — `docs/adr/README.md` и `agents/templates/adr.md`.
 
-Всего ADR: 117.
+Всего ADR: 118.
 
 | ADR | Название | Статус |
 |---|---|---|
@@ -123,3 +123,4 @@
 | [0116](0116-signal-only-themes-remove-ui2-legacy.md) | Signal and Signal Dark only; remove Studio and UI 2.0 legacy | accepted |
 | [0117](0117-pluggable-design-packs.md) | Pluggable optional design packs with Signal fallback | accepted |
 | [0118](0118-files-v2-folders-quota.md) | Files V2: folders, trash, favorites, quota and inline content | accepted |
+| [0119](0119-app-lock-design-slot.md) | Additive AppLock slot in the design module contract (Signal Lab Feather unlock/setup) | accepted |

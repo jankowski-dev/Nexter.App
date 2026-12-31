@@ -3,7 +3,7 @@
 > Сгенерировано `pnpm docs:index` из файлов репозитория. Не редактировать вручную.
 > Курируемый путеводитель — `docs/INDEX.md`; правила — `AGENTS.md`.
 
-Всего документов: 578.
+Всего документов: 585.
 
 ## 00 — Entry & rules
 
@@ -97,6 +97,9 @@
 | [`docs/state/handoffs/2026-12-31-T-041-review.md`](state/handoffs/2026-12-31-T-041-review.md) | T-041 Files V2 — QA review (независимая приёмка) | — | — |
 | [`docs/state/handoffs/2026-12-31-T-041-security-review.md`](state/handoffs/2026-12-31-T-041-security-review.md) | T-041 Files V2 — security review (backend) | — | — |
 | [`docs/state/handoffs/2026-12-31-T-041.md`](state/handoffs/2026-12-31-T-041.md) | Handoff — T-041 Files V2 «Командная полка» (Signal Lab) | — | — |
+| [`docs/state/handoffs/2026-12-31-T-042-review.md`](state/handoffs/2026-12-31-T-042-review.md) | T-042 Auth V2 · Feather — QA review (независимая приёмка) | — | — |
+| [`docs/state/handoffs/2026-12-31-T-042-spec.md`](state/handoffs/2026-12-31-T-042-spec.md) | Handoff — T-042 Auth V2 · Feather: стартовая документация (Task 0) | — | — |
+| [`docs/state/handoffs/2026-12-31-T-042.md`](state/handoffs/2026-12-31-T-042.md) | Handoff — T-042 Auth V2 · Feather (Signal Lab): вход, 2FA, восстановление и AppLock | — | — |
 | [`docs/state/handoffs/README.md`](state/handoffs/README.md) | Handoff-отчёты | — | — |
 | [`docs/state/tasks/README.md`](state/tasks/README.md) | Task-карточки команды | — | — |
 | [`docs/state/tasks/T-001-team-docs-bootstrap.md`](state/tasks/T-001-team-docs-bootstrap.md) | T-001 — Перестройка документации и Team OS (agents/, docs/, проверки) | — | — |
@@ -140,6 +143,7 @@
 | [`docs/state/tasks/T-039-workspace-split-sections.md`](state/tasks/T-039-workspace-split-sections.md) | T-039 — Workspace → 4 самостоятельных раздела: Tasks, Notes, Secrets, Files | — | — |
 | [`docs/state/tasks/T-040-settings-v3-integration.md`](state/tasks/T-040-settings-v3-integration.md) | T-040 — Settings V3 «Слои» + Concept B header в Signal Lab | — | — |
 | [`docs/state/tasks/T-041-files-v2.md`](state/tasks/T-041-files-v2.md) | T-041 — Files V2 «Командная полка» (Signal Lab) + папки, корзина, избранное, квота, inline-просмотр | — | — |
+| [`docs/state/tasks/T-042-auth-v2-feather.md`](state/tasks/T-042-auth-v2-feather.md) | T-042 — Auth V2 · Feather в Signal Lab: вход, 2FA, восстановление и разблокировка (AppLock) | — | — |
 
 ## 02 — Journal
 
@@ -168,7 +172,7 @@
 | [`agents/templates/audit-report.md`](../agents/templates/audit-report.md) | Audit report — <scope> — YYYY-MM-DD | draft # draft | final | YYYY-MM-DD |
 | [`agents/templates/handoff.md`](../agents/templates/handoff.md) | Handoff — T-### <название> | — | — |
 | [`agents/templates/journal-entry.md`](../agents/templates/journal-entry.md) | Запись в журнал — YYYY-MM-DD — T-### <название> | — | — |
-| [`agents/templates/spec.md`](../agents/templates/spec.md) | <Название> — design | draft # draft | approved | in_progress | deployed | superseded | archived | YYYY-MM-DD |
+| [`agents/templates/spec.md`](../agents/templates/spec.md) | <Название> — design | draft # draft | approved | in_progress | in_review | deployed | superseded | archived | YYYY-MM-DD |
 | [`agents/templates/task.md`](../agents/templates/task.md) | T-### — <краткое название> | — | — |
 
 ## 04 — Local guides (apps / packages)
@@ -320,6 +324,7 @@
 | [`docs/adr/0116-signal-only-themes-remove-ui2-legacy.md`](adr/0116-signal-only-themes-remove-ui2-legacy.md) | Signal and Signal Dark only; remove Studio and UI 2.0 legacy | accepted | 2026-12-27 |
 | [`docs/adr/0117-pluggable-design-packs.md`](adr/0117-pluggable-design-packs.md) | Pluggable optional design packs with Signal fallback | accepted | 2026-12-27 |
 | [`docs/adr/0118-files-v2-folders-quota.md`](adr/0118-files-v2-folders-quota.md) | Files V2: folders, trash, favorites, quota and inline content | accepted | 2026-12-30 |
+| [`docs/adr/0119-app-lock-design-slot.md`](adr/0119-app-lock-design-slot.md) | Additive AppLock slot in the design module contract (Signal Lab Feather unlock/setup) | accepted | 2026-12-31 |
 
 ## 07 — Runbooks
 
@@ -347,12 +352,14 @@
 | [`docs/work/plans/2026-12-29-workspace-split-sections.md`](work/plans/2026-12-29-workspace-split-sections.md) | Workspace → 4 самостоятельных раздела (Tasks, Notes, Secrets, Files) — implementation plan | done | 2026-12-29 |
 | [`docs/work/plans/2026-12-30-files-v2-integration.md`](work/plans/2026-12-30-files-v2-integration.md) | Files V2 «Командная полка» (Signal Lab) — implementation plan | done | 2026-12-30 |
 | [`docs/work/plans/2026-12-30-settings-v3-integration.md`](work/plans/2026-12-30-settings-v3-integration.md) | Settings V3 «Слои» + Concept B header в Signal Lab — implementation plan | done | 2026-12-30 |
+| [`docs/work/plans/2026-12-31-auth-v2-feather.md`](work/plans/2026-12-31-auth-v2-feather.md) | Auth V2 · Feather в Signal Lab — implementation plan | in_review | 2026-12-31 |
 | [`docs/work/plans/README.md`](work/plans/README.md) | Планы реализации в работе — `docs/work/plans/` | — | — |
 | [`docs/work/specs/2026-12-29-signal-lab-editable-copy-design.md`](work/specs/2026-12-29-signal-lab-editable-copy-design.md) | Signal Lab — редактируемая копия Signal в отдельном пакете дизайна | deployed | 2026-12-29 |
 | [`docs/work/specs/2026-12-29-signal-lab-rail-sidebar.md`](work/specs/2026-12-29-signal-lab-rail-sidebar.md) | Signal Lab — сайдбар: узкий тёмный icon-rail из прототипа Cobalt Ledger | deployed | 2026-12-29 |
 | [`docs/work/specs/2026-12-29-workspace-split-sections-design.md`](work/specs/2026-12-29-workspace-split-sections-design.md) | Workspace → 4 самостоятельных раздела: Tasks, Notes, Secrets, Files | deployed | 2026-12-29 |
 | [`docs/work/specs/2026-12-30-files-v2-integration-design.md`](work/specs/2026-12-30-files-v2-integration-design.md) | Files V2 «Командная полка» в Signal Lab: папки, корзина, избранное, квота, inline-просмотр | deployed | 2026-12-30 |
 | [`docs/work/specs/2026-12-30-settings-v3-integration-design.md`](work/specs/2026-12-30-settings-v3-integration-design.md) | Settings V3 «Слои» + Concept B header в Signal Lab | deployed | 2026-12-30 |
+| [`docs/work/specs/2026-12-31-auth-v2-feather-design.md`](work/specs/2026-12-31-auth-v2-feather-design.md) | Auth V2 · Feather в Signal Lab — вход, 2FA, восстановление и разблокировка | in_review | 2026-12-31 |
 | [`docs/work/specs/README.md`](work/specs/README.md) | Спецификации в работе — `docs/work/specs/` | — | — |
 
 ## 09 — Archive / historical
