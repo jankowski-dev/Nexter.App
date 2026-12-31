@@ -1,6 +1,7 @@
 import { applySignalPreferences } from '@/lib/ui-preferences';
 import type { DesignModule } from '../contract';
 import { SignalLabAuthLayout } from './auth-layout';
+import { SignalLabAppLock } from './auth/app-lock';
 import { SignalLabLoginScreen } from './auth/login-screen';
 import { SignalLabRecoveryScreen } from './auth/recovery-screen';
 import { SignalLabResetPasswordScreen } from './auth/reset-password-screen';
@@ -25,6 +26,7 @@ if (typeof document !== 'undefined') {
 export const design: DesignModule = {
   Shell: SignalLabShell,
   AuthLayout: SignalLabAuthLayout,
+  AppLock: SignalLabAppLock,
   screens: {
     'auth.login': SignalLabLoginScreen,
     'auth.2fa': SignalLabTwoFactorScreen,
