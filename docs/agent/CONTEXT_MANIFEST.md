@@ -2,7 +2,7 @@
 type: agent-guide
 status: current
 owner: docs-curator
-lastVerified: 2026-12-30
+lastVerified: 2026-12-31
 ---
 
 # CONTEXT MANIFEST — исчерпывающий ли контекст у нового агента
@@ -53,20 +53,24 @@ lastVerified: 2026-12-30
 - `docs/reference/*` переработаны из прежних справочников + кода 2026-12-26 и актуализированы 2026-12-27 после merge
   `origin/main` (Signal-темы, Health, Sandbox V2, finance/trading redesign) и чистки Signal-only (ADR 0116, UI 2.0/Studio удалены);
   не каждый таблица/эндпоинт перепроверены вручную.
-- Структура: 24 API-модуля (включая `health`/`health-data`), 23 web-фичи (orphan `reports` удалён), 68 миграций/87 таблиц,
+- Структура: 24 API-модуля (включая `health`/`health-data`), 23 web-фичи (orphan `reports` удалён), **69 миграций/88 таблиц**
+  в ветке T-041 `in_review` (production T-040 — 68/87),
   16 доменных файлов схемы, 24 доменные подпапки контрактов; сохранены API-фасады ledger/finance/swap/trading-bots/watchlist/auth/imports,
   `lib/api/*`, разбиение `import-page`; `token-trade-drawer`/`testing-page` временно монолиты (split отложен).
-  Отсутствуют `apps/worker/` и `packages/ui/`; правила границ `90/14/1/69` (production T-040 `532dcad`/`3ad5c286`;
-  в T-040 count не менялся, `app/router.tsx` max-lines 702→719) — в `docs/reference/ARCHITECTURE.md` §2.1/§14 и `CURRENT.md` §5.
+  Отсутствуют `apps/worker/` и `packages/ui/`; правила границ `90/14/1/69` (T-040 production `532dcad`/`3ad5c286`;
+  T-041 baseline не менял, `app/router.tsx` max-lines 702→719 в T-040) — в `docs/reference/ARCHITECTURE.md` §2.1/§14 и `CURRENT.md` §5.
 - Web-дизайны: `apps/web/src/designs/screens.ts` — 50 screen id (T-040 добавил `settings.notes`, production);
-  `designs/signal-lab/` — пакет Signal Lab (T-037/T-038, rail 64px; T-040 — Settings V3; production `532dcad`/`3ad5c286`),
-  `screens` override Settings V3 (10 канонических `settings.*` → `SignalLabSettingsScreen`, 5 legacy → редирект на канон + `?group=`;
-  код в `designs/signal-lab/settings/*`, scoped CSS в `designs/signal-lab/styles.css`), UI-kit
-  `components/ui/{select-menu,time-picker}.tsx`, core-адаптер `features/settings/settings-v3-data.ts`; Signal-версия настроек
-  и `designs/signal/**` не изменены. Тесты: web 100 файлов/476 тестов, e2e 32 спека/54 теста
-  (`settings-v3*.spec.ts`), signal-only guard 899, `design:check` 2 дизайна.
-- ADR 0001–0116 (номер 0091 отсутствует): 0001–0111 нормализованы автоматически (`status/date/links` выведены из текста,
-  возможны неточности/пустые даты — сверяйся с `docs/archive/legacy/adr/` или кодом); 0112–0115 добавлены из upstream, 0116 — Signal-only
+  `designs/signal-lab/` — пакет Signal Lab (T-037/T-038, rail 64px; T-040 — Settings V3; production `532dcad`/`3ad5c286`;
+  T-041 Files V2 `in_review` — `screens.files = SignalLabFilesScreen`, код `designs/signal-lab/files/*`, scoped CSS-секция
+  `T-041 Files V2`, core-адаптер `features/files/files-v2-data.ts`; Signal-файлы `files-page.tsx`/`file-groups.ts`/`designs/signal/**`/
+  `signal*.css`/`theme.js`/`screens.ts`/`router.tsx` не изменены), `screens` override Settings V3 (10 канонических `settings.*` →
+  `SignalLabSettingsScreen`, 5 legacy → редирект на канон + `?group=`; код в `designs/signal-lab/settings/*`), UI-kit
+  `components/ui/{select-menu,time-picker}.tsx`, core-адаптеры `features/settings/settings-v3-data.ts` и `features/files/files-v2-data.ts`;
+  Signal-версия настроек и `designs/signal/**` не изменены. Тесты (T-041 `in_review`): web 110 файлов/546 тестов, e2e 35 спеков/58 тестов
+  (`settings-v3*.spec.ts`, `files-v2*.spec.ts`), signal-only guard 955, `design:check` 2 дизайна. Production T-040: web 100/476, e2e 32/54, guard 899.
+- ADR 0001–0118 (номер 0091 отсутствует; следующий — 0119): 0001–0111 нормализованы автоматически (`status/date/links` выведены из текста,
+  возможны неточности/пустые даты — сверяйся с `docs/archive/legacy/adr/` или кодом); 0112–0115 добавлены из upstream, 0116 — Signal-only,
+  0117 — дизайн-платформа, 0118 — Files V2 (папки/корзина/избранное/квота/inline, ADR accepted)
   (0112 swap build без provider gas-estimation, 0113 видимость/капитал-аккаунты, 0114 Health, 0115 Signal-темы, 0116 удаление Studio/UI 2.0).
 - Upstream-контекст `docs/context/` (2026-12-26) и новые upstream-планы/спеки 2026-12-14…26 — в `docs/archive/` (HISTORICAL, not current):
   полезны для расследования истории, но не являются активной правдой.
@@ -76,9 +80,16 @@ lastVerified: 2026-12-30
   `nexter-2026-12-30T07-40-27-719Z.dump.enc` verified; rollback target `663b7f2f-4e14-478a-bce5-4f88289b4b3d`
   (`b164ed2`, T-039, образ `sha256:3fd90892…`) помечен Railway `REMOVED` — откат образом или
   `git revert 5c24f32..532dcad`; немедленный fallback Signal / `?nexter-design=signal`; миграций нет (68/87).
+  **T-041 Files V2 — `in_review`, НЕ production** (ветка `feat/T-041-files-workspace`, HEAD `ea4b091`): QA PASS
+  (0 Critical/High/Medium; `2026-12-31-T-041-review.md`), `platform-security` PASS после Low 1–5 (`c356be0`),
+  AC1–AC11 PASS, AC12 docs in_review; миграция `0068_files_v2` additive (69/88 в ветке; production 68/87);
+  ждёт Task 11: merge → fresh encrypted backup + restore-check → migrate 0068 под owner-ролью → deploy → smoke;
+  rollback — предыдущий образ + `?nexter-design=signal`, схема «спящая» (старый код показывает корзину как
+  активные, его DELETE жёсткий).
 - Секреты и production-доступ агентам не передаются; production-действия — только с явного одобрения владельца.
 - Известные residual-риски (бэкапы/PITR, наблюдаемость, retention, single-process, Health-дублирующие индексы, `max-lines` warning'и
-  после возврата монолитов, pre-existing swap e2e) перечислены в `CURRENT.md` §5.
+  после возврата монолитов, pre-existing swap e2e; T-041: квота включает корзину, рост дампа ~+680 МиБ при 512 МиБ,
+  лимит списка 200, rate limit 60 мутаций/мин, MIME-гейт без magic bytes, rollback-оговорка `deleted_at`) перечислены в `CURRENT.md` §5.
 
 ## 5. Самопроверка нового агента (10 вопросов)
 

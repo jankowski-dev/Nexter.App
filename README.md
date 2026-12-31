@@ -32,7 +32,7 @@ docs/          START_HERE, state, journal, work, reference, adr, runbooks, agent
 ```
 
 Примечание: фоновые задачи работают внутри API под advisory locks (отдельного worker-процесса нет).
-Актуальное состояние (2026-12-30; production T-040 Settings V3 в Signal Lab — deployment `3ad5c286…`/commit `532dcad`): 24 API-модуля, 23 web-фичи, 68 миграций/87 таблиц, 32 e2e-спека/54 теста, web unit 100 файлов/476 тестов;
+Актуальное состояние (2026-12-31; production T-040 Settings V3 в Signal Lab — deployment `3ad5c286…`/commit `532dcad`, 68 миграций/87 таблиц; локально `in_review` T-041 Files V2 в Signal Lab + папки/корзина/квота/inline — ветка `feat/T-041-files-workspace`, HEAD `ea4b091`, **не задеплоена**): 24 API-модуля, 23 web-фичи, 69 миграций/88 таблиц в исходниках ветки (production 68/87), 35 e2e-спеков/58 тестов, web unit 110 файлов/546 тестов;
 основные продукты/модули и известные остаточные риски (бэкапы/PITR, наблюдаемость и др.) — в `docs/state/CURRENT.md`.
 Upstream-контекст `docs/context/` (2026-12-26) — в `docs/archive/context-2026-12-26/` (HISTORICAL).
 

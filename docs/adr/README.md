@@ -2,7 +2,7 @@
 type: adr-index
 status: current
 owner: analyst-architect
-lastVerified: 2026-12-27
+lastVerified: 2026-12-31
 ---
 
 # ADR — архитектурные решения
@@ -12,7 +12,7 @@ ADR фиксируют **почему** принято архитектурно�
 
 ## Правила
 
-- Файл: `docs/adr/NNNN-kratkiy-slug.md`; следующий свободный номер — **0118**.
+- Файл: `docs/adr/NNNN-kratkiy-slug.md`; следующий свободный номер — **0119**.
 - Шаблон: [`agents/templates/adr.md`](../../agents/templates/adr.md). Frontmatter обязателен:
   `id`, `type: adr`, `number`, `slug`, `title`, `status`, `date`, `owner`, `supersedes`, `supersededBy`, `tags`, `source`.
 - Статусы: `accepted | proposed | superseded | deprecated`.

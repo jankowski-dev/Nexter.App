@@ -2,7 +2,7 @@
 type: reference
 status: current
 owner: backend-engineer
-lastVerified: 2026-12-29
+lastVerified: 2026-12-31
 sources:
   - docs/archive/legacy/project/data-model.md
   - docs/archive/context-2026-12-26/architecture.md
@@ -14,10 +14,13 @@ verifyWith:
 
 # Модель данных Nexter
 
-Все таблицы описаны Drizzle-схемой в 16 доменных файлах `packages/db/src/schema/<domain>.ts` (87 таблиц
-на 2026-12-27, включая 5 Health-таблиц и 5 колонок `habits`); `packages/db/src/schema/index.ts` — re-export
-barrel (точка входа для Drizzle и приложения). Миграции — `packages/db/drizzle/` (68 файлов; последняя
-`0067_health_section`; `0066_owner_ui_finance` — `trade_groups.hidden_at` и `finance_accounts.include_in_capital`).
+Все таблицы описаны Drizzle-схемой в 16 доменных файлах `packages/db/src/schema/<domain>.ts` (**88 таблиц**
+в ветке T-041 `in_review`, 2026-12-31; production T-040 — 87; включая 5 Health-таблиц, 5 колонок `habits`,
+`file_folders` и 3 колонки `files`); `packages/db/src/schema/index.ts` — re-export
+barrel (точка входа для Drizzle и приложения). Миграции — `packages/db/drizzle/` (**69 файлов** в ветке
+T-041; последняя `0068_files_v2` — `file_folders` + `files.folder_id/favorite/deleted_at`, гранты
+`nexter_app`, `NULLS NOT DISTINCT`; production T-040 — 68 файлов, последняя `0067_health_section`;
+`0066_owner_ui_finance` — `trade_groups.hidden_at` и `finance_accounts.include_in_capital`).
 Деньги/количества — `numeric` (в API — строки), без JS float. Бизнес-таблицы owner-scoped по `user_id`;
 владелец один (`users` singleton).
 
@@ -38,7 +41,7 @@ barrel (точка входа для Drizzle и приложения). Мигр�
 | `tasks.ts`         | `tasks`, `task_images`, `habits` (+5 колонок Health: `icon`, `color`, `schedule_mode`, `schedule_days`, `note`)                                                                                                                                                                                                |
 | `health.ts`        | `health_profiles`, `health_measurements`, `health_habit_logs`, `health_meal_plan_entries`, `health_workout_days`                                                                                                                                                                                               |
 | `notes.ts`         | `notes`, `note_images`, `note_audio`, `audio_notes`                                                                                                                                                                                                                                                            |
-| `files.ts`         | `files`                                                                                                                                                                                                                                                                                                        |
+| `files.ts`         | `files`, `file_folders` (T-041 `in_review`)                                                                                                                                                                                                                                                                    |
 | `vault.ts`         | `vault_configs`, `vault_items`                                                                                                                                                                                                                                                                                 |
 | `bots.ts`          | `ai_profiles`, `ai_profile_tokens`, `ai_service_configs`, `ai_pipeline_runs`, `ai_jobs`, `ai_artifacts`, `ai_candidates`, `ai_reports`, `ai_usage`, `trading_bots`, `bot_tokens`, `bot_positions`, `bot_trades`, `bot_equity_snapshots`, `bot_events`, `bot_signals`, `bot_backtest_runs`, `bot_quote_samples` |
 | `sandbox.ts`       | `sandbox_tokens`, `sandbox_candles`, `strategy_presets`, `sandbox_replays`                                                                                                                                                                                                                                     |
@@ -134,7 +137,8 @@ source `nbrb`/`manual`), `finance_imports`/`finance_import_rows`, `finance_dashb
 - `habits` — name, startedOn, archivedAt; с `0067` (ADR 0114) — `icon` (default `walk`, CHECK 1–40),
   `color` (`mint|ice|lavender|rose|amber|cobalt`), `schedule_mode` (`daily|weekdays`), `schedule_days` (`text[]`),
   `note`; soft-archive (`archived_at`), hard delete приложению недоступен.
-- `files` — хранилище раздела «Файлы» (`/files`; ранее Workspace): data URL, до 10 МБ, source_kind/source_id, owner-scoped.
+- `files` — хранилище раздела «Файлы» (`/files`; ранее Workspace): data URL, до 10 МБ, source_kind/source_id, owner-scoped. С миграцией `0068_files_v2` (T-041 `in_review`, ADR 0118): `folder_id` (FK `file_folders` `ON DELETE SET NULL`), `favorite` (default false), `deleted_at` (корзина только файлов); индексы `(user_id, folder_id, updated_at)` и `(user_id, deleted_at)`.
+- `file_folders` (T-041 `in_review`): `id`, `user_id` (FK users CASCADE), `name` (CHECK 1–120), `parent_id` (self-FK `ON DELETE SET NULL`), `favorite`, `created_at/updated_at`; индексы `(user_id, parent_id)`, `UNIQUE (user_id, parent_id, lower(name)) NULLS NOT DISTINCT`; CHECK `parent_id <> id`. Вложенность ≤ 10 и запрет циклов проверяются в сервисе (single-owner). Удаление папки физическое: прямые файлы и прямые подпапки переходят в корень (`SET NULL`), поддеревья сохраняются; корзины для папок нет. Гранты `nexter_app`: SELECT/INSERT/UPDATE/DELETE на `file_folders`; новые колонки `files` покрыты существующими грантами. Квота `FILES_QUOTA_BYTES` (env, default 512 МиБ; `totalBytes` включает корзину) — логика API, не схема.
 - `vault_configs` / `vault_items` — параметры KDF и шифртекст; сервер не может расшифровать.
 
 ### 8.1 Health («Здоровье», ADR 0114, миграция `0067`)
@@ -178,3 +182,7 @@ source `nbrb`/`manual`), `finance_imports`/`finance_import_rows`, `finance_dashb
    растут постоянно (учитывать при оценке объёма БД).
 7. Health-объекты additive (0067): не удалять/не дропать без отдельного ADR, шифрованного бэкапа и одобрения владельца;
    `audit_log` хранит Health-метрики в `before`/`after` (owner-only).
+8. Files V2 additive (0068, T-041 `in_review`): существующие `files` получают `folder_id = NULL`, `favorite = false`,
+   `deleted_at = NULL`; миграция не переписывает данные, destructive drop не выполняется; `file_folders_unique_name`
+   с `NULLS NOT DISTINCT` дописан в SQL вручную (не перегенерировать без сохранения условия); в `audit_log` не пишется
+   `data_url`; старый код при откате не фильтрует `deleted_at` (файлы корзины видны как активные) — оговорка rollback.

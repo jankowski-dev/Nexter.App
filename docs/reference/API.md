@@ -2,7 +2,7 @@
 type: reference
 status: current
 owner: backend-engineer
-lastVerified: 2026-12-29
+lastVerified: 2026-12-31
 sources:
   - docs/archive/legacy/project/api.md
 verifyWith:
@@ -27,7 +27,7 @@ verifyWith:
   `PUT`) требуют `x-csrf-token`; проверка Origin.
 - Owner-only: все данные фильтруются по `userId`; публичной регистрации нет.
 - Формат ошибки: `{ "error": { "code", "message", "details"?, "requestId" } }`.
-- `Cache-Control: no-store` для `/api/v1/*`, исключение — публичная иконка `/api/v1/watchlist/icon` (24ч).
+- `Cache-Control: no-store` для `/api/v1/*`, исключение — публичная иконка `/api/v1/watchlist/icon` (24ч) и inline-контент файлов (`private, no-store`; явный заголовок не перезаписывается response-hooks).
 - Деньги — строки; для финансовых расчётов не использовать JS `number`.
 - Идемпотентность: ручные транзакции и импорт поддерживают `Idempotency-Key`/`sourceHash`.
 - Health вне `/api/v1`: `GET /health` — liveness JSON (`status: ok`, `uptime`, `version`, `timestamp`);
@@ -58,7 +58,7 @@ HTTP-маршрутов (структура — `ARCHITECTURE.md` §2.1).
 | `notes`          | `/notes`, `/notes/:id`                                                                                                                                                                                                                                                                                                                                                                                                                                 | Заметки и вложения                                                                                                                                                                      |
 | `habits`         | `/habits`, `/habits/:id`                                                                                                                                                                                                                                                                                                                                                                                                                               | Привычки (legacy Dashboard; те же `habits`, что Health)                                                                                                                                 |
 | `vault`          | `/vault/*`                                                                                                                                                                                                                                                                                                                                                                                                                                             | Шифртекст сейфа                                                                                                                                                                         |
-| `files`          | `/files`, `/files/:id`                                                                                                                                                                                                                                                                                                                                                                                                                                 | Файлы раздела «Файлы» (`/files`; ранее Workspace) в Postgres                                                                                                                            |
+| `files`          | `/files`, `/files/stats`, `/files/:id` (`PATCH`/`DELETE`), `/files/:id/restore`, `/files/:id/content`, `/files/trash/empty`, `/file-folders`, `/file-folders/:id`                                                                                                                                                                                                                                                                                      | Файлы раздела «Файлы» (`/files`; ранее Workspace) в Postgres; Files V2 (T-041 `in_review`, ADR 0118): папки, корзина, избранное, stats, квота, inline                                   |
 | `trading-bots`   | `/trading-bots/strategies`, `/trading-bots/bots*`, `/trading-bots/stats`                                                                                                                                                                                                                                                                                                                                                                               | Бумажные роботы: CRUD, старт/стоп, позиции, журналы, сигналы, телеметрия                                                                                                                |
 | `sandbox`        | `/sandbox/tokens`, `/sandbox/replays*`, `/sandbox/presets*`, `/sandbox/coverage`, `/sandbox/status`                                                                                                                                                                                                                                                                                                                                                    | Стратегии-пресеты и исторические прогоны                                                                                                                                                |
 | `notifications`  | `/notifications*`, `/settings/notifications`, `/bot/notifications*`, `/notifications/viber/*`                                                                                                                                                                                                                                                                                                                                                          | Уведомления приложения и Viber                                                                                                                                                          |
@@ -126,6 +126,50 @@ HTTP-маршрутов (структура — `ARCHITECTURE.md` §2.1).
   (`HEALTH_WORKOUT_LOCKED`/`HEALTH_MEAL_LOCKED`); диапазон запросов тренировок ≤366 дней (`HEALTH_RANGE_TOO_LONG`).
 - `GET /health/statistics?period=7d|30d|90d|year|all` — вес/сон/обхваты/тренировки/привычки/питание по реальным записям;
   `range.dataStart`/`range.truncated` — честное покрытие; demo-данных и content-таблиц нет.
+
+### Files (ADR 0118; T-041 `in_review`, НЕ production)
+
+- **Список/создание:** `GET /api/v1/files` — фильтры `folderId` (`uuid` или `root`), `favorite`,
+  `trashed`, `group` (`documents|images|media|archives|other`), `search` (ilike с экранированием
+  `% _ \`), `sort` (`updated|created|name|size|type`), `direction` (`asc|desc`), `limit` (≤200);
+  без параметров — прежнее поведение (активные файлы, `deleted_at IS NULL`). `POST /api/v1/files` —
+  прежний JSON data URL (лимит 10 МиБ, body 15 МиБ), опциональный `folderId`; авто-суффикс ` (N)`
+  при дубле имени; квота и вставка в одной транзакции под
+  `pg_advisory_xact_lock(hashtext('files_quota:'||user_id))`; превышение → `413 FILES_QUOTA_EXCEEDED`
+  с `details {usedBytes, quotaBytes, fileBytes}`.
+- **Изменение/корзина:** `PATCH /api/v1/files/:id` — rename/move/favorite (≥1 поле; `409 FILE_TRASHED`
+  для файла корзины, `409 FILE_NAME_TAKEN` при дубле, 404 для чужой/несуществующей папки).
+  `DELETE /api/v1/files/:id` — **soft-delete** (`deleted_at`); `?purge=true` — только для файла
+  в корзине (иначе `409 FILE_NOT_TRASHED`), hard delete; `POST /api/v1/files/:id/restore` —
+  идемпотентно, при дубле активного имени авто-суффикс; `POST /api/v1/files/trash/empty` →
+  `{purgedCount, freedBytes}`. Статические маршруты (`stats`, `trash/empty`) объявлены до `:id`.
+- **Статистика/квота:** `GET /api/v1/files/stats?folderId=` — `filesCount` (активные), `foldersCount`,
+  `favoritesCount` (файлы+папки), `trashCount`, `totalBytes` (включая корзину), `quotaBytes`
+  (`FILES_QUOTA_BYTES`, env: int 1 МиБ–10 ГиБ, default 512 МиБ, пустое → default), `byGroup`
+  (5 групп: count+bytes активных), `folderObjectsCount?` (прямые папки + активные файлы папки).
+  Лимит файла — 10 МиБ (`FILE_MAX_BYTES`), UI показывает 10 МБ.
+- **Контент/inline:** `GET /api/v1/files/:id/content` — без `disposition` прежний attachment
+  (`application/octet-stream`, `attachment`, `nosniff`, `private, no-store`). `?disposition=inline` —
+  строгий allowlist MIME+расширение (PDF; png/jpeg/webp/gif/avif/bmp; audio/mpeg|mp4|ogg|wav|webm|aac|flac;
+  video/mp4|webm|ogg; text/plain txt/md/log; application/json; text/csv); канонический
+  `Content-Type`; `Content-Disposition: inline` (ASCII + RFC5987); `X-Content-Type-Options: nosniff`;
+  `Cache-Control: private, no-store`; `Content-Security-Policy: default-src 'none'; sandbox`;
+  `Cross-Origin-Resource-Policy: same-origin`; html/svg/xml/js/css, `*+xml`/`*+html` и mismatch →
+  `415 FILE_INLINE_FORBIDDEN`.
+- **Папки:** `GET /api/v1/file-folders` (плоский список), `POST {name, parentId?}`,
+  `PATCH /:id {name?, parentId?, favorite?}`, `DELETE /:id` → `{movedFiles, movedFolders}` (удаление
+  физическое, прямые файлы/подпапки переходят в корень). Глубина ≤10 (`FOLDER_DEPTH_EXCEEDED`),
+  цикл/self (`FOLDER_CYCLE`), дубль имени (`FOLDER_NAME_TAKEN`, case-insensitive, `NULLS NOT DISTINCT`),
+  имя 1–120 (`FOLDER_NAME_REQUIRED`/`FOLDER_NAME_INVALID`), чужие/несуществующие → 404
+  `FOLDER_NOT_FOUND`. `favorite` — у файлов и папок (в UI «Избранное» показывает оба).
+- **Ошибки:** `FILE_NAME_REQUIRED`/`FILE_NAME_INVALID`/`FOLDER_NAME_REQUIRED`/`FOLDER_NAME_INVALID` 400;
+  `FILE_NAME_TAKEN`/`FILE_TRASHED`/`FILE_NOT_TRASHED`/`FOLDER_CYCLE`/`FOLDER_DEPTH_EXCEEDED`/
+  `FOLDER_NAME_TAKEN` 409; `FILES_QUOTA_EXCEEDED` 413; `FILE_INLINE_FORBIDDEN` 415; прежние
+  `NOT_FOUND`/`FILE_TOO_LARGE`/`FILE_EMPTY`/`FILE_INVALID_DATA` сохранены.
+- **Аудит/совместимость:** все новые/изменённые мутации — strict-аудит в транзакции (`file.created/
+updated/trashed/restored/purged/trash_emptied`, `folder.created/updated/deleted`, без `data_url`);
+  owner scope/CSRF глобальные; `fileSchema` новые поля optional/default; старые интеграции
+  (`saveBlobToFiles`/`saveDataUrlToFiles`) создают файлы в корне. Детали — ADR 0118, spec/plan T-041.
 
 ### Trading bots и Sandbox
 

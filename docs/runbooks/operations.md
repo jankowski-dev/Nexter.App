@@ -2,7 +2,7 @@
 type: runbook
 status: current
 owner: platform-security
-lastVerified: 2026-12-29
+lastVerified: 2026-12-31
 sources:
   - docs/archive/legacy/runbooks/operations.md
 verifyWith:
@@ -33,9 +33,13 @@ verifyWith:
 
 1. Merge в `main` только после зелёного CI.
 2. Railway деплоит `@nexter/api`; pre-deploy запускает `node packages/db/dist/migrate.js` под owner-ролью
-   (текущее merged-состояние — 68 миграций; последняя `0067_health_section`).
+   (ветка T-041 `in_review`: 69 миграций, последняя `0068_files_v2`; production T-040 — 68 миграций, последняя
+   `0067_health_section`). Для T-041: свежий encrypted backup → restore-check → миграция `0068` до деплоя образа →
+   проверить `file_folders`/колонки/`NULLS NOT DISTINCT`/гранты `nexter_app` → env `FILES_QUOTA_BYTES` при необходимости.
 3. Проверить `/ready`, `/health`, `/ui-config.js` (флаги), ключевые страницы (`/dashboard`, `/trading`, `/finance`, `/tasks`, `/notes`, `/secrets`, `/files`, `/settings`,
-   `/health/nutrition` при `HEALTH_ENABLED=true`) и вход с 2FA.
+   `/health/nutrition` при `HEALTH_ENABLED=true`) и вход с 2FA. Для T-041: `/files` в Signal (старый UI) и Signal Lab (новый UI),
+   `GET /api/v1/files/stats`, inline PDF-заголовки (`Content-Type`/`Content-Disposition`/CSP sandbox/`private, no-store`/`nosniff`/CORP),
+   upload/download, 415 на html/svg, 413 при квоте.
 4. Записать deployment id, миграцию, проверки и rollback в `docs/journal/YYYY-MM.md`; обновить `docs/state/CURRENT.md`
    (историю в `AGENTS.md` не писать).
 
@@ -44,6 +48,8 @@ verifyWith:
 - Сначала аварийные рычаги: `SWAP_KILL_SWITCH=true`, `SWAP_EXECUTION_ENABLED=false`, `SWAP_ETHEREUM_EXECUTION_ENABLED=false`;
   дождаться завершения/учёта активных ордеров BSC и Ethereum.
 - БД: при аддитивной миграции — forward fix; restore/PITR только при destructive-инциденте (`docs/runbooks/restore.md`).
+  Для T-041 (`in_review`) откат образа на T-040 оставляет схему `0068` «спящей»; оговорка — старый список не фильтрует
+  `deleted_at` (файлы корзины видны как активные), его `DELETE` жёсткий; UI fallback — `?nexter-design=signal`. Destructive drop не делать.
 - После отката: `/ready`, вход, проверить ключевые данные; сохранить логи и SHA неудачного деплоя.
 
 ## Monitoring

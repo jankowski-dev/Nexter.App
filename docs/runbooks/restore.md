@@ -2,7 +2,7 @@
 type: runbook
 status: current
 owner: platform-security
-lastVerified: 2026-12-26
+lastVerified: 2026-12-31
 sources:
   - docs/archive/legacy/runbooks/restore.md
 verifyWith:
@@ -67,6 +67,7 @@ select count(*) from assets; select count(*) from transactions; select count(*) 
 select count(*) from lots; select count(*) from lot_consumptions; select count(*) from trade_groups;
 select count(*) from audit_log; select count(*) from settings; select count(*) from imports;
 select count(*) from import_rows; select count(*) from watchlist;
+select count(*) from files; select count(*) from file_folders;
 
 select coalesce(sum(realized_pnl_usd),0)::text from lot_consumptions;
 select coalesce(sum(remaining_amount),0)::text from lots;
@@ -95,6 +96,9 @@ RESTORE_DRILL_SOURCE_URL="$DATABASE_URL" pnpm restore:drill
 ## Rules
 
 - Никогда не восстанавливать поверх production без проверенного бэкапа; старую БД не удалять до PASS.
+- С T-041 (`in_review`, миграция `0068_files_v2`) дамп включает `file_folders` и колонки `files.folder_id/favorite/deleted_at`;
+  при полной квоте `FILES_QUOTA_BYTES` (default 512 МиБ) объём дампа растёт ~+680 МиБ (base64) — учитывать при проверке
+  размера/восстановления; после restore старого дампа — применить недостающие миграции (`node packages/db/dist/migrate.js`).
 - Не хранить plaintext-дампы дольше drill; секреты/ключи — только в защищённых хранилищах.
 - Записывать каждое учение и восстановление (дата, SHA-256, длительность, drift, data-loss window).
 - После любого destructive-изменения — внеочередной restore drill.
